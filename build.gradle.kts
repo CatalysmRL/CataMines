@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "me.catalysmrl"
-version = "3.0.0"
+version = "2.5.12"
 description = "Mines management plugin"
 
 java {
