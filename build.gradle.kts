@@ -15,7 +15,8 @@ val faweVersion = "2.16.3"
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        // Build with JDK 25, but emit Java 21 bytecode (see compileJava `release`) so 1.21.x servers can run it.
+        languageVersion.set(JavaLanguageVersion.of(25))
     }
 }
 
