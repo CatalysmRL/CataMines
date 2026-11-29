@@ -1,55 +1,30 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.api.mine.CataMine;
-import me.catalysmrl.catamines.command.abstraction.mine.AbstractMineCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.command.utils.MineTarget;
-import me.catalysmrl.catamines.utils.helper.Predicates;
-import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.command.SubCommand;
+import me.catalysmrl.catamines.command.argument.MineTargetArgument.Depth;
 import me.catalysmrl.catamines.utils.message.Message;
-import org.bukkit.command.CommandSender;
 
-public class ResetPercentageCommand extends AbstractMineCommand {
+/** {@code /cm resetpercentage <mine> <0-100>} */
+public class ResetPercentageCommand extends SubCommand {
 
-    public ResetPercentageCommand() {
-        super("resetpercentage", "catamines.resetpercentage", Predicates.equals(1), false);
+    public ResetPercentageCommand(CataMines plugin) {
+        super(plugin, "resetpercentage", Message.RESETPERCENTAGE_USAGE, Message.RESETPERCENTAGE_DESCRIPTION);
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx, MineTarget target)
-            throws CommandException {
-        assertArgLength(ctx);
-
-        CataMine mine = target.getMine();
-
-        String percentageRaw = ctx.next().replace("%", "");
-        double percentage;
-        try {
-            percentage = Double.parseDouble(percentageRaw);
-        } catch (NumberFormatException e) {
-            Messages.sendPrefixed(sender, "Invalid number: " + percentageRaw);
-            return;
-        }
-
-        if (percentage < 0 || percentage > 100) {
-            Messages.sendPrefixed(sender, "Invalid percentage: " + percentage);
-            return;
-        }
-
-        mine.getController().setResetPercentage(percentage);
-        Messages.sendPrefixed(sender, "Reset percentage set to " + percentage + "% for mine " + mine.getName());
-        requireSave();
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.RESETPERCENTAGE_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.RESETPERCENTAGE_USAGE;
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.then(target(Depth.MINE)
+                .then(argument("percentage", DoubleArgumentType.doubleArg(0, 100)).executes(ctx -> {
+                    double percentage = DoubleArgumentType.getDouble(ctx, "percentage");
+                    return forEachTarget(ctx, (sender, target) -> {
+                        target.getMine().getController().setResetPercentage(percentage);
+                        Message.RESETPERCENTAGE_SUCCESS.send(sender, target.getMine().getName(), percentage);
+                        return Outcome.CHANGED;
+                    });
+                })));
     }
 }

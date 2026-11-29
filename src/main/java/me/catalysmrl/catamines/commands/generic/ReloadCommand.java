@@ -1,33 +1,23 @@
 package me.catalysmrl.catamines.commands.generic;
 
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.command.abstraction.AbstractCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.utils.helper.Predicates;
+import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.utils.message.Message;
-import me.catalysmrl.catamines.utils.message.Messages;
 
-import org.bukkit.command.CommandSender;
+public class ReloadCommand extends SubCommand {
 
-public class ReloadCommand extends AbstractCommand {
-    public ReloadCommand() {
-        super("reload", "catamines.reload", Predicates.any(), false);
+    public ReloadCommand(CataMines plugin) {
+        super(plugin, "reload", Message.RELOAD_USAGE, Message.RELOAD_DESCRIPTION);
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx) throws CommandException {
-        assertArgLength(ctx);
-        Messages.sendPrefixed(sender, "&cNot supported yet!");
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.RELOAD_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.RELOAD_USAGE;
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.executes(ctx -> {
+            Message.RELOAD_UNSUPPORTED.send(sender(ctx));
+            return Command.SINGLE_SUCCESS;
+        });
     }
 }

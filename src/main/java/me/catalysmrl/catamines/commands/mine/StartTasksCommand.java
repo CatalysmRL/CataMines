@@ -1,33 +1,24 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.command.abstraction.AbstractCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.utils.helper.Predicates;
-import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.utils.message.Message;
-import org.bukkit.command.CommandSender;
 
-public class StartTasksCommand extends AbstractCommand {
+public class StartTasksCommand extends SubCommand {
 
-    public StartTasksCommand() {
-        super("starttasks", "catamines.starttasks", Predicates.any(), false);
+    public StartTasksCommand(CataMines plugin) {
+        super(plugin, "starttasks", Message.STARTTASKS_USAGE, Message.STARTTASKS_DESCRIPTION);
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx) throws CommandException {
-        plugin.getMineManager().start();
-        Messages.sendPrefixed(sender, "&aMine tasks started.");
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.STARTTASKS_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.STARTTASKS_USAGE;
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.executes(ctx -> {
+            plugin.getMineManager().start();
+            Message.STARTTASKS_SUCCESS.send(sender(ctx));
+            return Command.SINGLE_SUCCESS;
+        });
     }
 }

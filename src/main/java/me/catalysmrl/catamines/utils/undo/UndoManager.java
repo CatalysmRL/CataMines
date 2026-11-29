@@ -45,6 +45,24 @@ public final class UndoManager {
         addEntry(sender, new UndoEntry(System.currentTimeMillis(), snapshots, description));
     }
 
+    /**
+     * Takes snapshots of the given mines without recording them yet. Pass the snapshots of the
+     * mines that actually changed to {@link #commit} afterwards.
+     */
+    public static Map<String, CataMine> snapshot(Collection<CataMine> mines) {
+        Map<String, CataMine> snapshots = new HashMap<>();
+        for (CataMine mine : mines) {
+            snapshots.putIfAbsent(mine.getName(), mine.clone());
+        }
+        return snapshots;
+    }
+
+    public static void commit(CommandSender sender, Map<String, CataMine> snapshots, String description) {
+        if (snapshots.isEmpty())
+            return;
+        addEntry(sender, new UndoEntry(System.currentTimeMillis(), new HashMap<>(snapshots), description));
+    }
+
     public static void recordCreation(CommandSender sender, String mineName) {
         Map<String, CataMine> snapshots = new HashMap<>();
         snapshots.put(mineName, null);

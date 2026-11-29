@@ -11,7 +11,11 @@ description = "Mines management plugin"
 // Compile against the newest API that still targets Java 21 (1.21.11). Paper 26.x needs Java 25,
 // so building against it would drop 1.21.x servers. Java 21 bytecode runs on both.
 val paperApiVersion = "1.21.11-R0.1-SNAPSHOT"
-val faweVersion = "2.16.3"
+
+// Compile against the plain WorldEdit API so one jar runs on WorldEdit and FAWE (FAWE implements the
+// WorldEdit API; a jar compiled against FAWE can break on WorldEdit). 7.3.x is the last line that
+// targets Java 21; 7.4.x requires Java 25.
+val worldEditVersion = "7.3.19"
 
 java {
     toolchain {
@@ -30,8 +34,8 @@ repositories {
 dependencies {
     compileOnly("io.papermc.paper:paper-api:$paperApiVersion")
 
-    compileOnly("com.fastasyncworldedit:FastAsyncWorldEdit-Core:$faweVersion")
-    compileOnly("com.fastasyncworldedit:FastAsyncWorldEdit-Bukkit:$faweVersion") { isTransitive = false }
+    compileOnly("com.sk89q.worldedit:worldedit-core:$worldEditVersion")
+    compileOnly("com.sk89q.worldedit:worldedit-bukkit:$worldEditVersion") { isTransitive = false }
 
     compileOnly("me.clip:placeholderapi:2.12.3")
 

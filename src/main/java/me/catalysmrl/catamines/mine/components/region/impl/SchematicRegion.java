@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.mine.components.region.impl;
 
+import com.sk89q.worldedit.IncompleteRegionException;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.extent.clipboard.Clipboard;
 import com.sk89q.worldedit.math.BlockVector3;
@@ -20,7 +21,8 @@ public class SchematicRegion extends AbstractCataMineRegion implements Cloneable
     private BlockVector3 location;
     private Clipboard clipboard;
 
-    public SchematicRegion(String name, String schematicName, RegionSelector selector) {
+    public SchematicRegion(String name, String schematicName, RegionSelector selector)
+            throws IncompleteRegionException {
         super(name);
         define(schematicName, selector);
     }
@@ -37,12 +39,12 @@ public class SchematicRegion extends AbstractCataMineRegion implements Cloneable
         this.clipboard = WorldEditUtils.loadSchematic(schematicName);
     }
 
-    public void define(String schematicName, RegionSelector selector) {
+    public void define(String schematicName, RegionSelector selector) throws IncompleteRegionException {
         define(schematicName, selector.getWorld(), selector.getPrimaryPosition());
     }
 
     @Override
-    public void redefineRegion(RegionSelector selector) {
+    public void redefineRegion(RegionSelector selector) throws IncompleteRegionException {
         this.world = selector.getWorld();
         this.location = selector.getPrimaryPosition();
     }

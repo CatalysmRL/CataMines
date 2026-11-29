@@ -1,33 +1,24 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.command.abstraction.AbstractCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.utils.helper.Predicates;
-import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.utils.message.Message;
-import org.bukkit.command.CommandSender;
 
-public class StopTasksCommand extends AbstractCommand {
+public class StopTasksCommand extends SubCommand {
 
-    public StopTasksCommand() {
-        super("stoptasks", "catamines.stoptasks", Predicates.any(), false);
+    public StopTasksCommand(CataMines plugin) {
+        super(plugin, "stoptasks", Message.STOPTASKS_USAGE, Message.STOPTASKS_DESCRIPTION);
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx) throws CommandException {
-        plugin.getMineManager().shutDown();
-        Messages.sendPrefixed(sender, "&cMine tasks stopped.");
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.STOPTASKS_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.STOPTASKS_USAGE;
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.executes(ctx -> {
+            plugin.getMineManager().shutDown();
+            Message.STOPTASKS_SUCCESS.send(sender(ctx));
+            return Command.SINGLE_SUCCESS;
+        });
     }
 }

@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.mine.components.region;
 
+import com.sk89q.worldedit.IncompleteRegionException;
 import com.sk89q.worldedit.regions.RegionSelector;
 import me.catalysmrl.catamines.api.serialization.SectionSerializable;
 import me.catalysmrl.catamines.api.mine.CataMine;
@@ -24,7 +25,11 @@ public interface CataMineRegion
 
     void fill();
 
-    void redefineRegion(RegionSelector selector);
+    /**
+     * @throws IncompleteRegionException if the selection isn't complete. Checked in WorldEdit, unchecked
+     *                                   in FAWE, so always declare and handle it.
+     */
+    void redefineRegion(RegionSelector selector) throws IncompleteRegionException;
 
     RegionType getType();
 

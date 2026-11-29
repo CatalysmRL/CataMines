@@ -1,45 +1,27 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.api.mine.Flag;
 import me.catalysmrl.catamines.api.mine.PropertyHolder;
-import me.catalysmrl.catamines.command.abstraction.mine.AbstractMineCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.command.utils.MineTarget;
-import me.catalysmrl.catamines.mine.components.manager.choice.Identifiable;
-import me.catalysmrl.catamines.utils.helper.Predicates;
+import me.catalysmrl.catamines.command.SubCommand;
+import me.catalysmrl.catamines.command.argument.MineTargetArgument.Depth;
 import me.catalysmrl.catamines.utils.message.Message;
-import org.bukkit.command.CommandSender;
 
-public class StartCommand extends AbstractMineCommand {
+/** {@code /cm start <target>}: clears the stopped flag. */
+public class StartCommand extends SubCommand {
 
-    public StartCommand() {
-        super("start", "catamines.start", Predicates.any(), false);
+    public StartCommand(CataMines plugin) {
+        super(plugin, "start", Message.START_USAGE, Message.START_DESCRIPTION);
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx, MineTarget target)
-            throws CommandException {
-        PropertyHolder holder = (PropertyHolder) target.getTarget();
-        holder.setFlag(Flag.STOPPED, false);
-
-        String targetName = target.getMine().getName();
-        if (holder instanceof Identifiable) {
-            targetName = ((Identifiable) holder).getName();
-        }
-
-        Message.START_SUCCESS.send(sender, targetName);
-        requireSave();
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.START_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.START_USAGE;
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.then(target(Depth.COMPOSITION).executes(ctx -> forEachTarget(ctx, (sender, target) -> {
+            ((PropertyHolder) target.getTarget()).setFlag(Flag.STOPPED, false);
+            Message.START_SUCCESS.send(sender, target.toPath());
+            return Outcome.CHANGED;
+        })));
     }
 }

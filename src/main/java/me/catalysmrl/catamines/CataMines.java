@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines;
 
-import me.catalysmrl.catamines.command.CommandManager;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import me.catalysmrl.catamines.command.CataCommand;
 import me.catalysmrl.catamines.listeners.BlockListeners;
 import me.catalysmrl.catamines.managers.MineManager;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
@@ -11,7 +12,6 @@ import me.catalysmrl.catamines.api.rewards.parser.RewardParser;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.SimplePie;
 import org.bstats.charts.SingleLineChart;
-import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -24,7 +24,7 @@ public final class CataMines extends JavaPlugin {
     }
 
     private MineManager mineManager;
-    private CommandManager commandManager;
+    private CataCommand cataCommand;
     private RewardManager rewardManager;
     private RewardParser rewardParser;
 
@@ -70,7 +70,6 @@ public final class CataMines extends JavaPlugin {
     @Override
     public void onDisable() {
         INSTANCE = null;
-        commandManager = null;
 
         // Properly disable MineManager
         mineManager.shutDown();
@@ -86,18 +85,9 @@ public final class CataMines extends JavaPlugin {
     }
 
     private void registerCommands() {
-        commandManager = new CommandManager(this);
-
-        PluginCommand command = getCommand("catamines");
-        if (command == null) {
-            getLogger().severe("***************************************");
-            getLogger().severe("Could not register commands. All plugin");
-            getLogger().severe("functions may still work apart from commands");
-            getLogger().severe("***************************************");
-            return;
-        }
-
-        command.setExecutor(commandManager);
+        cataCommand = new CataCommand(this);
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
+                event -> cataCommand.register(event.registrar()));
     }
 
     private void registerListeners() {
@@ -111,8 +101,8 @@ public final class CataMines extends JavaPlugin {
         return mineManager;
     }
 
-    public CommandManager getCommandManager() {
-        return commandManager;
+    public CataCommand getCataCommand() {
+        return cataCommand;
     }
 
     public RewardManager getRewardManager() {

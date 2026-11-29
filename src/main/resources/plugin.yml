@@ -8,82 +8,98 @@ load: POSTWORLD
 depend: [ WorldEdit ]
 softdepend: [ PlaceholderAPI , MultiverseCore ]
 
-commands:
-  catamines:
-    description: CataMines command
-    usage: /<command>
-    aliases: [ "cm" , "cmine", "cmines" ]
+# Commands are registered with Brigadier in code (/catamines, aliases /cm, /cmine, /cmines).
+# Every command uses catamines.<command>. Mine commands also accept catamines.<command>.<mine>
+# to grant the command for a single mine only.
 
 permissions:
   catamines.*:
     description: Grants access to every command.
     default: op
     children:
+      catamines.admin: true
       catamines.help: true
+      catamines.list: true
+      catamines.reload: true
+      catamines.confirm: true
+      catamines.undo: true
+      catamines.redo: true
       catamines.create: true
       catamines.delete: true
-      catamines.gui: true
-      catamines.list: true
-      catamines.info: true
+      catamines.rename: true
+      catamines.displayname: true
+      catamines.redefine: true
       catamines.set: true
       catamines.unset: true
-      catamines.resetmode: true
-      catamines.setdelay: true
-      catamines.resetpercentage: true
-      catamines.flag: true
       catamines.reset: true
-      catamines.setteleport: true
-      catamines.teleport: true
+      catamines.resetmode: true
+      catamines.resetpercentage: true
+      catamines.timer: true
       catamines.start: true
       catamines.stop: true
       catamines.starttasks: true
       catamines.stoptasks: true
-      catamines.reload: true
+      catamines.setteleport: true
+      catamines.setresetteleport: true
+      catamines.teleport: true
+      catamines.teleportplayers: true
+      catamines.gui: true
+      catamines.sync: true
+      catamines.debug: true
       catamines.minefficiency.bypass: true
+  catamines.admin:
+    description: Lets you target every mine at once with * and use developer commands.
+    default: op
   catamines.help:
     description: Lets you list all mine commands.
-    default: op
-  catamines.create:
-    description: Lets you create a mine.
-    default: op
-  catamines.delete:
-    description: Lets you delete a mine.
-    default: op
-  catamines.gui:
-    description: Lets you open the gui
     default: op
   catamines.list:
     description: Lets you list all mines.
     default: op
-  catamines.info:
-    description: Lets you display info of a mine.
+  catamines.reload:
+    description: Lets you reload the plugin.
+    default: op
+  catamines.confirm:
+    description: Lets you confirm actions on many targets.
+    default: op
+  catamines.undo:
+    description: Lets you undo your changes.
+    default: op
+  catamines.redo:
+    description: Lets you redo undone changes.
+    default: op
+  catamines.create:
+    description: Lets you create mines, regions and compositions.
+    default: op
+  catamines.delete:
+    description: Lets you delete mines, regions and compositions.
+    default: op
+  catamines.rename:
+    description: Lets you rename a mine.
+    default: op
+  catamines.displayname:
+    description: Lets you set the display name of a mine.
+    default: op
+  catamines.redefine:
+    description: Lets you redefine a region to your selection.
     default: op
   catamines.set:
-    description: Lets you set the blocks of a mine.
+    description: Lets you add blocks to a composition.
     default: op
   catamines.unset:
-    description: Lets you unset the blocks of a mine.
+    description: Lets you unset flags.
+    default: op
+  catamines.reset:
+    description: Lets you manually reset a mine.
     default: op
   catamines.resetmode:
     description: Lets you set the reset mode of a mine.
     default: op
-  catamines.setdelay:
-    description: Lets you set the reset delay of a mine.
-    default: op
   catamines.resetpercentage:
     description: Lets you set the reset percentage of a mine.
     default: op
-  catamines.flag:
-    description: Lets you configure every flag of a mine.
-    default: op
-  catamines.reset:
-    description: Lets you manually reset a mine
-    default: op
-  catamines.setteleport:
-    description: Lets you set a teleport location of a mine.
-    default: op
-  catamines.teleport:
-    description: Lets you teleport to a mine.
+  catamines.timer:
+    description: Lets you set the reset delay of a mine.
     default: op
   catamines.start:
     description: Lets you start a mine.
@@ -92,13 +108,31 @@ permissions:
     description: Lets you stop a mine.
     default: op
   catamines.starttasks:
-    description: Starts all mine tasks
+    description: Starts all mine tasks.
     default: op
   catamines.stoptasks:
-    description: Stops all mine tasks
+    description: Stops all mine tasks.
     default: op
-  catamines.reload:
-    description: Lets you reload the plugin.
+  catamines.setteleport:
+    description: Lets you set a teleport location.
+    default: op
+  catamines.setresetteleport:
+    description: Lets you set the reset teleport location.
+    default: op
+  catamines.teleport:
+    description: Lets you teleport to a mine.
+    default: op
+  catamines.teleportplayers:
+    description: Lets you toggle teleporting players out on reset.
+    default: op
+  catamines.gui:
+    description: Lets you open the gui.
+    default: op
+  catamines.sync:
+    description: Lets you reload mines from their files.
+    default: op
+  catamines.debug:
+    description: Lets you print debug info of a mine.
     default: op
   catamines.minefficiency.bypass:
     description: Lets you bypass min. mine efficiency lvl to break blocks.

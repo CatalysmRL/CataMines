@@ -3,15 +3,16 @@ package me.catalysmrl.catamines.managers.blockmanagers;
 import me.catalysmrl.catamines.mine.components.region.CataMineRegion;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 public abstract class BlockApplicator {
 
     private static final long MAX_BLOCK_UPDATES_PER_TICK = 5_000_000L;
 
     protected JavaPlugin plugin;
-    protected Deque<CataMineRegion> resetQueue = new ArrayDeque<>();
+    // Filled from the main thread, drained by the (possibly async) applicator task.
+    protected Queue<CataMineRegion> resetQueue = new ConcurrentLinkedQueue<>();
 
     public BlockApplicator(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -28,8 +29,8 @@ public abstract class BlockApplicator {
     protected void handleQueue() {
         long blockUpdates = 0L;
 
-        while (!resetQueue.isEmpty()) {
-            CataMineRegion region = resetQueue.pop();
+        CataMineRegion region;
+        while ((region = resetQueue.poll()) != null) {
             blockUpdates += region.getVolume();
             region.fill();
 

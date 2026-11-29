@@ -1,33 +1,25 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.command.abstraction.AbstractCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.utils.helper.Predicates;
-import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.utils.message.Message;
-import org.bukkit.command.CommandSender;
 
-public class SyncCommand extends AbstractCommand {
+/** {@code /cm sync}: reloads the mines from their files. */
+public class SyncCommand extends SubCommand {
 
-    public SyncCommand() {
-        super("sync", "catamines.sync", Predicates.any(), false);
+    public SyncCommand(CataMines plugin) {
+        super(plugin, "sync", Message.SYNC_USAGE, Message.SYNC_DESCRIPTION);
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx) throws CommandException {
-        plugin.getMineManager().loadMinesFromFolder(plugin.getMineManager().getMinesPath());
-        Messages.sendPrefixed(sender, "&aMines synced!");
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.SYNC_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.SYNC_USAGE;
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.executes(ctx -> {
+            plugin.getMineManager().loadMinesFromFolder(plugin.getMineManager().getMinesPath());
+            Message.SYNC_SUCCESS.send(sender(ctx));
+            return Command.SINGLE_SUCCESS;
+        });
     }
 }

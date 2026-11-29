@@ -1,4 +1,4 @@
-package me.catalysmrl.catamines.command.utils;
+package me.catalysmrl.catamines.command.target;
 
 import me.catalysmrl.catamines.api.mine.CataMine;
 import me.catalysmrl.catamines.api.mine.Targetable;

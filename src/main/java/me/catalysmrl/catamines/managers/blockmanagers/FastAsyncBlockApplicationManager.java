@@ -1,11 +1,16 @@
 package me.catalysmrl.catamines.managers.blockmanagers;
 
-import com.fastasyncworldedit.core.FaweAPI;
+import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 
+/**
+ * Processes resets off the main thread. Only used when FAWE is installed: FAWE handles edits from async
+ * threads, plain WorldEdit does not (see {@link BukkitBlockApplicationManager}).
+ */
 public class FastAsyncBlockApplicationManager extends BlockApplicator {
 
-    private int taskID;
+    private BukkitTask task;
 
     public FastAsyncBlockApplicationManager(JavaPlugin plugin) {
         super(plugin);
@@ -13,11 +18,12 @@ public class FastAsyncBlockApplicationManager extends BlockApplicator {
 
     @Override
     public void start() {
-        taskID = FaweAPI.getTaskManager().repeatAsync(this::handleQueue, 1);
+        task = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::handleQueue, 0L, 1L);
     }
 
     @Override
     public void cancel() {
-        FaweAPI.getTaskManager().cancel(taskID);
+        if (task != null)
+            task.cancel();
     }
 }

@@ -1,57 +1,41 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.sk89q.worldedit.IncompleteRegionException;
 import com.sk89q.worldedit.regions.RegionSelector;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.command.abstraction.mine.AbstractMineCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.command.utils.MineTarget;
-import me.catalysmrl.catamines.mine.components.region.CataMineRegion;
-import me.catalysmrl.catamines.utils.helper.Predicates;
+import me.catalysmrl.catamines.command.SubCommand;
+import me.catalysmrl.catamines.command.argument.MineTargetArgument.Depth;
 import me.catalysmrl.catamines.utils.message.Message;
 import me.catalysmrl.catamines.utils.worldedit.WorldEditUtils;
-import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
 
-public class RedefineCommand extends AbstractMineCommand {
-    public RedefineCommand() {
-        super("redefine", "catamines.redefine", Predicates.inRange(0, 1), true);
+/** {@code /cm redefine <mine[:region]>}: sets a region to the player's WorldEdit selection. */
+public class RedefineCommand extends SubCommand {
+
+    public RedefineCommand(CataMines plugin) {
+        super(plugin, "redefine", Message.REDEFINE_USAGE, Message.REDEFINE_DESCRIPTION);
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx, MineTarget target)
-            throws CommandException {
-        assertArgLength(ctx);
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.then(target(Depth.REGION).executes(ctx -> {
+            RegionSelector selector = WorldEditUtils.getSelector(player(ctx));
+            if (!selector.isDefined())
+                throw fail(sender(ctx), Message.SET_INVALID_REGION);
 
-        target.resolveDefaults();
-        CataMineRegion region = target.getRegion();
-
-        if (region == null) {
-            Message.INVALID_TARGET.send(sender, target.toPath());
-            return;
-        }
-
-        Player player = (Player) sender;
-        RegionSelector regionSelector = WorldEditUtils.getSelector(player);
-
-        if (!regionSelector.isDefined()) {
-            Message.SET_INVALID_REGION.send(player);
-            return;
-        }
-
-        region.redefineRegion(regionSelector);
-        Message.REDEFINE_SUCCESS.send(player, target.toPath());
-
-        requireSave();
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.REDEFINE_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.REDEFINE_USAGE;
+            return forEachTarget(ctx, (sender, target) -> {
+                target.resolveDefaults();
+                if (target.getRegion() == null)
+                    throw fail(sender, Message.INVALID_TARGET, target.toPath());
+                try {
+                    target.getRegion().redefineRegion(selector);
+                } catch (IncompleteRegionException e) {
+                    throw fail(sender, Message.SET_INVALID_REGION);
+                }
+                Message.REDEFINE_SUCCESS.send(sender, target.toPath());
+                return Outcome.CHANGED;
+            });
+        }));
     }
 }

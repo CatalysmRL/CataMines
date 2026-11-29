@@ -1,89 +1,48 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.api.mine.CataMine;
-import me.catalysmrl.catamines.command.abstraction.mine.AbstractMineCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.command.utils.MineTarget;
-import me.catalysmrl.catamines.utils.helper.Predicates;
+import me.catalysmrl.catamines.command.SubCommand;
+import me.catalysmrl.catamines.command.argument.ChoiceArgument;
+import me.catalysmrl.catamines.command.argument.MineTargetArgument.Depth;
 import me.catalysmrl.catamines.utils.message.Message;
-import org.bukkit.command.CommandSender;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
 
-public class TimerCommand extends AbstractMineCommand {
+/** {@code /cm timer <mine> <amount> [seconds|minutes|hours|days]} */
+public class TimerCommand extends SubCommand {
 
-    public TimerCommand() {
-        super("timer", "catamines.timer", Predicates.inRange(1, 2), false);
+    private static final Map<String, Integer> UNITS = Map.of(
+            "seconds", 1, "s", 1,
+            "minutes", 60, "m", 60,
+            "hours", 3600, "h", 3600,
+            "days", 86400, "d", 86400);
+    private static final List<String> UNIT_ORDER = List.of("seconds", "minutes", "hours", "days", "s", "m", "h", "d");
+
+    public TimerCommand(CataMines plugin) {
+        super(plugin, "timer", Message.TIMER_USAGE, Message.TIMER_DESCRIPTION, "delay", "setdelay");
     }
 
     @Override
-    public List<String> getAliases() {
-        return List.of("delay", "setdelay");
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.then(target(Depth.MINE)
+                .then(argument("amount", IntegerArgumentType.integer(1))
+                        .executes(ctx -> setDelay(ctx, 1))
+                        .then(argument("unit", ChoiceArgument.of(UNIT_ORDER, s -> s, Message.TIMER_INVALID_FORMAT))
+                                .executes(ctx -> setDelay(ctx, UNITS.get(ctx.getArgument("unit", String.class)))))));
     }
 
-    @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx,
-            me.catalysmrl.catamines.command.utils.MineTarget target)
-            throws CommandException {
-        CataMine mine = target.getMine();
-        assertArgLength(ctx);
-
-        int timeToSetInSeconds;
-        try {
-            timeToSetInSeconds = Integer.parseInt(ctx.next());
-        } catch (NumberFormatException e) {
-            Message.SET_INVALID_NUMBER.send(sender, ctx.peek());
-            return;
-        }
-
-        if (ctx.hasNext()) {
-            String timeFormat = ctx.peek().toLowerCase(Locale.ROOT);
-            switch (timeFormat) {
-                case "seconds", "s" -> {
-                }
-                case "minutes", "m" -> timeToSetInSeconds *= 60;
-                case "hours", "h" -> timeToSetInSeconds *= 3600;
-                case "days", "d" -> timeToSetInSeconds *= 86400;
-                default -> {
-                    Message.TIMER_INVALID_FORMAT.send(sender);
-                    return;
-                }
-            }
-        }
-
-        mine.getController().setResetDelay(timeToSetInSeconds);
-        Message.TIMER_SUCCESS.send(sender);
-
-        requireSave();
-    }
-
-    @Override
-    public List<String> tabComplete(CataMines plugin, CommandSender sender, CommandContext ctx, MineTarget target) {
-        switch (ctx.remaining()) {
-            case 1 -> {
-                return List.of("Number");
-            }
-            case 2 -> {
-                return List.of("seconds", "minutes", "hours", "days", "s", "m", "h", "d");
-            }
-
-            default -> {
-                return Collections.emptyList();
-            }
-        }
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.TIMER_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.TIMER_USAGE;
+    private int setDelay(CommandContext<CommandSourceStack> ctx, int multiplier) throws CommandSyntaxException {
+        int seconds = IntegerArgumentType.getInteger(ctx, "amount") * multiplier;
+        return forEachTarget(ctx, (sender, target) -> {
+            target.getMine().getController().setResetDelay(seconds);
+            Message.TIMER_SUCCESS.send(sender);
+            return Outcome.CHANGED;
+        });
     }
 }

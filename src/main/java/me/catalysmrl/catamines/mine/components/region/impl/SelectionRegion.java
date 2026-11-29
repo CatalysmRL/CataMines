@@ -28,7 +28,7 @@ public class SelectionRegion extends AbstractCataMineRegion implements Cloneable
      * @param selector WorldEdit region selector
      * @throws IncompleteRegionException When the region is not fully defined
      */
-    public SelectionRegion(String name, RegionSelector selector) {
+    public SelectionRegion(String name, RegionSelector selector) throws IncompleteRegionException {
         super(name);
         defineRegion(selector);
     }
@@ -54,7 +54,7 @@ public class SelectionRegion extends AbstractCataMineRegion implements Cloneable
     }
 
     @Override
-    public void redefineRegion(RegionSelector selector) {
+    public void redefineRegion(RegionSelector selector) throws IncompleteRegionException {
         defineRegion(selector);
     }
 

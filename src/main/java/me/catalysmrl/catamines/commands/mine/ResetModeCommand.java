@@ -1,49 +1,35 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.api.mine.CataMine;
-import me.catalysmrl.catamines.command.abstraction.mine.AbstractMineCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.command.utils.MineTarget;
-import me.catalysmrl.catamines.mine.components.manager.controller.CataMineController;
-import me.catalysmrl.catamines.utils.helper.Predicates;
+import me.catalysmrl.catamines.command.SubCommand;
+import me.catalysmrl.catamines.command.argument.ChoiceArgument;
+import me.catalysmrl.catamines.command.argument.MineTargetArgument.Depth;
+import me.catalysmrl.catamines.mine.components.manager.controller.CataMineController.ResetMode;
 import me.catalysmrl.catamines.utils.message.Message;
-import org.bukkit.command.CommandSender;
 
-public class ResetModeCommand extends AbstractMineCommand {
-    public ResetModeCommand() {
-        super("resetmode", "catamines.resetmode", Predicates.inRange(1, 1), false);
+import java.util.Locale;
+
+/** {@code /cm resetmode <mine> <time|percentage|time_percentage>} */
+public class ResetModeCommand extends SubCommand {
+
+    public ResetModeCommand(CataMines plugin) {
+        super(plugin, "resetmode", Message.RESETMODE_USAGE, Message.RESETMODE_DESCRIPTION);
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx, MineTarget target)
-            throws CommandException {
-        assertArgLength(ctx);
-
-        CataMine mine = target.getMine();
-
-        CataMineController.ResetMode resetMode;
-
-        try {
-            resetMode = CataMineController.ResetMode.valueOf(ctx.peek());
-        } catch (IllegalArgumentException e) {
-            Message.RESETMODE_INVALID.send(sender);
-            return;
-        }
-
-        mine.getController().setResetMode(resetMode);
-
-        requireSave();
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.RESETMODE_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.RESETMODE_USAGE;
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.then(target(Depth.MINE)
+                .then(argument("mode", ChoiceArgument.ofEnum(ResetMode.class, Message.RESETMODE_INVALID))
+                        .executes(ctx -> {
+                            ResetMode mode = ctx.getArgument("mode", ResetMode.class);
+                            return forEachTarget(ctx, (sender, target) -> {
+                                target.getMine().getController().setResetMode(mode);
+                                Message.RESETMODE_SUCCESS.send(sender, target.getMine().getName(),
+                                        mode.name().toLowerCase(Locale.ROOT));
+                                return Outcome.CHANGED;
+                            });
+                        })));
     }
 }

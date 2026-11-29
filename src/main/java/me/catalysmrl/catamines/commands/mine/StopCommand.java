@@ -1,46 +1,27 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.api.mine.Flag;
 import me.catalysmrl.catamines.api.mine.PropertyHolder;
-import me.catalysmrl.catamines.command.abstraction.mine.AbstractMineCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.command.utils.MineTarget;
-import me.catalysmrl.catamines.mine.components.manager.choice.Identifiable;
-import me.catalysmrl.catamines.utils.helper.Predicates;
-import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.command.SubCommand;
+import me.catalysmrl.catamines.command.argument.MineTargetArgument.Depth;
 import me.catalysmrl.catamines.utils.message.Message;
-import org.bukkit.command.CommandSender;
 
-public class StopCommand extends AbstractMineCommand {
+/** {@code /cm stop <target>}: sets the stopped flag. */
+public class StopCommand extends SubCommand {
 
-    public StopCommand() {
-        super("stop", "catamines.stop", Predicates.any(), false);
+    public StopCommand(CataMines plugin) {
+        super(plugin, "stop", Message.STOP_USAGE, Message.STOP_DESCRIPTION);
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx, MineTarget target)
-            throws CommandException {
-        PropertyHolder holder = (PropertyHolder) target.getTarget();
-        holder.setFlag(Flag.STOPPED, true);
-
-        String targetName = target.getMine().getName();
-        if (holder instanceof Identifiable) {
-            targetName = ((Identifiable) holder).getName();
-        }
-
-        Messages.sendPrefixed(sender, "&aStopped: " + targetName);
-        requireSave();
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.STOP_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.STOP_USAGE;
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.then(target(Depth.COMPOSITION).executes(ctx -> forEachTarget(ctx, (sender, target) -> {
+            ((PropertyHolder) target.getTarget()).setFlag(Flag.STOPPED, true);
+            Message.STOP_SUCCESS.send(sender, target.toPath());
+            return Outcome.CHANGED;
+        })));
     }
 }

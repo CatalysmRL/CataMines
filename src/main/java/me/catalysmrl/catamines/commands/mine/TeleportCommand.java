@@ -1,62 +1,52 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
+import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.api.mine.Flag;
 import me.catalysmrl.catamines.api.mine.PropertyHolder;
-import me.catalysmrl.catamines.command.abstraction.mine.AbstractMineCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.command.utils.MineTarget;
-import me.catalysmrl.catamines.utils.helper.Predicates;
-import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.command.SubCommand;
+import me.catalysmrl.catamines.command.argument.MineTargetArgument;
 import me.catalysmrl.catamines.utils.message.Message;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-public class TeleportCommand extends AbstractMineCommand {
+/** {@code /cm teleport <target> [player]}: teleports yourself or another player to a target's location. */
+public class TeleportCommand extends SubCommand {
 
-    public TeleportCommand() {
-        super("teleport", "catamines.teleport", Predicates.inRange(1, 2), false);
+    public TeleportCommand(CataMines plugin) {
+        super(plugin, "teleport", Message.TELEPORT_USAGE, Message.TELEPORT_DESCRIPTION, "tp");
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx, MineTarget target)
-            throws CommandException {
-        PropertyHolder holder = (PropertyHolder) target.getTarget();
-        Location loc = holder.getFlag(Flag.TELEPORT_LOCATION);
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        // A single target: teleporting one player to several places makes no sense.
+        node.then(argument(TARGET, new MineTargetArgument(plugin, this, MineTargetArgument.Depth.COMPOSITION, false))
+                .executes(ctx -> teleport(ctx, player(ctx), false))
+                .then(argument("player", ArgumentTypes.player()).executes(ctx -> {
+                    Player player = ctx.getArgument("player", PlayerSelectorArgumentResolver.class)
+                            .resolve(ctx.getSource()).getFirst();
+                    return teleport(ctx, player, true);
+                })));
+    }
 
-        if (loc == null) {
-            Messages.sendPrefixed(sender, "Teleport location not set for this target!");
-            return;
-        }
-
-        if (ctx.hasNext()) {
-            String playerName = ctx.next();
-            Player targetPlayer = Bukkit.getPlayer(playerName);
-            if (targetPlayer == null) {
-                Messages.sendPrefixed(sender, "Player not found: " + playerName);
-                return;
+    private int teleport(CommandContext<CommandSourceStack> ctx, Player player, boolean other)
+            throws CommandSyntaxException {
+        return forEachTarget(ctx, false, (sender, target) -> {
+            Location location = ((PropertyHolder) target.getTarget()).getFlagRecursive(Flag.TELEPORT_LOCATION);
+            if (location == null)
+                throw fail(sender, Message.TELEPORT_NOT_SET, target.toPath());
+            player.teleport(location);
+            if (other) {
+                Message.TELEPORT_SUCCESS_OTHER.send(sender, player.getName(), target.toPath());
+            } else {
+                Message.TELEPORT_SUCCESS.send(sender, target.toPath());
             }
-            targetPlayer.teleport(loc);
-            Messages.sendPrefixed(sender, "Teleported " + playerName + " to " + target.getMine().getName());
-        } else {
-            if (!(sender instanceof Player)) {
-                Messages.sendPrefixed(sender, "Only players can use this command!");
-                return;
-            }
-            ((Player) sender).teleport(loc);
-        }
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.TELEPORT_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.TELEPORT_USAGE;
+            return Outcome.UNCHANGED;
+        });
     }
 }

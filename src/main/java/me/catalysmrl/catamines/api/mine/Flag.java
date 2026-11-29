@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.api.mine;
 
+import java.util.List;
 import java.util.Objects;
 
 import org.bukkit.Location;
@@ -42,25 +43,14 @@ public class Flag<T> {
         return Objects.equals(name, flag.name);
     }
 
+    public static final List<Flag<?>> VALUES = List.of(STOPPED, TELEPORT_LOCATION, RESET_TELEPORT_LOCATION, WARN,
+            WARN_HOTBAR, WARN_GLOBAL, WARN_SECONDS, WARN_DISTANCE, TELEPORT_PLAYERS);
+
     public static Flag<?> getByName(String name) {
-        if (name.equalsIgnoreCase("stopped"))
-            return STOPPED;
-        if (name.equalsIgnoreCase("teleport-location"))
-            return TELEPORT_LOCATION;
-        if (name.equalsIgnoreCase("reset-teleport-location"))
-            return RESET_TELEPORT_LOCATION;
-        if (name.equalsIgnoreCase("warn"))
-            return WARN;
-        if (name.equalsIgnoreCase("warn-hotbar"))
-            return WARN_HOTBAR;
-        if (name.equalsIgnoreCase("warn-global"))
-            return WARN_GLOBAL;
-        if (name.equalsIgnoreCase("warn-seconds"))
-            return WARN_SECONDS;
-        if (name.equalsIgnoreCase("warn-distance"))
-            return WARN_DISTANCE;
-        if (name.equalsIgnoreCase("teleport-players"))
-            return TELEPORT_PLAYERS;
+        for (Flag<?> flag : VALUES) {
+            if (flag.name.equalsIgnoreCase(name))
+                return flag;
+        }
         return null;
     }
 

@@ -1,46 +1,33 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.api.mine.Flag;
-import me.catalysmrl.catamines.command.abstraction.mine.AbstractMineCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.command.utils.MineTarget;
-import me.catalysmrl.catamines.utils.helper.Predicates;
+import me.catalysmrl.catamines.api.mine.PropertyHolder;
+import me.catalysmrl.catamines.command.SubCommand;
+import me.catalysmrl.catamines.command.argument.ChoiceArgument;
+import me.catalysmrl.catamines.command.argument.MineTargetArgument.Depth;
 import me.catalysmrl.catamines.utils.message.Message;
-import me.catalysmrl.catamines.utils.message.Messages;
 
-import org.bukkit.command.CommandSender;
+/** {@code /cm unset <target> <flag>}: clears a flag so it inherits from the parent again. */
+public class UnsetCommand extends SubCommand {
 
-public class UnsetCommand extends AbstractMineCommand {
-    public UnsetCommand() {
-        super("unset", "catamines.unset", Predicates.equals(1), false);
+    public UnsetCommand(CataMines plugin) {
+        super(plugin, "unset", Message.UNSET_USAGE, Message.UNSET_DESCRIPTION);
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx, MineTarget target)
-            throws CommandException {
-        assertArgLength(ctx);
-        String flagName = ctx.next();
-        Flag<?> flag = Flag.getByName(flagName);
-
-        if (flag == null) {
-            Messages.sendPrefixed(sender, "&cUnknown flag: " + flagName);
-            return;
-        }
-
-        ((me.catalysmrl.catamines.api.mine.PropertyHolder) target.getTarget()).setFlag(flag, null);
-        Messages.sendPrefixed(sender, "&aUnset flag " + flag.getName() + " for target.");
-        requireSave();
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.UNSET_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.UNSET_USAGE;
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.then(target(Depth.COMPOSITION)
+                .then(argument("flag", ChoiceArgument.of(Flag.VALUES, Flag::getName, Message.UNSET_UNKNOWN_FLAG))
+                        .executes(ctx -> {
+                            Flag<?> flag = ctx.getArgument("flag", Flag.class);
+                            return forEachTarget(ctx, (sender, target) -> {
+                                ((PropertyHolder) target.getTarget()).setFlag(flag, null);
+                                Message.UNSET_SUCCESS.send(sender, flag.getName(), target.toPath());
+                                return Outcome.CHANGED;
+                            });
+                        })));
     }
 }

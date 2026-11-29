@@ -17,6 +17,8 @@ public class Message {
     public static final Message NO_MINES = Message.of("catamines.commandsystem.no-mines");
     public static final Message MINE_NOT_EXISTS = Message.of("catamines.commandsystem.mine-not-exist");
     public static final Message INVALID_TARGET = Message.of("catamines.commandsystem.invalid-target");
+    public static final Message NO_PENDING_CONFIRMATION = Message.of("catamines.commandsystem.no-pending-confirmation");
+    public static final Message COMMAND_ERROR = Message.of("catamines.commandsystem.error");
     public static final Message QUERY_ALL_HEADER = Message.of("catamines.commandsystem.query-all.header");
     public static final Message QUERY_ALL_ENTRY = Message.of("catamines.commandsystem.query-all.entry");
     public static final Message QUERY_ALL_FOOTER = Message.of("catamines.commandsystem.query-all.footer");
@@ -33,6 +35,7 @@ public class Message {
     public static final Message RELOAD_SUCCESS = Message.of("catamines.command.generic.reload.success");
     public static final Message RELOAD_DESCRIPTION = Message.of("catamines.command.generic.reload.description");
     public static final Message RELOAD_USAGE = Message.of("catamines.command.generic.reload.usage");
+    public static final Message RELOAD_UNSUPPORTED = Message.of("catamines.command.generic.reload.unsupported");
 
     public static final Message CONFIRM_HEADER = Message.of("catamines.command.generic.confirm.header");
     public static final Message CONFIRM_FOOTER = Message.of("catamines.command.generic.confirm.footer");
@@ -81,6 +84,7 @@ public class Message {
 
     public static final Message GUI_DESCRIPTION = Message.of("catamines.command.mine.gui.description");
     public static final Message GUI_USAGE = Message.of("catamines.command.mine.gui.usage");
+    public static final Message GUI_DISABLED = Message.of("catamines.command.mine.gui.disabled");
 
     public static final Message INFO_DESCRIPTION = Message.of("catamines.command.mine.info.description");
     public static final Message INFO_USAGE = Message.of("catamines.command.mine.info.usage");
@@ -100,6 +104,7 @@ public class Message {
     public static final Message RESETMODE_INVALID = Message.of("catamines.command.mine.resetmode.invalid");
     public static final Message RESETMODE_DESCRIPTION = Message.of("catamines.command.mine.resetmode.description");
     public static final Message RESETMODE_USAGE = Message.of("catamines.command.mine.resetmode.usage");
+    public static final Message RESETMODE_SUCCESS = Message.of("catamines.command.mine.resetmode.success");
 
     public static final Message RESETPERCENTAGE_SUCCESS = Message.of("catamines.command.mine.resetpercentage.success");
     public static final Message RESETPERCENTAGE_DESCRIPTION = Message
@@ -148,6 +153,8 @@ public class Message {
     public static final Message TELEPORT_SUCCESS = Message.of("catamines.command.mine.teleport.success");
     public static final Message TELEPORT_DESCRIPTION = Message.of("catamines.command.mine.teleport.description");
     public static final Message TELEPORT_USAGE = Message.of("catamines.command.mine.teleport.usage");
+    public static final Message TELEPORT_NOT_SET = Message.of("catamines.command.mine.teleport.not-set");
+    public static final Message TELEPORT_SUCCESS_OTHER = Message.of("catamines.command.mine.teleport.success-other");
 
     public static final Message TELEPORTPLAYERS_SUCCESS = Message.of("catamines.command.mine.teleportplayers.success");
     public static final Message TELEPORTPLAYERS_DESCRIPTION = Message
@@ -162,15 +169,12 @@ public class Message {
     public static final Message UNSET_SUCCESS = Message.of("catamines.command.mine.unset.success");
     public static final Message UNSET_DESCRIPTION = Message.of("catamines.command.mine.unset.description");
     public static final Message UNSET_USAGE = Message.of("catamines.command.mine.unset.usage");
+    public static final Message UNSET_UNKNOWN_FLAG = Message.of("catamines.command.mine.unset.unknown-flag");
 
     public static final Message WARN_SUCCESS = Message.of("catamines.command.mine.warn.success");
     public static final Message WARN_DESCRIPTION = Message.of("catamines.command.mine.warn.description");
     public static final Message WARN_USAGE = Message.of("catamines.command.mine.warn.usage");
 
-    public static final Message REGIONS_RESET_SUCCESS = Message.of("catamines.command.mine.regions.reset.success");
-    public static final Message REGIONS_RESET_DESCRIPTION = Message
-            .of("catamines.command.mine.regions.reset.description");
-    public static final Message REGIONS_RESET_USAGE = Message.of("catamines.command.mine.regions.reset.usage");
 
     private final String key;
 

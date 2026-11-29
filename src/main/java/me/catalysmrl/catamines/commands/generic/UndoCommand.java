@@ -1,47 +1,28 @@
 package me.catalysmrl.catamines.commands.generic;
 
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.command.abstraction.AbstractCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.utils.helper.Predicates;
+import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.utils.message.Message;
 import me.catalysmrl.catamines.utils.undo.UndoManager;
-import org.bukkit.command.CommandSender;
 
-import java.util.Collections;
-import java.util.List;
+public class UndoCommand extends SubCommand {
 
-public class UndoCommand extends AbstractCommand {
-
-    public UndoCommand() {
-        super("undo", "catamines.command.undo", Predicates.any(), false);
+    public UndoCommand(CataMines plugin) {
+        super(plugin, "undo", Message.UNDO_USAGE, Message.UNDO_DESCRIPTION);
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx) throws CommandException {
-        UndoManager.Result result = UndoManager.undoLast(sender, plugin);
-        if (result == null) {
-            Message.UNDO_EMPTY.send(sender);
-            return;
-        }
-
-        Message.UNDO_SUCCESS.send(sender, result.restored());
-        Message.UNDO_FOOTER.send(sender, result.description());
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.UNDO_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.UNDO_USAGE;
-    }
-
-    @Override
-    public List<String> tabComplete(CataMines plugin, CommandSender sender, CommandContext ctx) {
-        return Collections.emptyList();
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.executes(ctx -> {
+            UndoManager.Result result = UndoManager.undoLast(sender(ctx), plugin);
+            if (result == null)
+                throw fail(sender(ctx), Message.UNDO_EMPTY);
+            Message.UNDO_SUCCESS.send(sender(ctx), result.restored());
+            Message.UNDO_FOOTER.send(sender(ctx), result.description());
+            return Command.SINGLE_SUCCESS;
+        });
     }
 }

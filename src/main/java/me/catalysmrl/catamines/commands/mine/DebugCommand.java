@@ -1,32 +1,23 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.command.abstraction.mine.AbstractMineCommand;
-import me.catalysmrl.catamines.command.utils.CommandContext;
-import me.catalysmrl.catamines.command.utils.CommandException;
-import me.catalysmrl.catamines.command.utils.MineTarget;
-import me.catalysmrl.catamines.utils.helper.Predicates;
-import org.bukkit.command.CommandSender;
+import me.catalysmrl.catamines.command.SubCommand;
+import me.catalysmrl.catamines.command.argument.MineTargetArgument.Depth;
 import me.catalysmrl.catamines.utils.message.Message;
 
-public class DebugCommand extends AbstractMineCommand {
-    public DebugCommand() {
-        super("debug", "catamines.debug", Predicates.any(), false);
+public class DebugCommand extends SubCommand {
+
+    public DebugCommand(CataMines plugin) {
+        super(plugin, "debug", Message.DEBUG_USAGE, Message.DEBUG_DESCRIPTION);
     }
 
     @Override
-    public void execute(CataMines plugin, CommandSender sender, CommandContext ctx, MineTarget target)
-            throws CommandException {
-        sender.sendMessage(target.getMine().toString());
-    }
-
-    @Override
-    public Message getDescription() {
-        return Message.DEBUG_DESCRIPTION;
-    }
-
-    @Override
-    public Message getUsage() {
-        return Message.DEBUG_USAGE;
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.then(target(Depth.MINE).executes(ctx -> forEachTarget(ctx, false, (sender, target) -> {
+            sender.sendMessage(target.getMine().toString());
+            return Outcome.UNCHANGED;
+        })));
     }
 }
