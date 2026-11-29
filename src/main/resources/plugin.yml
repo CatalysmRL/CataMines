@@ -1,7 +1,7 @@
 name: ${pluginName}
 version: ${version}
 main: me.catalysmrl.catamines.CataMines
-api-version: 1.16
+api-version: '1.21'
 authors: [ CatalysmRL (C4t4lysm) ]
 description: ${description}
 load: POSTWORLD

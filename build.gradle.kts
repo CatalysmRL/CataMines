@@ -1,11 +1,17 @@
 plugins {
     java
-    id("com.gradleup.shadow") version "9.3.2"
+    id("com.gradleup.shadow") version "9.6.1"
 }
 
 group = "me.catalysmrl"
 version = "3.0.0"
 description = "Mines management plugin"
+
+// Supported range follows FastAsyncWorldEdit: 2.16.3 supports Minecraft 1.21 - 26.3.
+// Compile against the newest API that still targets Java 21 (1.21.11). Paper 26.x needs Java 25,
+// so building against it would drop 1.21.x servers. Java 21 bytecode runs on both.
+val paperApiVersion = "1.21.11-R0.1-SNAPSHOT"
+val faweVersion = "2.16.3"
 
 java {
     toolchain {
@@ -17,60 +23,54 @@ repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://maven.enginehub.org/repo/")
-    maven("https://repo.extendedclip.com/content/repositories/placeholderapi/")
+    maven("https://repo.extendedclip.com/releases/")
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:$paperApiVersion")
 
-    implementation(platform("com.intellectualsites.bom:bom-newest:1.55")) // Ref: https://github.com/IntellectualSites/bom
-    compileOnly("com.fastasyncworldedit:FastAsyncWorldEdit-Core")
-    compileOnly("com.fastasyncworldedit:FastAsyncWorldEdit-Bukkit") { isTransitive = false }
-    implementation("net.kyori:adventure-nbt:4.17.0")
-    implementation("net.kyori:adventure-text-serializer-gson:4.17.0")
+    compileOnly("com.fastasyncworldedit:FastAsyncWorldEdit-Core:$faweVersion")
+    compileOnly("com.fastasyncworldedit:FastAsyncWorldEdit-Bukkit:$faweVersion") { isTransitive = false }
 
-    implementation("org.bstats:bstats-bukkit:3.1.0")
-    compileOnly("me.clip:placeholderapi:2.11.6")
+    compileOnly("me.clip:placeholderapi:2.12.3")
+
+    implementation("org.bstats:bstats-bukkit:3.2.1")
 }
 
 tasks {
     processResources {
         filteringCharset = "UTF-8"
 
+        // Resolve values at configuration time (accessing `project` during execution is deprecated).
+        val props = mapOf(
+            "pluginName" to "CataMines",
+            "version" to project.version.toString(),
+            "description" to (project.description ?: ""),
+            "main" to "me.catalysmrl.catamines.CataMines",
+        )
+        inputs.properties(props)
+
         filesMatching("plugin.yml") {
-            expand(
-                "pluginName" to "CataMines",
-                "version" to project.version.toString(),
-                "description" to (project.description ?: ""),
-                "main" to "me.catalysmrl.catamines.CataMines",
-            )
+            expand(props)
         }
     }
 
     compileJava {
         options.encoding = "UTF-8"
+        options.release.set(21)
         exclude("**/legacycatamines/**")
     }
 
     shadowJar {
-        dependsOn(processResources)
-
         archiveBaseName.set("catamines")
         archiveVersion.set(project.version.toString())
+        archiveClassifier.set("")
 
         relocate("org.bstats", "me.catalysmrl.catamines.shaded.metrics")
-
-        from(processResources) {
-            include("plugin.yml")
-        }
-
-        from(processResources) {
-            exclude("plugin.yml")
-        }
     }
 
     jar {
-        enabled = false // disable normal jar
+        enabled = false // only ship the shaded jar
     }
 
     build {
