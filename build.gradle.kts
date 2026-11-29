@@ -1,6 +1,6 @@
 plugins {
     java
-    id("com.gradleup.shadow") version "9.2.2"
+    id("com.gradleup.shadow") version "9.3.2"
 }
 
 group = "me.catalysmrl"
@@ -40,8 +40,8 @@ tasks {
         filesMatching("plugin.yml") {
             expand(
                 "pluginName" to "CataMines",
-                "version" to project.version,
-                "description" to project.description,
+                "version" to project.version.toString(),
+                "description" to (project.description ?: ""),
                 "main" to "me.catalysmrl.catamines.CataMines",
             )
         }
