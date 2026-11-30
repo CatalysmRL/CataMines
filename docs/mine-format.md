@@ -238,8 +238,8 @@ the original. v2 mine files get a migrator once the v3 format is final.
 
 ## Build order
 
-The new core is built next to the old `mine/` and `managers/` code. Commands switch over once it works, then
-the old code is deleted.
+Status: phases 1-3 are done and the old code is gone. Phase 4 is partly done (commands on the new core, no GUI
+and no commands for adding regions/variants yet).
 
 1. **Model and file format.** Plain data classes for mines, regions, variants, steps, block entries and roll
    modes; load/save this format with clear errors (file, path, reason). No WorldEdit in the model, so it can be

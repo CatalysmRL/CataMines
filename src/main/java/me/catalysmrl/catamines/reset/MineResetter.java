@@ -1,0 +1,216 @@
+package me.catalysmrl.catamines.reset;
+
+import me.catalysmrl.catamines.worldedit.CompiledMine;
+
+import com.sk89q.worldedit.EditSession;
+import com.sk89q.worldedit.WorldEdit;
+import com.sk89q.worldedit.WorldEditException;
+import com.sk89q.worldedit.function.operation.Operation;
+import com.sk89q.worldedit.function.operation.Operations;
+import com.sk89q.worldedit.math.BlockVector3;
+import com.sk89q.worldedit.session.ClipboardHolder;
+import me.catalysmrl.catamines.engine.ResetPlan;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.runtime.MineRegistry;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.SplittableRandom;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+
+/**
+ * Resets mines: rolls a plan, fills the regions through WorldEdit and records the result.
+ * <p>
+ * With FAWE the filling runs async (FAWE supports that); with plain WorldEdit it runs on the main thread.
+ * Everything else (compiling, state, teleporting players) happens on the main thread.
+ */
+public final class MineResetter {
+
+    public enum Result { RESET, ALREADY_RESETTING }
+
+    private final Plugin plugin;
+    private final MineRegistry registry;
+    private final File schematicsDir;
+    private final boolean async;
+    private final SplittableRandom random = new SplittableRandom();
+    private final Map<String, CompiledMine> compiled = new ConcurrentHashMap<>();
+    private final Map<String, Failure> failures = new ConcurrentHashMap<>();
+
+    public MineResetter(Plugin plugin, MineRegistry registry, File schematicsDir, boolean async) {
+        this.plugin = plugin;
+        this.registry = registry;
+        this.schematicsDir = schematicsDir;
+        this.async = async;
+    }
+
+    /**
+     * The compiled form of a mine's current definition, cached until the definition changes. Main thread only.
+     */
+    public CompiledMine compile(Mine mine) throws CompiledMine.CompileException {
+        MineDefinition definition = mine.definition();
+        CompiledMine cached = compiled.get(mine.name());
+        if (cached != null && cached.definition() == definition)
+            return cached;
+        // Failures are cached too: block breaks ask for the compiled mine all the time.
+        Failure failure = failures.get(mine.name());
+        if (failure != null && failure.definition() == definition)
+            throw failure.exception();
+        try {
+            CompiledMine fresh = CompiledMine.compile(definition, schematicsDir);
+            compiled.put(mine.name(), fresh);
+            failures.remove(mine.name());
+            return fresh;
+        } catch (CompiledMine.CompileException e) {
+            failures.put(mine.name(), new Failure(definition, e));
+            plugin.getLogger().warning("Mine " + mine.name() + " can't be used: " + String.join("; ", e.problems()));
+            throw e;
+        }
+    }
+
+    /**
+     * Compiles every mine ahead of time. The first block/pattern parse initializes WorldEdit's registries, which
+     * would otherwise cause a lag spike on the first reset. Also reports broken mines (logged by compile).
+     */
+    public void warmUp(java.util.Collection<Mine> mines) {
+        for (Mine mine : mines) {
+            try {
+                compile(mine);
+            } catch (CompiledMine.CompileException ignored) {
+            }
+        }
+    }
+
+    /** Drops cached compilations, e.g. after a reload or when a world loads (problems may be fixed now). */
+    public void clearCache() {
+        compiled.clear();
+        failures.clear();
+    }
+
+    private record Failure(MineDefinition definition, CompiledMine.CompileException exception) {
+    }
+
+    /**
+     * Starts a reset. Call on the main thread. The future completes on the main thread once the mine is filled;
+     * it fails with {@link CompiledMine.CompileException} if the mine can't be compiled.
+     */
+    public CompletableFuture<Result> reset(Mine mine) {
+        if (!mine.tryStartReset())
+            return CompletableFuture.completedFuture(Result.ALREADY_RESETTING);
+
+        CompletableFuture<Result> future = new CompletableFuture<>();
+        CompiledMine compiledMine;
+        try {
+            compiledMine = compile(mine);
+        } catch (CompiledMine.CompileException e) {
+            mine.finishReset();
+            future.completeExceptionally(e);
+            return future;
+        }
+
+        // The reset counts from when it started, so the timer doesn't drift by however long filling takes
+        long startedAt = System.currentTimeMillis();
+        ResetPlan plan = mine.state().rollPlan(compiledMine.definition(), random);
+        List<CompiledMine.CompiledStep> steps = new ArrayList<>();
+        for (ResetPlan.StepRef ref : plan.steps())
+            compiledMine.step(ref).ifPresent(steps::add);
+
+        Runnable fill = () -> {
+            try {
+                long blocks = fill(steps);
+                Bukkit.getScheduler().runTask(plugin, () -> finish(mine, plan, steps, startedAt, blocks, future));
+            } catch (Throwable t) {
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    mine.finishReset();
+                    plugin.getLogger().log(Level.SEVERE, "Failed to reset mine " + mine.name(), t);
+                    future.completeExceptionally(t);
+                });
+            }
+        };
+
+        if (async)
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, fill);
+        else
+            fill.run();
+        return future;
+    }
+
+    private void finish(Mine mine, ResetPlan plan, List<CompiledMine.CompiledStep> steps, long startedAt,
+            long blocks, CompletableFuture<Result> future) {
+        mine.state().recordReset(plan, startedAt, blocks);
+        registry.saveState(mine);
+        mine.finishReset();
+        moveTrappedPlayers(steps);
+        future.complete(Result.RESET);
+    }
+
+    /** Fills every step in order and returns how many block positions the reset covered. */
+    private static long fill(List<CompiledMine.CompiledStep> steps) throws WorldEditException {
+        for (CompiledMine.CompiledStep step : steps) {
+            CompiledMine.CompiledRegion region = step.region();
+            try (EditSession session = WorldEdit.getInstance().newEditSessionBuilder()
+                    .world(region.world()).maxBlocks(-1).build()) {
+                if (region.schematic() != null) {
+                    ClipboardHolder holder = new ClipboardHolder(region.schematic());
+                    holder.setTransform(region.transform());
+                    Operation paste = holder.createPaste(session).to(region.origin()).ignoreAirBlocks(false).build();
+                    Operations.complete(paste);
+                } else if (step.pattern() != null) {
+                    session.setBlocks(region.region(), step.pattern());
+                }
+            }
+        }
+        return countBlocks(steps);
+    }
+
+    /**
+     * Counts positions covered by the steps that placed something, each position once: a position counts for the
+     * last step whose region contains it.
+     */
+    static long countBlocks(List<CompiledMine.CompiledStep> steps) {
+        long count = 0;
+        for (int i = 0; i < steps.size(); i++) {
+            CompiledMine.CompiledStep step = steps.get(i);
+            if (step.pattern() == null && step.region().schematic() == null)
+                continue;
+            for (BlockVector3 position : step.region().region()) {
+                boolean coveredLater = false;
+                for (int j = i + 1; j < steps.size() && !coveredLater; j++) {
+                    CompiledMine.CompiledStep later = steps.get(j);
+                    coveredLater = (later.pattern() != null || later.region().schematic() != null)
+                            && later.region().world().getName().equals(step.region().world().getName())
+                            && later.region().region().contains(position);
+                }
+                if (!coveredLater)
+                    count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Players inside a freshly filled region would suffocate: move them to just above it. Placeholder behavior until
+     * mines get configurable reset teleports.
+     */
+    private static void moveTrappedPlayers(List<CompiledMine.CompiledStep> steps) {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            Location location = player.getLocation();
+            for (CompiledMine.CompiledStep step : steps) {
+                if ((step.pattern() == null && step.region().schematic() == null) || !step.region().contains(location))
+                    continue;
+                Location safe = location.clone();
+                safe.setY(step.region().region().getMaximumPoint().y() + 1);
+                player.teleport(safe);
+                break;
+            }
+        }
+    }
+}

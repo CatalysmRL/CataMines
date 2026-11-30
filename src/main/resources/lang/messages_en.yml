@@ -1,11 +1,10 @@
 catamines:
   universal:
     mine:
-      save-exception: "%p &cCould not save mine {0}!"
-      delete-exception: "%p &cCould not delete mine {0}!"
+      save-exception: "%p &cCould not save mine {0}! Check the console."
+      delete-exception: "%p &cCould not delete the file of mine {0}! Check the console."
 
   commandsystem:
-    unknown-command: "%p &7&7Unknown command."
     only-players: "%p &cOnly players may execute this command!"
     no-permission: "%p &cYou do not have the permissions to do that!"
     mine-not-exist: "%p &cMine does not exist!"
@@ -13,16 +12,6 @@ catamines:
     no-mines: "%p &cNo mines found!"
     no-pending-confirmation: "%p &7You have no pending confirmations."
     error: "%p &cSomething went wrong for &6{0}&c. Check the console."
-    query-all:
-      header:
-        - ""
-        - "&5Querying all mines..."
-        - ""
-      entry: "&7>> &f{0}"
-      footer:
-        - ""
-        - "&5Applied to &a{0} &5targets."
-        - ""
 
   command:
     generic:
@@ -32,172 +21,124 @@ catamines:
         usage: "/cm help"
       list:
         header: "&8&m----------------&r &6Mines &8&m----------------"
+        entry: "&7- &b{0} &7({1}&7) &8| &7{2}% left"
         description: "Lists all mines."
         usage: "/cm list"
       reload:
-        success: "%p &7&aReloaded CataMines."
-        unsupported: "%p &cReloading is not supported yet!"
-        description: "Reloads CataMines."
+        success: "%p &7Reloaded &b{0} &7mines."
+        failed: "%p &c{0} couldn't be loaded: &7{1}"
+        description: "Reloads all mine files."
         usage: "/cm reload"
       confirm:
-        header: "%p &c⚠ This will affect &6{0} &ctargets!"
+        header: "%p &c⚠ This will affect &6{0} &cmines!"
         footer: "%p &6/cm confirm &7to proceed."
         description: "Confirms a pending action."
         usage: "/cm confirm"
       undo:
         empty: "%p &7You have nothing to undo."
-        success: "%p &aRestored &b{0} &amines."
-        footer: "%p &7{0}"
-        description: "Undoes changes."
+        success: "%p &aUndid &7{1} &8(&b{0} &7mines&8)"
+        description: "Undoes your last change."
         usage: "/cm undo"
       redo:
         empty: "%p &7You have nothing to redo."
-        success: "%p &aRedid &b{0} &amines."
-        footer: "%p &7Redo: {0}"
-        description: "Redoes changes."
+        success: "%p &aRedid &7{1} &8(&b{0} &7mines&8)"
+        description: "Redoes your last undone change."
         usage: "/cm redo"
 
     mine:
       create:
         mine-exists: "%p &cMine &6{0} &calready exists!"
-        region-exists: "%p &cRegion &6{0} &calready exists!"
-        incomplete-region: "%p &cYou must select a region!"
-        invalid-name: "%p &cInvalid name! Use letters, numbers, - and _ (mine:region:composition)."
-        invalid-schematic: "%p &cCould not load schematic &6{0}&c!"
-        success: "%p &7Mine &b{0} &7has been created."
-        region-success: "%p &7Region &b{0} &7has been created in &b{1}&7."
-        description: "Creates a mine, region or composition."
-        usage: "/cm create <mine[:region[:composition]]> [schematic]"
-
-      composition:
-        create:
-          composition-exists: "%p &cComposition &6{0} &calready exists!"
-          success: "%p &7Composition &b{0} &7has been created in &b{2}:{1}&7."
-
-      debug:
-        description: "Debugs a mine."
-        usage: "/cm debug <mine>"
+        incomplete-region: "%p &cSelect a region with WorldEdit first!"
+        unsupported-selection: "%p &cThis kind of WorldEdit selection isn't supported. Use cuboid, poly2d, ellipsoid, sphere, cylinder or convex."
+        invalid-name: "%p &cInvalid name! Use letters, numbers, - and _."
+        invalid-schematic: "%p &cNo schematic &6{0} &cin plugins/CataMines/schematics/!"
+        success: "%p &7Mine &b{0} &7created. Add blocks with &6/cm set {0} <block> <chance>&7."
+        description: "Creates a mine from your selection or a schematic."
+        usage: "/cm create <mine> [schematic]"
 
       delete:
-        io-exception: "%p &cCould not delete mine file!"
-        success: "%p &b{0} &7has been deleted."
-        description: "Deletes a mine, region or composition."
-        usage: "/cm delete <target>"
-
-      displayname:
-        success: "%p &7Display name changed from &b{0} &7to &a{1}&7."
-        description: "Sets the display name of a mine."
-        usage: "/cm displayname <mine> <displayname>"
-
-      gui:
-        disabled: "%p &cThe GUI is currently disabled in this version."
-        description: "Opens the mine list gui or gui of a mine."
-        usage: "/cm gui"
-
-      info:
-        description: "Shows information about a mine."
-        usage: "/cm info <mine>"
-
-      redefine:
-        success: "%p &7Region &b{0} &7has been redefined."
-        description: "Redefines a region to your selection."
-        usage: "/cm redefine <mine[:region]>"
+        success: "%p &7Mine &b{0} &7has been deleted. &8(/cm undo)"
+        description: "Deletes a mine."
+        usage: "/cm delete <mine>"
 
       rename:
         success: "%p &7Mine &b{0} &7has been renamed to &a{1}&7."
         description: "Renames a mine."
         usage: "/cm rename <mine> <new-name>"
 
+      displayname:
+        success: "%p &7Display name of &b{0} &7set to &r{1}&7."
+        description: "Sets the display name of a mine."
+        usage: "/cm displayname <mine> <display name>"
+
+      info:
+        header: "&8&m-------------&r &b{0} &7({1}&7) &8&m-------------"
+        region: "&7Region &b{0}&7: {1} in {2}"
+        variant: "&7Variant &b{0} &7(weight {1}, steps {2})"
+        step: "&8  - &7fill &b{0}&7: {1}"
+        reset: "&7Resets: {0}"
+        state: "&7Blocks left: &a{0}&7/&a{1} &7({2}%) &8| &7last reset: {3} &8| &7next: {4}"
+        problem: "&c⚠ {0}"
+        time:
+          never: "never"
+          ago: "{0} ago"
+          in: "in {0}"
+          resetting: "&eresetting..."
+          none: "-"
+        reset-conditions:
+          manual: "manually only"
+          timer: "every {0}"
+          remaining: "below {0}% left"
+        content:
+          empty: "&8no blocks yet"
+          pattern: "pattern {0}"
+          schematic: "schematic"
+        description: "Shows a mine's regions, variants and state."
+        usage: "/cm info <mine>"
+
       reset:
         success: "%p &b{0} &7has been reset."
-        description: "Resets a mine or region."
-        usage: "/cm reset <mine[:region]>"
-
-      resetmode:
-        invalid: "%p &cInvalid reset mode &6{0}&c!"
-        success: "%p &7Reset mode of &b{0} &7set to &a{1}&7."
-        description: "Sets the reset mode of a mine."
-        usage: "/cm resetmode <mine> <time|percentage|time_percentage>"
-
-      resetpercentage:
-        invalid: "%p &cInvalid reset percentage!"
-        success: "%p &7Reset percentage of &b{0} &7set to &a{1}%&7."
-        description: "Sets the reset percentage of a mine."
-        usage: "/cm resetpercentage <mine> <percentage>"
+        already-resetting: "%p &7{0} is already resetting."
+        failed: "%p &c{0} can't be reset: &7{1}"
+        description: "Resets a mine."
+        usage: "/cm reset <mine>"
 
       set:
         invalid-blockstate: "%p &cInvalid block: &7{0}"
-        invalid-number: "%p &cYour chance must be a number!"
-        invalid-chance: "%p &cYour chance must be between 0 and 100%!"
-        invalid-region: "%p &cYou must select a region first!"
-        invalid-composition: "%p &cComposition is invalid!"
-        success: "%p &7Set &b{1} &7to &a{2}% &7for mine &6{0} {3} {4}&7. You have &6{5}%&7 left over."
-        description: "Adds a block to a composition."
-        usage: "/cm set <target> <block> [chance]"
+        pattern-step: "%p &c{0} uses a pattern, edit it in the mine file."
+        no-step: "%p &cNo matching step in &6{0}&c."
+        success: "%p &7Set &b{1} &7to &a{2} &7in &6{0}&7. Total weight: &a{3}"
+        description: "Adds a block to a mine or changes its chance."
+        usage: "/cm set <mine[:variant[:region]]> <block> [chance]"
 
-      setresetteleport:
-        success: "%p &7Reset teleport set for &b{0}&7."
-        description: "Sets where players are sent when a mine resets."
-        usage: "/cm setresetteleport <target>"
+      unset:
+        not-found: "%p &6{1} &cisn't in &6{0}&c."
+        success: "%p &7Removed &b{1} &7from &6{0}&7."
+        description: "Removes a block from a mine."
+        usage: "/cm unset <mine[:variant[:region]]> <block>"
 
-      setteleport:
-        success: "%p &7Teleport set for &b{0}&7."
-        description: "Sets the teleport location."
-        usage: "/cm setteleport <target>"
-
-      start:
-        success: "%p &b{0} &7has been started."
-        description: "Starts a mine, region or composition."
-        usage: "/cm start <target>"
-
-      starttasks:
-        success: "%p &7Started all mine tasks."
-        description: "Starts all mine tasks."
-        usage: "/cm starttasks"
-
-      stop:
-        success: "%p &b{0} &7has been stopped."
-        description: "Stops a mine, region or composition."
-        usage: "/cm stop <target>"
-
-      stoptasks:
-        success: "%p &7Stopped all mine tasks."
-        description: "Stops all mine tasks."
-        usage: "/cm stoptasks"
-
-      sync:
-        success: "%p &7Synced all mines."
-        description: "Reloads all mines from their files."
-        usage: "/cm sync"
-
-      teleport:
-        success: "%p &7Teleported to &b{0}&7."
-        success-other: "%p &7Teleported &a{0} &7to &b{1}&7."
-        not-set: "%p &cNo teleport location set for &6{0}&c!"
-        description: "Teleports you or a player to a mine."
-        usage: "/cm teleport <target> [player]"
-
-      teleportplayers:
-        success: "%p &7Teleport players set to &a{0} &7for &b{1}&7."
-        description: "Whether players inside are teleported out on reset."
-        usage: "/cm teleportplayers <target> <true|false>"
+      redefine:
+        success: "%p &7Region &b{0} &7now uses your selection."
+        description: "Sets a region to your WorldEdit selection."
+        usage: "/cm redefine <mine[:region]>"
 
       timer:
         invalid-format: "%p &cInvalid time unit &6{0}&c!"
-        success: "%p &7Set reset delay."
-        description: "Sets the reset delay of a mine."
-        usage: "/cm timer <mine> <amount> [s|m|h|d]"
+        success: "%p &7{0} now resets every &a{1}&7."
+        off: "%p &7{0} no longer resets on a timer."
+        description: "Sets how often a mine resets."
+        usage: "/cm timer <mine> <amount> [s|m|h|d] | off"
 
-      unset:
-        success: "%p &7Unset &b{0} &7of &b{1}&7."
-        unknown-flag: "%p &cUnknown flag &6{0}&c!"
-        description: "Unsets a flag so it is inherited again."
-        usage: "/cm unset <target> <flag>"
+      resetpercentage:
+        success: "%p &7{0} now resets below &a{1}% &7blocks left."
+        off: "%p &7{0} no longer resets by blocks left."
+        description: "Resets a mine when few blocks are left."
+        usage: "/cm resetpercentage <mine> <percentage>"
 
-      warn:
-        success: "%p &7Set warning settings."
-        description: "Configures warning settings."
-        usage: "/cm warn <mine> <...>"
+      gui:
+        disabled: "%p &cThe GUI is currently disabled in this version."
+        description: "Opens the mine GUI."
+        usage: "/cm gui"
 
 GUI:
   Universal:

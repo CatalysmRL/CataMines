@@ -2,15 +2,21 @@ package me.catalysmrl.catamines.commands.mine;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.sk89q.worldedit.IncompleteRegionException;
-import com.sk89q.worldedit.regions.RegionSelector;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
-import me.catalysmrl.catamines.command.argument.MineTargetArgument.Depth;
+import me.catalysmrl.catamines.command.argument.MineTargetArgument;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.utils.message.Message;
-import me.catalysmrl.catamines.utils.worldedit.WorldEditUtils;
+import me.catalysmrl.catamines.worldedit.Regions;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
 
-/** {@code /cm redefine <mine[:region]>}: sets a region to the player's WorldEdit selection. */
+/**
+ * {@code /cm redefine <mine[:region]>}: sets a region to the player's WorldEdit selection. Without a region, the
+ * mine's first region. Schematic regions move their origin to the player's position instead.
+ */
 public class RedefineCommand extends SubCommand {
 
     public RedefineCommand(CataMines plugin) {
@@ -19,23 +25,32 @@ public class RedefineCommand extends SubCommand {
 
     @Override
     protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
-        node.then(target(Depth.REGION).executes(ctx -> {
-            RegionSelector selector = WorldEditUtils.getSelector(player(ctx));
-            if (!selector.isDefined())
-                throw fail(sender(ctx), Message.SET_INVALID_REGION);
+        node.then(argument(TARGET, new MineTargetArgument(registry(), this, MineTargetArgument.Kind.REGION, false))
+                .executes(ctx -> {
+                    Player player = player(ctx);
+                    return forEachTarget(ctx, (sender, mine, target) -> {
+                        MineDefinition definition = mine.definition();
+                        String regionName = target.second() != null ? target.second()
+                                : definition.regions().keySet().iterator().next();
+                        RegionDefinition current = definition.regions().get(regionName);
 
-            return forEachTarget(ctx, (sender, target) -> {
-                target.resolveDefaults();
-                if (target.getRegion() == null)
-                    throw fail(sender, Message.INVALID_TARGET, target.toPath());
-                try {
-                    target.getRegion().redefineRegion(selector);
-                } catch (IncompleteRegionException e) {
-                    throw fail(sender, Message.SET_INVALID_REGION);
-                }
-                Message.REDEFINE_SUCCESS.send(sender, target.toPath());
-                return Outcome.CHANGED;
-            });
-        }));
+                        RegionDefinition redefined;
+                        if (current instanceof RegionDefinition.Schematic schematic) {
+                            Location at = player.getLocation();
+                            redefined = new RegionDefinition.Schematic(at.getWorld().getName(), schematic.file(),
+                                    new RegionDefinition.Vec3(at.getBlockX(), at.getBlockY(), at.getBlockZ()),
+                                    schematic.rotate());
+                        } else {
+                            try {
+                                redefined = Regions.fromWorldEdit(Regions.selection(player))
+                                        .orElseThrow(() -> fail(sender, Message.CREATE_UNSUPPORTED_SELECTION));
+                            } catch (IncompleteRegionException e) {
+                                throw fail(sender, Message.CREATE_INCOMPLETE_REGION);
+                            }
+                        }
+                        Message.REDEFINE_SUCCESS.send(sender, mine.name() + ":" + regionName);
+                        return definition.withRegion(regionName, redefined);
+                    });
+                }));
     }
 }

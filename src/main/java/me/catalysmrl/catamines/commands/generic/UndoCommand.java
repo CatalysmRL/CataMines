@@ -8,6 +8,9 @@ import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.utils.message.Message;
 import me.catalysmrl.catamines.utils.undo.UndoManager;
 
+import java.io.IOException;
+import java.util.logging.Level;
+
 public class UndoCommand extends SubCommand {
 
     public UndoCommand(CataMines plugin) {
@@ -17,11 +20,17 @@ public class UndoCommand extends SubCommand {
     @Override
     protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
         node.executes(ctx -> {
-            UndoManager.Result result = UndoManager.undoLast(sender(ctx), plugin);
+            UndoManager.Result result;
+            try {
+                result = UndoManager.undo(sender(ctx), registry());
+            } catch (IOException e) {
+                plugin.getLogger().log(Level.SEVERE, "Undo failed", e);
+                throw fail(sender(ctx), Message.COMMAND_ERROR, "undo");
+            }
             if (result == null)
                 throw fail(sender(ctx), Message.UNDO_EMPTY);
-            Message.UNDO_SUCCESS.send(sender(ctx), result.restored());
-            Message.UNDO_FOOTER.send(sender(ctx), result.description());
+            plugin.getResetter().clearCache();
+            Message.UNDO_SUCCESS.send(sender(ctx), result.restored(), result.description());
             return Command.SINGLE_SUCCESS;
         });
     }

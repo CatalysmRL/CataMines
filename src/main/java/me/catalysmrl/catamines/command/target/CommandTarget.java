@@ -1,59 +1,34 @@
 package me.catalysmrl.catamines.command.target;
 
-import me.catalysmrl.catamines.api.mine.CataMine;
-import me.catalysmrl.catamines.managers.MineManager;
-import me.catalysmrl.catamines.mine.components.composition.CataMineComposition;
-import me.catalysmrl.catamines.mine.components.region.CataMineRegion;
+import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.runtime.MineRegistry;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A parsed {@code mine[:region[:composition]]} target. Every segment is either a name or {@code *}.
- * Examples: {@code mine}, {@code mine:lower}, {@code mine:*}, {@code *}, {@code *:*:*}, {@code *:default}.
+ * A parsed command target: {@code mine}, {@code mine:region} or {@code mine:variant:region}, each segment a
+ * name or {@code *}. What the second and third segment mean depends on the command's
+ * {@link me.catalysmrl.catamines.command.argument.MineTargetArgument.Kind}.
  */
-public record CommandTarget(String raw, String mine, @Nullable String region, @Nullable String composition) {
+public record CommandTarget(String raw, String mine, @Nullable String second, @Nullable String third) {
 
     public static final String WILDCARD = "*";
 
-    /** True if the target spans every mine ({@code *...}). Requires confirmation. */
+    /** Every mine ({@code *...}): needs {@code catamines.admin} and a confirmation. */
     public boolean isGlobal() {
         return WILDCARD.equals(mine);
     }
 
-    /** True if the target can resolve to more than one mine, region or composition. */
-    public boolean isMultiple() {
-        return WILDCARD.equals(mine) || WILDCARD.equals(region) || WILDCARD.equals(composition);
+    /** The mines this target covers right now. */
+    public List<Mine> mines(MineRegistry registry) {
+        if (isGlobal())
+            return List.copyOf(registry.all());
+        return registry.get(mine).map(List::of).orElse(List.of());
     }
 
-    /** Resolves this target against the currently loaded mines. */
-    public List<MineTarget> expand(MineManager mineManager) {
-        List<MineTarget> targets = new ArrayList<>();
-        for (CataMine m : new ArrayList<>(mineManager.getMines())) {
-            if (!matches(mine, m.getName()))
-                continue;
-            if (region == null) {
-                targets.add(new MineTarget(m, null, null));
-                continue;
-            }
-            for (CataMineRegion r : new ArrayList<>(m.getRegionManager().getChoices())) {
-                if (!matches(region, r.getName()))
-                    continue;
-                if (composition == null) {
-                    targets.add(new MineTarget(m, r, null));
-                    continue;
-                }
-                for (CataMineComposition c : new ArrayList<>(r.getCompositionManager().getChoices())) {
-                    if (matches(composition, c.getName()))
-                        targets.add(new MineTarget(m, r, c));
-                }
-            }
-        }
-        return targets;
-    }
-
-    private static boolean matches(String pattern, String name) {
-        return WILDCARD.equals(pattern) || pattern.equals(name);
+    /** Whether a name matches a segment: null (not given) and {@code *} match everything. */
+    public static boolean matches(@Nullable String segment, String name) {
+        return segment == null || WILDCARD.equals(segment) || segment.equals(name);
     }
 }

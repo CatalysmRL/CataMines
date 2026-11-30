@@ -19,6 +19,10 @@ public record Step(String region, Content content, double chance, Triggers trigg
         Objects.requireNonNull(triggers);
     }
 
+    public Step withContent(Content content) {
+        return new Step(region, content, chance, triggers);
+    }
+
     /** What a step places. */
     public sealed interface Content {
     }

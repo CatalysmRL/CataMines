@@ -1,15 +1,19 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
-import me.catalysmrl.catamines.command.argument.MineTargetArgument.Depth;
+import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.utils.undo.UndoManager;
 
 import java.io.IOException;
+import java.util.Map;
+import java.util.logging.Level;
 
-/** {@code /cm delete <target>}: deletes a mine, a region or a composition. */
+/** {@code /cm delete <mine>}: deletes the mine file (undoable with {@code /cm undo}). */
 public class DeleteCommand extends SubCommand {
 
     public DeleteCommand(CataMines plugin) {
@@ -18,24 +22,17 @@ public class DeleteCommand extends SubCommand {
 
     @Override
     protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
-        node.then(target(Depth.COMPOSITION).executes(ctx -> forEachTarget(ctx, (sender, target) -> {
-            if (target.getComposition() != null) {
-                target.getRegion().getCompositionManager().remove(target.getComposition());
-                Message.DELETE_SUCCESS.send(sender, target.toPath());
-                return Outcome.CHANGED;
-            }
-            if (target.getRegion() != null) {
-                target.getMine().getRegionManager().remove(target.getRegion());
-                Message.DELETE_SUCCESS.send(sender, target.toPath());
-                return Outcome.CHANGED;
-            }
+        node.then(singleMine().executes(ctx -> {
+            Mine mine = mine(ctx);
             try {
-                plugin.getMineManager().deleteMine(target.getMine());
+                registry().delete(mine);
             } catch (IOException e) {
-                throw fail(sender, Message.DELETE_EXCEPTION);
+                plugin.getLogger().log(Level.SEVERE, "Could not delete mine " + mine.name(), e);
+                throw fail(sender(ctx), Message.MINE_DELETE_EXCEPTION, mine.name());
             }
-            Message.DELETE_SUCCESS.send(sender, target.toPath());
-            return Outcome.PERSISTED;
-        })));
+            UndoManager.record(sender(ctx), Map.of(mine.name(), mine.definition()), "/" + ctx.getInput());
+            Message.DELETE_SUCCESS.send(sender(ctx), mine.name());
+            return Command.SINGLE_SUCCESS;
+        }));
     }
 }

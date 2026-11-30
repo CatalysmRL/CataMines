@@ -10,7 +10,6 @@ import me.catalysmrl.catamines.commands.generic.HelpCommand;
 import me.catalysmrl.catamines.commands.generic.ListCommand;
 import me.catalysmrl.catamines.commands.generic.RedoCommand;
 import me.catalysmrl.catamines.commands.generic.ReloadCommand;
-import me.catalysmrl.catamines.commands.generic.RewardDebugCommand;
 import me.catalysmrl.catamines.commands.generic.UndoCommand;
 import me.catalysmrl.catamines.commands.mine.*;
 
@@ -31,11 +30,7 @@ public final class CataCommand {
         this.subCommands = List.of(
                 help,
                 new ListCommand(plugin),
-                new ReloadCommand(plugin),
-                new ConfirmCommand(plugin),
-                new UndoCommand(plugin),
-                new RedoCommand(plugin),
-                new RewardDebugCommand(plugin),
+                new InfoCommand(plugin),
                 new CreateCommand(plugin),
                 new DeleteCommand(plugin),
                 new RenameCommand(plugin),
@@ -44,20 +39,13 @@ public final class CataCommand {
                 new SetCommand(plugin),
                 new UnsetCommand(plugin),
                 new ResetCommand(plugin),
-                new ResetModeCommand(plugin),
-                new ResetPercentageCommand(plugin),
                 new TimerCommand(plugin),
-                new StartCommand(plugin),
-                new StopCommand(plugin),
-                new StartTasksCommand(plugin),
-                new StopTasksCommand(plugin),
-                new SetTeleportCommand(plugin),
-                new SetResetTeleportCommand(plugin),
-                new TeleportCommand(plugin),
-                new TeleportPlayersCommand(plugin),
+                new ResetPercentageCommand(plugin),
                 new GuiCommand(plugin),
-                new SyncCommand(plugin),
-                new DebugCommand(plugin));
+                new ReloadCommand(plugin),
+                new ConfirmCommand(plugin),
+                new UndoCommand(plugin),
+                new RedoCommand(plugin));
     }
 
     public void register(Commands registrar) {

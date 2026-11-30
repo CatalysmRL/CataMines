@@ -7,35 +7,40 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.sk89q.worldedit.IncompleteRegionException;
-import com.sk89q.worldedit.regions.RegionSelector;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.api.mine.CataMine;
 import me.catalysmrl.catamines.command.SubCommand;
-import me.catalysmrl.catamines.command.argument.MinePathArgument;
-import me.catalysmrl.catamines.mine.components.composition.CataMineComposition;
-import me.catalysmrl.catamines.mine.components.region.CataMineRegion;
-import me.catalysmrl.catamines.mine.components.region.impl.SchematicRegion;
-import me.catalysmrl.catamines.mine.components.region.impl.SelectionRegion;
-import me.catalysmrl.catamines.mine.mines.AdvancedCataMine;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.RegionDefinition;
+import me.catalysmrl.catamines.model.ResetConditions;
+import me.catalysmrl.catamines.model.RollMode;
+import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.Triggers;
+import me.catalysmrl.catamines.model.Variant;
+import me.catalysmrl.catamines.model.yaml.MineReader;
 import me.catalysmrl.catamines.utils.message.Message;
 import me.catalysmrl.catamines.utils.undo.UndoManager;
-import me.catalysmrl.catamines.utils.worldedit.WorldEditUtils;
-import org.bukkit.command.CommandSender;
+import me.catalysmrl.catamines.worldedit.Regions;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.logging.Level;
 
 /**
- * {@code /cm create <mine[:region[:composition]]> [schematic]}: creates whatever part of the path is missing.
+ * {@code /cm create <mine> [schematic]}: a new mine with one region ({@code main}, from the player's WorldEdit
+ * selection or a schematic pasted at their position) and one variant filling it with an empty block list.
  */
 public class CreateCommand extends SubCommand {
 
-    private static final String DEFAULT = "default";
+    static final String MAIN = "main";
 
     public CreateCommand(CataMines plugin) {
         super(plugin, "create", Message.CREATE_USAGE, Message.CREATE_DESCRIPTION);
@@ -43,7 +48,7 @@ public class CreateCommand extends SubCommand {
 
     @Override
     protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
-        node.then(argument("path", new MinePathArgument(plugin))
+        node.then(argument("name", StringArgumentType.word())
                 .executes(ctx -> create(ctx, null))
                 .then(argument("schematic", StringArgumentType.string())
                         .suggests((ctx, builder) -> {
@@ -58,83 +63,56 @@ public class CreateCommand extends SubCommand {
                         .executes(ctx -> create(ctx, StringArgumentType.getString(ctx, "schematic")))));
     }
 
+    private File schematicsDir() {
+        return new File(plugin.getDataFolder(), "schematics");
+    }
+
     private List<String> schematicFiles() {
-        File[] files = new File(plugin.getDataFolder(), "schematics").listFiles(File::isFile);
-        return files == null ? List.of() : java.util.Arrays.stream(files).map(File::getName).sorted().toList();
+        File[] files = schematicsDir().listFiles(File::isFile);
+        return files == null ? List.of() : Arrays.stream(files).map(File::getName).sorted().toList();
     }
 
     private int create(CommandContext<CommandSourceStack> ctx, @Nullable String schematic) throws CommandSyntaxException {
-        CommandSender sender = sender(ctx);
-        String[] parts = ctx.getArgument("path", String[].class);
-        String mineName = parts[0];
-        String regionName = parts.length > 1 ? parts[1] : DEFAULT;
-        String compName = parts.length > 2 ? parts[2] : DEFAULT;
-
-        CataMine mine = plugin.getMineManager().getMine(mineName).orElse(null);
-        if (mine == null) {
-            if (!canUse(sender, mineName))
-                throw fail(sender, Message.NO_PERMISSION);
-            mine = new AdvancedCataMine(plugin, mineName);
-            mine.getRegionManager().add(createRegion(ctx, regionName, compName, schematic));
-            UndoManager.recordCreation(sender, mineName);
-            plugin.getMineManager().registerMine(mine);
-            save(sender, mine);
-            Message.CREATE_SUCCESS.send(sender, mineName);
-            return Command.SINGLE_SUCCESS;
-        }
-
-        if (!canUse(sender, mineName))
-            throw fail(sender, Message.NO_PERMISSION);
-        if (parts.length < 2)
-            throw fail(sender, Message.CREATE_MINE_EXISTS, mineName);
-
-        CataMineRegion region = mine.getRegionManager().get(regionName).orElse(null);
-        if (region == null) {
-            CataMineRegion created = createRegion(ctx, regionName, compName, schematic);
-            UndoManager.record(sender, List.of(mine), "create region " + regionName);
-            mine.getRegionManager().add(created);
-            save(sender, mine);
-            Message.CREATE_REGION_SUCCESS.send(sender, regionName, mineName);
-            return Command.SINGLE_SUCCESS;
-        }
-
-        if (parts.length < 3)
-            throw fail(sender, Message.CREATE_REGION_EXISTS, regionName);
-        if (region.getCompositionManager().contains(compName))
-            throw fail(sender, Message.CREATE_COMPOSITION_EXISTS, compName);
-
-        UndoManager.record(sender, List.of(mine), "create composition " + compName);
-        region.getCompositionManager().add(new CataMineComposition(compName));
-        save(sender, mine);
-        Message.CREATE_COMPOSITION_SUCCESS.send(sender, compName, regionName, mineName);
-        return Command.SINGLE_SUCCESS;
-    }
-
-    /** A region from the player's WorldEdit selection, or from a schematic pasted at the selection. */
-    private CataMineRegion createRegion(CommandContext<CommandSourceStack> ctx, String regionName, String compName,
-            @Nullable String schematic) throws CommandSyntaxException {
         Player player = player(ctx);
-        RegionSelector selector = WorldEditUtils.getSelector(player);
+        String name = StringArgumentType.getString(ctx, "name");
+        if (!MineReader.NAME.matcher(name).matches())
+            throw fail(player, Message.CREATE_INVALID_NAME);
+        if (registry().contains(name))
+            throw fail(player, Message.CREATE_MINE_EXISTS, name);
+        if (!canUse(player, name))
+            throw fail(player, Message.NO_PERMISSION);
 
-        CataMineRegion region;
-        try {
-            region = schematic == null
-                    ? new SelectionRegion(regionName, selector)
-                    : new SchematicRegion(regionName, schematic, selector);
-        } catch (IncompleteRegionException e) {
-            throw fail(player, Message.CREATE_INCOMPLETE_REGION);
-        } catch (IllegalArgumentException e) {
-            throw fail(player, Message.CREATE_INVALID_SCHEMATIC, schematic);
+        RegionDefinition region;
+        Step.Content content;
+        if (schematic == null) {
+            try {
+                region = Regions.fromWorldEdit(Regions.selection(player))
+                        .orElseThrow(() -> fail(player, Message.CREATE_UNSUPPORTED_SELECTION));
+            } catch (IncompleteRegionException e) {
+                throw fail(player, Message.CREATE_INCOMPLETE_REGION);
+            }
+            content = new Step.Blocks(List.of());
+        } else {
+            if (!new File(schematicsDir(), schematic).isFile())
+                throw fail(player, Message.CREATE_INVALID_SCHEMATIC, schematic);
+            Location at = player.getLocation();
+            region = new RegionDefinition.Schematic(at.getWorld().getName(), schematic,
+                    new RegionDefinition.Vec3(at.getBlockX(), at.getBlockY(), at.getBlockZ()), 0);
+            content = new Step.Schematic();
         }
-        region.getCompositionManager().add(new CataMineComposition(compName));
-        return region;
-    }
 
-    private void save(CommandSender sender, CataMine mine) {
+        Variant variant = new Variant(Variant.DEFAULT_WEIGHT,
+                List.of(new Step(MAIN, content, Step.DEFAULT_CHANCE, Triggers.NONE)), RollMode.ALL, Triggers.NONE);
+        MineDefinition mine = new MineDefinition(name, name, Map.of(MAIN, region), Map.of(MAIN, variant),
+                RollMode.WEIGHTED, ResetConditions.NONE, Triggers.NONE, Map.of());
         try {
-            plugin.getMineManager().saveMine(mine);
+            registry().create(mine);
         } catch (IOException e) {
-            Message.MINE_SAVE_EXCEPTION.send(sender, mine.getName());
+            plugin.getLogger().log(Level.SEVERE, "Could not save mine " + name, e);
+            throw fail(player, Message.MINE_SAVE_EXCEPTION, name);
         }
+        UndoManager.record(player, Collections.singletonMap(name, null), "/" + ctx.getInput());
+        Message.CREATE_SUCCESS.send(player, name);
+        return Command.SINGLE_SUCCESS;
     }
 }

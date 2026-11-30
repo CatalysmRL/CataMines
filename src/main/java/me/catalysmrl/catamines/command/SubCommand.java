@@ -11,11 +11,11 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.CustomArgumentType;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.api.mine.CataMine;
 import me.catalysmrl.catamines.command.argument.MineTargetArgument;
 import me.catalysmrl.catamines.command.target.CommandTarget;
-import me.catalysmrl.catamines.command.target.MineTarget;
-import me.catalysmrl.catamines.managers.ConfirmationManager;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.runtime.MineRegistry;
 import me.catalysmrl.catamines.utils.message.Message;
 import me.catalysmrl.catamines.utils.undo.UndoManager;
 import org.bukkit.command.CommandSender;
@@ -23,12 +23,9 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 
@@ -52,14 +49,9 @@ public abstract class SubCommand {
 
     protected SubCommand(CataMines plugin, String name, @Nullable Message usage, @Nullable Message description,
             String... aliases) {
-        this(plugin, name, "catamines." + name, usage, description, aliases);
-    }
-
-    protected SubCommand(CataMines plugin, String name, String permission, @Nullable Message usage,
-            @Nullable Message description, String... aliases) {
         this.plugin = plugin;
         this.name = name;
-        this.permission = permission;
+        this.permission = "catamines." + name;
         this.usage = usage;
         this.description = description;
         this.aliases = List.of(aliases);
@@ -80,8 +72,8 @@ public abstract class SubCommand {
 
     /** Whether the sender may use this command on at least one mine. */
     public boolean hasAccess(CommandSender sender) {
-        return sender.hasPermission(permission) || plugin.getMineManager().getMines().stream()
-                .anyMatch(mine -> sender.hasPermission(permission + "." + mine.getName()));
+        return sender.hasPermission(permission) || registry().names().stream()
+                .anyMatch(mine -> sender.hasPermission(permission + "." + mine));
     }
 
     public boolean canUse(CommandSender sender, String mineName) {
@@ -100,16 +92,20 @@ public abstract class SubCommand {
         return description;
     }
 
+    protected MineRegistry registry() {
+        return plugin.getMineRegistry();
+    }
+
     // ---- Argument helpers ----
 
     /** A {@code target} argument; wildcards allowed. */
-    protected RequiredArgumentBuilder<CommandSourceStack, CommandTarget> target(MineTargetArgument.Depth depth) {
-        return argument(TARGET, new MineTargetArgument(plugin, this, depth, true));
+    protected RequiredArgumentBuilder<CommandSourceStack, CommandTarget> target(MineTargetArgument.Kind kind) {
+        return argument(TARGET, new MineTargetArgument(registry(), this, kind, true));
     }
 
-    /** A {@code target} argument naming exactly one mine (no wildcards, no regions). */
+    /** A {@code target} argument naming exactly one mine (no wildcards). */
     protected RequiredArgumentBuilder<CommandSourceStack, CommandTarget> singleMine() {
-        return argument(TARGET, new MineTargetArgument(plugin, this, MineTargetArgument.Depth.MINE, false));
+        return argument(TARGET, new MineTargetArgument(registry(), this, MineTargetArgument.Kind.MINE, false));
     }
 
     /** Like {@link Commands#argument}, but makes the client ask the server for custom suggestions. */
@@ -136,100 +132,72 @@ public abstract class SubCommand {
         return CommandErrors.create(sender, message, args);
     }
 
-    /** What an action did to its target's mine. Decides undo history and saving. */
-    public enum Outcome {
-        /** Nothing changed. */
-        UNCHANGED,
-        /** The mine changed and should be saved. */
-        CHANGED,
-        /** The mine changed but the action already persisted it (rename, delete). */
-        PERSISTED
+    /** The single mine named by the {@code target} argument. */
+    protected Mine mine(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandTarget target = ctx.getArgument(TARGET, CommandTarget.class);
+        Mine mine = registry().get(target.mine()).orElseThrow(() -> fail(sender(ctx), Message.MINE_NOT_EXISTS));
+        if (!canUse(sender(ctx), mine.name()))
+            throw fail(sender(ctx), Message.NO_PERMISSION);
+        return mine;
     }
 
     @FunctionalInterface
     public interface TargetAction {
-        Outcome apply(CommandSender sender, MineTarget target) throws CommandSyntaxException;
+        /**
+         * @return the mine's new definition, or the same instance if nothing changed. Changes are saved and
+         *         can be undone.
+         */
+        MineDefinition apply(CommandSender sender, Mine mine, CommandTarget target) throws CommandSyntaxException;
     }
 
     /**
-     * Runs {@code action} for every mine/region/composition the {@code target} argument resolves to.
-     * Handles per-mine permissions, confirmation for global ({@code *}) targets, undo history and saving.
+     * Runs {@code action} for every mine the {@code target} argument covers. Handles per-mine permissions,
+     * confirmation for {@code *}, saving changed definitions and undo history.
      */
     protected int forEachTarget(CommandContext<CommandSourceStack> ctx, TargetAction action)
-            throws CommandSyntaxException {
-        return forEachTarget(ctx, true, action);
-    }
-
-    /** @param undoable false for actions that never change a mine (teleport, reset), to skip snapshots */
-    protected int forEachTarget(CommandContext<CommandSourceStack> ctx, boolean undoable, TargetAction action)
             throws CommandSyntaxException {
         CommandSender sender = sender(ctx);
         CommandTarget target = ctx.getArgument(TARGET, CommandTarget.class);
         String description = "/" + ctx.getInput();
 
-        if (!target.isMultiple()) {
-            MineTarget single = target.expand(plugin.getMineManager()).stream().findFirst()
-                    .orElseThrow(() -> fail(sender, Message.INVALID_TARGET, target.raw()));
-            if (!canUse(sender, single.getMine().getName()))
-                throw fail(sender, Message.NO_PERMISSION);
-            run(sender, List.of(single), undoable, action, description, true);
+        if (!target.isGlobal()) {
+            run(sender, List.of(mine(ctx)), target, action, description, true);
             return Command.SINGLE_SUCCESS;
         }
 
-        if (target.isGlobal()) {
-            if (!sender.hasPermission(ADMIN_PERMISSION))
-                throw fail(sender, Message.NO_PERMISSION);
-            List<MineTarget> preview = permitted(sender, target);
-            if (preview.isEmpty())
-                throw fail(sender, Message.NO_MINES);
-            ConfirmationManager.request(sender, preview.size(),
-                    () -> runMultiple(sender, target, undoable, action, description));
-            return Command.SINGLE_SUCCESS;
-        }
-
-        runMultiple(sender, target, undoable, action, description);
+        if (!sender.hasPermission(ADMIN_PERMISSION))
+            throw fail(sender, Message.NO_PERMISSION);
+        List<Mine> preview = permitted(sender, target);
+        if (preview.isEmpty())
+            throw fail(sender, Message.NO_MINES);
+        ConfirmationManager.request(sender, preview.size(), () -> {
+            try {
+                // Re-resolved: the confirmation may come a while after the command was typed.
+                run(sender, permitted(sender, target), target, action, description, false);
+            } catch (CommandSyntaxException e) {
+                CommandErrors.send(sender, e); // not reached: errors are reported per mine
+            }
+        });
         return Command.SINGLE_SUCCESS;
     }
 
-    private List<MineTarget> permitted(CommandSender sender, CommandTarget target) {
-        return target.expand(plugin.getMineManager()).stream()
-                .filter(t -> canUse(sender, t.getMine().getName()))
-                .toList();
-    }
-
-    private void runMultiple(CommandSender sender, CommandTarget target, boolean undoable, TargetAction action,
-            String description) {
-        // Re-resolved here: a confirmation may run a while after the command was typed.
-        List<MineTarget> targets = permitted(sender, target);
-        if (targets.isEmpty()) {
-            Message.INVALID_TARGET.send(sender, target.raw());
-            return;
-        }
-        try {
-            run(sender, targets, undoable, action, description, false);
-        } catch (CommandSyntaxException e) {
-            CommandErrors.send(sender, e); // not reached: errors are reported per target below
-        }
+    private List<Mine> permitted(CommandSender sender, CommandTarget target) {
+        return target.mines(registry()).stream().filter(mine -> canUse(sender, mine.name())).toList();
     }
 
     /**
-     * @param rethrow true for a single target: errors propagate so Brigadier reports them. For multiple
-     *                targets each failure is reported and the rest still run.
+     * @param rethrow true for a single mine: errors propagate so Brigadier reports them. For several mines each
+     *                failure is reported and the rest still run.
      */
-    private void run(CommandSender sender, List<MineTarget> targets, boolean undoable, TargetAction action,
+    private void run(CommandSender sender, List<Mine> mines, CommandTarget target, TargetAction action,
             String description, boolean rethrow) throws CommandSyntaxException {
-        Map<String, CataMine> snapshots = undoable
-                ? UndoManager.snapshot(targets.stream().map(MineTarget::getMine).toList())
-                : Map.of();
-        Map<String, CataMine> changed = new LinkedHashMap<>();
-        Set<CataMine> toSave = new LinkedHashSet<>();
-
+        Map<String, @Nullable MineDefinition> before = new LinkedHashMap<>();
         try {
-            for (MineTarget target : targets) {
-                String mineName = target.getMine().getName(); // before the action, which may rename it
-                Outcome outcome;
+            for (Mine mine : mines) {
+                MineDefinition old = mine.definition();
+                MineDefinition updated;
                 try {
-                    outcome = action.apply(sender, target);
+                    updated = action.apply(sender, mine, target);
                 } catch (CommandSyntaxException e) {
                     if (rethrow)
                         throw e;
@@ -238,25 +206,22 @@ public abstract class SubCommand {
                 } catch (RuntimeException e) {
                     if (rethrow)
                         throw e;
-                    plugin.getLogger().log(Level.SEVERE, "Failed to run " + description + " on " + target.toPath(), e);
-                    Message.COMMAND_ERROR.send(sender, target.toPath());
+                    plugin.getLogger().log(Level.SEVERE, "Failed to run " + description + " on " + mine.name(), e);
+                    Message.COMMAND_ERROR.send(sender, mine.name());
                     continue;
                 }
-                if (outcome != Outcome.UNCHANGED && snapshots.containsKey(mineName))
-                    changed.put(mineName, snapshots.get(mineName));
-                if (outcome == Outcome.CHANGED)
-                    toSave.add(target.getMine());
-            }
-        } finally {
-            UndoManager.commit(sender, changed, description);
-            for (CataMine mine : new ArrayList<>(toSave)) {
+                if (updated == old)
+                    continue;
                 try {
-                    plugin.getMineManager().saveMine(mine);
+                    registry().update(mine, updated);
+                    before.put(mine.name(), old);
                 } catch (IOException e) {
-                    plugin.getLogger().log(Level.SEVERE, "Could not save mine " + mine.getName(), e);
-                    Message.MINE_SAVE_EXCEPTION.send(sender, mine.getName());
+                    plugin.getLogger().log(Level.SEVERE, "Could not save mine " + mine.name(), e);
+                    Message.MINE_SAVE_EXCEPTION.send(sender, mine.name());
                 }
             }
+        } finally {
+            UndoManager.record(sender, before, description);
         }
     }
 }

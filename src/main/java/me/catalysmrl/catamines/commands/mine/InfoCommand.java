@@ -1,0 +1,103 @@
+package me.catalysmrl.catamines.commands.mine;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.command.SubCommand;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.RegionDefinition;
+import me.catalysmrl.catamines.model.ResetConditions;
+import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.yaml.Durations;
+import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.runtime.MineState;
+import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.worldedit.CompiledMine;
+import org.bukkit.command.CommandSender;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.OptionalLong;
+import java.util.stream.Collectors;
+
+/** {@code /cm info <mine>}: regions, variants, reset conditions, state and any problems. */
+public class InfoCommand extends SubCommand {
+
+    public InfoCommand(CataMines plugin) {
+        super(plugin, "info", Message.INFO_USAGE, Message.INFO_DESCRIPTION);
+    }
+
+    @Override
+    protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
+        node.then(singleMine().executes(ctx -> {
+            show(sender(ctx), mine(ctx));
+            return Command.SINGLE_SUCCESS;
+        }));
+    }
+
+    private void show(CommandSender sender, Mine mine) {
+        MineDefinition definition = mine.definition();
+        Message.INFO_HEADER.send(sender, mine.name(), definition.displayName());
+
+        definition.regions().forEach((name, region) ->
+                Message.INFO_REGION.send(sender, name, describe(region), region.world()));
+        definition.variants().forEach((name, variant) -> {
+            Message.INFO_VARIANT.send(sender, name, SetCommand.format(variant.weight()), variant.stepsRoll());
+            for (Step step : variant.steps())
+                Message.INFO_STEP.send(sender, step.region(), describe(sender, step.content()));
+        });
+
+        Message.INFO_RESET.send(sender, describe(sender, definition.reset()));
+
+        MineState state = mine.state();
+        long now = System.currentTimeMillis();
+        String last = state.lastReset() == 0 ? Message.INFO_TIME_NEVER.format(sender)
+                : Message.INFO_TIME_AGO.format(sender, Durations.format(Duration.ofSeconds((now - state.lastReset()) / 1000)));
+        String next;
+        if (mine.isResetting()) {
+            next = Message.INFO_TIME_RESETTING.format(sender);
+        } else {
+            OptionalLong seconds = plugin.getResetScheduler().secondsUntilReset(mine, now);
+            next = seconds.isEmpty() ? Message.INFO_TIME_NONE.format(sender)
+                    : Message.INFO_TIME_IN.format(sender, Durations.format(Duration.ofSeconds(seconds.getAsLong())));
+        }
+        Message.INFO_STATE.send(sender, state.remainingBlocks(), state.totalBlocks(),
+                Math.round(state.remainingPercent()), last, next);
+
+        try {
+            plugin.getResetter().compile(mine);
+        } catch (CompiledMine.CompileException e) {
+            e.problems().forEach(problem -> Message.INFO_PROBLEM.send(sender, problem));
+        }
+    }
+
+    private static String describe(RegionDefinition region) {
+        return switch (region) {
+            case RegionDefinition.Cuboid c -> "cuboid " + (Math.abs(c.max().x() - c.min().x()) + 1) + "x"
+                    + (Math.abs(c.max().y() - c.min().y()) + 1) + "x" + (Math.abs(c.max().z() - c.min().z()) + 1);
+            case RegionDefinition.Schematic s -> "schematic " + s.file();
+            default -> region.type();
+        };
+    }
+
+    private static String describe(CommandSender sender, Step.Content content) {
+        return switch (content) {
+            case Step.Blocks blocks when blocks.entries().isEmpty() -> Message.INFO_CONTENT_EMPTY.format(sender);
+            case Step.Blocks blocks -> blocks.entries().stream()
+                    .map(e -> SetCommand.format(e.chance()) + " " + e.block())
+                    .collect(Collectors.joining(", "));
+            case Step.Pattern pattern -> Message.INFO_CONTENT_PATTERN.format(sender, pattern.pattern());
+            case Step.Schematic ignored -> Message.INFO_CONTENT_SCHEMATIC.format(sender);
+        };
+    }
+
+    private static String describe(CommandSender sender, ResetConditions reset) {
+        List<String> parts = new ArrayList<>();
+        reset.timerOptional().ifPresent(timer -> parts.add(Message.INFO_RESET_TIMER.format(sender, Durations.format(timer))));
+        reset.remainingBelowOptional().ifPresent(p ->
+                parts.add(Message.INFO_RESET_REMAINING.format(sender, SetCommand.format(p))));
+        return parts.isEmpty() ? Message.INFO_RESET_MANUAL.format(sender) : String.join(", ", parts);
+    }
+}

@@ -1,0 +1,119 @@
+package me.catalysmrl.catamines.engine;
+
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.yaml.MineReader;
+import org.junit.jupiter.api.Test;
+
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.SplittableRandom;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ResetPlannerTest {
+
+    private static MineDefinition diamondMine() throws Exception {
+        try (InputStream in = ResetPlannerTest.class.getResourceAsStream("/mines/Diamond_Mine.yml")) {
+            return MineReader.read(new String(in.readAllBytes(), StandardCharsets.UTF_8), "Diamond_Mine");
+        }
+    }
+
+    private static MineDefinition mine(String body) throws Exception {
+        return MineReader.read("""
+                format-version: 1
+                regions:
+                  a: { type: cuboid, world: w, min: [0, 0, 0], max: [9, 9, 9] }
+                  b: { type: cuboid, world: w, min: [4, 4, 4], max: [5, 5, 5] }
+                """ + body, "test");
+    }
+
+    @Test
+    void diamondMineRollsNormalOrJackpot() throws Exception {
+        MineDefinition mine = diamondMine();
+        SplittableRandom random = new SplittableRandom(5);
+        int jackpots = 0;
+        for (int i = 0; i < 20_000; i++) {
+            ResetPlan plan = ResetPlanner.plan(mine, random);
+            if (plan.variants().equals(List.of("jackpot"))) {
+                jackpots++;
+                assertEquals(List.of(new ResetPlan.StepRef("jackpot", 0), new ResetPlan.StepRef("jackpot", 1)),
+                        plan.steps());
+            } else {
+                assertEquals(List.of(new ResetPlan.StepRef("normal", 0)), plan.steps());
+            }
+        }
+        assertEquals(0.1, jackpots / 20_000.0, 0.01);
+    }
+
+    @Test
+    void placedByFindsTheLastStepContainingTheBlock() throws Exception {
+        MineDefinition mine = diamondMine();
+        ResetPlan jackpot = new ResetPlan(List.of(new ResetPlan.StepRef("jackpot", 0),
+                new ResetPlan.StepRef("jackpot", 1)));
+
+        // A block in the center is in both regions: the center step ran last, so it placed the block
+        assertEquals(new ResetPlan.StepRef("jackpot", 1),
+                jackpot.placedBy(mine, region -> Set.of("cube", "center").contains(region)).orElseThrow());
+        // A block outside the center was placed by the cube step
+        assertEquals(new ResetPlan.StepRef("jackpot", 0),
+                jackpot.placedBy(mine, "cube"::equals).orElseThrow());
+        // Outside the mine
+        assertTrue(jackpot.placedBy(mine, region -> false).isEmpty());
+    }
+
+    @Test
+    void staleStepRefsAreIgnored() throws Exception {
+        MineDefinition mine = diamondMine();
+        ResetPlan stale = new ResetPlan(List.of(new ResetPlan.StepRef("jackpot", 0),
+                new ResetPlan.StepRef("removed", 0), new ResetPlan.StepRef("jackpot", 9)));
+        assertEquals(new ResetPlan.StepRef("jackpot", 0), stale.placedBy(mine, r -> true).orElseThrow());
+    }
+
+    @Test
+    void cyclesAreStoredPerGroup() throws Exception {
+        MineDefinition mine = mine("""
+                variants-roll: cycle
+                variants:
+                  first:
+                    steps-roll: cycle
+                    steps:
+                      - { fill: a, pattern: stone }
+                      - { fill: b, pattern: dirt }
+                  second:
+                    steps:
+                      - { fill: a, pattern: sand }
+                """);
+        Map<String, Integer> cycles = new HashMap<>();
+        SplittableRandom random = new SplittableRandom();
+
+        assertEquals(List.of(new ResetPlan.StepRef("first", 0)), ResetPlanner.plan(mine, cycles, random).steps());
+        assertEquals(List.of(new ResetPlan.StepRef("second", 0)), ResetPlanner.plan(mine, cycles, random).steps());
+        assertEquals(List.of(new ResetPlan.StepRef("first", 1)), ResetPlanner.plan(mine, cycles, random).steps());
+        assertEquals(Map.of(ResetPlanner.VARIANTS_CYCLE, 1, "variant:first", 0), cycles);
+    }
+
+    @Test
+    void eachStepsUseTheirChance() throws Exception {
+        MineDefinition mine = mine("""
+                variants:
+                  v:
+                    steps-roll: each
+                    steps:
+                      - { fill: a, pattern: stone }
+                      - { fill: b, pattern: dragon_egg, chance: 25 }
+                """);
+        SplittableRandom random = new SplittableRandom(11);
+        int withEgg = 0;
+        for (int i = 0; i < 20_000; i++) {
+            List<ResetPlan.StepRef> steps = ResetPlanner.plan(mine, random).steps();
+            assertEquals(new ResetPlan.StepRef("v", 0), steps.getFirst());
+            if (steps.size() == 2)
+                withEgg++;
+        }
+        assertEquals(0.25, withEgg / 20_000.0, 0.015);
+    }
+}

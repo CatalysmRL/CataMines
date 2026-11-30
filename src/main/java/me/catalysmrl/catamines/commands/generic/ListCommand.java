@@ -5,8 +5,9 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
+import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.utils.message.Message;
-import me.catalysmrl.catamines.utils.message.Messages;
+import org.bukkit.command.CommandSender;
 
 public class ListCommand extends SubCommand {
 
@@ -17,8 +18,15 @@ public class ListCommand extends SubCommand {
     @Override
     protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
         node.executes(ctx -> {
-            Message.LIST_MINES_HEADER.send(sender(ctx));
-            Messages.sendColorized(sender(ctx), "&a" + String.join("&d, &a", plugin.getMineManager().getMineList()));
+            CommandSender sender = sender(ctx);
+            if (registry().names().isEmpty())
+                throw fail(sender, Message.NO_MINES);
+            Message.LIST_HEADER.send(sender);
+            for (String name : registry().names()) {
+                Mine mine = registry().get(name).orElseThrow();
+                Message.LIST_ENTRY.send(sender, name, mine.definition().displayName(),
+                        Math.round(mine.state().remainingPercent()));
+            }
             return Command.SINGLE_SUCCESS;
         });
     }

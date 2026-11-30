@@ -5,7 +5,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
-import me.catalysmrl.catamines.managers.ConfirmationManager;
+import me.catalysmrl.catamines.command.ConfirmationManager;
 import me.catalysmrl.catamines.utils.message.Message;
 
 public class ConfirmCommand extends SubCommand {

@@ -1,164 +1,88 @@
 package me.catalysmrl.catamines.utils.undo;
 
-import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.api.mine.CataMine;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.runtime.MineRegistry;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
 
+/**
+ * Per-sender undo/redo history. An entry remembers how the affected mines looked before a change: their old
+ * definition, or {@code null} if the mine didn't exist (so undoing a create deletes it). Definitions are
+ * immutable, so no copying is needed.
+ */
 public final class UndoManager {
 
-    private static final Map<UUID, Deque<UndoEntry>> undoHistory = new HashMap<>();
-    private static final Map<UUID, Deque<UndoEntry>> redoHistory = new HashMap<>();
-    private static final int MAX_HISTORY = 10;
-    private static final UUID CONSOLE_UUID = new UUID(0, 0);
+    private static final int MAX_HISTORY = 20;
+    private static final UUID CONSOLE = new UUID(0, 0);
 
-    private record UndoEntry(
-            long timestamp,
-            Map<String, CataMine> snapshots,
-            String description) {
+    private static final Map<UUID, Deque<Entry>> undo = new HashMap<>();
+    private static final Map<UUID, Deque<Entry>> redo = new HashMap<>();
+
+    private record Entry(Map<String, @Nullable MineDefinition> before, String description) {
     }
 
-    public record Result(
-            int restored,
-            String description) {
+    public record Result(int restored, String description) {
     }
 
-    private static UUID getUUID(Object sender) {
-        if (sender instanceof Player player) {
-            return player.getUniqueId();
-        }
-        return CONSOLE_UUID;
+    private UndoManager() {
     }
 
-    public static void record(CommandSender sender, Collection<CataMine> affectedMines, String description) {
-        if (affectedMines.isEmpty())
+    /** @param before mine name → definition before the change, or null if it didn't exist */
+    public static void record(CommandSender sender, Map<String, @Nullable MineDefinition> before, String description) {
+        if (before.isEmpty())
             return;
-
-        Map<String, CataMine> snapshots = new HashMap<>();
-        for (CataMine mine : affectedMines) {
-            snapshots.put(mine.getName(), mine.clone());
-        }
-
-        addEntry(sender, new UndoEntry(System.currentTimeMillis(), snapshots, description));
+        Deque<Entry> history = undo.computeIfAbsent(id(sender), k -> new ArrayDeque<>());
+        history.addLast(new Entry(new LinkedHashMap<>(before), description));
+        while (history.size() > MAX_HISTORY)
+            history.removeFirst();
+        redo.remove(id(sender));
     }
 
-    /**
-     * Takes snapshots of the given mines without recording them yet. Pass the snapshots of the
-     * mines that actually changed to {@link #commit} afterwards.
-     */
-    public static Map<String, CataMine> snapshot(Collection<CataMine> mines) {
-        Map<String, CataMine> snapshots = new HashMap<>();
-        for (CataMine mine : mines) {
-            snapshots.putIfAbsent(mine.getName(), mine.clone());
-        }
-        return snapshots;
+    public static @Nullable Result undo(CommandSender sender, MineRegistry registry) throws IOException {
+        return move(undo, redo, sender, registry);
     }
 
-    public static void commit(CommandSender sender, Map<String, CataMine> snapshots, String description) {
-        if (snapshots.isEmpty())
-            return;
-        addEntry(sender, new UndoEntry(System.currentTimeMillis(), new HashMap<>(snapshots), description));
+    public static @Nullable Result redo(CommandSender sender, MineRegistry registry) throws IOException {
+        return move(redo, undo, sender, registry);
     }
 
-    public static void recordCreation(CommandSender sender, String mineName) {
-        Map<String, CataMine> snapshots = new HashMap<>();
-        snapshots.put(mineName, null);
-        addEntry(sender, new UndoEntry(System.currentTimeMillis(), snapshots, "create " + mineName));
-    }
-
-    private static void addEntry(CommandSender sender, UndoEntry entry) {
-        Deque<UndoEntry> queue = undoHistory.computeIfAbsent(getUUID(sender), k -> new ArrayDeque<>());
-        queue.addLast(entry);
-        while (queue.size() > MAX_HISTORY)
-            queue.removeFirst();
-
-        redoHistory.remove(getUUID(sender));
-    }
-
-    public static Result undoLast(CommandSender sender, CataMines plugin) {
-        Deque<UndoEntry> queue = undoHistory.get(getUUID(sender));
-        if (queue == null || queue.isEmpty()) {
+    /** Restores the newest entry of {@code from} and records the current state in {@code to}. */
+    private static @Nullable Result move(Map<UUID, Deque<Entry>> from, Map<UUID, Deque<Entry>> to,
+            CommandSender sender, MineRegistry registry) throws IOException {
+        Deque<Entry> history = from.get(id(sender));
+        if (history == null || history.isEmpty())
             return null;
-        }
+        Entry entry = history.removeLast();
 
-        UndoEntry entry = queue.removeLast();
+        Map<String, @Nullable MineDefinition> current = new LinkedHashMap<>();
+        for (String name : entry.before().keySet())
+            current.put(name, registry.get(name).map(mine -> mine.definition()).orElse(null));
 
-        Map<String, CataMine> current = new HashMap<>();
-        for (String name : entry.snapshots().keySet()) {
-            Optional<CataMine> mOpt = plugin.getMineManager().getMine(name);
-            current.put(name, mOpt.map(CataMine::clone).orElse(null));
-        }
-
-        redoHistory.computeIfAbsent(getUUID(sender), k -> new ArrayDeque<>())
-                .addLast(new UndoEntry(System.currentTimeMillis(), current, entry.description));
-
-        int restored = restoreSnapshots(entry, plugin);
-        return new Result(restored, entry.description);
-    }
-
-    public static Result redoLast(CommandSender sender, CataMines plugin) {
-        Deque<UndoEntry> queue = redoHistory.get(getUUID(sender));
-        if (queue == null || queue.isEmpty()) {
-            return null;
-        }
-
-        UndoEntry entry = queue.removeLast();
-
-        Map<String, CataMine> current = new HashMap<>();
-        for (String name : entry.snapshots().keySet()) {
-            Optional<CataMine> mOpt = plugin.getMineManager().getMine(name);
-            current.put(name, mOpt.map(CataMine::clone).orElse(null));
-        }
-
-        undoHistory.computeIfAbsent(getUUID(sender), k -> new ArrayDeque<>())
-                .addLast(new UndoEntry(System.currentTimeMillis(), current, entry.description));
-
-        int restored = restoreSnapshots(entry, plugin);
-
-        return new Result(restored, entry.description);
-    }
-
-    private static int restoreSnapshots(UndoEntry entry, CataMines plugin) {
-        int restored = 0;
-
-        for (Map.Entry<String, CataMine> e : entry.snapshots.entrySet()) {
-            String name = e.getKey();
-            CataMine oldMine = e.getValue();
-
-            List<CataMine> mineList = plugin.getMineManager().getMines();
-
-            if (oldMine == null) {
-                // DELETE MINE
-                Optional<CataMine> existing = plugin.getMineManager().getMine(name);
-                if (existing.isPresent()) {
-                    try {
-                        plugin.getMineManager().deleteMine(existing.get());
-                        restored++;
-                    } catch (IOException ex) {
-                        ex.printStackTrace();
-                    }
-                }
+        for (Map.Entry<String, @Nullable MineDefinition> restore : entry.before().entrySet()) {
+            MineDefinition definition = restore.getValue();
+            if (definition == null) {
+                var mine = registry.get(restore.getKey());
+                if (mine.isPresent())
+                    registry.delete(mine.get());
             } else {
-                // RESTORE MINE
-                mineList.removeIf(m -> m.getName().equals(name));
-                mineList.add(oldMine);
-
-                try {
-                    plugin.getMineManager().saveMine(oldMine);
-                    restored++;
-                } catch (IOException ex) {
-                    ex.printStackTrace();
-                }
+                registry.put(definition);
             }
         }
-        return restored;
+
+        to.computeIfAbsent(id(sender), k -> new ArrayDeque<>()).addLast(new Entry(current, entry.description()));
+        return new Result(entry.before().size(), entry.description());
     }
 
-    public static void clear(CommandSender sender) {
-        undoHistory.remove(getUUID(sender));
-        redoHistory.remove(getUUID(sender));
+    private static UUID id(CommandSender sender) {
+        return sender instanceof Player player ? player.getUniqueId() : CONSOLE;
     }
 }

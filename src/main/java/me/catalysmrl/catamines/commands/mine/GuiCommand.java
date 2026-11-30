@@ -16,7 +16,6 @@ public class GuiCommand extends SubCommand {
     @Override
     protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
         node.executes(ctx -> {
-            // TODO: Port menu system from legacy
             Message.GUI_DISABLED.send(player(ctx));
             return Command.SINGLE_SUCCESS;
         });

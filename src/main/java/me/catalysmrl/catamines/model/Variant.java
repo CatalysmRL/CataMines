@@ -17,4 +17,10 @@ public record Variant(double weight, List<Step> steps, RollMode stepsRoll, Trigg
         Objects.requireNonNull(stepsRoll);
         Objects.requireNonNull(triggers);
     }
+
+    public Variant withStep(int index, Step step) {
+        java.util.List<Step> copy = new java.util.ArrayList<>(steps);
+        copy.set(index, step);
+        return new Variant(weight, copy, stepsRoll, triggers);
+    }
 }

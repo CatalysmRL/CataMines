@@ -227,9 +227,8 @@ public final class MineReader {
         } else if (hasBlocks == hasPattern) {
             problem(path, hasBlocks ? "has both blocks and pattern, use one" : "needs blocks or pattern");
         } else if (hasBlocks) {
+            // May be empty: a freshly created mine has no blocks yet. Such a step places nothing.
             List<BlockEntry> entries = list(map, "blocks", path, this::blockEntry);
-            if (entries != null && entries.isEmpty())
-                problem(path + ".blocks", "needs at least one block");
             content = entries == null ? null : new Step.Blocks(entries);
         } else {
             String pattern = string(map, "pattern", path, null);

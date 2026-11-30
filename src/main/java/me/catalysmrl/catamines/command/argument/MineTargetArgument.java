@@ -9,20 +9,20 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.CustomArgumentType;
 import io.papermc.paper.command.brigadier.argument.resolvers.PlayerProfileListResolver;
-import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.api.mine.CataMine;
 import me.catalysmrl.catamines.command.CommandErrors;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.command.target.CommandTarget;
-import me.catalysmrl.catamines.mine.components.manager.choice.Identifiable;
-import me.catalysmrl.catamines.mine.components.region.CataMineRegion;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.runtime.MineRegistry;
 import me.catalysmrl.catamines.utils.message.Message;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
@@ -30,7 +30,7 @@ import java.util.stream.Stream;
 import static me.catalysmrl.catamines.command.target.CommandTarget.WILDCARD;
 
 /**
- * Parses and suggests {@code mine[:region[:composition]]} targets, with {@code *} wildcards.
+ * Parses and suggests command targets with {@code :} separators and {@code *} wildcards.
  * <p>
  * The client only sees the native type. Brigadier's word/string types reject {@code :} and {@code *},
  * but the game profile type accepts any token without spaces, so the client never flags valid targets.
@@ -38,24 +38,33 @@ import static me.catalysmrl.catamines.command.target.CommandTarget.WILDCARD;
  */
 public final class MineTargetArgument implements CustomArgumentType<CommandTarget, PlayerProfileListResolver> {
 
-    /** How deep a target may go: just the mine, down to a region, or down to a composition. */
-    public enum Depth {
-        MINE, REGION, COMPOSITION;
+    /** What the segments after the mine name refer to. */
+    public enum Kind {
+        /** {@code mine} */
+        MINE,
+        /** {@code mine[:region]}: a shape */
+        REGION,
+        /** {@code mine[:variant[:region]]}: the content of steps, picked by variant and the region they fill */
+        STEP;
 
         int segments() {
-            return ordinal() + 1;
+            return switch (this) {
+                case MINE -> 1;
+                case REGION -> 2;
+                case STEP -> 3;
+            };
         }
     }
 
-    private final CataMines plugin;
+    private final MineRegistry registry;
     private final SubCommand command;
-    private final Depth depth;
+    private final Kind kind;
     private final boolean wildcards;
 
-    public MineTargetArgument(CataMines plugin, SubCommand command, Depth depth, boolean wildcards) {
-        this.plugin = plugin;
+    public MineTargetArgument(MineRegistry registry, SubCommand command, Kind kind, boolean wildcards) {
+        this.registry = registry;
         this.command = command;
-        this.depth = depth;
+        this.kind = kind;
         this.wildcards = wildcards;
     }
 
@@ -71,25 +80,42 @@ public final class MineTargetArgument implements CustomArgumentType<CommandTarge
         String raw = readToken(reader);
         String[] parts = raw.split(":", -1);
 
-        boolean malformed = parts.length > depth.segments()
+        boolean malformed = parts.length > kind.segments()
                 || Stream.of(parts).anyMatch(p -> p.isEmpty() || (!wildcards && p.equals(WILDCARD)));
         if (malformed)
             throw CommandErrors.createWithContext(reader, start, sender, Message.INVALID_TARGET, raw);
 
-        // Named segments below a concrete parent must exist. Below a wildcard they act as a filter.
-        if (!parts[0].equals(WILDCARD)) {
-            CataMine mine = plugin.getMineManager().getMine(parts[0])
-                    .orElseThrow(() -> CommandErrors.createWithContext(reader, start, sender, Message.MINE_NOT_EXISTS));
-            if (parts.length > 1 && !parts[1].equals(WILDCARD)) {
-                Optional<CataMineRegion> region = mine.getRegionManager().get(parts[1]);
-                boolean missing = region.isEmpty() || (parts.length > 2 && !parts[2].equals(WILDCARD)
-                        && region.get().getCompositionManager().get(parts[2]).isEmpty());
-                if (missing)
-                    throw CommandErrors.createWithContext(reader, start, sender, Message.INVALID_TARGET, raw);
-            }
-        }
+        CommandTarget target = new CommandTarget(raw, parts[0], parts.length > 1 ? parts[1] : null,
+                parts.length > 2 ? parts[2] : null);
 
-        return new CommandTarget(raw, parts[0], parts.length > 1 ? parts[1] : null, parts.length > 2 ? parts[2] : null);
+        // Named segments of a concrete mine must exist. Below a wildcard mine they act as a filter.
+        if (!target.isGlobal()) {
+            Mine mine = registry.get(target.mine())
+                    .orElseThrow(() -> CommandErrors.createWithContext(reader, start, sender, Message.MINE_NOT_EXISTS));
+            boolean valid = switch (kind) {
+                case MINE -> true;
+                case REGION -> isNameOrAll(target.second(), mine.definition().regions().keySet());
+                case STEP -> isNameOrAll(target.second(), mine.definition().variants().keySet())
+                        && isNameOrAll(target.third(), stepRegions(mine.definition(), target.second()));
+            };
+            if (!valid)
+                throw CommandErrors.createWithContext(reader, start, sender, Message.INVALID_TARGET, raw);
+        }
+        return target;
+    }
+
+    private static boolean isNameOrAll(String segment, Collection<String> names) {
+        return segment == null || segment.equals(WILDCARD) || names.contains(segment);
+    }
+
+    /** Regions filled by the steps of the matching variants. */
+    private static Set<String> stepRegions(MineDefinition mine, String variant) {
+        Set<String> regions = new TreeSet<>();
+        mine.variants().forEach((name, v) -> {
+            if (CommandTarget.matches(variant, name))
+                v.steps().stream().map(Step::region).forEach(regions::add);
+        });
+        return regions;
     }
 
     @Override
@@ -97,40 +123,37 @@ public final class MineTargetArgument implements CustomArgumentType<CommandTarge
         CommandSender sender = CommandErrors.senderOf(context.getSource());
         String input = builder.getRemaining();
         String[] parts = input.split(":", -1);
-        if (parts.length > depth.segments())
+        if (parts.length > kind.segments())
             return builder.buildFuture();
 
         String prefix = input.substring(0, input.lastIndexOf(':') + 1);
         String partial = parts[parts.length - 1].toLowerCase(Locale.ROOT);
         boolean offerWildcard = wildcards && (parts.length > 1 || sender.hasPermission(SubCommand.ADMIN_PERMISSION));
 
-        Collection<String> candidates = switch (parts.length) {
-            case 1 -> plugin.getMineManager().getMineList().stream()
-                    .filter(name -> command.canUse(sender, name))
-                    .toList();
-            case 2 -> regionsOf(parts[0]).stream().map(Identifiable::getName).toList();
-            default -> regionsOf(parts[0]).stream()
-                    .filter(r -> parts[1].equals(WILDCARD) || r.getName().equals(parts[1]))
-                    .flatMap(r -> r.getCompositionManager().getChoices().stream())
-                    .map(Identifiable::getName)
-                    .toList();
-        };
+        Set<String> candidates = new TreeSet<>();
+        if (parts.length == 1) {
+            registry.names().stream().filter(name -> command.canUse(sender, name)).forEach(candidates::add);
+        } else {
+            for (Mine mine : registry.all()) {
+                if (!CommandTarget.matches(parts[0], mine.name()))
+                    continue;
+                MineDefinition definition = mine.definition();
+                if (kind == Kind.REGION)
+                    candidates.addAll(definition.regions().keySet());
+                else if (parts.length == 2)
+                    candidates.addAll(definition.variants().keySet());
+                else
+                    candidates.addAll(stepRegions(definition, parts[1]));
+            }
+        }
 
-        TreeSet<String> sorted = new TreeSet<>(candidates);
         if (offerWildcard)
             builder.suggest(prefix + WILDCARD);
-        for (String candidate : sorted) {
+        for (String candidate : candidates) {
             if (candidate.toLowerCase(Locale.ROOT).startsWith(partial))
                 builder.suggest(prefix + candidate);
         }
         return builder.buildFuture();
-    }
-
-    private List<CataMineRegion> regionsOf(String mineSegment) {
-        return plugin.getMineManager().getMines().stream()
-                .filter(m -> mineSegment.equals(WILDCARD) || m.getName().equals(mineSegment))
-                .flatMap(m -> m.getRegionManager().getChoices().stream())
-                .toList();
     }
 
     @Override
@@ -140,7 +163,11 @@ public final class MineTargetArgument implements CustomArgumentType<CommandTarge
 
     @Override
     public Collection<String> getExamples() {
-        return List.of("mine", "mine:region", "mine:region:composition", "*", "mine:*");
+        return switch (kind) {
+            case MINE -> List.of("mine", "*");
+            case REGION -> List.of("mine", "mine:region", "mine:*");
+            case STEP -> List.of("mine", "mine:variant", "mine:variant:region", "mine:*:region");
+        };
     }
 
     /** Reads everything up to the next space, like the client does for the native type. */

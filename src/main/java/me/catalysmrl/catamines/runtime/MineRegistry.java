@@ -1,0 +1,188 @@
+package me.catalysmrl.catamines.runtime;
+
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.yaml.MineFormatException;
+import me.catalysmrl.catamines.model.yaml.MineReader;
+import me.catalysmrl.catamines.model.yaml.MineWriter;
+import org.jetbrains.annotations.Nullable;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.stream.Stream;
+
+/**
+ * The loaded mines. Mine files live in {@code mines/<name>.yml}, runtime state in {@code data/<name>.yml}.
+ * Every change to a definition is written to its file right away.
+ */
+public final class MineRegistry {
+
+    private final Path minesDir;
+    private final Path stateDir;
+    private final Logger logger;
+    private final Map<String, Mine> mines = new ConcurrentHashMap<>();
+
+    public MineRegistry(Path minesDir, Path stateDir, Logger logger) {
+        this.minesDir = minesDir;
+        this.stateDir = stateDir;
+        this.logger = logger;
+    }
+
+    /** Mine files that couldn't be loaded, by file name. */
+    public record LoadResult(int loaded, Map<String, MineFormatException> failed) {
+    }
+
+    /** (Re)loads every mine file. Mines whose file is broken are left out and reported. */
+    public synchronized LoadResult loadAll() throws IOException {
+        Files.createDirectories(minesDir);
+        Files.createDirectories(stateDir);
+        mines.clear();
+
+        Map<String, MineFormatException> failed = new TreeMap<>();
+        List<Path> files;
+        try (Stream<Path> stream = Files.list(minesDir)) {
+            files = stream.filter(p -> p.getFileName().toString().endsWith(".yml")).sorted().toList();
+        }
+        for (Path file : files) {
+            String fileName = file.getFileName().toString();
+            String name = fileName.substring(0, fileName.length() - ".yml".length());
+            try {
+                MineDefinition definition = MineReader.read(Files.readString(file, StandardCharsets.UTF_8), name);
+                MineState state = new MineState();
+                Path stateFile = stateFile(name);
+                if (Files.exists(stateFile))
+                    MineStateIO.read(Files.readString(stateFile, StandardCharsets.UTF_8), state);
+                mines.put(name, new Mine(definition, state));
+            } catch (MineFormatException e) {
+                failed.put(fileName, e);
+                logger.warning(e.getMessage());
+            } catch (IOException e) {
+                failed.put(fileName, new MineFormatException(fileName, List.of("can't read file: " + e.getMessage())));
+                logger.log(Level.WARNING, "Could not read " + file, e);
+            }
+        }
+        return new LoadResult(mines.size(), failed);
+    }
+
+    public Collection<Mine> all() {
+        return Collections.unmodifiableCollection(mines.values());
+    }
+
+    /** Mine names, sorted. */
+    public List<String> names() {
+        return mines.keySet().stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+    }
+
+    public Optional<Mine> get(String name) {
+        return Optional.ofNullable(mines.get(name));
+    }
+
+    public boolean contains(String name) {
+        return mines.containsKey(name);
+    }
+
+    /** Adds a new mine and writes its file. */
+    public synchronized Mine create(MineDefinition definition) throws IOException {
+        if (mines.containsKey(definition.name()))
+            throw new IllegalStateException("Mine " + definition.name() + " already exists");
+        writeDefinition(definition);
+        Mine mine = new Mine(definition, new MineState());
+        mines.put(definition.name(), mine);
+        return mine;
+    }
+
+    /** Replaces a mine's definition (same name) and writes its file. */
+    public synchronized void update(Mine mine, MineDefinition definition) throws IOException {
+        if (!definition.name().equals(mine.name()))
+            throw new IllegalArgumentException("Use rename() to change a mine's name");
+        writeDefinition(definition);
+        mine.setDefinition(definition);
+    }
+
+    /** Creates or replaces a mine with exactly this definition (used by undo). */
+    public synchronized Mine put(MineDefinition definition) throws IOException {
+        Mine existing = mines.get(definition.name());
+        if (existing != null) {
+            update(existing, definition);
+            return existing;
+        }
+        return create(definition);
+    }
+
+    public synchronized void rename(Mine mine, MineDefinition renamed) throws IOException {
+        String oldName = mine.name();
+        String newName = renamed.name();
+        if (mines.containsKey(newName))
+            throw new IllegalStateException("Mine " + newName + " already exists");
+        writeDefinition(renamed);
+        Files.deleteIfExists(mineFile(oldName));
+        if (Files.exists(stateFile(oldName)))
+            Files.move(stateFile(oldName), stateFile(newName), StandardCopyOption.REPLACE_EXISTING);
+        mines.remove(oldName);
+        mine.setDefinition(renamed);
+        mines.put(newName, mine);
+    }
+
+    public synchronized void delete(Mine mine) throws IOException {
+        Files.deleteIfExists(mineFile(mine.name()));
+        Files.deleteIfExists(stateFile(mine.name()));
+        mines.remove(mine.name(), mine);
+    }
+
+    public void saveState(Mine mine) {
+        try {
+            writeAtomically(stateFile(mine.name()), MineStateIO.write(mine.state()));
+        } catch (IOException e) {
+            logger.log(Level.WARNING, "Could not save state of mine " + mine.name(), e);
+        }
+    }
+
+    public void saveAllStates() {
+        new ArrayList<>(mines.values()).forEach(this::saveState);
+    }
+
+    public Path minesDir() {
+        return minesDir;
+    }
+
+    private void writeDefinition(MineDefinition definition) throws IOException {
+        writeAtomically(mineFile(definition.name()), MineWriter.write(definition));
+    }
+
+    private Path mineFile(String name) {
+        return minesDir.resolve(name + ".yml");
+    }
+
+    private Path stateFile(String name) {
+        return stateDir.resolve(name + ".yml");
+    }
+
+    /** Writes to a temp file first, so a crash mid-write never leaves a half-written file. */
+    private static void writeAtomically(Path file, String content) throws IOException {
+        Files.createDirectories(file.getParent());
+        Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+        Files.writeString(temp, content, StandardCharsets.UTF_8);
+        try {
+            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) {
+            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    /** For messages: the problem list of a failed load, without the file name prefix. */
+    public static @Nullable String firstProblem(MineFormatException e) {
+        return e.getProblems().isEmpty() ? null : e.getProblems().getFirst();
+    }
+}

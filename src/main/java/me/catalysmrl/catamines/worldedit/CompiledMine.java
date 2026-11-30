@@ -1,0 +1,213 @@
+package me.catalysmrl.catamines.worldedit;
+
+import com.sk89q.worldedit.WorldEdit;
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
+import com.sk89q.worldedit.extension.input.InputParseException;
+import com.sk89q.worldedit.extension.input.ParserContext;
+import com.sk89q.worldedit.extent.clipboard.Clipboard;
+import com.sk89q.worldedit.extent.clipboard.io.ClipboardFormat;
+import com.sk89q.worldedit.extent.clipboard.io.ClipboardFormats;
+import com.sk89q.worldedit.extent.clipboard.io.ClipboardReader;
+import com.sk89q.worldedit.function.pattern.Pattern;
+import com.sk89q.worldedit.function.pattern.RandomPattern;
+import com.sk89q.worldedit.math.BlockVector3;
+import com.sk89q.worldedit.math.transform.AffineTransform;
+import com.sk89q.worldedit.regions.CuboidRegion;
+import com.sk89q.worldedit.regions.Region;
+import com.sk89q.worldedit.world.World;
+import me.catalysmrl.catamines.engine.ResetPlan;
+import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.RegionDefinition;
+import me.catalysmrl.catamines.model.Step;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.jetbrains.annotations.Nullable;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * A mine definition turned into WorldEdit objects: regions with their worlds, and a pattern (or schematic) per
+ * step. Built on the main thread, then safe to use from a reset thread (nothing in it changes).
+ */
+public final class CompiledMine {
+
+    /** A region ready to fill. {@code schematic} is set for schematic regions; {@code region} is then its bounds. */
+    public record CompiledRegion(String name, World world, Region region, @Nullable Clipboard schematic,
+            @Nullable AffineTransform transform, @Nullable BlockVector3 origin) {
+
+        public boolean contains(Location location) {
+            return location.getWorld() != null && location.getWorld().getName().equals(world.getName())
+                    && region.contains(BlockVector3.at(location.getBlockX(), location.getBlockY(), location.getBlockZ()));
+        }
+    }
+
+    /** What a step does. {@code pattern} is null for schematic steps and for empty block lists (no-op). */
+    public record CompiledStep(CompiledRegion region, @Nullable Pattern pattern) {
+    }
+
+    private final MineDefinition definition;
+    private final Map<String, CompiledRegion> regions;
+    private final Map<ResetPlan.StepRef, CompiledStep> steps;
+
+    private CompiledMine(MineDefinition definition, Map<String, CompiledRegion> regions,
+            Map<ResetPlan.StepRef, CompiledStep> steps) {
+        this.definition = definition;
+        this.regions = regions;
+        this.steps = steps;
+    }
+
+    public MineDefinition definition() {
+        return definition;
+    }
+
+    public Map<String, CompiledRegion> regions() {
+        return regions;
+    }
+
+    public Optional<CompiledStep> step(ResetPlan.StepRef ref) {
+        return Optional.ofNullable(steps.get(ref));
+    }
+
+    /** Whether the location is inside any region of this mine. */
+    public boolean contains(Location location) {
+        for (CompiledRegion region : regions.values()) {
+            if (region.contains(location))
+                return true;
+        }
+        return false;
+    }
+
+    /** A mine that can't be used: missing worlds, invalid blocks or patterns, missing schematics. */
+    public static class CompileException extends Exception {
+        private final List<String> problems;
+
+        public CompileException(String mine, List<String> problems) {
+            super(mine + ": " + String.join("; ", problems));
+            this.problems = List.copyOf(problems);
+        }
+
+        public List<String> problems() {
+            return problems;
+        }
+    }
+
+    /**
+     * Builds the WorldEdit objects. Must run on the main thread (looks up worlds).
+     *
+     * @param schematicsDir folder that {@code schematic} regions' files are relative to
+     */
+    public static CompiledMine compile(MineDefinition mine, File schematicsDir) throws CompileException {
+        List<String> problems = new ArrayList<>();
+
+        Map<String, CompiledRegion> regions = new LinkedHashMap<>();
+        mine.regions().forEach((name, definition) -> {
+            String path = "regions." + name;
+            org.bukkit.World bukkitWorld = Bukkit.getWorld(definition.world());
+            if (bukkitWorld == null) {
+                problems.add(path + ".world: world '" + definition.world() + "' isn't loaded");
+                return;
+            }
+            World world = BukkitAdapter.adapt(bukkitWorld);
+            if (definition instanceof RegionDefinition.Schematic schematic) {
+                CompiledRegion compiled = schematic(name, schematic, world, schematicsDir, problems, path);
+                if (compiled != null)
+                    regions.put(name, compiled);
+            } else {
+                regions.put(name, new CompiledRegion(name, world, Regions.toWorldEdit(definition, world), null, null,
+                        null));
+            }
+        });
+
+        Map<ResetPlan.StepRef, CompiledStep> steps = new HashMap<>();
+        mine.variants().forEach((variantName, variant) -> {
+            for (int i = 0; i < variant.steps().size(); i++) {
+                Step step = variant.steps().get(i);
+                String path = "variants." + variantName + ".steps[" + i + "]";
+                CompiledRegion region = regions.get(step.region());
+                if (region == null)
+                    continue; // its region already has a problem
+                Pattern pattern = pattern(step.content(), region.world(), problems, path);
+                steps.put(new ResetPlan.StepRef(variantName, i), new CompiledStep(region, pattern));
+            }
+        });
+
+        if (!problems.isEmpty())
+            throw new CompileException(mine.name(), problems);
+        return new CompiledMine(mine, regions, steps);
+    }
+
+    private static @Nullable Pattern pattern(Step.Content content, World world, List<String> problems, String path) {
+        return switch (content) {
+            case Step.Schematic ignored -> null;
+            case Step.Blocks blocks -> {
+                if (blocks.entries().isEmpty())
+                    yield null;
+                RandomPattern random = new RandomPattern();
+                for (int i = 0; i < blocks.entries().size(); i++) {
+                    BlockEntry entry = blocks.entries().get(i);
+                    try {
+                        random.add(BaseBlockParser.parse(entry.block()), entry.chance());
+                    } catch (InputParseException | IllegalArgumentException e) {
+                        problems.add(path + ".blocks[" + i + "].block: '" + entry.block() + "' isn't a valid block ("
+                                + e.getMessage() + ")");
+                    }
+                }
+                yield random;
+            }
+            case Step.Pattern p -> {
+                ParserContext context = new ParserContext();
+                context.setWorld(world);
+                context.setExtent(world);
+                context.setRestricted(false);
+                context.setPreferringWildcard(false);
+                try {
+                    yield WorldEdit.getInstance().getPatternFactory().parseFromInput(p.pattern(), context);
+                } catch (InputParseException | RuntimeException e) {
+                    problems.add(path + ".pattern: '" + p.pattern() + "' isn't a valid pattern (" + e.getMessage() + ")");
+                    yield null;
+                }
+            }
+        };
+    }
+
+    private static @Nullable CompiledRegion schematic(String name, RegionDefinition.Schematic definition, World world,
+            File schematicsDir, List<String> problems, String path) {
+        File file = new File(schematicsDir, definition.file());
+        ClipboardFormat format = ClipboardFormats.findByFile(file);
+        if (!file.isFile() || format == null) {
+            problems.add(path + ".file: '" + definition.file() + "' isn't a schematic in " + schematicsDir.getName() + "/");
+            return null;
+        }
+        Clipboard clipboard;
+        try (ClipboardReader reader = format.getReader(new FileInputStream(file))) {
+            clipboard = reader.read();
+        } catch (IOException | RuntimeException e) {
+            problems.add(path + ".file: can't read '" + definition.file() + "': " + e.getMessage());
+            return null;
+        }
+
+        BlockVector3 origin = Regions.vec(definition.origin());
+        AffineTransform transform = new AffineTransform().rotateY(-definition.rotate());
+        return new CompiledRegion(name, world, pastedBounds(clipboard, transform, origin, world), clipboard,
+                transform, origin);
+    }
+
+    /** Where a pasted schematic ends up: its clipboard bounds, rotated around the clipboard origin, moved to origin. */
+    private static Region pastedBounds(Clipboard clipboard, AffineTransform transform, BlockVector3 origin,
+            World world) {
+        BlockVector3 min = clipboard.getMinimumPoint().subtract(clipboard.getOrigin());
+        BlockVector3 max = clipboard.getMaximumPoint().subtract(clipboard.getOrigin());
+        BlockVector3 a = transform.apply(min.toVector3()).toBlockPoint().add(origin);
+        BlockVector3 b = transform.apply(max.toVector3()).toBlockPoint().add(origin);
+        return new CuboidRegion(world, a.getMinimum(b), a.getMaximum(b));
+    }
+}

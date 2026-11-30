@@ -1,16 +1,22 @@
 package me.catalysmrl.catamines.utils.placeholders;
 
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.api.mine.CataMine;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.model.yaml.Durations;
+import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.utils.message.Messages;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
 
+import java.time.Duration;
 import java.util.Optional;
-import java.util.regex.Pattern;
+import java.util.OptionalLong;
 
+/**
+ * {@code %catamines_<value>_<mine>%}: {@code name}, {@code displayname}, {@code remaining}, {@code total},
+ * {@code mined}, {@code remainingpercent}, {@code nextreset} (formatted), {@code nextresetseconds}.
+ * Mine names may contain underscores; everything after the first {@code _} is the mine.
+ */
 public class CataMinePlaceHolders extends PlaceholderExpansion {
 
     private final CataMines plugin;
@@ -26,7 +32,7 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
 
     @Override
     public @NotNull String getAuthor() {
-        return plugin.getPluginMeta().getAuthors().toString();
+        return String.join(", ", plugin.getPluginMeta().getAuthors());
     }
 
     @Override
@@ -39,47 +45,34 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
         return true;
     }
 
-    public boolean canRegister() {
-        return true;
-    }
-
     @Override
     public String onRequest(OfflinePlayer player, @NotNull String identifier) {
-        int mineIndex = 1;
-        String delimiter = "_";
-        String regex = "(?<!\\\\)(?:" + Pattern.quote(delimiter) + "|\\\\(?!\\\\))";
-        String[] args = identifier.split(regex);
+        if (identifier.equals("prefix"))
+            return Messages.colorize(Messages.PREFIX);
+        int split = identifier.indexOf('_');
+        if (split <= 0)
+            return null;
+        Optional<Mine> found = plugin.getMineRegistry().get(identifier.substring(split + 1));
+        if (found.isEmpty())
+            return null;
+        Mine mine = found.get();
 
-        if (args.length <= 1) {
-            return switch (args[0]) {
-                case "prefix", "p" -> Messages.PREFIX;
-                default -> null;
-            };
-        }
-
-        Optional<CataMine> mineOptional = plugin.getMineManager().getMine(args[mineIndex]);
-        if (mineOptional.isEmpty()) {
-            return Message.MINE_NOT_EXISTS.getKey();
-        }
-
-        CataMine mine = mineOptional.get();
-
-        // TODO: Placholders via new CataMine interface
-        /*
-         * return switch (args[0].toLowerCase()) {
-         * case "countdown", "time" -> Utils.secondsToTimeFormat(mine.getCountdown());
-         * case "remainingseconds" -> String.valueOf(mine.getCountdown());
-         * case "totalblocks" -> String.valueOf(mine.getTotalBlocks());
-         * case "remainingblocks" -> String.valueOf(mine.getBlockCount());
-         * case "minedblocks" -> String.valueOf(mine.getMinedBlocks());
-         * case "remainingblockspercentage", "remainingblocksper" ->
-         * String.valueOf(mine.getRemainingBlocksPer());
-         * case "resetpercentage" -> String.valueOf(mine.getResetPercentage());
-         * case "timestring" -> mine.getFormattedTimeString();
-         * default -> null;
-         * };
-         */
-
-        return "Not yet implemented";
+        long now = System.currentTimeMillis();
+        return switch (identifier.substring(0, split)) {
+            case "name" -> mine.name();
+            case "displayname" -> Messages.colorize(mine.definition().displayName());
+            case "remaining" -> String.valueOf(mine.state().remainingBlocks());
+            case "total" -> String.valueOf(mine.state().totalBlocks());
+            case "mined" -> String.valueOf(mine.state().totalBlocks() - mine.state().remainingBlocks());
+            case "remainingpercent" -> String.valueOf(Math.round(mine.state().remainingPercent()));
+            case "nextreset", "nextresetseconds" -> {
+                OptionalLong seconds = plugin.getResetScheduler().secondsUntilReset(mine, now);
+                if (seconds.isEmpty())
+                    yield "-";
+                yield identifier.startsWith("nextresetseconds") ? String.valueOf(seconds.getAsLong())
+                        : Durations.format(Duration.ofSeconds(seconds.getAsLong()));
+            }
+            default -> null;
+        };
     }
 }

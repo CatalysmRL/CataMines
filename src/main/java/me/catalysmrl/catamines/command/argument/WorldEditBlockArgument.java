@@ -11,7 +11,7 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.CustomArgumentType;
 import me.catalysmrl.catamines.command.CommandErrors;
 import me.catalysmrl.catamines.utils.message.Message;
-import me.catalysmrl.catamines.utils.worldedit.BaseBlockParser;
+import me.catalysmrl.catamines.worldedit.BaseBlockParser;
 import org.bukkit.block.BlockState;
 
 import java.util.Collection;

@@ -15,6 +15,14 @@ public record ResetConditions(@Nullable Duration timer, @Nullable Double remaini
 
     public static final ResetConditions NONE = new ResetConditions(null, null);
 
+    public ResetConditions withTimer(@Nullable Duration timer) {
+        return new ResetConditions(timer, remainingBelow);
+    }
+
+    public ResetConditions withRemainingBelow(@Nullable Double remainingBelow) {
+        return new ResetConditions(timer, remainingBelow);
+    }
+
     public Optional<Duration> timerOptional() {
         return Optional.ofNullable(timer);
     }
