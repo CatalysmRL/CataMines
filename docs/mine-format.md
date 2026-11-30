@@ -289,6 +289,12 @@ around the mine, or `@playersInMine` for only those inside it.
 | Targeter | `@playersInRadius` (`@pir`) | `r` (default 10), around the broken block, or the center of the reset area |
 | Condition | `permission` (`perm`) | `p` |
 | Condition | `chance` | `c` (0-100) |
+| Condition | `enchant` (`enchantment`) | `e` (e.g. `silk_touch`, `fortune`, datapack enchantments as `ns:id`), `min` (default 1), `max`: the tool in the main hand has it at that level |
+| Condition | `tool` | `t`/`type`: `pickaxe`, `axe`, `shovel`, `hoe`, `sword`, `hand` (empty hand), an item id (`shears`) or an item tag (`#minecraft:pickaxes`); several comma-separated in quotes (`type="pickaxe,shears"`) |
+| Condition | `holding` | `item` (vanilla syntax; without `[...]` only the type must match, with `[...]` the item must match exactly), `hand=main\|off\|any` (default main) |
+
+Examples: `break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}" ]` (v2's min-efficiency),
+`if: [ "enchant{e=silk_touch}" ]` / `if: [ "!enchant{e=silk_touch}" ]` for Silk Touch rewards.
 
 `money` (Vault) comes with phase 6. Other plugins can register actions, targeters and conditions through
 `CataMines#getRuleRegistry()` in their `onEnable`.
@@ -301,8 +307,8 @@ the original. v2 mine files get a migrator once the v3 format is final.
 ## Build order
 
 Status: phases 1-3 and 5 are done and the old code is gone. Phase 4 is partly done (commands on the new core, no
-GUI and no commands for adding regions/variants yet). v2 parity work in progress: settings and warnings done;
-next: tool conditions (`enchant`, `tool`, `holding`), `drops:` with Fortune/conditions, `mine-defaults`, GUI.
+GUI and no commands for adding regions/variants yet). v2 parity work in progress: settings, warnings and tool
+conditions done; next: `drops:` with Fortune/conditions, `mine-defaults`, GUI.
 
 1. **Model and file format.** Plain data classes for mines, regions, variants, steps, block entries and roll
    modes; load/save this format with clear errors (file, path, reason). No WorldEdit in the model, so it can be

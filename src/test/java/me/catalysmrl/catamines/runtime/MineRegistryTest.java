@@ -65,8 +65,44 @@ class MineRegistryTest {
         MineRegistry.LoadResult result = registry.loadAll();
         assertEquals(1, result.loaded());
         assertEquals(List.of("broken.yml"), List.copyOf(result.failed().keySet()));
-        assertTrue(registry.contains("good"));
-        assertFalse(registry.contains("broken"));
+        assertTrue(registry.get("good").isPresent());
+        assertTrue(registry.get("broken").isEmpty());
+        // Not in use, but its name stays taken so its file can't be overwritten by /cm create
+        assertTrue(registry.contains("broken"));
+        assertEquals(List.of("broken"), List.copyOf(registry.broken().keySet()));
+        assertEquals(List.of("broken", "good"), registry.fileNames());
+        assertThrows(IllegalStateException.class, () -> registry.create(definition("broken")));
+    }
+
+    @Test
+    void reloadsOneMine() throws Exception {
+        Mine mine = registry.create(definition("alpha"));
+        mine.state().blockBroken();
+        String good = Files.readString(mines.resolve("alpha.yml"));
+
+        // Fixed or edited: same Mine, state kept
+        assertEquals(MineRegistry.ReloadOutcome.LOADED, registry.reload("alpha"));
+        assertSame(mine, registry.get("alpha").orElseThrow());
+
+        // Broken: out of use and reported, name still taken
+        Files.writeString(mines.resolve("alpha.yml"), "format-version: 1\n");
+        assertEquals(MineRegistry.ReloadOutcome.BROKEN, registry.reload("alpha"));
+        assertTrue(registry.get("alpha").isEmpty());
+        assertTrue(registry.broken().containsKey("alpha"));
+
+        // Fixed again: back in use
+        Files.writeString(mines.resolve("alpha.yml"), good);
+        assertEquals(MineRegistry.ReloadOutcome.LOADED, registry.reload("alpha"));
+        assertTrue(registry.broken().isEmpty());
+
+        // A new file is picked up, a deleted one removed
+        Files.writeString(mines.resolve("beta.yml"), good.replace("alpha", "beta"));
+        assertEquals(MineRegistry.ReloadOutcome.LOADED, registry.reload("beta"));
+        Files.delete(mines.resolve("beta.yml"));
+        assertEquals(MineRegistry.ReloadOutcome.REMOVED, registry.reload("beta"));
+        assertFalse(registry.contains("beta"));
+        assertEquals(MineRegistry.ReloadOutcome.NOT_FOUND, registry.reload("gamma"));
+        assertEquals(MineRegistry.ReloadOutcome.NOT_FOUND, registry.reload("../alpha"));
     }
 
     @Test

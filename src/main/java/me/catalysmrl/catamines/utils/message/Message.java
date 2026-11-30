@@ -26,11 +26,20 @@ public class Message {
 
     public static final Message LIST_HEADER = Message.of("catamines.command.generic.list.header");
     public static final Message LIST_ENTRY = Message.of("catamines.command.generic.list.entry");
+    public static final Message LIST_ENTRY_SUSPENDED = Message.of("catamines.command.generic.list.entry-suspended");
+    public static final Message LIST_ENTRY_BROKEN = Message.of("catamines.command.generic.list.entry-broken");
     public static final Message LIST_DESCRIPTION = Message.of("catamines.command.generic.list.description");
     public static final Message LIST_USAGE = Message.of("catamines.command.generic.list.usage");
 
     public static final Message RELOAD_SUCCESS = Message.of("catamines.command.generic.reload.success");
-    public static final Message RELOAD_FAILED = Message.of("catamines.command.generic.reload.failed");
+    public static final Message RELOAD_PROBLEMS = Message.of("catamines.command.generic.reload.problems");
+    public static final Message RELOAD_SUSPENDED = Message.of("catamines.command.generic.reload.suspended");
+    public static final Message RELOAD_BROKEN = Message.of("catamines.command.generic.reload.broken");
+    public static final Message RELOAD_PROBLEM = Message.of("catamines.command.generic.reload.problem");
+    public static final Message RELOAD_MORE = Message.of("catamines.command.generic.reload.more");
+    public static final Message RELOAD_MINE_LOADED = Message.of("catamines.command.generic.reload.mine-loaded");
+    public static final Message RELOAD_MINE_REMOVED = Message.of("catamines.command.generic.reload.mine-removed");
+    public static final Message RELOAD_MINE_NOT_FOUND = Message.of("catamines.command.generic.reload.mine-not-found");
     public static final Message RELOAD_DESCRIPTION = Message.of("catamines.command.generic.reload.description");
     public static final Message RELOAD_USAGE = Message.of("catamines.command.generic.reload.usage");
 

@@ -1,18 +1,31 @@
 package me.catalysmrl.catamines.rules;
 
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import me.catalysmrl.catamines.utils.message.Messages;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Tag;
 import org.bukkit.command.CommandSender;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 
 /** The components CataMines ships with. See the table in {@code docs/mine-format.md}. */
 public final class BuiltInComponents {
@@ -269,6 +282,150 @@ public final class BuiltInComponents {
                 args.requireNumber(0, 100, "c", "chance");
             }
         }, "chance");
+
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.Target target, Args args) {
+                Player player = player(ctx, target);
+                Enchantment enchantment = enchantment(args.text(ctx, target, "e", "enchant", "enchantment"));
+                if (player == null || enchantment == null)
+                    return false;
+                int level = player.getInventory().getItemInMainHand().getEnchantmentLevel(enchantment);
+                return level > 0 && level >= args.number(ctx, target, 1, "min")
+                        && level <= args.number(ctx, target, Integer.MAX_VALUE, "max");
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("e", "enchant", "enchantment", "min", "max"));
+                args.require("e", "enchant", "enchantment");
+                args.requireNumber(1, 255, "min");
+                args.requireNumber(1, 255, "max");
+                String name = args.raw("e", "enchant", "enchantment");
+                if (!hasPlaceholder(name) && enchantment(name) == null)
+                    throw new IllegalArgumentException("unknown enchantment '" + name + "'");
+            }
+        }, "enchant", "enchantment");
+
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.Target target, Args args) {
+                Player player = player(ctx, target);
+                if (player == null)
+                    return false;
+                Material held = player.getInventory().getItemInMainHand().getType();
+                for (String type : args.text(ctx, target, "t", "type").split(",")) {
+                    Predicate<Material> matcher = toolMatcher(type.trim());
+                    if (matcher != null && matcher.test(held))
+                        return true;
+                }
+                return false;
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("t", "type"));
+                args.require("t", "type");
+                String types = args.raw("t", "type");
+                if (hasPlaceholder(types))
+                    return;
+                for (String type : types.split(",")) {
+                    if (toolMatcher(type.trim()) == null)
+                        throw new IllegalArgumentException("'" + type.trim() + "' isn't a tool type (" + String.join(", ",
+                                TOOL_TAGS.keySet()) + ", hand), an item id like shears or an item tag like #minecraft:pickaxes");
+                }
+            }
+        }, "tool");
+
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.Target target, Args args) {
+                Player player = player(ctx, target);
+                if (player == null)
+                    return false;
+                ItemStack wanted = itemCache.computeIfAbsent(args.text(ctx, target, ITEM), BuiltInComponents::parseItem);
+                if (wanted == null)
+                    return false;
+                // "diamond_pickaxe" matches any diamond pickaxe; with components it must match exactly
+                boolean exact = args.raw(ITEM).contains("[");
+                String hand = args.raw("hand");
+                PlayerInventory inventory = player.getInventory();
+                boolean main = !"off".equalsIgnoreCase(hand) && matches(inventory.getItemInMainHand(), wanted, exact);
+                boolean off = ("off".equalsIgnoreCase(hand) || "any".equalsIgnoreCase(hand))
+                        && matches(inventory.getItemInOffHand(), wanted, exact);
+                return main || off;
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("item", "i", "hand"));
+                args.require(ITEM);
+                String hand = args.raw("hand");
+                if (hand != null && !Set.of("main", "off", "any").contains(hand.toLowerCase(Locale.ROOT)))
+                    throw new IllegalArgumentException("'hand' must be main, off or any");
+                String item = args.raw(ITEM);
+                if (!hasPlaceholder(item))
+                    Bukkit.getItemFactory().createItemStack(item); // throws IllegalArgumentException for bad items
+            }
+        }, "holding");
+    }
+
+    /** {@code tool{type=...}} shorthands. */
+    private static final Map<String, Tag<Material>> TOOL_TAGS = new LinkedHashMap<>();
+
+    static {
+        TOOL_TAGS.put("pickaxe", Tag.ITEMS_PICKAXES);
+        TOOL_TAGS.put("axe", Tag.ITEMS_AXES);
+        TOOL_TAGS.put("shovel", Tag.ITEMS_SHOVELS);
+        TOOL_TAGS.put("hoe", Tag.ITEMS_HOES);
+        TOOL_TAGS.put("sword", Tag.ITEMS_SWORDS);
+    }
+
+    /** Parsed {@code holding{item=...}} items. Main thread only. */
+    private static final Map<String, @Nullable ItemStack> itemCache = new HashMap<>();
+
+    private static @Nullable Player player(RuleContext ctx, RuleContext.@Nullable Target target) {
+        return target != null && target.player() != null ? target.player() : ctx.player();
+    }
+
+    private static boolean hasPlaceholder(String value) {
+        return value.contains("<") || value.contains("%");
+    }
+
+    private static @Nullable Enchantment enchantment(@Nullable String name) {
+        if (name == null)
+            return null;
+        NamespacedKey key = NamespacedKey.fromString(name.trim().toLowerCase(Locale.ROOT));
+        return key == null ? null : RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT).get(key);
+    }
+
+    /** {@code pickaxe}, {@code hand}, an item id ({@code shears}) or an item tag ({@code #minecraft:pickaxes}). */
+    private static @Nullable Predicate<Material> toolMatcher(String type) {
+        String lower = type.toLowerCase(Locale.ROOT);
+        Tag<Material> shorthand = TOOL_TAGS.get(lower);
+        if (shorthand != null)
+            return shorthand::isTagged;
+        if (lower.equals("hand"))
+            return Material::isAir;
+        if (lower.startsWith("#")) {
+            NamespacedKey key = NamespacedKey.fromString(lower.substring(1));
+            Tag<Material> tag = key == null ? null : Bukkit.getTag(Tag.REGISTRY_ITEMS, key, Material.class);
+            return tag == null ? null : tag::isTagged;
+        }
+        Material material = Material.matchMaterial(lower);
+        return material == null || !material.isItem() ? null : material::equals;
+    }
+
+    private static @Nullable ItemStack parseItem(String item) {
+        try {
+            return Bukkit.getItemFactory().createItemStack(item);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static boolean matches(ItemStack held, ItemStack wanted, boolean exact) {
+        return exact ? held.isSimilar(wanted) : held.getType() == wanted.getType();
     }
 
     private static java.time.Duration ticks(double ticks) {

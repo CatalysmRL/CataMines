@@ -9,6 +9,8 @@ import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.utils.message.Message;
 import org.bukkit.command.CommandSender;
 
+import java.util.List;
+
 public class ListCommand extends SubCommand {
 
     public ListCommand(CataMines plugin) {
@@ -19,13 +21,21 @@ public class ListCommand extends SubCommand {
     protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
         node.executes(ctx -> {
             CommandSender sender = sender(ctx);
-            if (registry().names().isEmpty())
+            if (registry().fileNames().isEmpty())
                 throw fail(sender, Message.NO_MINES);
             Message.LIST_HEADER.send(sender);
-            for (String name : registry().names()) {
-                Mine mine = registry().get(name).orElseThrow();
-                Message.LIST_ENTRY.send(sender, name, mine.definition().displayName(),
-                        Math.round(mine.state().remainingPercent()));
+            for (String name : registry().fileNames()) {
+                Mine mine = registry().get(name).orElse(null);
+                if (mine == null) {
+                    Message.LIST_ENTRY_BROKEN.send(sender, name);
+                    continue;
+                }
+                List<String> problems = plugin.getResetter().problems(mine);
+                if (problems.isEmpty())
+                    Message.LIST_ENTRY.send(sender, name, mine.definition().displayName(),
+                            Math.round(mine.state().remainingPercent()));
+                else
+                    Message.LIST_ENTRY_SUSPENDED.send(sender, name, mine.definition().displayName(), problems.size());
             }
             return Command.SINGLE_SUCCESS;
         });

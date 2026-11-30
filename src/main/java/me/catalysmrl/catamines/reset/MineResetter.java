@@ -98,6 +98,16 @@ public final class MineResetter {
         }
     }
 
+    /** Why a mine can't be used (it's suspended: no resets, no rules), or an empty list if it's fine. */
+    public java.util.List<String> problems(Mine mine) {
+        try {
+            compile(mine);
+            return java.util.List.of();
+        } catch (CompiledMine.CompileException e) {
+            return e.problems();
+        }
+    }
+
     /** Drops cached compilations, e.g. after a reload or when a world loads (problems may be fixed now). */
     public void clearCache() {
         compiled.clear();

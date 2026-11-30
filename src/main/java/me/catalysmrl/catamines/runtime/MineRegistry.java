@@ -33,6 +33,7 @@ public final class MineRegistry {
     private final Path stateDir;
     private final Logger logger;
     private final Map<String, Mine> mines = new ConcurrentHashMap<>();
+    private final Map<String, MineFormatException> broken = new ConcurrentHashMap<>();
 
     public MineRegistry(Path minesDir, Path stateDir, Logger logger) {
         this.minesDir = minesDir;
@@ -44,36 +45,102 @@ public final class MineRegistry {
     public record LoadResult(int loaded, Map<String, MineFormatException> failed) {
     }
 
-    /** (Re)loads every mine file. Mines whose file is broken are left out and reported. */
+    /** What {@link #reload(String)} did. */
+    public enum ReloadOutcome {
+        /** The file was read and the mine is (back) in use. */
+        LOADED,
+        /** The file has problems; see {@link #broken()}. The mine is out of use until it's fixed. */
+        BROKEN,
+        /** The file is gone, so the mine was removed. */
+        REMOVED,
+        /** No such file and no such mine. */
+        NOT_FOUND
+    }
+
+    /** (Re)loads every mine file. Mines whose file is broken are left out and remembered in {@link #broken()}. */
     public synchronized LoadResult loadAll() throws IOException {
         Files.createDirectories(minesDir);
         Files.createDirectories(stateDir);
         mines.clear();
+        broken.clear();
 
-        Map<String, MineFormatException> failed = new TreeMap<>();
         List<Path> files;
         try (Stream<Path> stream = Files.list(minesDir)) {
             files = stream.filter(p -> p.getFileName().toString().endsWith(".yml")).sorted().toList();
         }
         for (Path file : files) {
             String fileName = file.getFileName().toString();
-            String name = fileName.substring(0, fileName.length() - ".yml".length());
-            try {
-                MineDefinition definition = MineReader.read(Files.readString(file, StandardCharsets.UTF_8), name);
+            load(fileName.substring(0, fileName.length() - ".yml".length()));
+        }
+        Map<String, MineFormatException> failed = new TreeMap<>();
+        broken.forEach((name, e) -> failed.put(name + ".yml", e));
+        return new LoadResult(mines.size(), failed);
+    }
+
+    /**
+     * Re-reads one mine's file, e.g. after fixing it by hand. A mine that's already loaded keeps its state (blocks
+     * left, last reset); a new file is picked up.
+     */
+    public synchronized ReloadOutcome reload(String name) throws IOException {
+        if (!MineReader.NAME.matcher(name).matches())
+            return ReloadOutcome.NOT_FOUND;
+        if (!Files.exists(mineFile(name))) {
+            Mine removed = mines.remove(name);
+            if (removed != null)
+                saveState(removed);
+            return removed != null | broken.remove(name) != null ? ReloadOutcome.REMOVED : ReloadOutcome.NOT_FOUND;
+        }
+        return load(name) ? ReloadOutcome.LOADED : ReloadOutcome.BROKEN;
+    }
+
+    /** Reads a mine's file. A mine that's already loaded keeps its state. @return false if the file is broken */
+    private boolean load(String name) {
+        Path file = mineFile(name);
+        try {
+            MineDefinition definition = MineReader.read(Files.readString(file, StandardCharsets.UTF_8), name);
+            broken.remove(name);
+            Mine existing = mines.get(name);
+            if (existing != null) {
+                existing.setDefinition(definition);
+            } else {
                 MineState state = new MineState();
                 Path stateFile = stateFile(name);
                 if (Files.exists(stateFile))
                     MineStateIO.read(Files.readString(stateFile, StandardCharsets.UTF_8), state);
                 mines.put(name, new Mine(definition, state));
-            } catch (MineFormatException e) {
-                failed.put(fileName, e);
-                logger.warning(e.getMessage());
-            } catch (IOException e) {
-                failed.put(fileName, new MineFormatException(fileName, List.of("can't read file: " + e.getMessage())));
-                logger.log(Level.WARNING, "Could not read " + file, e);
             }
+            return true;
+        } catch (MineFormatException e) {
+            markBroken(name, e);
+            logger.warning(e.getMessage());
+        } catch (IOException e) {
+            markBroken(name, new MineFormatException(name + ".yml", List.of("can't read file: " + e.getMessage())));
+            logger.log(Level.WARNING, "Could not read " + file, e);
         }
-        return new LoadResult(mines.size(), failed);
+        return false;
+    }
+
+    private void markBroken(String name, MineFormatException e) {
+        broken.put(name, e);
+        Mine removed = mines.remove(name);
+        if (removed != null)
+            saveState(removed);
+    }
+
+    /**
+     * Mines whose file couldn't be read, by name, sorted. They aren't in use, but their names stay taken so their
+     * files aren't overwritten.
+     */
+    public Map<String, MineFormatException> broken() {
+        return Collections.unmodifiableMap(new TreeMap<>(broken));
+    }
+
+    /** Names of mine files: loaded and broken mines. */
+    public List<String> fileNames() {
+        List<String> names = new ArrayList<>(mines.keySet());
+        names.addAll(broken.keySet());
+        names.sort(String.CASE_INSENSITIVE_ORDER);
+        return names;
     }
 
     public Collection<Mine> all() {
@@ -89,13 +156,14 @@ public final class MineRegistry {
         return Optional.ofNullable(mines.get(name));
     }
 
+    /** Whether the name is taken, by a loaded or a broken mine. */
     public boolean contains(String name) {
-        return mines.containsKey(name);
+        return mines.containsKey(name) || broken.containsKey(name);
     }
 
     /** Adds a new mine and writes its file. */
     public synchronized Mine create(MineDefinition definition) throws IOException {
-        if (mines.containsKey(definition.name()))
+        if (contains(definition.name()))
             throw new IllegalStateException("Mine " + definition.name() + " already exists");
         writeDefinition(definition);
         Mine mine = new Mine(definition, new MineState());
@@ -124,7 +192,7 @@ public final class MineRegistry {
     public synchronized void rename(Mine mine, MineDefinition renamed) throws IOException {
         String oldName = mine.name();
         String newName = renamed.name();
-        if (mines.containsKey(newName))
+        if (contains(newName))
             throw new IllegalStateException("Mine " + newName + " already exists");
         writeDefinition(renamed);
         Files.deleteIfExists(mineFile(oldName));
