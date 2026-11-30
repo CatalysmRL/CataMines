@@ -3,6 +3,8 @@ package me.catalysmrl.catamines;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import me.catalysmrl.catamines.command.CataCommand;
 import me.catalysmrl.catamines.items.ItemLibrary;
+import me.catalysmrl.catamines.model.yaml.MineFormatException;
+import me.catalysmrl.catamines.model.yaml.MineReader;
 import me.catalysmrl.catamines.reset.MineListener;
 import me.catalysmrl.catamines.reset.MineResetter;
 import me.catalysmrl.catamines.reset.ResetScheduler;
@@ -19,6 +21,9 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.List;
 import java.util.logging.Level;
 
 public final class CataMines extends JavaPlugin {
@@ -62,6 +67,7 @@ public final class CataMines extends JavaPlugin {
         BuiltInComponents.register(ruleRegistry);
         resetter = new MineResetter(this, mineRegistry, new File(getDataFolder(), "schematics"),
                 CompatibilityProvider.isFaweEnabled(), ruleRegistry);
+        loadMineDefaults();
         // One tick later, when all worlds are loaded and other plugins had a chance to register rule components:
         // prepare every mine so the first reset doesn't lag
         getServer().getScheduler().runTask(this, () -> resetter.warmUp(mineRegistry.all()));
@@ -102,6 +108,26 @@ public final class CataMines extends JavaPlugin {
     /** Register custom actions, targeters and conditions here (in your plugin's onEnable). */
     public RuleRegistry getRuleRegistry() {
         return ruleRegistry;
+    }
+
+    /**
+     * (Re)reads {@code mine-defaults} from {@code config.yml}. On problems the previous defaults stay in use.
+     *
+     * @return the problems, empty if it was read fine
+     */
+    public List<String> loadMineDefaults() {
+        File file = new File(getDataFolder(), "config.yml");
+        try {
+            String yaml = file.exists() ? Files.readString(file.toPath(), StandardCharsets.UTF_8) : "";
+            resetter.setDefaults(MineReader.readDefaults(yaml));
+            return List.of();
+        } catch (MineFormatException e) {
+            getLogger().warning(e.getMessage());
+            return e.getProblems();
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "Could not read config.yml", e);
+            return List.of("config.yml: can't read file: " + e.getMessage());
+        }
     }
 
     public ItemLibrary getItemLibrary() {

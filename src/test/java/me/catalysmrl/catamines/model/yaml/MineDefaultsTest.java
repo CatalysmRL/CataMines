@@ -1,0 +1,110 @@
+package me.catalysmrl.catamines.model.yaml;
+
+import me.catalysmrl.catamines.model.MineDefaults;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.MineSettings;
+import org.junit.jupiter.api.Test;
+
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import static me.catalysmrl.catamines.model.yaml.MineReaderTest.assertProblem;
+import static me.catalysmrl.catamines.model.yaml.MineReaderTest.mine;
+import static org.junit.jupiter.api.Assertions.*;
+
+class MineDefaultsTest {
+
+    static final String VARIANT = """
+            variants:
+              v:
+                steps: [ { fill: cube, pattern: stone } ]
+            """;
+
+    static final String CONFIG = """
+            language: EN
+            mine-defaults:
+              settings:
+                drops-to: inventory
+                actionbar: { distance: 5, text: "default bar" }
+              on-reset: [ "message{m=default reset}" ]
+              on-warning:
+                - at: [10s]
+                  do: [ "message{m=default warning}" ]
+            """;
+
+    @Test
+    void fillsInWhatTheMineDoesntSet() throws Exception {
+        MineDefaults defaults = MineReader.readDefaults(CONFIG);
+        MineDefinition own = MineReader.read(mine(VARIANT + """
+                settings:
+                  reset-teleport: none
+                on-reset: [ "message{m=own reset}" ]
+                """), "test");
+
+        MineDefinition effective = defaults.applyTo(own);
+        MineSettings s = effective.settings();
+        assertEquals(MineSettings.ResetTeleport.NONE, s.resetTeleport()); // the mine's own
+        assertEquals(MineSettings.DropsTo.INVENTORY, s.dropsTo()); // from mine-defaults
+        assertEquals("default bar", s.activeActionbar().text());
+        assertEquals(List.of(), s.breakRequires()); // built-in
+        // Per trigger: the mine's own on-reset replaces the default one, on-warning comes from the defaults
+        assertEquals(List.of("message{m=own reset}"), effective.triggers().get("reset").getFirst().actions());
+        assertEquals(1, effective.triggers().get("warning").size());
+
+        // The mine itself is unchanged, so saving it doesn't copy the defaults into its file
+        assertEquals(new MineSettings(MineSettings.ResetTeleport.NONE, null, null, null, null, null), own.settings());
+        assertFalse(MineWriter.write(own).contains("default"));
+    }
+
+    @Test
+    void minesCanTurnDefaultsOff() throws Exception {
+        MineDefaults defaults = MineReader.readDefaults(CONFIG);
+        MineDefinition mine = MineReader.read(mine(VARIANT + """
+                settings:
+                  actionbar: off
+                on-warning: []
+                """), "test");
+
+        MineDefinition effective = defaults.applyTo(mine);
+        assertNull(effective.settings().activeActionbar());
+        assertTrue(effective.triggers().get("warning").isEmpty());
+        assertEquals(1, effective.triggers().get("reset").size());
+
+        // "off" and "[]" survive saving
+        assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
+    }
+
+    @Test
+    void withoutDefaultsTheBuiltInsApply() throws Exception {
+        MineDefinition effective = MineDefaults.NONE.applyTo(MineReader.read(mine(VARIANT), "test"));
+        assertEquals(MineSettings.BUILT_IN, effective.settings());
+        assertTrue(effective.triggers().isEmpty());
+        assertEquals(MineDefaults.NONE, MineReader.readDefaults("language: EN\n"));
+    }
+
+    @Test
+    void reportsProblemsWithPaths() {
+        MineFormatException e = assertThrows(MineFormatException.class, () -> MineReader.readDefaults("""
+                mine-defaults:
+                  settings: { drops-to: chest }
+                  on-warning: [ "message{m=no at}" ]
+                  regions: {}
+                """));
+        assertEquals("config.yml", e.getSource());
+        assertProblem(e.getProblems(), "mine-defaults.settings.drops-to: 'chest' isn't one of ground, inventory");
+        assertProblem(e.getProblems(), "mine-defaults.on-warning[0]");
+        assertProblem(e.getProblems(), "mine-defaults.regions: unknown key");
+    }
+
+    @Test
+    void shippedConfigIsValid() throws Exception {
+        try (InputStream in = MineDefaultsTest.class.getResourceAsStream("/config.yml")) {
+            assertNotNull(in);
+            MineDefaults defaults = MineReader.readDefaults(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            // Nothing broadcasts by default: a fresh mine shouldn't start sending messages
+            assertTrue(defaults.triggers().isEmpty());
+            assertNull(defaults.settings().actionbar());
+        }
+    }
+}

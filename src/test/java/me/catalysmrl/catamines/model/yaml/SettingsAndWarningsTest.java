@@ -71,7 +71,6 @@ class SettingsAndWarningsTest {
                   actionbar: { distance: -1 }
                   autopickup: true
                 """));
-        assertProblem(problems, "settings.reset-teleport-location: is required when reset-teleport is location");
         assertProblem(problems, "settings.drops-to: 'chest' isn't one of ground, inventory");
         assertProblem(problems, "settings.actionbar.distance: must be 0 or more");
         assertProblem(problems, "settings.actionbar.text: is required");

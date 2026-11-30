@@ -218,11 +218,23 @@ settings:
 | `reset-teleport` | `top` | Players inside a region that gets refilled: `top` puts them on top of that region, `location` sends them to `reset-teleport-location`, `none` leaves them. |
 | `reset-teleport-location` | none | Required for `reset-teleport: location`. `yaw`/`pitch` default to 0. |
 | `drops-to` | `ground` | `inventory` puts the drops of mine blocks into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drop changes. |
-| `actionbar` | off | Shown every second to players inside or within `distance` (default 10) blocks of the mine. Supports placeholders. |
+| `actionbar` | off | Shown every second to players inside or within `distance` (default 10) blocks of a mine that has a reset timer. Supports placeholders. `actionbar: off` turns it off. |
 | `break-requires` | none | Conditions (rule syntax) that must all hold to break a mine block, checked after protection plugins. Bypass: `catamines.bypass.requirements` (not in `catamines.*`). |
 | `break-denied` | none | Message when `break-requires` denies a break. |
 
-All settings are optional; defaults are left out when CataMines saves the file.
+All settings are optional. What a mine doesn't set comes from `mine-defaults`, then from the defaults above.
+
+## Mine defaults
+
+`config.yml` has a `mine-defaults` section with `settings:` and mine-level triggers (`on-reset`, `on-warning`,
+`on-break`), written like in a mine file. They apply to every mine that doesn't set them itself:
+
+- settings key by key: a mine with only `drops-to: inventory` still gets the default action bar;
+- triggers per trigger: a mine with its own `on-reset` doesn't get the default one. `on-warning: []` turns the
+  default warnings off for a mine, `actionbar: off` the default action bar.
+
+The defaults are never copied into mine files, so changing them changes every mine that uses them.
+`/cm reload` re-reads them; with problems, the previous defaults stay in use and the problems are listed.
 
 ## Triggers
 
@@ -349,6 +361,54 @@ Examples: `break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}
 `money` (Vault) comes with phase 6. Other plugins can register actions, targeters and conditions through
 `CataMines#getRuleRegistry()` in their `onEnable`.
 
+## Language system (planned)
+
+Replaces the current message files. Built before the GUI, since every GUI item needs translated names and lore.
+
+**Files.** One file per language in `plugins/CataMines/lang/` (`en.yml`, `de.yml`, ...), grouped by area
+(`command`, `gui`, `mine`, `error`). The bundled files are copied once; edits are never overwritten. After a
+plugin update, new keys are added to the existing file with their default text. `/cm reload` re-reads the files
+and lists problems.
+
+**Lookup.** A key is looked up in the player's language, then the server's `language`, then the bundled English
+text, so a missing or broken key never shows up as a raw key. `language: auto` uses each player's client language
+when a file for it exists.
+
+**Texts.** MiniMessage (`<gold>`, `<gradient:...>`, hover/click), with `&` color codes still accepted. Named
+placeholders (`<mine>`, `<player>`, `<time>`) instead of `{0}`. `<prefix>` inserts the prefix, defined once per
+language. Lore and other multi-line texts are YAML lists. A `custom:` section holds the server's own keys.
+
+**In rules.** `<lang:key>` inserts a language text in any rule line, e.g. `message{m="<lang:custom.vip-bonus>"}`,
+translated for each target player.
+
+**Mine messages, four layers.** The built-in mine messages (warning, reset message, action bar) are switched on
+with settings (below) and their text is found in this order:
+
+1. the mine's own `settings` (e.g. `warning-message: "..."`), for that mine only
+2. `mine-defaults.settings` in `config.yml`, for all mines, the same text for every player
+3. the language file, translated per player
+4. the bundled English text
+
+So changing one message for everyone is a single line in `mine-defaults`; translating it means editing the
+language files.
+
+**Message switches.** Off by default, so a new mine doesn't start broadcasting:
+
+```yaml
+settings:
+  warnings: false              # chat countdown before a reset
+  warning-times: [60s, 30s, 10s, 5s, 4s, 3s, 2s, 1s]
+  reset-message: false         # "<mine> has been reset!"
+  actionbar: false             # countdown in the action bar
+  broadcast-distance: 10       # players within this many blocks of the mine see them
+  # warning-message, reset-message-text, actionbar-text: optional texts (layer 1/2 above)
+```
+
+One switch in `mine-defaults` turns a message on for every mine, the same switch in a mine's `settings` for one
+mine. `on-warning`/`on-reset` stay for anything beyond that (titles, sounds, commands) and run in addition.
+
+**In code.** Message keys stay constants; a unit test checks every key exists in every bundled language.
+
 ## Migrations
 
 Each file has `format-version`. On load, older files are upgraded step by step by migrators, after backing up
@@ -357,8 +417,14 @@ the original. v2 mine files get a migrator once the v3 format is final.
 ## Build order
 
 Status: phases 1-3 and 5 are done and the old code is gone. Phase 4 is partly done (commands on the new core, no
-GUI and no commands for adding regions/variants yet). v2 parity work in progress: settings, warnings, tool
-conditions and drops done; next: `mine-defaults`, GUI.
+GUI and no commands for adding regions/variants yet). v2 parity: settings, warnings, reset teleport, tool
+conditions, drops, item library and `mine-defaults` are done. Next: the language system and message switches
+(phase 4b, see "Language system"), then the GUI, then integrations.
+
+Open smaller items: plain WorldEdit fills large mines in one tick (spreading over ticks isn't built), a
+`<reset.cause>` placeholder and condition (timer / remaining / command), commands for adding regions, variants
+and steps (may be covered by the GUI), and v2 leftovers (`announceUpdate`, `default_properties.yml`, the
+language list in `config.yml`, the README).
 
 1. **Model and file format.** Plain data classes for mines, regions, variants, steps, block entries and roll
    modes; load/save this format with clear errors (file, path, reason). No WorldEdit in the model, so it can be
@@ -369,11 +435,12 @@ conditions and drops done; next: `mine-defaults`, GUI.
 3. **Reset conditions.** Timer and remaining-below, manual reset.
 4. **Commands on the new core.** Targets (`mine:region`, `mine:variant:step`), create/set/redefine/delete,
    undo. Then a basic GUI for the simple case (one region, one variant, one `blocks:` step).
+   - 4b. **Language system and message switches** (before the GUI), see "Language system".
 5. **Rule engine.** Action-line parser (from the existing reward parser), `on-break`/`on-reset`, evaluation
    order and `final`, placeholders, the built-in components above.
 6. **Integrations.** Vault, PlaceholderAPI, Bukkit events (`CataMineBlockBreakEvent`, `CataMineResetEvent`),
    then the optional Skript addon and `skript{function=...}` action.
-7. **Extras.** Drop tables (with roll modes), reset warnings, teleporting players out, more triggers, the
-   block health mechanic. Low priority: track blocks players place inside a mine until the next reset and ignore
+7. **Extras.** Roll modes for drops (e.g. exactly one item of a list), more triggers, the block health
+   mechanic. Low priority: track blocks players place inside a mine until the next reset and ignore
    them for rules and the blocks-left count (otherwise place-and-break can farm rewards).
 8. **v2 migrator.**

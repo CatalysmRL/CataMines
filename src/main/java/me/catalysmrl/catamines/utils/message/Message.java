@@ -42,6 +42,7 @@ public class Message {
     public static final Message RELOAD_MINE_NOT_FOUND = Message.of("catamines.command.generic.reload.mine-not-found");
     public static final Message RELOAD_DESCRIPTION = Message.of("catamines.command.generic.reload.description");
     public static final Message RELOAD_USAGE = Message.of("catamines.command.generic.reload.usage");
+    public static final Message RELOAD_DEFAULTS = Message.of("catamines.command.generic.reload.defaults");
     public static final Message RELOAD_ITEMS = Message.of("catamines.command.generic.reload.items");
 
     public static final Message ITEM_LIST_HEADER = Message.of("catamines.command.generic.item.list-header");

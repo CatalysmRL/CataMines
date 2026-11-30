@@ -76,7 +76,7 @@ public final class MineListener implements Listener {
         for (CompiledRule.Condition condition : hit.compiled().breakRequires()) {
             if (!condition.test(ctx, ctx.triggerTarget())) {
                 event.setCancelled(true);
-                String denied = hit.mine().definition().settings().breakDenied();
+                String denied = hit.compiled().definition().settings().activeBreakDenied();
                 if (denied != null)
                     player.sendMessage(Messages.colorize(ctx.resolve(denied, ctx.triggerTarget())));
                 return;
@@ -113,7 +113,7 @@ public final class MineListener implements Listener {
         List<ItemStack> items = drops.roll(ctx, fortune, ThreadLocalRandom.current());
         if (items.isEmpty())
             return;
-        boolean toInventory = hit.mine().definition().settings().dropsTo() == MineSettings.DropsTo.INVENTORY;
+        boolean toInventory = hit.compiled().definition().settings().dropsTo() == MineSettings.DropsTo.INVENTORY;
         Material before = block.getType();
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (block.getType() == before)
@@ -150,7 +150,7 @@ public final class MineListener implements Listener {
     public void moveDrops(BlockDropItemEvent event) {
         // The block is already gone here; its state from before the break has the type
         Hit hit = find(event.getBlock().getLocation(), event.getBlockState().getType());
-        if (hit == null || hit.mine().definition().settings().dropsTo() != MineSettings.DropsTo.INVENTORY)
+        if (hit == null || hit.compiled().definition().settings().dropsTo() != MineSettings.DropsTo.INVENTORY)
             return;
         Player player = event.getPlayer();
         for (Iterator<Item> it = event.getItems().iterator(); it.hasNext(); ) {

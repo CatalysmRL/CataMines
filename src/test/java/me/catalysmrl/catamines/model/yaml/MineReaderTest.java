@@ -118,7 +118,7 @@ class MineReaderTest {
         assertEquals(new Step.Pattern("##ores"), only.steps().getFirst().content());
         assertNull(mine.reset().timer());
         assertTrue(mine.triggers().isEmpty());
-        assertEquals(MineSettings.DEFAULT, mine.settings());
+        assertEquals(MineSettings.NONE, mine.settings());
     }
 
     @Test

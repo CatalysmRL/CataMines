@@ -6,3 +6,8 @@ announceUpdate: true
 
 # Current supported languages: EN, CUSTOM, ES, CN
 language: EN
+# Settings for every mine, written like in a mine file. A mine's own settings override these.
+mine-defaults:
+  settings:
+    reset-teleport: top
+    drops-to: ground

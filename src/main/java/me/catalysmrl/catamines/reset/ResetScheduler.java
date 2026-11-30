@@ -107,11 +107,12 @@ public final class ResetScheduler {
     }
 
     private void showActionbar(Mine mine) {
-        MineSettings.Actionbar bar = mine.definition().settings().actionbar();
-        if (bar == null)
-            return;
         CompiledMine compiled = compiled(mine);
         if (compiled == null)
+            return;
+        // A reset timer, so only for mines that have one
+        MineSettings.Actionbar bar = compiled.definition().settings().activeActionbar();
+        if (bar == null || compiled.definition().reset().timer() == null)
             return;
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!compiled.isNear(player.getLocation(), bar.distance()))

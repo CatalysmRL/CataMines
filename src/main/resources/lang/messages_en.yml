@@ -36,6 +36,7 @@ catamines:
         mine-loaded: "%p &aReloaded &b{0} &awithout problems."
         mine-removed: "%p &7{0}.yml is gone, so mine &b{0} &7was removed."
         mine-not-found: "%p &cThere's no mine file &6{0}.yml&c."
+        defaults: "&c✖ config.yml &7mine-defaults has problems (the previous ones stay in use):"
         items: "&c✖ items.yml &7has problems:"
         description: "Reloads all mine files, or one mine."
         usage: "/cm reload [mine]"

@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.model.yaml;
 
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
+import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.RegionDefinition;
@@ -76,6 +77,39 @@ public final class MineReader {
         return mine;
     }
 
+    /**
+     * Reads the {@code mine-defaults} section of {@code config.yml}.
+     *
+     * @param configYaml the whole {@code config.yml}
+     * @return {@link MineDefaults#NONE} if there's no such section
+     */
+    public static MineDefaults readDefaults(String configYaml) throws MineFormatException {
+        Object root;
+        try {
+            root = new Yaml(new SafeConstructor(new LoaderOptions())).load(configYaml);
+        } catch (YAMLException e) {
+            throw new MineFormatException("config.yml", List.of("invalid YAML: " + e.getMessage()));
+        }
+        if (!(root instanceof Map<?, ?> config) || config.get("mine-defaults") == null)
+            return MineDefaults.NONE;
+        MineReader reader = new MineReader();
+        MineDefaults defaults = reader.defaults(config.get("mine-defaults"), "mine-defaults");
+        if (!reader.problems.isEmpty() || defaults == null)
+            throw new MineFormatException("config.yml", reader.problems);
+        return defaults;
+    }
+
+    private @Nullable MineDefaults defaults(Object value, String path) {
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        checkKeys(map, path, Set.of("settings"), true);
+        Triggers triggers = triggers(map, path, true);
+        MineSettings settings = map.containsKey("settings") ? settings(map.get("settings"), path + ".settings")
+                : MineSettings.NONE;
+        return settings == null ? null : new MineDefaults(settings, triggers);
+    }
+
     // ---- Mine ----
 
     private @Nullable MineDefinition mine(Object root, @Nullable String fileName) {
@@ -106,7 +140,7 @@ public final class MineReader {
         ResetConditions reset = map.containsKey("reset") ? reset(map.get("reset"), "reset") : ResetConditions.NONE;
         Triggers triggers = triggers(map, "", true);
         MineSettings settings = map.containsKey("settings") ? settings(map.get("settings"), "settings")
-                : MineSettings.DEFAULT;
+                : MineSettings.NONE;
 
         if (name == null || displayName == null || regions == null || variants == null || reset == null
                 || settings == null)
@@ -121,20 +155,28 @@ public final class MineReader {
         if (map == null)
             return null;
         checkKeys(map, path, SETTINGS_KEYS, false);
-        MineSettings defaults = MineSettings.DEFAULT;
+        boolean failed = false;
 
-        MineSettings.ResetTeleport resetTeleport = choice(map, "reset-teleport", path,
-                MineSettings.ResetTeleport.class, defaults.resetTeleport());
+        MineSettings.ResetTeleport resetTeleport = null;
+        if (map.containsKey("reset-teleport")) {
+            resetTeleport = choice(map, "reset-teleport", path, MineSettings.ResetTeleport.class, null);
+            failed |= resetTeleport == null;
+        }
         MineSettings.Position location = null;
         if (map.containsKey("reset-teleport-location"))
             location = position(map.get("reset-teleport-location"), path + ".reset-teleport-location");
-        else if (resetTeleport == MineSettings.ResetTeleport.LOCATION)
-            problem(path + ".reset-teleport-location", "is required when reset-teleport is location");
 
-        MineSettings.DropsTo dropsTo = choice(map, "drops-to", path, MineSettings.DropsTo.class, defaults.dropsTo());
+        MineSettings.DropsTo dropsTo = null;
+        if (map.containsKey("drops-to")) {
+            dropsTo = choice(map, "drops-to", path, MineSettings.DropsTo.class, null);
+            failed |= dropsTo == null;
+        }
 
         MineSettings.Actionbar actionbar = null;
-        if (map.containsKey("actionbar")) {
+        Object rawBar = map.get("actionbar");
+        if (rawBar instanceof Boolean b && !b || "off".equals(rawBar)) {
+            actionbar = MineSettings.Actionbar.OFF;
+        } else if (map.containsKey("actionbar")) {
             String barPath = path + ".actionbar";
             Map<String, Object> bar = map(map.get("actionbar"), barPath);
             if (bar != null) {
@@ -148,11 +190,15 @@ public final class MineReader {
             }
         }
 
-        List<String> breakRequires = map.containsKey("break-requires")
-                ? lines(map.get("break-requires"), path + ".break-requires") : List.of();
+        List<String> breakRequires = null;
+        if (map.containsKey("break-requires")) {
+            breakRequires = map.get("break-requires") instanceof List<?> l && l.isEmpty() ? List.of()
+                    : lines(map.get("break-requires"), path + ".break-requires");
+            failed |= breakRequires == null;
+        }
         String breakDenied = map.containsKey("break-denied") ? string(map, "break-denied", path, null) : null;
 
-        if (resetTeleport == null || dropsTo == null || breakRequires == null)
+        if (failed)
             return null;
         return new MineSettings(resetTeleport, location, dropsTo, actionbar, breakRequires, breakDenied);
     }

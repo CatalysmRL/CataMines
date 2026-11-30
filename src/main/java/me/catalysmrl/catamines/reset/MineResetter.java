@@ -14,6 +14,7 @@ import com.sk89q.worldedit.function.operation.Operations;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.session.ClipboardHolder;
 import me.catalysmrl.catamines.engine.ResetPlan;
+import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.Step;
@@ -49,7 +50,8 @@ public final class MineResetter {
     private final boolean async;
     private final RuleRegistry ruleRegistry;
     private final SplittableRandom random = new SplittableRandom();
-    private final Map<String, CompiledMine> compiled = new ConcurrentHashMap<>();
+    private final Map<String, Compiled> compiled = new ConcurrentHashMap<>();
+    private volatile MineDefaults defaults = MineDefaults.NONE;
     private final Map<String, Failure> failures = new ConcurrentHashMap<>();
 
     public MineResetter(Plugin plugin, MineRegistry registry, File schematicsDir, boolean async,
@@ -66,16 +68,18 @@ public final class MineResetter {
      */
     public CompiledMine compile(Mine mine) throws CompiledMine.CompileException {
         MineDefinition definition = mine.definition();
-        CompiledMine cached = compiled.get(mine.name());
-        if (cached != null && cached.definition() == definition)
-            return cached;
+        Compiled cached = compiled.get(mine.name());
+        if (cached != null && cached.source() == definition)
+            return cached.mine();
         // Failures are cached too: block breaks ask for the compiled mine all the time.
         Failure failure = failures.get(mine.name());
         if (failure != null && failure.definition() == definition)
             throw failure.exception();
         try {
-            CompiledMine fresh = CompiledMine.compile(definition, schematicsDir, ruleRegistry, plugin.getLogger());
-            compiled.put(mine.name(), fresh);
+            // The mine as it runs: with mine-defaults filled in
+            CompiledMine fresh = CompiledMine.compile(defaults.applyTo(definition), schematicsDir, ruleRegistry,
+                    plugin.getLogger());
+            compiled.put(mine.name(), new Compiled(definition, fresh));
             failures.remove(mine.name());
             return fresh;
         } catch (CompiledMine.CompileException e) {
@@ -115,6 +119,16 @@ public final class MineResetter {
     }
 
     private record Failure(MineDefinition definition, CompiledMine.CompileException exception) {
+    }
+
+    /** @param source the mine's own definition, to notice edits ({@code mine} has the defaults filled in) */
+    private record Compiled(MineDefinition source, CompiledMine mine) {
+    }
+
+    /** Sets {@code mine-defaults} (from {@code config.yml}); recompiles every mine. */
+    public void setDefaults(MineDefaults defaults) {
+        this.defaults = defaults;
+        clearCache();
     }
 
     /**

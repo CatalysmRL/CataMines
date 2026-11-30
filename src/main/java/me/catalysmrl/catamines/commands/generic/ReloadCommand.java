@@ -56,6 +56,7 @@ public class ReloadCommand extends SubCommand {
         CommandSender sender = sender(ctx);
         registry().saveAllStates();
         plugin.getItemLibrary().load(); // before the mines compile, they use its items
+        List<String> defaultsProblems = plugin.loadMineDefaults();
         MineRegistry.LoadResult result;
         try {
             result = registry().loadAll();
@@ -74,12 +75,17 @@ public class ReloadCommand extends SubCommand {
         }
         Map<String, MineFormatException> broken = registry().broken();
         List<String> itemProblems = plugin.getItemLibrary().problems();
-        if (suspended.isEmpty() && broken.isEmpty() && itemProblems.isEmpty()) {
+        if (suspended.isEmpty() && broken.isEmpty() && itemProblems.isEmpty() && defaultsProblems.isEmpty()) {
             Message.RELOAD_SUCCESS.send(sender, result.loaded());
             return Command.SINGLE_SUCCESS;
         }
         Message.RELOAD_PROBLEMS.send(sender, result.loaded(),
-                suspended.size() + broken.size() + (itemProblems.isEmpty() ? 0 : 1));
+                suspended.size() + broken.size() + (itemProblems.isEmpty() ? 0 : 1)
+                        + (defaultsProblems.isEmpty() ? 0 : 1));
+        if (!defaultsProblems.isEmpty()) {
+            Message.RELOAD_DEFAULTS.send(sender);
+            sendProblems(sender, defaultsProblems);
+        }
         if (!itemProblems.isEmpty()) {
             Message.RELOAD_ITEMS.send(sender);
             sendProblems(sender, itemProblems);

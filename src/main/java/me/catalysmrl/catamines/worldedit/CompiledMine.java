@@ -212,11 +212,14 @@ public final class CompiledMine {
                 region -> regions.containsKey(region) ? regions.get(region).world() : null, defaultWorld, logger,
                 problems);
         List<CompiledRule.Condition> breakRequires = CompiledRules.compileConditions(
-                mine.settings().breakRequires(), "settings.break-requires", ruleRegistry, logger, problems);
+                mine.settings().breakRequiresOrEmpty(), "settings.break-requires", ruleRegistry, logger, problems);
 
         Location teleport = null;
         MineSettings.Position position = mine.settings().resetTeleportLocation();
-        if (position != null) {
+        boolean toLocation = mine.settings().resetTeleport() == MineSettings.ResetTeleport.LOCATION;
+        if (toLocation && position == null)
+            problems.add("settings.reset-teleport-location: is required when reset-teleport is location");
+        if (toLocation && position != null) {
             org.bukkit.World world = Bukkit.getWorld(position.world());
             if (world == null)
                 problems.add("settings.reset-teleport-location.world: world '" + position.world() + "' isn't loaded");

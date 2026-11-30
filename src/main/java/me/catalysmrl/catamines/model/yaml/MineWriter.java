@@ -72,9 +72,9 @@ public final class MineWriter {
 
     /** Only settings that differ from the defaults. */
     private static Map<String, Object> settings(MineSettings settings) {
-        MineSettings defaults = MineSettings.DEFAULT;
+        // Only what the mine sets itself; the rest comes from mine-defaults
         Map<String, Object> map = new LinkedHashMap<>();
-        if (settings.resetTeleport() != defaults.resetTeleport())
+        if (settings.resetTeleport() != null)
             map.put("reset-teleport", choice(settings.resetTeleport()));
         if (settings.resetTeleportLocation() != null) {
             MineSettings.Position p = settings.resetTeleportLocation();
@@ -87,15 +87,17 @@ public final class MineWriter {
             location.put("pitch", number(p.pitch()));
             map.put("reset-teleport-location", location);
         }
-        if (settings.dropsTo() != defaults.dropsTo())
+        if (settings.dropsTo() != null)
             map.put("drops-to", choice(settings.dropsTo()));
-        if (settings.actionbar() != null) {
+        if (settings.actionbar() != null && settings.actionbar().isOff()) {
+            map.put("actionbar", "off");
+        } else if (settings.actionbar() != null) {
             Map<String, Object> bar = new LinkedHashMap<>();
             bar.put("distance", number(settings.actionbar().distance()));
             bar.put("text", settings.actionbar().text());
             map.put("actionbar", bar);
         }
-        if (!settings.breakRequires().isEmpty())
+        if (settings.breakRequires() != null)
             map.put("break-requires", new ArrayList<>(settings.breakRequires()));
         if (settings.breakDenied() != null)
             map.put("break-denied", settings.breakDenied());
