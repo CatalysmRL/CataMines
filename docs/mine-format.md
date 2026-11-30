@@ -125,10 +125,60 @@ as `blocks:`.
 | `block` | block | required | WorldEdit block syntax incl. states and NBT: `oak_stairs[facing=north]`, `player_head{profile:{name:"Notch"}}`. |
 | `chance` | number > 0 | required | Relative weight within the step. |
 | `on-<trigger>` | rules | none | Only fire for this block **as placed by this step**. |
+| `drops` | list or section | none | Custom drops, see below. |
+
+### Drops
+
+```yaml
+- block: diamond_ore
+  chance: 35
+  drops:                                  # a list replaces the vanilla drops
+    - item: diamond
+      amount: 1-2
+      fortune: true
+      if: [ "!enchant{e=silk_touch}" ]
+    - item: diamond_ore
+      if: [ "enchant{e=silk_touch}" ]
+    - { item: emerald, chance: 5 }
+- block: stone
+  chance: 65
+  drops:                                  # a section can keep them
+    replace: false                        # default true
+    items: [ { item: coal, chance: 10 } ]
+```
+
+| Item key | Type | Default | |
+|---|---|---|---|
+| `item` | item | required | Vanilla `/give` syntax: `diamond`, `diamond_sword[enchantments={sharpness:5}]`. A plain string works for `item` alone. |
+| `amount` | `N` or `N-M` | `1` | Random within the range. |
+| `chance` | 0-100 | `100` | Percent chance this item drops. Every item rolls on its own. |
+| `fortune` | boolean | `false` | Fortune multiplies the amount like vanilla ores (1 to level + 1, Fortune III averages 2.2x). |
+| `if` | conditions | none | All must hold, e.g. `enchant{e=silk_touch}`, `tool{type=pickaxe}`, `permission{p=vip}`. |
+
+### Item library
+
+Detailed items (names, lore, enchantments, custom data, player heads) don't need to be written out. Hold the
+item and run `/cm item save <name>`; it's stored in `plugins/CataMines/items.yml` and keeps working
+across Minecraft updates. Items can also be written there by hand in `/give` syntax
+(`my_item: { item: "diamond[...]" }`). Use them anywhere an item goes as `@name`:
+
+```yaml
+drops:
+  - { item: "@rare_pickaxe", chance: 1 }       # quotes are needed: YAML can't start a value with @
+on-break:
+  - "give{item=@vip_key}"
+```
+
+`/cm item give <name> [player] [amount]`, `/cm item list`, `/cm item delete <name>`. Saving or deleting an item
+updates the mines that use it; after editing `items.yml` by hand, `/cm reload`. `holding{item=@name}` matches the
+item exactly.
+
+Drops follow `settings.drops-to`, don't drop in creative mode, and don't depend on the tool (use `if:` or
+`break-requires`). Vanilla XP still drops. The `drop`/`give`/`canceldrops` actions still work for rewards in rules.
 
 ## Roll modes
 
-Used by `variants-roll`, `steps-roll` and, later, drop tables.
+Used by `variants-roll` and `steps-roll`.
 
 | Mode | Behavior |
 |---|---|
@@ -307,8 +357,8 @@ the original. v2 mine files get a migrator once the v3 format is final.
 ## Build order
 
 Status: phases 1-3 and 5 are done and the old code is gone. Phase 4 is partly done (commands on the new core, no
-GUI and no commands for adding regions/variants yet). v2 parity work in progress: settings, warnings and tool
-conditions done; next: `drops:` with Fortune/conditions, `mine-defaults`, GUI.
+GUI and no commands for adding regions/variants yet). v2 parity work in progress: settings, warnings, tool
+conditions and drops done; next: `mine-defaults`, GUI.
 
 1. **Model and file format.** Plain data classes for mines, regions, variants, steps, block entries and roll
    modes; load/save this format with clear errors (file, path, reason). No WorldEdit in the model, so it can be

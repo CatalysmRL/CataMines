@@ -55,6 +55,7 @@ public class ReloadCommand extends SubCommand {
     private int reloadAll(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         CommandSender sender = sender(ctx);
         registry().saveAllStates();
+        plugin.getItemLibrary().load(); // before the mines compile, they use its items
         MineRegistry.LoadResult result;
         try {
             result = registry().loadAll();
@@ -72,11 +73,17 @@ public class ReloadCommand extends SubCommand {
                 suspended.put(mine.name(), problems);
         }
         Map<String, MineFormatException> broken = registry().broken();
-        if (suspended.isEmpty() && broken.isEmpty()) {
+        List<String> itemProblems = plugin.getItemLibrary().problems();
+        if (suspended.isEmpty() && broken.isEmpty() && itemProblems.isEmpty()) {
             Message.RELOAD_SUCCESS.send(sender, result.loaded());
             return Command.SINGLE_SUCCESS;
         }
-        Message.RELOAD_PROBLEMS.send(sender, result.loaded(), suspended.size() + broken.size());
+        Message.RELOAD_PROBLEMS.send(sender, result.loaded(),
+                suspended.size() + broken.size() + (itemProblems.isEmpty() ? 0 : 1));
+        if (!itemProblems.isEmpty()) {
+            Message.RELOAD_ITEMS.send(sender);
+            sendProblems(sender, itemProblems);
+        }
         broken.forEach((name, e) -> {
             Message.RELOAD_BROKEN.send(sender, name);
             sendProblems(sender, e.getProblems());

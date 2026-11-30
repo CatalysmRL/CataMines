@@ -3,6 +3,7 @@ package me.catalysmrl.catamines.reset;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.MineSettings;
+import me.catalysmrl.catamines.rules.CompiledDrops;
 import me.catalysmrl.catamines.rules.CompiledRule;
 import me.catalysmrl.catamines.rules.RuleContext;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
@@ -10,9 +11,12 @@ import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
 import me.catalysmrl.catamines.utils.message.Messages;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -22,16 +26,19 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Block breaks in mines, in event order:
  * <ol>
  *   <li>HIGH: {@code settings.break-requires}, cancels the break if not met</li>
- *   <li>HIGHEST: {@code on-break} rules</li>
+ *   <li>HIGHEST: {@code on-break} rules, then the block entry's {@code drops:}</li>
  *   <li>MONITOR: counts blocks left, resets below {@code reset.remaining-below}</li>
  *   <li>drops: {@code settings.drops-to: inventory}</li>
  * </ol>
@@ -42,10 +49,12 @@ public final class MineListener implements Listener {
 
     public static final String BYPASS_REQUIREMENTS = "catamines.bypass.requirements";
 
+    private final Plugin plugin;
     private final MineRegistry registry;
     private final MineResetter resetter;
 
-    public MineListener(MineRegistry registry, MineResetter resetter) {
+    public MineListener(Plugin plugin, MineRegistry registry, MineResetter resetter) {
+        this.plugin = plugin;
         this.registry = registry;
         this.resetter = resetter;
     }
@@ -79,8 +88,46 @@ public final class MineListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void runRules(BlockBreakEvent event) {
         Hit hit = find(event.getBlock());
-        if (hit != null)
-            RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step());
+        if (hit == null)
+            return;
+        RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step());
+        if (!event.isCancelled())
+            customDrops(event, hit);
+    }
+
+    /**
+     * The block entry's {@code drops:}. Rolled now (the tool is still in hand), handed out next tick once the block
+     * is gone, so items don't spawn inside it. Nothing drops in creative mode, like vanilla.
+     */
+    private void customDrops(BlockBreakEvent event, Hit hit) {
+        Block block = event.getBlock();
+        String blockType = BukkitAdapter.asBlockType(block.getType()).id();
+        CompiledDrops drops = hit.compiled().rules().drops(hit.step(), blockType);
+        Player player = event.getPlayer();
+        if (drops == null || player.getGameMode() == GameMode.CREATIVE)
+            return;
+        if (drops.replace())
+            event.setDropItems(false);
+        RuleContext ctx = RuleDispatcher.blockContext(event, hit.mine(), hit.compiled(), hit.step().variant());
+        int fortune = player.getInventory().getItemInMainHand().getEnchantmentLevel(Enchantment.FORTUNE);
+        List<ItemStack> items = drops.roll(ctx, fortune, ThreadLocalRandom.current());
+        if (items.isEmpty())
+            return;
+        boolean toInventory = hit.mine().definition().settings().dropsTo() == MineSettings.DropsTo.INVENTORY;
+        Material before = block.getType();
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (block.getType() == before)
+                return; // another plugin cancelled the break after us
+            Location at = block.getLocation().add(0.5, 0.5, 0.5);
+            for (ItemStack item : items) {
+                if (toInventory && player.isOnline()) {
+                    player.getInventory().addItem(item).values()
+                            .forEach(leftover -> block.getWorld().dropItemNaturally(at, leftover));
+                } else {
+                    block.getWorld().dropItemNaturally(at, item);
+                }
+            }
+        });
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

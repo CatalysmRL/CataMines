@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.model.yaml;
 
 import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.RegionDefinition;
@@ -41,7 +42,10 @@ public final class MineReader {
             "variants", "variants-roll", "reset", "settings");
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "steps", "steps-roll");
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "replace");
-    private static final Set<String> BLOCK_KEYS = Set.of("block", "chance");
+    private static final Set<String> BLOCK_KEYS = Set.of("block", "chance", "drops");
+    private static final Set<String> DROPS_KEYS = Set.of("replace", "items");
+    private static final Set<String> DROP_KEYS = Set.of("item", "amount", "chance", "fortune", "if");
+    private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
     private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "final", "at");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining-below");
     private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
@@ -340,7 +344,62 @@ public final class MineReader {
         if (chance != null && chance <= 0)
             problem(path + ".chance", "must be greater than 0");
         Triggers triggers = triggers(map, path, false);
-        return block == null || chance == null ? null : new BlockEntry(block, chance, triggers);
+        Drops drops = map.containsKey("drops") ? drops(map.get("drops"), path + ".drops") : Drops.NONE;
+        return block == null || chance == null || drops == null ? null
+                : new BlockEntry(block, chance, triggers, drops);
+    }
+
+    /** {@code drops: [items]} replaces the vanilla drops; {@code drops: {replace: false, items: [...]}} adds to them. */
+    private @Nullable Drops drops(Object value, String path) {
+        if (value instanceof List<?>) {
+            List<Drops.Item> items = list(value, path, this::dropItem);
+            return items == null ? null : new Drops(true, items);
+        }
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        checkKeys(map, path, DROPS_KEYS, false);
+        Boolean replace = bool(map, "replace", path, true);
+        List<Drops.Item> items = map.containsKey("items") ? list(map, "items", path, this::dropItem) : List.of();
+        return replace == null || items == null ? null : new Drops(replace, items);
+    }
+
+    private @Nullable Drops.Item dropItem(Object value, String path) {
+        if (value instanceof String s && !s.isBlank())
+            return new Drops.Item(s, 1, 1, Drops.Item.DEFAULT_CHANCE, false, List.of());
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        checkKeys(map, path, DROP_KEYS, false);
+        String item = string(map, "item", path, null);
+        if (item != null && item.isBlank())
+            problem(path + ".item", "is empty");
+        int[] amount = amount(map.getOrDefault("amount", 1), path + ".amount");
+        Double chance = number(map, "chance", path, Drops.Item.DEFAULT_CHANCE);
+        if (chance != null && (chance <= 0 || chance > 100))
+            problem(path + ".chance", "must be a percentage above 0 and at most 100");
+        Boolean fortune = bool(map, "fortune", path, false);
+        List<String> conditions = map.containsKey("if") ? lines(map.get("if"), path + ".if") : List.of();
+        if (item == null || amount == null || chance == null || fortune == null || conditions == null)
+            return null;
+        return new Drops.Item(item, amount[0], amount[1], chance, fortune, conditions);
+    }
+
+    /** {@code 3} or {@code 1-3}. */
+    private int @Nullable [] amount(Object value, String path) {
+        String raw = String.valueOf(value).trim();
+        java.util.regex.Matcher m = AMOUNT.matcher(raw);
+        if (!(value instanceof Integer || value instanceof String) || !m.matches()) {
+            problem(path, "'" + raw + "' must be an amount like 2 or a range like 1-3");
+            return null;
+        }
+        int min = Integer.parseInt(m.group(1));
+        int max = m.group(2) == null ? min : Integer.parseInt(m.group(2));
+        if (min < 1 || max < min || max > 6400) {
+            problem(path, "'" + raw + "' must be between 1 and 6400, smallest first");
+            return null;
+        }
+        return new int[] { min, max };
     }
 
     // ---- Reset conditions ----

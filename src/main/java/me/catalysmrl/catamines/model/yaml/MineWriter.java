@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.model.yaml;
 
 import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.RegionDefinition;
@@ -171,7 +172,37 @@ public final class MineWriter {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("block", entry.block());
         map.put("chance", number(entry.chance()));
+        Drops drops = entry.drops();
+        if (!drops.isEmpty()) {
+            List<Object> items = drops.items().stream().map(MineWriter::dropItem).toList();
+            if (drops.replace()) {
+                map.put("drops", items);
+            } else {
+                Map<String, Object> dropsMap = new LinkedHashMap<>();
+                dropsMap.put("replace", false);
+                dropsMap.put("items", items);
+                map.put("drops", dropsMap);
+            }
+        }
         triggers(map, entry.triggers());
+        return map;
+    }
+
+    private static Object dropItem(Drops.Item item) {
+        boolean simple = item.min() == 1 && item.max() == 1 && item.chance() == Drops.Item.DEFAULT_CHANCE
+                && !item.fortune() && item.conditions().isEmpty();
+        if (simple)
+            return item.item();
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("item", item.item());
+        if (item.min() != 1 || item.max() != 1)
+            map.put("amount", item.min() == item.max() ? (Object) item.min() : item.min() + "-" + item.max());
+        if (item.chance() != Drops.Item.DEFAULT_CHANCE)
+            map.put("chance", number(item.chance()));
+        if (item.fortune())
+            map.put("fortune", true);
+        if (!item.conditions().isEmpty())
+            map.put("if", new ArrayList<>(item.conditions()));
         return map;
     }
 

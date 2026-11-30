@@ -2,6 +2,7 @@ package me.catalysmrl.catamines;
 
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import me.catalysmrl.catamines.command.CataCommand;
+import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.reset.MineListener;
 import me.catalysmrl.catamines.reset.MineResetter;
 import me.catalysmrl.catamines.reset.ResetScheduler;
@@ -30,6 +31,7 @@ public final class CataMines extends JavaPlugin {
 
     private final RuleRegistry ruleRegistry = new RuleRegistry();
     private MineRegistry mineRegistry;
+    private ItemLibrary itemLibrary;
     private MineResetter resetter;
     private ResetScheduler resetScheduler;
     private CataCommand cataCommand;
@@ -55,6 +57,8 @@ public final class CataMines extends JavaPlugin {
             getLogger().log(Level.SEVERE, "Could not load mines", e);
         }
 
+        itemLibrary = new ItemLibrary(new File(getDataFolder(), "items.yml"), getLogger());
+        itemLibrary.load();
         BuiltInComponents.register(ruleRegistry);
         resetter = new MineResetter(this, mineRegistry, new File(getDataFolder(), "schematics"),
                 CompatibilityProvider.isFaweEnabled(), ruleRegistry);
@@ -63,7 +67,7 @@ public final class CataMines extends JavaPlugin {
         getServer().getScheduler().runTask(this, () -> resetter.warmUp(mineRegistry.all()));
         resetScheduler = new ResetScheduler(this, mineRegistry, resetter);
         resetScheduler.start();
-        getServer().getPluginManager().registerEvents(new MineListener(mineRegistry, resetter), this);
+        getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter), this);
 
         cataCommand = new CataCommand(this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
@@ -98,6 +102,10 @@ public final class CataMines extends JavaPlugin {
     /** Register custom actions, targeters and conditions here (in your plugin's onEnable). */
     public RuleRegistry getRuleRegistry() {
         return ruleRegistry;
+    }
+
+    public ItemLibrary getItemLibrary() {
+        return itemLibrary;
     }
 
     public MineResetter getResetter() {

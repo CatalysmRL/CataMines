@@ -34,6 +34,7 @@ permissions:
       catamines.resetpercentage: true
       catamines.gui: true
       catamines.reload: true
+      catamines.item: true
       catamines.confirm: true
       catamines.undo: true
       catamines.redo: true
@@ -90,6 +91,9 @@ permissions:
     default: op
   catamines.reload:
     description: Lets you reload all mine files.
+    default: op
+  catamines.item:
+    description: Lets you save, give and delete library items.
     default: op
   catamines.confirm:
     description: Lets you confirm actions on many mines.

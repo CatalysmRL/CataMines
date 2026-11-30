@@ -93,6 +93,9 @@ public final class ResetScheduler {
         Long previous = lastSecondsLeft.put(mine.name(), left.getAsLong());
         if (previous == null || previous <= left.getAsLong())
             return previous == null || previous != left.getAsLong(); // first look, or the countdown restarted
+        // Just reset (e.g. /cm reset mid-countdown): the countdown shows 0 for a second, but no warning time passed
+        if (now - mine.state().lastReset() < 1000)
+            return true;
         CompiledMine compiled = compiled(mine);
         if (compiled != null) {
             SortedSet<Long> times = compiled.rules().warningSeconds();

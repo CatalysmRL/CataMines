@@ -5,15 +5,18 @@ import com.sk89q.worldedit.extension.input.InputParseException;
 import com.sk89q.worldedit.extension.input.ParserContext;
 import com.sk89q.worldedit.function.mask.Mask;
 import com.sk89q.worldedit.world.World;
+import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.engine.rules.ActionLine;
 import me.catalysmrl.catamines.engine.rules.LineParser;
 import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.worldedit.BaseBlockParser;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -31,7 +34,16 @@ import java.util.logging.Logger;
 public final class CompiledRules {
 
     /** Rules of one block entry, matched by the broken block's type id ({@code minecraft:beacon}). */
-    private record EntryRules(String blockType, Map<String, List<CompiledRule>> rules) {
+    private record EntryRules(String blockType, Map<String, List<CompiledRule>> rules, @Nullable CompiledDrops drops) {
+    }
+
+    /** Custom drops of the block entry of {@code step} matching the broken block's type, if it has any. */
+    public @Nullable CompiledDrops drops(ResetPlan.StepRef step, String blockType) {
+        for (EntryRules entry : entries.getOrDefault(step, List.of())) {
+            if (entry.blockType().equals(blockType))
+                return entry.drops();
+        }
+        return null;
     }
 
     private final Map<String, List<CompiledRule>> mine;
@@ -170,9 +182,11 @@ public final class CompiledRules {
                 if (type == null)
                     continue; // the invalid block itself is reported by CompiledMine
                 types.add(type);
-                if (entry.triggers().isEmpty())
+                if (entry.triggers().isEmpty() && entry.drops().isEmpty())
                     continue;
-                list.add(new EntryRules(type, c.triggers(entry.triggers(), stepPath + ".blocks[" + b + "]", null)));
+                String entryPath = stepPath + ".blocks[" + b + "]";
+                list.add(new EntryRules(type, c.triggers(entry.triggers(), entryPath, null),
+                        c.drops(entry.drops(), entryPath + ".drops")));
             }
             if (!list.isEmpty())
                 entries.put(ref, list);
@@ -294,6 +308,38 @@ public final class CompiledRules {
             if (actionArgs == null || targeterArgs == null)
                 return null;
             return new CompiledRule.Line(source, action, actionArgs, targeter, targeterArgs, conditions);
+        }
+
+        @Nullable CompiledDrops drops(Drops drops, String path) {
+            if (drops.isEmpty())
+                return null;
+            List<CompiledDrops.Item> items = new ArrayList<>();
+            for (int i = 0; i < drops.items().size(); i++) {
+                Drops.Item item = drops.items().get(i);
+                // Same path as in the file: "drops[0]" for the list form, "drops.items[0]" otherwise
+                String itemPath = path + (drops.replace() ? "" : ".items") + "[" + i + "]";
+                ItemStack stack = null;
+                try {
+                    stack = CataMines.getInstance().getItemLibrary().create(item.item());
+                } catch (IllegalArgumentException e) {
+                    problems.add(itemPath + ".item: '" + item.item() + "' isn't a valid item (" + e.getMessage() + ")");
+                }
+                List<CompiledRule.Condition> conditions = new ArrayList<>();
+                for (int k = 0; k < item.conditions().size(); k++) {
+                    String conditionPath = itemPath + ".if[" + k + "]";
+                    try {
+                        CompiledRule.Condition condition = condition(
+                                LineParser.parseCondition(item.conditions().get(k)), conditionPath);
+                        if (condition != null)
+                            conditions.add(condition);
+                    } catch (LineParser.ParseException e) {
+                        problems.add(conditionPath + ": " + e.getMessage());
+                    }
+                }
+                if (stack != null)
+                    items.add(new CompiledDrops.Item(item, stack, conditions));
+            }
+            return new CompiledDrops(drops.replace(), items);
         }
 
         @Nullable CompiledRule.Condition condition(ActionLine.InlineCondition inline, String path) {

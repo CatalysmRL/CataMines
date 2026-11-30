@@ -2,6 +2,8 @@ package me.catalysmrl.catamines.rules;
 
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
+import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.utils.message.Messages;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.title.Title;
@@ -343,11 +345,15 @@ public final class BuiltInComponents {
                 Player player = player(ctx, target);
                 if (player == null)
                     return false;
-                ItemStack wanted = itemCache.computeIfAbsent(args.text(ctx, target, ITEM), BuiltInComponents::parseItem);
+                String input = args.text(ctx, target, ITEM);
+                // Library items are cached by the library itself and may change with /cm item save
+                ItemStack wanted = input.trim().startsWith(ItemLibrary.PREFIX) ? parseItem(input)
+                        : itemCache.computeIfAbsent(input, BuiltInComponents::parseItem);
                 if (wanted == null)
                     return false;
-                // "diamond_pickaxe" matches any diamond pickaxe; with components it must match exactly
-                boolean exact = args.raw(ITEM).contains("[");
+                // "diamond_pickaxe" matches any diamond pickaxe; with components or from the library it must match
+                // exactly
+                boolean exact = args.raw(ITEM).contains("[") || args.raw(ITEM).trim().startsWith(ItemLibrary.PREFIX);
                 String hand = args.raw("hand");
                 PlayerInventory inventory = player.getInventory();
                 boolean main = !"off".equalsIgnoreCase(hand) && matches(inventory.getItemInMainHand(), wanted, exact);
@@ -365,7 +371,7 @@ public final class BuiltInComponents {
                     throw new IllegalArgumentException("'hand' must be main, off or any");
                 String item = args.raw(ITEM);
                 if (!hasPlaceholder(item))
-                    Bukkit.getItemFactory().createItemStack(item); // throws IllegalArgumentException for bad items
+                    CataMines.getInstance().getItemLibrary().create(item); // throws IllegalArgumentException for bad items
             }
         }, "holding");
     }
@@ -418,7 +424,7 @@ public final class BuiltInComponents {
 
     private static @Nullable ItemStack parseItem(String item) {
         try {
-            return Bukkit.getItemFactory().createItemStack(item);
+            return CataMines.getInstance().getItemLibrary().create(item);
         } catch (IllegalArgumentException e) {
             return null;
         }
@@ -433,7 +439,7 @@ public final class BuiltInComponents {
     }
 
     private static ItemStack item(RuleContext ctx, RuleContext.Target target, Args args) {
-        ItemStack item = Bukkit.getItemFactory().createItemStack(args.text(ctx, target, ITEM));
+        ItemStack item = CataMines.getInstance().getItemLibrary().create(args.text(ctx, target, ITEM));
         item.setAmount((int) Math.max(1, args.number(ctx, target, 1, AMOUNT)));
         return item;
     }
@@ -444,6 +450,6 @@ public final class BuiltInComponents {
         args.requireNumber(1, 6400, AMOUNT);
         String item = args.raw(ITEM);
         if (!item.contains("<") && !item.contains("%"))
-            Bukkit.getItemFactory().createItemStack(item); // throws IllegalArgumentException for bad items
+            CataMines.getInstance().getItemLibrary().create(item); // throws IllegalArgumentException for bad items
     }
 }

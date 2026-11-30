@@ -77,6 +77,9 @@ class MineReaderTest {
         assertEquals("center", center.region());
         BlockEntry diamondBlock = ((Step.Blocks) center.content()).entries().getFirst();
         assertEquals("diamond_block", diamondBlock.block());
+        assertTrue(diamondBlock.drops().replace());
+        assertEquals(3, diamondBlock.drops().items().size());
+        assertTrue(diamondBlock.drops().items().getFirst().fortune());
 
         List<Triggers.Rule> rules = diamondBlock.triggers().get("break");
         assertEquals(2, rules.size());

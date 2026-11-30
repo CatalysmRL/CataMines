@@ -42,6 +42,20 @@ public class Message {
     public static final Message RELOAD_MINE_NOT_FOUND = Message.of("catamines.command.generic.reload.mine-not-found");
     public static final Message RELOAD_DESCRIPTION = Message.of("catamines.command.generic.reload.description");
     public static final Message RELOAD_USAGE = Message.of("catamines.command.generic.reload.usage");
+    public static final Message RELOAD_ITEMS = Message.of("catamines.command.generic.reload.items");
+
+    public static final Message ITEM_LIST_HEADER = Message.of("catamines.command.generic.item.list-header");
+    public static final Message ITEM_LIST_ENTRY = Message.of("catamines.command.generic.item.list-entry");
+    public static final Message ITEM_LIST_EMPTY = Message.of("catamines.command.generic.item.list-empty");
+    public static final Message ITEM_SAVED = Message.of("catamines.command.generic.item.saved");
+    public static final Message ITEM_REPLACED = Message.of("catamines.command.generic.item.replaced");
+    public static final Message ITEM_DELETED = Message.of("catamines.command.generic.item.deleted");
+    public static final Message ITEM_GIVEN = Message.of("catamines.command.generic.item.given");
+    public static final Message ITEM_NOT_FOUND = Message.of("catamines.command.generic.item.not-found");
+    public static final Message ITEM_INVALID_NAME = Message.of("catamines.command.generic.item.invalid-name");
+    public static final Message ITEM_EMPTY_HAND = Message.of("catamines.command.generic.item.empty-hand");
+    public static final Message ITEM_DESCRIPTION = Message.of("catamines.command.generic.item.description");
+    public static final Message ITEM_USAGE = Message.of("catamines.command.generic.item.usage");
 
     public static final Message CONFIRM_HEADER = Message.of("catamines.command.generic.confirm.header");
     public static final Message CONFIRM_FOOTER = Message.of("catamines.command.generic.confirm.footer");

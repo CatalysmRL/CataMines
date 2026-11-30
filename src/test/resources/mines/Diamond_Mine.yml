@@ -33,6 +33,15 @@ variants:
         blocks:
           - block: diamond_block
             chance: 100
+            # Diamonds instead of the block (Fortune gives more), the block itself only with Silk Touch
+            drops:
+              - item: diamond
+                amount: 1-3
+                fortune: true
+                if: [ "!enchant{e=silk_touch}" ]
+              - item: diamond_block
+                if: [ "enchant{e=silk_touch}" ]
+              - { item: emerald, chance: 10 }
             on-break:
               - if: [ "permission{p=mines.vip}" ]
                 do:

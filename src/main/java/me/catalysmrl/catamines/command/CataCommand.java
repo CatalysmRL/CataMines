@@ -7,6 +7,7 @@ import io.papermc.paper.command.brigadier.Commands;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.commands.generic.ConfirmCommand;
 import me.catalysmrl.catamines.commands.generic.HelpCommand;
+import me.catalysmrl.catamines.commands.generic.ItemCommand;
 import me.catalysmrl.catamines.commands.generic.ListCommand;
 import me.catalysmrl.catamines.commands.generic.RedoCommand;
 import me.catalysmrl.catamines.commands.generic.ReloadCommand;
@@ -44,6 +45,7 @@ public final class CataCommand {
                 new ResetPercentageCommand(plugin),
                 new GuiCommand(plugin),
                 new ReloadCommand(plugin),
+                new ItemCommand(plugin),
                 new ConfirmCommand(plugin),
                 new UndoCommand(plugin),
                 new RedoCommand(plugin));
