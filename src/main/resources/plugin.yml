@@ -29,6 +29,7 @@ permissions:
       catamines.set: true
       catamines.unset: true
       catamines.reset: true
+      catamines.teleport: true
       catamines.timer: true
       catamines.resetpercentage: true
       catamines.gui: true
@@ -71,6 +72,9 @@ permissions:
     default: op
   catamines.reset:
     description: Lets you reset a mine.
+    default: op
+  catamines.teleport:
+    description: Lets you teleport to a mine.
     default: op
   catamines.timer:
     description: Lets you set how often a mine resets.

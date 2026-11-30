@@ -57,16 +57,15 @@ class MineReaderTest {
         assertEquals("&bDiamond Mine", mine.displayName());
         assertEquals(List.of("cube", "center"), List.copyOf(mine.regions().keySet()));
         assertEquals(new RegionDefinition.Cuboid("world",
-                new RegionDefinition.Vec3(109, 59, 109), new RegionDefinition.Vec3(111, 61, 111)),
+                new RegionDefinition.Vec3(109, 109, 109), new RegionDefinition.Vec3(111, 111, 111)),
                 mine.regions().get("center"));
         assertEquals(RollMode.WEIGHTED, mine.variantsRoll());
 
         Variant normal = mine.variants().get("normal");
         assertEquals(90, normal.weight());
         assertEquals(RollMode.ALL, normal.stepsRoll());
-        assertEquals(new Step.Blocks(List.of(
-                new BlockEntry("stone", 65, Triggers.NONE),
-                new BlockEntry("diamond_ore", 35, Triggers.NONE))), normal.steps().getFirst().content());
+        assertEquals(new Step.Blocks(List.of(new BlockEntry("glass", 100, Triggers.NONE))),
+                normal.steps().getFirst().content());
 
         Variant jackpot = mine.variants().get("jackpot");
         assertEquals(10, jackpot.weight());

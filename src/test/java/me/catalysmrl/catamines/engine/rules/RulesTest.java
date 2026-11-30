@@ -1,0 +1,133 @@
+package me.catalysmrl.catamines.engine.rules;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class RulesTest {
+
+    @Test
+    void parsesFullLines() throws Exception {
+        ActionLine line = LineParser.parseAction(
+                "message{m=\"&bYou found a rare diamond block!\"} @PlayersInRadius{r=10} ?permission{p=mines.vip} ?!chance{c=50}");
+
+        assertEquals(new ActionLine.Component("message", Map.of("m", "&bYou found a rare diamond block!")), line.action());
+        assertEquals(new ActionLine.Component("playersinradius", Map.of("r", "10")), line.targeter());
+        assertEquals(List.of(
+                new ActionLine.InlineCondition(new ActionLine.Component("permission", Map.of("p", "mines.vip")), false),
+                new ActionLine.InlineCondition(new ActionLine.Component("chance", Map.of("c", "50")), true)),
+                line.conditions());
+    }
+
+    @Test
+    void parsesShortForms() throws Exception {
+        ActionLine bare = LineParser.parseAction("canceldrops");
+        assertEquals(new ActionLine.Component("canceldrops", Map.of()), bare.action());
+        assertNull(bare.targeter());
+        assertTrue(bare.conditions().isEmpty());
+
+        assertEquals(Map.of(), LineParser.parseAction("canceldrops{}").action().args());
+        assertEquals(Map.of("amount", "100"), LineParser.parseAction("  money{ amount = 100 }  ").action().args());
+    }
+
+    @Test
+    void parsesTrickyValues() throws Exception {
+        // Commas and braces inside quotes, escaped quotes, single quotes, nested braces in bare values
+        assertEquals("a, b} c", LineParser.parseAction("message{m=\"a, b} c\"}").action().args().get("m"));
+        assertEquals("say \"hi\"", LineParser.parseAction("command{c=\"say \\\"hi\\\"\"}").action().args().get("c"));
+        assertEquals("it's", LineParser.parseAction("message{m='it\\'s'}").action().args().get("m"));
+        assertEquals("diamond_sword[enchantments={sharpness:5}]",
+                LineParser.parseAction("give{item=diamond_sword[enchantments={sharpness:5}]}").action().args().get("item"));
+        assertEquals(Map.of("item", "beacon", "amount", "2"),
+                LineParser.parseAction("drop{item=beacon,amount=2}").action().args());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "''                                   | expected action name",
+            "message{m=hi                          | missing '}'",
+            "message{m=\"hi}                        | missing closing \"",
+            "message{m}                            | expected '=' after 'm'",
+            "message{m=a,m=b}                      | argument 'm' given twice",
+            "message @trigger @trigger             | only one @targeter",
+            "message garbage                       | expected @targeter or ?condition",
+            "message@trigger                       | expected a space",
+            "1message                              | must start with a letter",
+    })
+    void reportsSyntaxErrors(String line, String expected) {
+        LineParser.ParseException e = assertThrows(LineParser.ParseException.class, () -> LineParser.parseAction(line));
+        assertTrue(e.getMessage().contains(expected), e.getMessage());
+        assertTrue(e.getMessage().contains("(at character "), e.getMessage());
+    }
+
+    @Test
+    void parsesRuleConditions() throws Exception {
+        assertEquals(new ActionLine.InlineCondition(new ActionLine.Component("permission", Map.of("p", "vip")), false),
+                LineParser.parseCondition("permission{p=vip}"));
+        assertTrue(LineParser.parseCondition("!permission{p=vip}").negated());
+        assertThrows(LineParser.ParseException.class, () -> LineParser.parseCondition("permission{p=vip} @trigger"));
+    }
+
+    @Test
+    void replacesPlaceholders() {
+        Map<String, String> values = Map.of("trigger.name", "Steve", "mine.name", "Diamond_Mine");
+        assertEquals("Steve broke a block in Diamond_Mine <unknown> <x",
+                Placeholders.apply("<trigger.name> broke a block in <Mine.Name> <unknown> <x", values::get));
+        assertEquals("$1 <a", Placeholders.apply("<v> <a", key -> key.equals("v") ? "$1" : null));
+    }
+
+    // ---- Evaluator ----
+
+    record TestRule(String name, boolean matches, boolean conditions, boolean isFinal) implements RuleEvaluator.Rule<List<String>> {
+        @Override
+        public boolean matches(List<String> log) {
+            return matches;
+        }
+
+        @Override
+        public boolean conditionsHold(List<String> log) {
+            return conditions;
+        }
+
+        @Override
+        public void run(List<String> log) {
+            log.add(name);
+        }
+    }
+
+    static TestRule rule(String name) {
+        return new TestRule(name, true, true, false);
+    }
+
+    @Test
+    void runsRulesInOrderUntilAFinalOneRuns() {
+        List<String> log = new ArrayList<>();
+        int ran = RuleEvaluator.run(List.of(
+                rule("block"),
+                new TestRule("vip", true, false, true),   // conditions fail: skipped, final doesn't apply
+                new TestRule("other-ore", false, true, false), // match fails
+                new TestRule("step", true, true, true),    // runs and stops
+                rule("mine")), log);
+        assertEquals(List.of("block", "step"), log);
+        assertEquals(2, ran);
+    }
+
+    @Test
+    void vipExampleFromTheSpec() {
+        Predicate<Boolean> isVip = vip -> vip;
+        for (boolean vip : new boolean[] { true, false }) {
+            List<String> log = new ArrayList<>();
+            RuleEvaluator.run(List.of(
+                    new TestRule("$1000", true, isVip.test(vip), true),
+                    rule("$100")), log);
+            assertEquals(vip ? List.of("$1000") : List.of("$100"), log);
+        }
+    }
+}

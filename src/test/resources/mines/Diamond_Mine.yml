@@ -2,32 +2,33 @@ format-version: 1
 name: Diamond_Mine
 display-name: "&bDiamond Mine"
 
+# A 21x21x21 glass cube from 100 100 100 to 120 120 120. The jackpot puts a 3x3x3 diamond block
+# core in the middle, visible through the glass.
 regions:
   cube:
     type: cuboid
     world: world
-    min: [100, 50, 100]
-    max: [120, 70, 120]
+    min: [100, 100, 100]
+    max: [120, 120, 120]
   center:
     type: cuboid
     world: world
-    min: [109, 59, 109]
-    max: [111, 61, 111]
+    min: [109, 109, 109]
+    max: [111, 111, 111]
 
 variants:
   normal:
     weight: 90
     steps:
       - fill: cube
-        blocks: &ores
-          - { block: stone, chance: 65 }
-          - { block: diamond_ore, chance: 35 }
+        blocks: &glass
+          - { block: glass, chance: 100 }
 
   jackpot:
     weight: 10
     steps:
       - fill: cube
-        blocks: *ores
+        blocks: *glass
       - fill: center
         blocks:
           - block: diamond_block
@@ -36,7 +37,7 @@ variants:
               - if: [ "permission{p=mines.vip}" ]
                 do:
                   - "message{m=\"&6VIP bonus! You found a rare diamond block!\"} @trigger"
-                  - "money{amount=1000} @trigger"
+                  - "give{item=diamond_sword[enchantments={sharpness:5}]}"
                 final: true
               - "message{m=\"&bYou found a rare diamond block!\"} @trigger"
 
@@ -45,4 +46,5 @@ reset:
   remaining-below: 25%
 
 on-reset:
-  - "message{m=\"&7<mine.display-name> &7has been reset.\"} @playersInMine"
+  # Everyone inside the mine or within 10 blocks of it
+  - "message{m=\"&7<mine.display-name> &7has been reset.\"} @playersNearMine{d=10}"

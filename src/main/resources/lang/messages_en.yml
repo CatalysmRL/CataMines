@@ -135,6 +135,13 @@ catamines:
         description: "Resets a mine when few blocks are left."
         usage: "/cm resetpercentage <mine> <percentage>"
 
+      teleport:
+        success: "%p &7Teleported to &b{0}&7."
+        success-other: "%p &7Teleported &a{0} &7to &b{1}&7."
+        failed: "%p &c{0} can't be reached: &7{1}"
+        description: "Teleports you or a player to the top of a mine."
+        usage: "/cm teleport <mine> [player]"
+
       gui:
         disabled: "%p &cThe GUI is currently disabled in this version."
         description: "Opens the mine GUI."

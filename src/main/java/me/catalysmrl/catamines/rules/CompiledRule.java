@@ -1,0 +1,80 @@
+package me.catalysmrl.catamines.rules;
+
+import com.sk89q.worldedit.function.mask.Mask;
+import com.sk89q.worldedit.math.BlockVector3;
+import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/** A rule ready to run: its mask, conditions and action lines resolved to components. */
+public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
+
+    public record Condition(RuleComponents.Condition condition, Args args, boolean negated) {
+        boolean test(RuleContext ctx, @Nullable RuleContext.Target target) {
+            return condition.test(ctx, target, args) != negated;
+        }
+    }
+
+    public record Line(String source, RuleComponents.Action action, Args actionArgs, RuleComponents.Targeter targeter,
+            Args targeterArgs, List<Condition> conditions) {
+    }
+
+    private final @Nullable Mask match;
+    private final List<Condition> conditions;
+    private final List<Line> lines;
+    private final boolean isFinal;
+    private final Logger logger;
+
+    CompiledRule(@Nullable Mask match, List<Condition> conditions, List<Line> lines, boolean isFinal, Logger logger) {
+        this.match = match;
+        this.conditions = List.copyOf(conditions);
+        this.lines = List.copyOf(lines);
+        this.isFinal = isFinal;
+        this.logger = logger;
+    }
+
+    @Override
+    public boolean matches(RuleContext ctx) {
+        if (match == null)
+            return true;
+        if (ctx.blockType() == null)
+            return false;
+        return match.test(BlockVector3.at(ctx.location().getBlockX(), ctx.location().getBlockY(),
+                ctx.location().getBlockZ()));
+    }
+
+    @Override
+    public boolean conditionsHold(RuleContext ctx) {
+        RuleContext.Target trigger = ctx.triggerTarget();
+        for (Condition condition : conditions) {
+            if (!condition.test(ctx, trigger))
+                return false;
+        }
+        return true;
+    }
+
+    @Override
+    public void run(RuleContext ctx) {
+        for (Line line : lines) {
+            try {
+                for (RuleContext.Target target : line.targeter().targets(ctx, line.targeterArgs())) {
+                    boolean allowed = true;
+                    for (Condition condition : line.conditions())
+                        allowed &= condition.test(ctx, target);
+                    if (allowed)
+                        line.action().run(ctx, target, line.actionArgs());
+                }
+            } catch (RuntimeException e) {
+                logger.log(Level.WARNING, "Rule line failed in mine " + ctx.mine().name() + ": " + line.source(), e);
+            }
+        }
+    }
+
+    @Override
+    public boolean isFinal() {
+        return isFinal;
+    }
+}

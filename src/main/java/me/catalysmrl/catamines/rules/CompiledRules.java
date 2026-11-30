@@ -1,0 +1,268 @@
+package me.catalysmrl.catamines.rules;
+
+import com.sk89q.worldedit.WorldEdit;
+import com.sk89q.worldedit.extension.input.InputParseException;
+import com.sk89q.worldedit.extension.input.ParserContext;
+import com.sk89q.worldedit.function.mask.Mask;
+import com.sk89q.worldedit.world.World;
+import me.catalysmrl.catamines.engine.ResetPlan;
+import me.catalysmrl.catamines.engine.rules.ActionLine;
+import me.catalysmrl.catamines.engine.rules.LineParser;
+import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.Triggers;
+import me.catalysmrl.catamines.model.Variant;
+import me.catalysmrl.catamines.worldedit.BaseBlockParser;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.logging.Logger;
+
+/**
+ * All rules of one mine, compiled and indexed by where they're attached: block entry, step, variant, mine.
+ */
+public final class CompiledRules {
+
+    /** Rules of one block entry, matched by the broken block's type id ({@code minecraft:beacon}). */
+    private record EntryRules(String blockType, Map<String, List<CompiledRule>> rules) {
+    }
+
+    private final Map<String, List<CompiledRule>> mine;
+    private final Map<String, Map<String, List<CompiledRule>>> variants;
+    private final Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps;
+    private final Map<ResetPlan.StepRef, List<EntryRules>> entries;
+
+    private CompiledRules(Map<String, List<CompiledRule>> mine, Map<String, Map<String, List<CompiledRule>>> variants,
+            Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps,
+            Map<ResetPlan.StepRef, List<EntryRules>> entries) {
+        this.mine = mine;
+        this.variants = variants;
+        this.steps = steps;
+        this.entries = entries;
+    }
+
+    /** Rules for a broken block placed by {@code step}, most specific first. */
+    public List<CompiledRule> forBlock(String trigger, ResetPlan.StepRef step, String blockType) {
+        List<CompiledRule> rules = new ArrayList<>();
+        for (EntryRules entry : entries.getOrDefault(step, List.of())) {
+            if (entry.blockType().equals(blockType)) {
+                rules.addAll(entry.rules().getOrDefault(trigger, List.of()));
+                break;
+            }
+        }
+        rules.addAll(steps.getOrDefault(step, Map.of()).getOrDefault(trigger, List.of()));
+        rules.addAll(variants.getOrDefault(step.variant(), Map.of()).getOrDefault(trigger, List.of()));
+        rules.addAll(mine.getOrDefault(trigger, List.of()));
+        return rules;
+    }
+
+    /** Rules for a mine-wide event (like a reset): the plan's steps, then its variants, then the mine. */
+    public List<CompiledRule> forPlan(String trigger, ResetPlan plan) {
+        List<CompiledRule> rules = new ArrayList<>();
+        for (ResetPlan.StepRef step : plan.steps())
+            rules.addAll(steps.getOrDefault(step, Map.of()).getOrDefault(trigger, List.of()));
+        for (String variant : plan.variants())
+            rules.addAll(variants.getOrDefault(variant, Map.of()).getOrDefault(trigger, List.of()));
+        rules.addAll(mine.getOrDefault(trigger, List.of()));
+        return rules;
+    }
+
+    public boolean has(String trigger) {
+        return mine.containsKey(trigger)
+                || variants.values().stream().anyMatch(m -> m.containsKey(trigger))
+                || steps.values().stream().anyMatch(m -> m.containsKey(trigger))
+                || entries.values().stream().flatMap(List::stream).anyMatch(e -> e.rules().containsKey(trigger));
+    }
+
+    /**
+     * @param worldOfRegion world of each region, for steps' masks; {@code defaultWorld} for variant/mine masks
+     */
+    public static CompiledRules compile(MineDefinition definition, RuleRegistry registry,
+            Function<String, @Nullable World> worldOfRegion, @Nullable World defaultWorld, Logger logger,
+            List<String> problems) {
+        Compiler c = new Compiler(registry, logger, problems);
+
+        Map<String, List<CompiledRule>> mine = c.triggers(definition.triggers(), "", defaultWorld);
+        Map<String, Map<String, List<CompiledRule>>> variants = new HashMap<>();
+        Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps = new HashMap<>();
+        Map<ResetPlan.StepRef, List<EntryRules>> entries = new HashMap<>();
+
+        definition.variants().forEach((variantName, variant) -> {
+            String variantPath = "variants." + variantName;
+            putIfAny(variants, variantName, c.triggers(variant.triggers(), variantPath, defaultWorld));
+            compileSteps(c, variantName, variant, variantPath, worldOfRegion, defaultWorld, steps, entries);
+        });
+        return new CompiledRules(mine, variants, steps, entries);
+    }
+
+    private static void compileSteps(Compiler c, String variantName, Variant variant, String variantPath,
+            Function<String, @Nullable World> worldOfRegion, @Nullable World defaultWorld,
+            Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps,
+            Map<ResetPlan.StepRef, List<EntryRules>> entries) {
+        for (int i = 0; i < variant.steps().size(); i++) {
+            Step step = variant.steps().get(i);
+            ResetPlan.StepRef ref = new ResetPlan.StepRef(variantName, i);
+            String stepPath = variantPath + ".steps[" + i + "]";
+            World world = worldOfRegion.apply(step.region());
+            putIfAny(steps, ref, c.triggers(step.triggers(), stepPath, world != null ? world : defaultWorld));
+
+            if (!(step.content() instanceof Step.Blocks blocks))
+                continue;
+            List<EntryRules> list = new ArrayList<>();
+            for (int b = 0; b < blocks.entries().size(); b++) {
+                BlockEntry entry = blocks.entries().get(b);
+                if (entry.triggers().isEmpty())
+                    continue;
+                String type = blockType(entry.block());
+                if (type == null)
+                    continue; // the invalid block itself is reported by CompiledMine
+                list.add(new EntryRules(type, c.triggers(entry.triggers(), stepPath + ".blocks[" + b + "]", null)));
+            }
+            if (!list.isEmpty())
+                entries.put(ref, list);
+        }
+    }
+
+    private static @Nullable String blockType(String block) {
+        try {
+            return BaseBlockParser.parse(block).getBlockType().id();
+        } catch (InputParseException | IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static <K> void putIfAny(Map<K, Map<String, List<CompiledRule>>> map, K key,
+            Map<String, List<CompiledRule>> rules) {
+        if (!rules.isEmpty())
+            map.put(key, rules);
+    }
+
+    /** Turns {@link Triggers} into compiled rules, collecting problems with their paths. */
+    private record Compiler(RuleRegistry registry, Logger logger, List<String> problems) {
+
+        Map<String, List<CompiledRule>> triggers(Triggers triggers, String path, @Nullable World world) {
+            Map<String, List<CompiledRule>> result = new HashMap<>();
+            triggers.rules().forEach((trigger, rules) -> {
+                String triggerPath = (path.isEmpty() ? "" : path + ".") + "on-" + trigger;
+                List<CompiledRule> compiled = new ArrayList<>();
+                for (int i = 0; i < rules.size(); i++) {
+                    CompiledRule rule = rule(rules.get(i), triggerPath + "[" + i + "]", world);
+                    if (rule != null)
+                        compiled.add(rule);
+                }
+                if (!compiled.isEmpty())
+                    result.put(trigger, compiled);
+            });
+            return result;
+        }
+
+        private @Nullable CompiledRule rule(Triggers.Rule rule, String path, @Nullable World world) {
+            int before = problems.size();
+
+            Mask mask = null;
+            if (rule.match() != null) {
+                if (world == null) {
+                    problems.add(path + ".match: not supported here (block entries already match their block)");
+                } else {
+                    ParserContext context = new ParserContext();
+                    context.setWorld(world);
+                    context.setExtent(world);
+                    context.setRestricted(false);
+                    try {
+                        mask = WorldEdit.getInstance().getMaskFactory().parseFromInput(rule.match(), context);
+                    } catch (InputParseException | RuntimeException e) {
+                        problems.add(path + ".match: '" + rule.match() + "' isn't a valid mask (" + e.getMessage() + ")");
+                    }
+                }
+            }
+
+            List<CompiledRule.Condition> conditions = new ArrayList<>();
+            for (int i = 0; i < rule.conditions().size(); i++) {
+                String conditionPath = path + (rule.shorthand() ? "" : ".if[" + i + "]");
+                try {
+                    ActionLine.InlineCondition parsed = LineParser.parseCondition(rule.conditions().get(i));
+                    CompiledRule.Condition condition = condition(parsed, conditionPath);
+                    if (condition != null)
+                        conditions.add(condition);
+                } catch (LineParser.ParseException e) {
+                    problems.add(conditionPath + ": " + e.getMessage());
+                }
+            }
+
+            List<CompiledRule.Line> lines = new ArrayList<>();
+            for (int i = 0; i < rule.actions().size(); i++) {
+                String linePath = rule.shorthand() ? path : path + ".do[" + i + "]";
+                String source = rule.actions().get(i);
+                try {
+                    CompiledRule.Line line = line(source, LineParser.parseAction(source), linePath);
+                    if (line != null)
+                        lines.add(line);
+                } catch (LineParser.ParseException e) {
+                    problems.add(linePath + ": " + e.getMessage());
+                }
+            }
+
+            if (problems.size() > before)
+                return null;
+            return new CompiledRule(mask, conditions, lines, rule.isFinal(), logger);
+        }
+
+        private @Nullable CompiledRule.Line line(String source, ActionLine parsed, String path) {
+            RuleComponents.Action action = registry.action(parsed.action().name());
+            if (action == null) {
+                problems.add(path + ": unknown action '" + parsed.action().name() + "' ("
+                        + String.join(", ", registry.actionNames()) + ")");
+                return null;
+            }
+            Args actionArgs = validated(new Args(parsed.action().args()), action::validate, path, parsed.action().name());
+
+            ActionLine.Component targeterComponent = parsed.targeter() != null ? parsed.targeter()
+                    : new ActionLine.Component("trigger", Map.of());
+            RuleComponents.Targeter targeter = registry.targeter(targeterComponent.name());
+            if (targeter == null) {
+                problems.add(path + ": unknown targeter '@" + targeterComponent.name() + "' (@"
+                        + String.join(", @", registry.targeterNames()) + ")");
+                return null;
+            }
+            Args targeterArgs = validated(new Args(targeterComponent.args()), targeter::validate, path,
+                    "@" + targeterComponent.name());
+
+            List<CompiledRule.Condition> conditions = new ArrayList<>();
+            for (ActionLine.InlineCondition inline : parsed.conditions()) {
+                CompiledRule.Condition condition = condition(inline, path);
+                if (condition != null)
+                    conditions.add(condition);
+            }
+            if (actionArgs == null || targeterArgs == null)
+                return null;
+            return new CompiledRule.Line(source, action, actionArgs, targeter, targeterArgs, conditions);
+        }
+
+        private @Nullable CompiledRule.Condition condition(ActionLine.InlineCondition inline, String path) {
+            String name = inline.condition().name();
+            RuleComponents.Condition condition = registry.condition(name);
+            if (condition == null) {
+                problems.add(path + ": unknown condition '" + name + "' (" + String.join(", ", registry.conditionNames()) + ")");
+                return null;
+            }
+            Args args = validated(new Args(inline.condition().args()), condition::validate, path, name);
+            return args == null ? null : new CompiledRule.Condition(condition, args, inline.negated());
+        }
+
+        private @Nullable Args validated(Args args, java.util.function.Consumer<Args> validator, String path,
+                String component) {
+            try {
+                validator.accept(args);
+                return args;
+            } catch (IllegalArgumentException e) {
+                problems.add(path + ": " + component + ": " + e.getMessage());
+                return null;
+            }
+        }
+    }
+}

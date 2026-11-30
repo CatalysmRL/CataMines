@@ -1,5 +1,7 @@
 package me.catalysmrl.catamines.reset;
 
+import me.catalysmrl.catamines.rules.RuleDispatcher;
+import me.catalysmrl.catamines.rules.RuleRegistry;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 
 import com.sk89q.worldedit.EditSession;
@@ -41,15 +43,18 @@ public final class MineResetter {
     private final MineRegistry registry;
     private final File schematicsDir;
     private final boolean async;
+    private final RuleRegistry ruleRegistry;
     private final SplittableRandom random = new SplittableRandom();
     private final Map<String, CompiledMine> compiled = new ConcurrentHashMap<>();
     private final Map<String, Failure> failures = new ConcurrentHashMap<>();
 
-    public MineResetter(Plugin plugin, MineRegistry registry, File schematicsDir, boolean async) {
+    public MineResetter(Plugin plugin, MineRegistry registry, File schematicsDir, boolean async,
+            RuleRegistry ruleRegistry) {
         this.plugin = plugin;
         this.registry = registry;
         this.schematicsDir = schematicsDir;
         this.async = async;
+        this.ruleRegistry = ruleRegistry;
     }
 
     /**
@@ -65,7 +70,7 @@ public final class MineResetter {
         if (failure != null && failure.definition() == definition)
             throw failure.exception();
         try {
-            CompiledMine fresh = CompiledMine.compile(definition, schematicsDir);
+            CompiledMine fresh = CompiledMine.compile(definition, schematicsDir, ruleRegistry, plugin.getLogger());
             compiled.put(mine.name(), fresh);
             failures.remove(mine.name());
             return fresh;
@@ -126,7 +131,8 @@ public final class MineResetter {
         Runnable fill = () -> {
             try {
                 long blocks = fill(steps);
-                Bukkit.getScheduler().runTask(plugin, () -> finish(mine, plan, steps, startedAt, blocks, future));
+                Bukkit.getScheduler().runTask(plugin,
+                        () -> finish(mine, compiledMine, plan, steps, startedAt, blocks, future));
             } catch (Throwable t) {
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     mine.finishReset();
@@ -143,13 +149,18 @@ public final class MineResetter {
         return future;
     }
 
-    private void finish(Mine mine, ResetPlan plan, List<CompiledMine.CompiledStep> steps, long startedAt,
-            long blocks, CompletableFuture<Result> future) {
+    private void finish(Mine mine, CompiledMine compiledMine, ResetPlan plan, List<CompiledMine.CompiledStep> steps,
+            long startedAt, long blocks, CompletableFuture<Result> future) {
         mine.state().recordReset(plan, startedAt, blocks);
         registry.saveState(mine);
         mine.finishReset();
-        moveTrappedPlayers(steps);
-        future.complete(Result.RESET);
+        try {
+            // Before moving trapped players: rules targeting players in the mine must still find them
+            RuleDispatcher.fireReset(mine, compiledMine, plan);
+        } finally {
+            moveTrappedPlayers(steps);
+            future.complete(Result.RESET);
+        }
     }
 
     /** Fills every step in order and returns how many block positions the reset covered. */

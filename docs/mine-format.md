@@ -61,7 +61,7 @@ reset:
   remaining-below: 25%
 
 on-reset:
-  - "message{m=\"&7<mine.display-name> &7has been reset.\"} @playersInMine"
+  - "message{m=\"&7<mine.display-name> &7has been reset.\"} @playersNearMine{d=10}"
 ```
 
 ## Mine
@@ -156,7 +156,7 @@ block entry.
 | Trigger | Fires when | `@trigger` is |
 |---|---|---|
 | `on-break` | A player breaks a block in the mine. | the player |
-| `on-reset` | The mine has been reset. | nobody |
+| `on-reset` | The mine has been reset (before players stuck in the new blocks are moved out). | nobody |
 
 More triggers (`on-empty`, `on-reset-warning`, `on-enter`, ...) use the same rule format.
 
@@ -205,31 +205,42 @@ MythicMobs style:
 action{arg=value,...} @targeter{arg=value} ?condition{arg=value} ?!negatedCondition
 ```
 
-- **Action:** what happens. Args in `{}`; quote values with spaces or commas: `m="a, b"`.
+- **Action:** what happens. Args in `{}`; quote values with spaces, commas or braces: `m="a, b"` (`\"` escapes a
+  quote). Unquoted values may contain nested `{}`/`[]`, so item syntax works as is.
 - **Targeter:** who or where it applies to. Defaults to `@trigger`.
 - **Inline conditions:** `?cond` must hold, `?!cond` must not. Checked per target.
+- Rule-level `if:` entries are single conditions (`permission{p=vip}`, negated with a leading `!`), checked for the
+  trigger.
+- Names and argument keys are case-insensitive. Unknown actions, targeters, conditions and arguments are reported
+  when the mine loads (in the console and in `/cm info`), with the path to the line.
 
-Placeholders in args: `<trigger.name>`, `<mine.name>`, `<mine.display-name>`, `<variant.name>`,
-`<block.type>`, `<block.x>`/`.y`/`.z`, and PlaceholderAPI `%...%` when installed.
+Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
+`<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<variant.name>`, `<block.type>`,
+`<block.x>`/`.y`/`.z`, and PlaceholderAPI `%...%` when installed (for the target's player).
 
-### Built-in components (first set)
+When nobody triggered the event (`on-reset`), `@trigger` runs the action once without a player: console commands
+work, messages go nowhere. To message players on reset (or warn them), use `@playersNearMine` for everyone in or
+around the mine, or `@playersInMine` for only those inside it.
+
+### Built-in components
 
 | Kind | Name | Args |
 |---|---|---|
-| Action | `message` | `m` (aliases `msg`, `message`) |
+| Action | `message` (`msg`) | `m` (aliases `msg`, `message`, `text`) |
 | Action | `actionbar` | `m` |
-| Action | `command` | `c` (aliases `cmd`, `command`), `as=console\|player` |
-| Action | `give` | `item` |
-| Action | `drop` | `item`, `amount` |
+| Action | `command` (`cmd`) | `c` (aliases `cmd`, `command`), `as=console\|player` (default console) |
+| Action | `give` | `item` (vanilla `/give` syntax, e.g. `diamond_sword[enchantments={sharpness:5}]`), `amount` |
+| Action | `drop` | `item`, `amount`; dropped at the block |
 | Action | `canceldrops` | none: no vanilla drops for this block |
-| Action | `money` | `amount` (needs Vault) |
 | Targeter | `@trigger` | the player that caused the event |
-| Targeter | `@playersInMine` | players inside any region of the mine |
-| Targeter | `@playersInRadius` | `r` |
-| Condition | `permission` | `p` |
+| Targeter | `@playersInMine` | players inside any region of the mine (not players standing on top of it) |
+| Targeter | `@playersNearMine` (`@pnm`) | `d` (default 10): players inside the mine or within `d` blocks of any region's bounding box |
+| Targeter | `@playersInRadius` (`@pir`) | `r` (default 10), around the broken block, or the center of the reset area |
+| Condition | `permission` (`perm`) | `p` |
 | Condition | `chance` | `c` (0-100) |
 
-Other plugins can register actions, targeters and conditions through the API.
+`money` (Vault) comes with phase 6. Other plugins can register actions, targeters and conditions through
+`CataMines#getRuleRegistry()` in their `onEnable`.
 
 ## Migrations
 
@@ -238,8 +249,8 @@ the original. v2 mine files get a migrator once the v3 format is final.
 
 ## Build order
 
-Status: phases 1-3 are done and the old code is gone. Phase 4 is partly done (commands on the new core, no GUI
-and no commands for adding regions/variants yet).
+Status: phases 1-3 and 5 are done and the old code is gone. Phase 4 is partly done (commands on the new core, no
+GUI and no commands for adding regions/variants yet).
 
 1. **Model and file format.** Plain data classes for mines, regions, variants, steps, block entries and roll
    modes; load/save this format with clear errors (file, path, reason). No WorldEdit in the model, so it can be
@@ -255,5 +266,6 @@ and no commands for adding regions/variants yet).
 6. **Integrations.** Vault, PlaceholderAPI, Bukkit events (`CataMineBlockBreakEvent`, `CataMineResetEvent`),
    then the optional Skript addon and `skript{function=...}` action.
 7. **Extras.** Drop tables (with roll modes), reset warnings, teleporting players out, more triggers, the
-   block health mechanic.
+   block health mechanic. Low priority: track blocks players place inside a mine until the next reset and ignore
+   them for rules and the blocks-left count (otherwise place-and-break can farm rewards).
 8. **v2 migrator.**

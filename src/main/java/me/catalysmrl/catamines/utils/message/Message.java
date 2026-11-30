@@ -125,6 +125,12 @@ public class Message {
     public static final Message RESETPERCENTAGE_DESCRIPTION = Message.of("catamines.command.mine.resetpercentage.description");
     public static final Message RESETPERCENTAGE_USAGE = Message.of("catamines.command.mine.resetpercentage.usage");
 
+    public static final Message TELEPORT_SUCCESS = Message.of("catamines.command.mine.teleport.success");
+    public static final Message TELEPORT_SUCCESS_OTHER = Message.of("catamines.command.mine.teleport.success-other");
+    public static final Message TELEPORT_FAILED = Message.of("catamines.command.mine.teleport.failed");
+    public static final Message TELEPORT_DESCRIPTION = Message.of("catamines.command.mine.teleport.description");
+    public static final Message TELEPORT_USAGE = Message.of("catamines.command.mine.teleport.usage");
+
     public static final Message GUI_DISABLED = Message.of("catamines.command.mine.gui.disabled");
     public static final Message GUI_DESCRIPTION = Message.of("catamines.command.mine.gui.description");
     public static final Message GUI_USAGE = Message.of("catamines.command.mine.gui.usage");

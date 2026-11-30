@@ -5,6 +5,8 @@ import me.catalysmrl.catamines.command.CataCommand;
 import me.catalysmrl.catamines.reset.MineListener;
 import me.catalysmrl.catamines.reset.MineResetter;
 import me.catalysmrl.catamines.reset.ResetScheduler;
+import me.catalysmrl.catamines.rules.BuiltInComponents;
+import me.catalysmrl.catamines.rules.RuleRegistry;
 import me.catalysmrl.catamines.runtime.MineRegistry;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
 import me.catalysmrl.catamines.utils.message.LocaleBootstrap;
@@ -26,6 +28,7 @@ public final class CataMines extends JavaPlugin {
         return INSTANCE;
     }
 
+    private final RuleRegistry ruleRegistry = new RuleRegistry();
     private MineRegistry mineRegistry;
     private MineResetter resetter;
     private ResetScheduler resetScheduler;
@@ -52,9 +55,11 @@ public final class CataMines extends JavaPlugin {
             getLogger().log(Level.SEVERE, "Could not load mines", e);
         }
 
+        BuiltInComponents.register(ruleRegistry);
         resetter = new MineResetter(this, mineRegistry, new File(getDataFolder(), "schematics"),
-                CompatibilityProvider.isFaweEnabled());
-        // One tick later, when all worlds are loaded: prepare every mine so the first reset doesn't lag
+                CompatibilityProvider.isFaweEnabled(), ruleRegistry);
+        // One tick later, when all worlds are loaded and other plugins had a chance to register rule components:
+        // prepare every mine so the first reset doesn't lag
         getServer().getScheduler().runTask(this, () -> resetter.warmUp(mineRegistry.all()));
         resetScheduler = new ResetScheduler(this, mineRegistry, resetter);
         resetScheduler.start();
@@ -88,6 +93,11 @@ public final class CataMines extends JavaPlugin {
 
     public MineRegistry getMineRegistry() {
         return mineRegistry;
+    }
+
+    /** Register custom actions, targeters and conditions here (in your plugin's onEnable). */
+    public RuleRegistry getRuleRegistry() {
+        return ruleRegistry;
     }
 
     public MineResetter getResetter() {

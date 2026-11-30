@@ -1,0 +1,42 @@
+package me.catalysmrl.catamines.rules;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * The three kinds of rule components. Implementations are registered in {@link RuleRegistry}; other plugins can
+ * add their own through {@code CataMines#getRuleRegistry()}.
+ * <p>
+ * {@code validate} runs when a mine is compiled, so mistakes are reported up front. Throw
+ * {@link IllegalArgumentException} with a short message.
+ */
+public final class RuleComponents {
+
+    private RuleComponents() {
+    }
+
+    /** Does something, once per target. */
+    public interface Action {
+        void run(RuleContext ctx, RuleContext.Target target, Args args);
+
+        default void validate(Args args) {
+        }
+    }
+
+    /** Picks targets. */
+    public interface Targeter {
+        List<RuleContext.Target> targets(RuleContext ctx, Args args);
+
+        default void validate(Args args) {
+        }
+    }
+
+    /** A check. {@code target} is the action's target for inline conditions, the trigger for {@code if:}. */
+    public interface Condition {
+        boolean test(RuleContext ctx, @Nullable RuleContext.Target target, Args args);
+
+        default void validate(Args args) {
+        }
+    }
+}

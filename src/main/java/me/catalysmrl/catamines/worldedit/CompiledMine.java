@@ -20,6 +20,8 @@ import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.rules.CompiledRules;
+import me.catalysmrl.catamines.rules.RuleRegistry;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.jetbrains.annotations.Nullable;
@@ -33,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.logging.Logger;
 
 /**
  * A mine definition turned into WorldEdit objects: regions with their worlds, and a pattern (or schematic) per
@@ -57,16 +60,22 @@ public final class CompiledMine {
     private final MineDefinition definition;
     private final Map<String, CompiledRegion> regions;
     private final Map<ResetPlan.StepRef, CompiledStep> steps;
+    private final CompiledRules rules;
 
     private CompiledMine(MineDefinition definition, Map<String, CompiledRegion> regions,
-            Map<ResetPlan.StepRef, CompiledStep> steps) {
+            Map<ResetPlan.StepRef, CompiledStep> steps, CompiledRules rules) {
         this.definition = definition;
         this.regions = regions;
         this.steps = steps;
+        this.rules = rules;
     }
 
     public MineDefinition definition() {
         return definition;
+    }
+
+    public CompiledRules rules() {
+        return rules;
     }
 
     public Map<String, CompiledRegion> regions() {
@@ -84,6 +93,45 @@ public final class CompiledMine {
                 return true;
         }
         return false;
+    }
+
+    /**
+     * Whether the location is within {@code distance} blocks of the mine: inside the bounding box of any region,
+     * grown by {@code distance} in every direction. Includes everything inside the mine.
+     */
+    public boolean isNear(Location location, double distance) {
+        if (location.getWorld() == null)
+            return false;
+        for (CompiledRegion region : regions.values()) {
+            if (!region.world().getName().equals(location.getWorld().getName()))
+                continue;
+            BlockVector3 min = region.region().getMinimumPoint();
+            BlockVector3 max = region.region().getMaximumPoint();
+            // max + 1: a block at max covers up to max + 1 in world coordinates
+            if (location.getX() >= min.x() - distance && location.getX() <= max.x() + 1 + distance
+                    && location.getY() >= min.y() - distance && location.getY() <= max.y() + 1 + distance
+                    && location.getZ() >= min.z() - distance && location.getZ() <= max.z() + 1 + distance)
+                return true;
+        }
+        return false;
+    }
+
+    /**
+     * Standing spot on top of the mine: the middle of all its regions (in the first region's world), one block above
+     * the highest point.
+     */
+    public Location topCenter() {
+        World world = regions.values().iterator().next().world();
+        BlockVector3 min = null;
+        BlockVector3 max = null;
+        for (CompiledRegion region : regions.values()) {
+            if (!region.world().getName().equals(world.getName()))
+                continue;
+            min = min == null ? region.region().getMinimumPoint() : min.getMinimum(region.region().getMinimumPoint());
+            max = max == null ? region.region().getMaximumPoint() : max.getMaximum(region.region().getMaximumPoint());
+        }
+        return new Location(BukkitAdapter.adapt(world), (min.x() + max.x()) / 2 + 0.5, max.y() + 1,
+                (min.z() + max.z()) / 2 + 0.5);
     }
 
     /** A mine that can't be used: missing worlds, invalid blocks or patterns, missing schematics. */
@@ -104,8 +152,10 @@ public final class CompiledMine {
      * Builds the WorldEdit objects. Must run on the main thread (looks up worlds).
      *
      * @param schematicsDir folder that {@code schematic} regions' files are relative to
+     * @param ruleRegistry  actions, targeters and conditions that rules may use
      */
-    public static CompiledMine compile(MineDefinition mine, File schematicsDir) throws CompileException {
+    public static CompiledMine compile(MineDefinition mine, File schematicsDir, RuleRegistry ruleRegistry,
+            Logger logger) throws CompileException {
         List<String> problems = new ArrayList<>();
 
         Map<String, CompiledRegion> regions = new LinkedHashMap<>();
@@ -140,9 +190,14 @@ public final class CompiledMine {
             }
         });
 
+        World defaultWorld = regions.values().stream().map(CompiledRegion::world).findFirst().orElse(null);
+        CompiledRules rules = CompiledRules.compile(mine, ruleRegistry,
+                region -> regions.containsKey(region) ? regions.get(region).world() : null, defaultWorld, logger,
+                problems);
+
         if (!problems.isEmpty())
             throw new CompileException(mine.name(), problems);
-        return new CompiledMine(mine, regions, steps);
+        return new CompiledMine(mine, regions, steps, rules);
     }
 
     private static @Nullable Pattern pattern(Step.Content content, World world, List<String> problems, String path) {

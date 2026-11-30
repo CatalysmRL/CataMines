@@ -39,6 +39,7 @@ public final class CataCommand {
                 new SetCommand(plugin),
                 new UnsetCommand(plugin),
                 new ResetCommand(plugin),
+                new TeleportCommand(plugin),
                 new TimerCommand(plugin),
                 new ResetPercentageCommand(plugin),
                 new GuiCommand(plugin),
