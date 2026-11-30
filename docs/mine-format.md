@@ -361,9 +361,10 @@ Examples: `break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}
 `money` (Vault) comes with phase 6. Other plugins can register actions, targeters and conditions through
 `CataMines#getRuleRegistry()` in their `onEnable`.
 
-## Language system (planned)
+## Language system
 
-Replaces the current message files. Built before the GUI, since every GUI item needs translated names and lore.
+Built before the GUI, since every GUI item needs translated names and lore. Everything below is done except the
+message switches and the four message layers (next).
 
 **Files.** One file per language in `plugins/CataMines/lang/` (`en.yml`, `de.yml`, ...), grouped by area
 (`command`, `gui`, `mine`, `error`). The bundled files are copied once; edits are never overwritten. After a
@@ -407,7 +408,9 @@ settings:
 One switch in `mine-defaults` turns a message on for every mine, the same switch in a mine's `settings` for one
 mine. `on-warning`/`on-reset` stay for anything beyond that (titles, sounds, commands) and run in addition.
 
-**In code.** Message keys stay constants; a unit test checks every key exists in every bundled language.
+**In code.** `lang/Message` constants declare each key with its placeholder names (`of("command.reset.success",
+"mine")`); call sites pass arguments in that order. A unit test checks every key exists in every bundled
+language and uses all its placeholders.
 
 ## Migrations
 
@@ -418,7 +421,7 @@ the original. v2 mine files get a migrator once the v3 format is final.
 
 Status: phases 1-3 and 5 are done and the old code is gone. Phase 4 is partly done (commands on the new core, no
 GUI and no commands for adding regions/variants yet). v2 parity: settings, warnings, reset teleport, tool
-conditions, drops, item library and `mine-defaults` are done. Next: the language system and message switches
+conditions, drops, item library, `mine-defaults` and the language system are done. Next: message switches
 (phase 4b, see "Language system"), then the GUI, then integrations.
 
 Open smaller items: plain WorldEdit fills large mines in one tick (spreading over ticks isn't built), a

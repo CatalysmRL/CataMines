@@ -14,7 +14,7 @@ import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSele
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.items.ItemLibrary;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Message;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;

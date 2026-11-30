@@ -1,6 +1,6 @@
 package me.catalysmrl.catamines.utils.metrics;
 
-import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.lang.Message;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -84,9 +84,7 @@ public class UpdateChecker implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         if (event.getPlayer().isOp()) {
-            Messages.sendPrefixed(event.getPlayer(),
-                    "An update for &bCata&aMines &6(v" + spigotVersion + ")",
-                    "&7is available at: &dhttps://spigotmc.org/resources/96457/");
+            Message.UPDATE_AVAILABLE.send(event.getPlayer(), spigotVersion);
         }
     }
 

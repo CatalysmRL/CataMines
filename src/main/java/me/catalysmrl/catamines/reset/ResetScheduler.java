@@ -5,9 +5,8 @@ import me.catalysmrl.catamines.rules.RuleContext;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
-import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -118,8 +117,7 @@ public final class ResetScheduler {
             if (!compiled.isNear(player.getLocation(), bar.distance()))
                 continue;
             RuleContext ctx = RuleDispatcher.playerContext("actionbar", mine, compiled, player);
-            String text = Messages.colorize(ctx.resolve(bar.text(), ctx.triggerTarget()));
-            player.sendActionBar(LegacyComponentSerializer.legacySection().deserialize(text));
+            player.sendActionBar(Lang.get().parse(ctx.resolve(bar.text(), ctx.triggerTarget()), player));
         }
     }
 

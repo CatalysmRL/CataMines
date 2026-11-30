@@ -11,7 +11,7 @@ import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.command.argument.ChoiceArgument;
 import me.catalysmrl.catamines.command.argument.MineTargetArgument.Kind;
 import me.catalysmrl.catamines.model.yaml.Durations;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Message;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;

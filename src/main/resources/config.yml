@@ -1,11 +1,8 @@
-# Customize the prefix of the plugin
-prefix: "&6[&bCata&aMines&6]"
+# Language of the messages: a file in plugins/CataMines/lang/ (en, or one you added like de),
+# or "auto" to use each player's game language when there's a file for it.
+# Messages and the prefix are edited in the language files.
+language: en
 
-# Should the plugin update you about newer versions?
-announceUpdate: true
-
-# Current supported languages: EN, CUSTOM, ES, CN
-language: EN
 # Settings for every mine, written like in a mine file. A mine's own settings override these.
 mine-defaults:
   settings:

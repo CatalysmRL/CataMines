@@ -12,7 +12,10 @@ import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.yaml.Durations;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineState;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.lang.Message;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.command.CommandSender;
 
@@ -39,7 +42,7 @@ public class InfoCommand extends SubCommand {
 
     private void show(CommandSender sender, Mine mine) {
         MineDefinition definition = mine.definition();
-        Message.INFO_HEADER.send(sender, mine.name(), definition.displayName());
+        Message.INFO_HEADER.send(sender, mine.name(), Lang.get().parse(definition.displayName(), sender));
 
         definition.regions().forEach((name, region) ->
                 Message.INFO_REGION.send(sender, name, describe(region), region.world()));
@@ -53,15 +56,15 @@ public class InfoCommand extends SubCommand {
 
         MineState state = mine.state();
         long now = System.currentTimeMillis();
-        String last = state.lastReset() == 0 ? Message.INFO_TIME_NEVER.format(sender)
-                : Message.INFO_TIME_AGO.format(sender, Durations.format(Duration.ofSeconds((now - state.lastReset()) / 1000)));
-        String next;
+        Component last = state.lastReset() == 0 ? Message.INFO_TIME_NEVER.component(sender)
+                : Message.INFO_TIME_AGO.component(sender, Durations.format(Duration.ofSeconds((now - state.lastReset()) / 1000)));
+        Component next;
         if (mine.isResetting()) {
-            next = Message.INFO_TIME_RESETTING.format(sender);
+            next = Message.INFO_TIME_RESETTING.component(sender);
         } else {
             OptionalLong seconds = plugin.getResetScheduler().secondsUntilReset(mine, now);
-            next = seconds.isEmpty() ? Message.INFO_TIME_NONE.format(sender)
-                    : Message.INFO_TIME_IN.format(sender, Durations.format(Duration.ofSeconds(seconds.getAsLong())));
+            next = seconds.isEmpty() ? Message.INFO_TIME_NONE.component(sender)
+                    : Message.INFO_TIME_IN.component(sender, Durations.format(Duration.ofSeconds(seconds.getAsLong())));
         }
         Message.INFO_STATE.send(sender, state.remainingBlocks(), state.totalBlocks(),
                 Math.round(state.remainingPercent()), last, next);
@@ -82,22 +85,23 @@ public class InfoCommand extends SubCommand {
         };
     }
 
-    private static String describe(CommandSender sender, Step.Content content) {
+    private static Component describe(CommandSender sender, Step.Content content) {
         return switch (content) {
-            case Step.Blocks blocks when blocks.entries().isEmpty() -> Message.INFO_CONTENT_EMPTY.format(sender);
-            case Step.Blocks blocks -> blocks.entries().stream()
+            case Step.Blocks blocks when blocks.entries().isEmpty() -> Message.INFO_CONTENT_EMPTY.component(sender);
+            case Step.Blocks blocks -> Component.text(blocks.entries().stream()
                     .map(e -> SetCommand.format(e.chance()) + " " + e.block())
-                    .collect(Collectors.joining(", "));
-            case Step.Pattern pattern -> Message.INFO_CONTENT_PATTERN.format(sender, pattern.pattern());
-            case Step.Schematic ignored -> Message.INFO_CONTENT_SCHEMATIC.format(sender);
+                    .collect(Collectors.joining(", ")));
+            case Step.Pattern pattern -> Message.INFO_CONTENT_PATTERN.component(sender, pattern.pattern());
+            case Step.Schematic ignored -> Message.INFO_CONTENT_SCHEMATIC.component(sender);
         };
     }
 
-    private static String describe(CommandSender sender, ResetConditions reset) {
-        List<String> parts = new ArrayList<>();
-        reset.timerOptional().ifPresent(timer -> parts.add(Message.INFO_RESET_TIMER.format(sender, Durations.format(timer))));
+    private static Component describe(CommandSender sender, ResetConditions reset) {
+        List<Component> parts = new ArrayList<>();
+        reset.timerOptional().ifPresent(timer -> parts.add(Message.INFO_RESET_TIMER.component(sender, Durations.format(timer))));
         reset.remainingBelowOptional().ifPresent(p ->
-                parts.add(Message.INFO_RESET_REMAINING.format(sender, SetCommand.format(p))));
-        return parts.isEmpty() ? Message.INFO_RESET_MANUAL.format(sender) : String.join(", ", parts);
+                parts.add(Message.INFO_RESET_REMAINING.component(sender, SetCommand.format(p))));
+        return parts.isEmpty() ? Message.INFO_RESET_MANUAL.component(sender)
+                : Component.join(JoinConfiguration.commas(true), parts);
     }
 }

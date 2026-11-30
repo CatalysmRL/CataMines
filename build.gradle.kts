@@ -45,6 +45,7 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("org.yaml:snakeyaml:2.2") // the version Paper ships at runtime
+    testImplementation("io.papermc.paper:paper-api:$paperApiVersion") // Adventure/MiniMessage for lang tests
 }
 
 tasks {

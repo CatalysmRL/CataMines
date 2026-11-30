@@ -14,7 +14,7 @@ import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Message;
 
 import java.util.List;
 

@@ -8,7 +8,7 @@ import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.command.argument.MineTargetArgument;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.worldedit.Regions;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;

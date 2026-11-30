@@ -6,7 +6,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.command.argument.MineTargetArgument.Kind;
 import me.catalysmrl.catamines.reset.MineResetter;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 
 import java.util.concurrent.CompletionException;

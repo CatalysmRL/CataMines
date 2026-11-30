@@ -10,7 +10,7 @@ import com.sk89q.worldedit.extension.input.InputParseException;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.CustomArgumentType;
 import me.catalysmrl.catamines.command.CommandErrors;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.worldedit.BaseBlockParser;
 import org.bukkit.block.BlockState;
 

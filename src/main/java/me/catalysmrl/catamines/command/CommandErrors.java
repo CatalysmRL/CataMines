@@ -5,8 +5,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.MessageComponentSerializer;
-import me.catalysmrl.catamines.utils.message.Message;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import me.catalysmrl.catamines.lang.Message;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 
@@ -40,8 +39,7 @@ public final class CommandErrors {
     }
 
     private static SimpleCommandExceptionType type(CommandSender sender, Message message, Object... args) {
-        String legacy = message.format(sender, args);
         return new SimpleCommandExceptionType(MessageComponentSerializer.message()
-                .serialize(LegacyComponentSerializer.legacySection().deserialize(legacy)));
+                .serialize(message.component(sender, args)));
     }
 }

@@ -10,7 +10,7 @@ import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSele
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.runtime.Mine;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;

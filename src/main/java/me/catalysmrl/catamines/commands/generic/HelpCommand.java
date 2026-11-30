@@ -6,8 +6,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.CataCommand;
 import me.catalysmrl.catamines.command.SubCommand;
-import me.catalysmrl.catamines.utils.message.Message;
-import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.lang.Message;
 import org.bukkit.command.CommandSender;
 
 public class HelpCommand extends SubCommand {
@@ -31,21 +30,16 @@ public class HelpCommand extends SubCommand {
     public void show(CommandSender sender) {
         String version = plugin.getPluginMeta().getVersion();
         if (!hasAccess(sender)) {
-            String versionString = "&7Running version &a" + version;
-            String mineString = " ".repeat((versionString.length() - 11) / 2) + "&4&lC&ca&6t&ea&a&lM&bi&3n&9e&1s";
-            sender.sendMessage("");
-            Messages.sendColorized(sender, mineString);
-            Messages.sendColorized(sender, versionString);
-            sender.sendMessage("");
+            Message.HELP_BANNER.send(sender, version);
             return;
         }
 
-        StringBuilder sb = new StringBuilder(Message.HELP_HEADER.format(sender, version));
+        Message.HELP_HEADER.send(sender, version);
         for (SubCommand command : root.getSubCommands()) {
             if (command.getUsage() == null || !command.hasAccess(sender))
                 continue;
-            sb.append("\n&7&l- &6").append(command.getUsage().format(sender));
+            Message.HELP_ENTRY.send(sender, command.getUsage().component(sender),
+                    command.getDescription() == null ? "" : command.getDescription().component(sender));
         }
-        Messages.sendColorized(sender, sb.toString());
     }
 }

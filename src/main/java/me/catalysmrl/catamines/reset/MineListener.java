@@ -9,7 +9,7 @@ import me.catalysmrl.catamines.rules.RuleContext;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
-import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -78,7 +78,7 @@ public final class MineListener implements Listener {
                 event.setCancelled(true);
                 String denied = hit.compiled().definition().settings().activeBreakDenied();
                 if (denied != null)
-                    player.sendMessage(Messages.colorize(ctx.resolve(denied, ctx.triggerTarget())));
+                    player.sendMessage(Lang.get().parse(ctx.resolve(denied, ctx.triggerTarget()), player));
                 return;
             }
         }

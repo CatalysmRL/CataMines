@@ -4,8 +4,7 @@ import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.items.ItemLibrary;
-import me.catalysmrl.catamines.utils.message.Messages;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import me.catalysmrl.catamines.lang.Lang;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -46,7 +45,7 @@ public final class BuiltInComponents {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
                 if (target.player() != null)
-                    target.player().sendMessage(Messages.colorize(args.text(ctx, target, TEXT)));
+                    target.player().sendMessage(Lang.get().parse(args.text(ctx, target, TEXT), target.player()));
             }
 
             @Override
@@ -60,8 +59,7 @@ public final class BuiltInComponents {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
                 if (target.player() != null)
-                    target.player().sendActionBar(LegacyComponentSerializer.legacySection()
-                            .deserialize(Messages.colorize(args.text(ctx, target, TEXT))));
+                    target.player().sendActionBar(Lang.get().parse(args.text(ctx, target, TEXT), target.player()));
             }
 
             @Override
@@ -76,7 +74,6 @@ public final class BuiltInComponents {
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
                 if (target.player() == null)
                     return;
-                LegacyComponentSerializer legacy = LegacyComponentSerializer.legacySection();
                 String title = args.text(ctx, target, "t", "title");
                 String subtitle = args.text(ctx, target, "s", "subtitle");
                 Title.Times times = Title.Times.times(
@@ -84,8 +81,8 @@ public final class BuiltInComponents {
                         ticks(args.number(ctx, target, 40, "stay")),
                         ticks(args.number(ctx, target, 10, "out", "fadeout")));
                 target.player().showTitle(Title.title(
-                        legacy.deserialize(Messages.colorize(title == null ? "" : title)),
-                        legacy.deserialize(Messages.colorize(subtitle == null ? "" : subtitle)), times));
+                        Lang.get().parse(title == null ? "" : title, target.player()),
+                        Lang.get().parse(subtitle == null ? "" : subtitle, target.player()), times));
             }
 
             @Override

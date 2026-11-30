@@ -3,7 +3,7 @@ package me.catalysmrl.catamines.utils.placeholders;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.model.yaml.Durations;
 import me.catalysmrl.catamines.runtime.Mine;
-import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.lang.Lang;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
@@ -48,7 +48,7 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
     @Override
     public String onRequest(OfflinePlayer player, @NotNull String identifier) {
         if (identifier.equals("prefix"))
-            return Messages.colorize(Messages.PREFIX);
+            return Lang.legacy(Lang.get().text("prefix", player == null ? null : player.getPlayer()));
         int split = identifier.indexOf('_');
         if (split <= 0)
             return null;
@@ -60,7 +60,7 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
         long now = System.currentTimeMillis();
         return switch (identifier.substring(0, split)) {
             case "name" -> mine.name();
-            case "displayname" -> Messages.colorize(mine.definition().displayName());
+            case "displayname" -> Lang.legacy(Lang.get().parse(mine.definition().displayName(), player == null ? null : player.getPlayer()));
             case "remaining" -> String.valueOf(mine.state().remainingBlocks());
             case "total" -> String.valueOf(mine.state().totalBlocks());
             case "mined" -> String.valueOf(mine.state().totalBlocks() - mine.state().remainingBlocks());

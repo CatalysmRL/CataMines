@@ -9,7 +9,7 @@ import io.papermc.paper.command.brigadier.Commands;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.command.argument.MineTargetArgument.Kind;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Message;
 import org.jetbrains.annotations.Nullable;
 
 /** {@code /cm resetpercentage <mine> <percentage>} or {@code /cm resetpercentage <mine> off} */

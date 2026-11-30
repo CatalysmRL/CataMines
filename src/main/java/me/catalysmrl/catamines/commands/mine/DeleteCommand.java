@@ -6,7 +6,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.runtime.Mine;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.utils.undo.UndoManager;
 
 import java.io.IOException;
@@ -28,7 +28,7 @@ public class DeleteCommand extends SubCommand {
                 registry().delete(mine);
             } catch (IOException e) {
                 plugin.getLogger().log(Level.SEVERE, "Could not delete mine " + mine.name(), e);
-                throw fail(sender(ctx), Message.MINE_DELETE_EXCEPTION, mine.name());
+                throw fail(sender(ctx), Message.DELETE_FAILED, mine.name());
             }
             UndoManager.record(sender(ctx), Map.of(mine.name(), mine.definition()), "/" + ctx.getInput());
             Message.DELETE_SUCCESS.send(sender(ctx), mine.name());

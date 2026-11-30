@@ -12,7 +12,7 @@ import me.catalysmrl.catamines.rules.BuiltInComponents;
 import me.catalysmrl.catamines.rules.RuleRegistry;
 import me.catalysmrl.catamines.runtime.MineRegistry;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
-import me.catalysmrl.catamines.utils.message.LocaleBootstrap;
+import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.utils.placeholders.CataMinePlaceHolders;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.SimplePie;
@@ -50,7 +50,7 @@ public final class CataMines extends JavaPlugin {
     @Override
     public void onEnable() {
         CompatibilityProvider.checkCompatibility();
-        new LocaleBootstrap(this).init();
+        new Lang(this).load();
 
         mineRegistry = new MineRegistry(getDataFolder().toPath().resolve("mines"),
                 getDataFolder().toPath().resolve("data"), getLogger());

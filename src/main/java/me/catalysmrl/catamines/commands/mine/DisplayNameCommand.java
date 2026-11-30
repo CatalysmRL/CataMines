@@ -6,8 +6,8 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.command.argument.MineTargetArgument.Kind;
-import me.catalysmrl.catamines.utils.message.Message;
-import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.lang.Lang;
 
 /** {@code /cm displayname <mine> <display name...>} */
 public class DisplayNameCommand extends SubCommand {
@@ -21,7 +21,7 @@ public class DisplayNameCommand extends SubCommand {
         node.then(target(Kind.MINE).then(argument("name", StringArgumentType.greedyString()).executes(ctx -> {
             String displayName = StringArgumentType.getString(ctx, "name");
             return forEachTarget(ctx, (sender, mine, target) -> {
-                Message.DISPLAYNAME_SUCCESS.send(sender, mine.name(), Messages.colorize(displayName));
+                Message.DISPLAYNAME_SUCCESS.send(sender, mine.name(), Lang.get().parse(displayName, sender));
                 return mine.definition().withDisplayName(displayName);
             });
         })));

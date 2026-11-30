@@ -8,7 +8,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Message;
 
 public final class ConfirmationManager {
     private static final Map<UUID, Pair<Runnable, Long>> pending = new HashMap<>();

@@ -11,7 +11,8 @@ import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.model.yaml.MineFormatException;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.lang.Message;
 import org.bukkit.command.CommandSender;
 
 import java.io.IOException;
@@ -55,6 +56,9 @@ public class ReloadCommand extends SubCommand {
     private int reloadAll(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         CommandSender sender = sender(ctx);
         registry().saveAllStates();
+        plugin.reloadConfig();
+        Lang.get().load();
+        List<String> langProblems = Lang.get().problems();
         plugin.getItemLibrary().load(); // before the mines compile, they use its items
         List<String> defaultsProblems = plugin.loadMineDefaults();
         MineRegistry.LoadResult result;
@@ -75,13 +79,18 @@ public class ReloadCommand extends SubCommand {
         }
         Map<String, MineFormatException> broken = registry().broken();
         List<String> itemProblems = plugin.getItemLibrary().problems();
-        if (suspended.isEmpty() && broken.isEmpty() && itemProblems.isEmpty() && defaultsProblems.isEmpty()) {
+        if (suspended.isEmpty() && broken.isEmpty() && itemProblems.isEmpty() && defaultsProblems.isEmpty()
+                && langProblems.isEmpty()) {
             Message.RELOAD_SUCCESS.send(sender, result.loaded());
             return Command.SINGLE_SUCCESS;
         }
         Message.RELOAD_PROBLEMS.send(sender, result.loaded(),
                 suspended.size() + broken.size() + (itemProblems.isEmpty() ? 0 : 1)
-                        + (defaultsProblems.isEmpty() ? 0 : 1));
+                        + (defaultsProblems.isEmpty() ? 0 : 1) + (langProblems.isEmpty() ? 0 : 1));
+        if (!langProblems.isEmpty()) {
+            Message.RELOAD_LANG.send(sender);
+            sendProblems(sender, langProblems);
+        }
         if (!defaultsProblems.isEmpty()) {
             Message.RELOAD_DEFAULTS.send(sender);
             sendProblems(sender, defaultsProblems);

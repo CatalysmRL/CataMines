@@ -9,7 +9,7 @@ import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.yaml.MineReader;
 import me.catalysmrl.catamines.runtime.Mine;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.utils.undo.UndoManager;
 
 import java.io.IOException;
@@ -40,7 +40,7 @@ public class RenameCommand extends SubCommand {
                 registry().rename(mine, old.withName(newName));
             } catch (IOException e) {
                 plugin.getLogger().log(Level.SEVERE, "Could not rename mine " + oldName, e);
-                throw fail(sender(ctx), Message.MINE_SAVE_EXCEPTION, newName);
+                throw fail(sender(ctx), Message.SAVE_FAILED, newName);
             }
             // Undo: the old mine comes back, the renamed one goes away
             Map<String, MineDefinition> before = new LinkedHashMap<>();

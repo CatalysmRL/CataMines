@@ -1,0 +1,199 @@
+# CataMines messages (English).
+#
+# Texts use MiniMessage: <red>, <bold>, <#ff8800>, <gradient:gold:yellow>...</gradient>, hover and click events.
+# See https://docs.advntr.dev/minimessage/format.html. Old & color codes work too.
+# <prefix> inserts the prefix below. Words in <angle brackets> like <mine> are filled in by the plugin.
+# Texts can also be lists of lines.
+#
+# Your changes to this file are kept. When an update adds new texts, they're added to this file automatically.
+# To translate, copy this file to e.g. de.yml and set "language: de" (or "auto") in config.yml.
+
+prefix: "<gold>[<aqua>Cata<green>Mines<gold>]<reset>"
+
+update-available:
+  - "<prefix> <gray>An update for <aqua>Cata<green>Mines <gold>(v<version>) <gray>is available at:"
+  - "<light_purple><click:open_url:'https://spigotmc.org/resources/96457/'>https://spigotmc.org/resources/96457/</click>"
+
+error:
+  save-failed: "<prefix> <red>Could not save mine <mine>! Check the console."
+  delete-failed: "<prefix> <red>Could not delete the file of mine <mine>! Check the console."
+  only-players: "<prefix> <red>Only players can use this command!"
+  no-permission: "<prefix> <red>You don't have permission to do that!"
+  mine-not-found: "<prefix> <red>That mine doesn't exist!"
+  invalid-target: "<prefix> <gold><target> <red>isn't a valid target!"
+  no-mines: "<prefix> <red>There are no mines yet!"
+  no-pending-confirmation: "<prefix> <gray>You have nothing to confirm."
+  command-failed: "<prefix> <red>Something went wrong for <gold><target><red>. Check the console."
+
+command:
+  help:
+    header: "<dark_gray><strikethrough>----------------</strikethrough> <gold>CataMines <gray>v<version> <dark_gray><strikethrough>----------------"
+    entry: "<gray><bold>-</bold> <gold><hover:show_text:'<gray><description>'><usage></hover>"
+    banner:
+      - ""
+      - "  <gradient:red:gold:aqua><bold>CataMines</gradient>"
+      - "  <gray>Running version <green><version>"
+      - ""
+    description: "Shows this help message."
+    usage: "/cm help"
+
+  list:
+    header: "<dark_gray><strikethrough>----------------</strikethrough> <gold>Mines <dark_gray><strikethrough>----------------"
+    entry: "<gray>- <aqua><mine> <gray>(<display-name><gray>) <dark_gray>| <gray><percent>% left"
+    entry-suspended: "<gray>- <red>✖ <mine> <gray>(<display-name><gray>) <dark_gray>| <red>suspended, <problems> problem(s) <gray>- /cm info <mine>"
+    entry-broken: "<gray>- <red>✖ <mine> <dark_gray>| <red>file has errors, not loaded <gray>- /cm reload <mine>"
+    description: "Lists all mines."
+    usage: "/cm list"
+
+  reload:
+    success: "<prefix> <green>Reloaded <aqua><count> <green>mines without problems."
+    problems: "<prefix> <gray>Reloaded <aqua><count> <gray>mines. <red><files> files have problems:"
+    suspended: "<red>✖ <mine> <gray>is suspended (no resets, no rewards) until this is fixed:"
+    broken: "<red>✖ <mine>.yml <gray>couldn't be loaded:"
+    defaults: "<red>✖ config.yml <gray>mine-defaults has problems (the previous ones stay in use):"
+    items: "<red>✖ items.yml <gray>has problems:"
+    lang: "<red>✖ lang/ <gray>has problems:"
+    problem: "<gray>   - <white><problem>"
+    more: "<gray>   ...and <count> more, see the console"
+    mine-loaded: "<prefix> <green>Reloaded <aqua><mine> <green>without problems."
+    mine-removed: "<prefix> <gray><mine>.yml is gone, so mine <aqua><mine> <gray>was removed."
+    mine-not-found: "<prefix> <red>There's no mine file <gold><mine>.yml<red>."
+    description: "Reloads all mine files, or one mine."
+    usage: "/cm reload [mine]"
+
+  item:
+    list-header: "<dark_gray><strikethrough>----------------</strikethrough> <gold>Items <dark_gray><strikethrough>----------------"
+    list-entry: "<gray>- <aqua>@<name> <dark_gray>| <gray><item>"
+    list-empty: "<prefix> <gray>No saved items yet. Hold one and use <aqua>/cm item save \\<name><gray>."
+    saved: "<prefix> <green>Saved the item in your hand as <aqua>@<name><green>. Use it in mines as <gray>item: \"@<name>\"<green>."
+    replaced: "<prefix> <green>Replaced <aqua>@<name> <green>with the item in your hand. Mines using it are updated."
+    deleted: "<prefix> <gray>Deleted <aqua>@<name><gray>. Mines still using it will show a problem on reload."
+    given: "<prefix> <gray>Gave <aqua><amount>x @<name> <gray>to <aqua><player><gray>."
+    not-found: "<prefix> <red>There's no saved item <gold>@<name><red>. See /cm item list."
+    invalid-name: "<prefix> <gold><name> <red>isn't a valid name. Use a-z, 0-9, - and _."
+    empty-hand: "<prefix> <red>Hold the item you want to save."
+    description: "Saves, gives and lists library items for drops and rewards."
+    usage: "/cm item \\<save|give|list|delete> [name]"
+
+  confirm:
+    header: "<prefix> <red>⚠ This will affect <gold><count> <red>mines!"
+    footer: "<prefix> <gold><click:run_command:'/cm confirm'>/cm confirm</click> <gray>to proceed."
+    description: "Confirms a pending action."
+    usage: "/cm confirm"
+
+  undo:
+    empty: "<prefix> <gray>You have nothing to undo."
+    success: "<prefix> <green>Undid <gray><change> <dark_gray>(<aqua><count> <gray>mines<dark_gray>)"
+    description: "Undoes your last change."
+    usage: "/cm undo"
+
+  redo:
+    empty: "<prefix> <gray>You have nothing to redo."
+    success: "<prefix> <green>Redid <gray><change> <dark_gray>(<aqua><count> <gray>mines<dark_gray>)"
+    description: "Redoes your last undone change."
+    usage: "/cm redo"
+
+  create:
+    mine-exists: "<prefix> <red>Mine <gold><mine> <red>already exists!"
+    incomplete-region: "<prefix> <red>Select a region with WorldEdit first!"
+    unsupported-selection: "<prefix> <red>This kind of WorldEdit selection isn't supported. Use cuboid, poly2d, ellipsoid, sphere, cylinder or convex."
+    invalid-name: "<prefix> <red>Invalid name! Use letters, numbers, - and _."
+    invalid-schematic: "<prefix> <red>No schematic <gold><schematic> <red>in plugins/CataMines/schematics/!"
+    success: "<prefix> <gray>Mine <aqua><mine> <gray>created. Add blocks with <gold>/cm set <mine> \\<block> \\<chance><gray>."
+    description: "Creates a mine from your selection or a schematic."
+    usage: "/cm create \\<mine> [schematic]"
+
+  delete:
+    success: "<prefix> <gray>Mine <aqua><mine> <gray>has been deleted. <dark_gray>(/cm undo)"
+    description: "Deletes a mine."
+    usage: "/cm delete \\<mine>"
+
+  rename:
+    success: "<prefix> <gray>Mine <aqua><mine> <gray>has been renamed to <green><new-name><gray>."
+    description: "Renames a mine."
+    usage: "/cm rename \\<mine> \\<new-name>"
+
+  displayname:
+    success: "<prefix> <gray>Display name of <aqua><mine> <gray>set to <reset><display-name><gray>."
+    description: "Sets the display name of a mine."
+    usage: "/cm displayname \\<mine> \\<display name>"
+
+  info:
+    header: "<dark_gray><strikethrough>-------------</strikethrough> <aqua><mine> <gray>(<display-name><gray>) <dark_gray><strikethrough>-------------"
+    region: "<gray>Region <aqua><region><gray>: <shape> in <world>"
+    variant: "<gray>Variant <aqua><variant> <gray>(weight <weight>, steps <steps>)"
+    step: "<dark_gray>  - <gray>fill <aqua><region><gray>: <content>"
+    reset: "<gray>Resets: <conditions>"
+    state: "<gray>Blocks left: <green><left><gray>/<green><total> <gray>(<percent>%) <dark_gray>| <gray>last reset: <last> <dark_gray>| <gray>next: <next>"
+    problem: "<red>⚠ <problem>"
+    time:
+      never: "never"
+      ago: "<time> ago"
+      in: "in <time>"
+      resetting: "<yellow>resetting..."
+      none: "-"
+    reset-conditions:
+      manual: "manually only"
+      timer: "every <time>"
+      remaining: "below <percent>% left"
+    content:
+      empty: "<dark_gray>no blocks yet"
+      pattern: "pattern <pattern>"
+      schematic: "schematic"
+    description: "Shows a mine's regions, variants and state."
+    usage: "/cm info \\<mine>"
+
+  reset:
+    success: "<prefix> <aqua><mine> <gray>has been reset."
+    already-resetting: "<prefix> <gray><mine> is already resetting."
+    failed: "<prefix> <red><mine> can't be reset: <gray><reason>"
+    description: "Resets a mine."
+    usage: "/cm reset \\<mine>"
+
+  set:
+    invalid-block: "<prefix> <red>Invalid block: <gray><block>"
+    pattern-step: "<prefix> <red><target> uses a pattern, edit it in the mine file."
+    no-step: "<prefix> <red>No matching step in <gold><target><red>."
+    success: "<prefix> <gray>Set <aqua><block> <gray>to <green><chance> <gray>in <gold><target><gray>. Total weight: <green><total>"
+    description: "Adds a block to a mine or changes its chance."
+    usage: "/cm set \\<mine[:variant[:region]]> \\<block> [chance]"
+
+  unset:
+    not-found: "<prefix> <gold><block> <red>isn't in <gold><target><red>."
+    success: "<prefix> <gray>Removed <aqua><block> <gray>from <gold><target><gray>."
+    description: "Removes a block from a mine."
+    usage: "/cm unset \\<mine[:variant[:region]]> \\<block>"
+
+  redefine:
+    success: "<prefix> <gray>Region <aqua><region> <gray>now uses your selection."
+    description: "Sets a region to your WorldEdit selection."
+    usage: "/cm redefine \\<mine[:region]>"
+
+  timer:
+    invalid-unit: "<prefix> <red>Invalid time unit <gold><unit><red>!"
+    success: "<prefix> <gray><mine> now resets every <green><time><gray>."
+    disabled: "<prefix> <gray><mine> no longer resets on a timer."
+    description: "Sets how often a mine resets."
+    usage: "/cm timer \\<mine> \\<amount> [s|m|h|d] | off"
+
+  resetpercentage:
+    success: "<prefix> <gray><mine> now resets below <green><percent>% <gray>blocks left."
+    disabled: "<prefix> <gray><mine> no longer resets by blocks left."
+    description: "Resets a mine when few blocks are left."
+    usage: "/cm resetpercentage \\<mine> \\<percentage>"
+
+  teleport:
+    success: "<prefix> <gray>Teleported to <aqua><mine><gray>."
+    success-other: "<prefix> <gray>Teleported <green><player> <gray>to <aqua><mine><gray>."
+    failed: "<prefix> <red><mine> can't be reached: <gray><reason>"
+    description: "Teleports you or a player to the top of a mine."
+    usage: "/cm teleport \\<mine> [player]"
+
+  gui:
+    disabled: "<prefix> <red>The GUI isn't available in this version yet."
+    description: "Opens the mine GUI."
+    usage: "/cm gui"
+
+# Your own texts, usable in mine files as <lang:custom.your-key>
+custom:
+  example: "<gold>A text of your own, used in mine files as \\<lang:custom.example>"

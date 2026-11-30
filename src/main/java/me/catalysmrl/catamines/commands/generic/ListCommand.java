@@ -6,7 +6,8 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.runtime.Mine;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.lang.Message;
 import org.bukkit.command.CommandSender;
 
 import java.util.List;
@@ -32,10 +33,11 @@ public class ListCommand extends SubCommand {
                 }
                 List<String> problems = plugin.getResetter().problems(mine);
                 if (problems.isEmpty())
-                    Message.LIST_ENTRY.send(sender, name, mine.definition().displayName(),
+                    Message.LIST_ENTRY.send(sender, name, Lang.get().parse(mine.definition().displayName(), sender),
                             Math.round(mine.state().remainingPercent()));
                 else
-                    Message.LIST_ENTRY_SUSPENDED.send(sender, name, mine.definition().displayName(), problems.size());
+                    Message.LIST_ENTRY_SUSPENDED.send(sender, name,
+                            Lang.get().parse(mine.definition().displayName(), sender), problems.size());
             }
             return Command.SINGLE_SUCCESS;
         });

@@ -19,7 +19,7 @@ import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.model.yaml.MineReader;
-import me.catalysmrl.catamines.utils.message.Message;
+import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.utils.undo.UndoManager;
 import me.catalysmrl.catamines.worldedit.Regions;
 import org.bukkit.Location;
@@ -110,7 +110,7 @@ public class CreateCommand extends SubCommand {
             registry().create(mine);
         } catch (IOException e) {
             plugin.getLogger().log(Level.SEVERE, "Could not save mine " + name, e);
-            throw fail(player, Message.MINE_SAVE_EXCEPTION, name);
+            throw fail(player, Message.SAVE_FAILED, name);
         }
         UndoManager.record(player, Collections.singletonMap(name, null), "/" + ctx.getInput());
         Message.CREATE_SUCCESS.send(player, name);
