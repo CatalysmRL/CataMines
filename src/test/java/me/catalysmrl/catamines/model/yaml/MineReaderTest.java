@@ -1,0 +1,286 @@
+package me.catalysmrl.catamines.model.yaml;
+
+import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.RegionDefinition;
+import me.catalysmrl.catamines.model.RollMode;
+import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.Triggers;
+import me.catalysmrl.catamines.model.Variant;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MineReaderTest {
+
+    static String resource(String name) throws IOException {
+        try (InputStream in = MineReaderTest.class.getResourceAsStream("/mines/" + name)) {
+            assertNotNull(in, "missing test resource " + name);
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    static MineDefinition readExample() throws Exception {
+        return MineReader.read(resource("Diamond_Mine.yml"), "Diamond_Mine");
+    }
+
+    /** Wraps a variants/regions snippet into a minimal valid mine. */
+    static String mine(String body) {
+        return """
+                format-version: 1
+                regions:
+                  cube: { type: cuboid, world: world, min: [0, 0, 0], max: [9, 9, 9] }
+                """ + body;
+    }
+
+    static List<String> problems(String yaml) {
+        MineFormatException e = assertThrows(MineFormatException.class, () -> MineReader.read(yaml, "test"));
+        return e.getProblems();
+    }
+
+    static void assertProblem(List<String> problems, String expectedStart) {
+        assertTrue(problems.stream().anyMatch(p -> p.startsWith(expectedStart)),
+                () -> "expected a problem starting with '" + expectedStart + "', got " + problems);
+    }
+
+    @Test
+    void readsSpecExample() throws Exception {
+        MineDefinition mine = readExample();
+
+        assertEquals("Diamond_Mine", mine.name());
+        assertEquals("&bDiamond Mine", mine.displayName());
+        assertEquals(List.of("cube", "center"), List.copyOf(mine.regions().keySet()));
+        assertEquals(new RegionDefinition.Cuboid("world",
+                new RegionDefinition.Vec3(109, 59, 109), new RegionDefinition.Vec3(111, 61, 111)),
+                mine.regions().get("center"));
+        assertEquals(RollMode.WEIGHTED, mine.variantsRoll());
+
+        Variant normal = mine.variants().get("normal");
+        assertEquals(90, normal.weight());
+        assertEquals(RollMode.ALL, normal.stepsRoll());
+        assertEquals(new Step.Blocks(List.of(
+                new BlockEntry("stone", 65, Triggers.NONE),
+                new BlockEntry("diamond_ore", 35, Triggers.NONE))), normal.steps().getFirst().content());
+
+        Variant jackpot = mine.variants().get("jackpot");
+        assertEquals(10, jackpot.weight());
+        // The YAML anchor *ores resolves to the same blocks as in "normal"
+        assertEquals(normal.steps().getFirst().content(), jackpot.steps().get(0).content());
+
+        Step center = jackpot.steps().get(1);
+        assertEquals("center", center.region());
+        BlockEntry diamondBlock = ((Step.Blocks) center.content()).entries().getFirst();
+        assertEquals("diamond_block", diamondBlock.block());
+
+        List<Triggers.Rule> rules = diamondBlock.triggers().get("break");
+        assertEquals(2, rules.size());
+        Triggers.Rule vip = rules.get(0);
+        assertEquals(List.of("permission{p=mines.vip}"), vip.conditions());
+        assertEquals(2, vip.actions().size());
+        assertTrue(vip.isFinal());
+        assertFalse(vip.shorthand());
+        Triggers.Rule normalRule = rules.get(1);
+        assertTrue(normalRule.shorthand());
+        assertEquals(List.of("message{m=\"&bYou found a rare diamond block!\"} @trigger"), normalRule.actions());
+
+        assertEquals(Duration.ofMinutes(10), mine.reset().timer());
+        assertEquals(25.0, mine.reset().remainingBelow());
+        assertEquals(1, mine.triggers().get("reset").size());
+    }
+
+    @Test
+    void appliesDefaults() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants:
+                  only:
+                    steps:
+                      - fill: cube
+                        pattern: "##ores"
+                """), "Defaults");
+
+        assertEquals("Defaults", mine.name());
+        assertEquals("Defaults", mine.displayName());
+        Variant only = mine.variants().get("only");
+        assertEquals(Variant.DEFAULT_WEIGHT, only.weight());
+        assertEquals(RollMode.ALL, only.stepsRoll());
+        assertEquals(Step.DEFAULT_CHANCE, only.steps().getFirst().chance());
+        assertEquals(new Step.Pattern("##ores"), only.steps().getFirst().content());
+        assertNull(mine.reset().timer());
+        assertTrue(mine.triggers().isEmpty());
+        assertTrue(mine.flags().isEmpty());
+    }
+
+    @Test
+    void readsAllRegionTypes() throws Exception {
+        MineDefinition mine = MineReader.read("""
+                format-version: 1
+                regions:
+                  a: { type: cuboid, world: w, min: [0, 0, 0], max: [1, 1, 1] }
+                  b: { type: poly2d, world: w, points: [[0, 0], [5, 0], [5, 5]], min-y: 10, max-y: 20 }
+                  c: { type: ellipsoid, world: w, center: [0, 64, 0], radius: [5, 3.5, 5] }
+                  d: { type: cylinder, world: w, center: [0, 64, 0], radius: [4, 4], min-y: 60, max-y: 70 }
+                  e: { type: convex, world: w, points: [[0, 0, 0], [5, 0, 0], [0, 5, 0], [0, 0, 5]] }
+                  f: { type: schematic, world: w, file: dome.schem, origin: [0, 64, 0], rotate: 90 }
+                variants:
+                  v:
+                    steps:
+                      - { fill: a, pattern: stone }
+                      - { fill: f }
+                """, "test");
+
+        assertInstanceOf(RegionDefinition.Cuboid.class, mine.regions().get("a"));
+        assertEquals(3, ((RegionDefinition.Poly2d) mine.regions().get("b")).points().size());
+        assertEquals(new RegionDefinition.Radius3(5, 3.5, 5), ((RegionDefinition.Ellipsoid) mine.regions().get("c")).radius());
+        assertEquals(70, ((RegionDefinition.Cylinder) mine.regions().get("d")).maxY());
+        assertEquals(4, ((RegionDefinition.Convex) mine.regions().get("e")).points().size());
+        assertEquals(90, ((RegionDefinition.Schematic) mine.regions().get("f")).rotate());
+        assertInstanceOf(Step.Schematic.class, mine.variants().get("v").steps().get(1).content());
+    }
+
+    @Test
+    void simplePercentPatternBecomesBlockList() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        pattern: "65%stone,35%diamond_ore"
+                """), "test");
+
+        assertEquals(new Step.Blocks(List.of(
+                new BlockEntry("stone", 65, Triggers.NONE),
+                new BlockEntry("diamond_ore", 35, Triggers.NONE))),
+                mine.variants().get("v").steps().getFirst().content());
+    }
+
+    @Test
+    void readsRollModesAndStepChance() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants-roll: cycle
+                variants:
+                  v:
+                    steps-roll: each
+                    steps:
+                      - { fill: cube, pattern: stone, chance: 12.5 }
+                """), "test");
+
+        assertEquals(RollMode.CYCLE, mine.variantsRoll());
+        assertEquals(RollMode.EACH, mine.variants().get("v").stepsRoll());
+        assertEquals(12.5, mine.variants().get("v").steps().getFirst().chance());
+    }
+
+    @Test
+    void reportsUnknownRegionWithPathAndAlternatives() {
+        List<String> problems = problems(mine("""
+                variants:
+                  v:
+                    steps:
+                      - { fill: cube, pattern: stone }
+                      - { fill: centre, pattern: stone }
+                """));
+        assertProblem(problems, "variants.v.steps[1].fill: unknown region 'centre' (regions: cube)");
+    }
+
+    @Test
+    void reportsTyposInKeysAndTriggers() {
+        List<String> problems = problems(mine("""
+                variants:
+                  v:
+                    wieght: 5
+                    steps:
+                      - fill: cube
+                        pattern: stone
+                        on-brake: [ "message{m=hi}" ]
+                """));
+        assertProblem(problems, "variants.v.wieght: unknown key");
+        assertProblem(problems, "variants.v.steps[0].on-brake: unknown trigger");
+    }
+
+    @Test
+    void collectsAllProblemsAtOnce() {
+        List<String> problems = problems("""
+                format-version: 2
+                regions:
+                  cube: { type: sphere, world: world }
+                variants:
+                  v:
+                    weight: -1
+                    steps: []
+                reset:
+                  timer: soon
+                  remaining-below: 150%
+                """);
+        assertProblem(problems, "format-version: made by a newer CataMines");
+        assertProblem(problems, "regions.cube.type: unknown region type 'sphere'");
+        assertProblem(problems, "variants.v.weight: must be greater than 0");
+        assertProblem(problems, "variants.v.steps: needs at least one step");
+        assertProblem(problems, "reset.timer: 'soon' isn't a duration");
+        assertProblem(problems, "reset.remaining-below: '150%' must be a percentage");
+    }
+
+    @Test
+    void reportsContentProblems() {
+        List<String> problems = problems("""
+                format-version: 1
+                regions:
+                  cube: { type: cuboid, world: world, min: [0, 0, 0], max: [9, 9, 9] }
+                  dome: { type: schematic, world: world, file: dome.schem, origin: [0, 0, 0] }
+                variants:
+                  v:
+                    steps:
+                      - { fill: cube }
+                      - { fill: cube, pattern: stone, blocks: [ { block: stone, chance: 1 } ] }
+                      - { fill: dome, pattern: stone }
+                      - { fill: cube, blocks: [ { block: stone, chance: 0 } ] }
+                """);
+        assertProblem(problems, "variants.v.steps[0]: needs blocks or pattern");
+        assertProblem(problems, "variants.v.steps[1]: has both blocks and pattern");
+        assertProblem(problems, "variants.v.steps[2]: region 'dome' is a schematic");
+        assertProblem(problems, "variants.v.steps[3].blocks[0].chance: must be greater than 0");
+    }
+
+    @Test
+    void reportsRuleProblems() {
+        List<String> problems = problems(mine("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        pattern: stone
+                        on-break:
+                          - if: [ "permission{p=vip}" ]
+                          - { do: [ "message{m=hi}" ], final: maybe }
+                          - { do: [ "message{m=hi}" ], then: [ "x" ] }
+                """));
+        assertProblem(problems, "variants.v.steps[0].on-break[0].do: is required");
+        assertProblem(problems, "variants.v.steps[0].on-break[1].final: must be true or false");
+        assertProblem(problems, "variants.v.steps[0].on-break[2].then: unknown key");
+    }
+
+    @Test
+    void reportsNameAndStructureProblems() {
+        assertProblem(problems("format-version: 1\nname: Other\n"), "name: 'Other' doesn't match the file name");
+        assertProblem(problems(""), "file: is empty");
+        assertProblem(problems("- just\n- a list\n"), "file: must be a section with keys");
+        assertProblem(problems("format-version: 1\n"), "regions: is required");
+        assertProblem(problems("regions: [\n"), "invalid YAML");
+        assertProblem(problems(mine("variants:\n  bad name!: { steps: [ { fill: cube, pattern: stone } ] }\n")),
+                "variants.bad name!: name may only contain");
+    }
+
+    @Test
+    void exceptionMessageListsEveryProblem() {
+        MineFormatException e = assertThrows(MineFormatException.class,
+                () -> MineReader.read("format-version: 1\n", "broken"));
+        assertEquals("broken.yml", e.getSource());
+        assertTrue(e.getMessage().startsWith("broken.yml: 2 problems"), e.getMessage());
+        assertTrue(e.getMessage().contains("\n - regions: is required"), e.getMessage());
+        assertTrue(e.getMessage().contains("\n - variants: is required"), e.getMessage());
+    }
+}

@@ -40,6 +40,11 @@ dependencies {
     compileOnly("me.clip:placeholderapi:2.12.3")
 
     implementation("org.bstats:bstats-bukkit:3.2.1")
+
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("org.yaml:snakeyaml:2.2") // the version Paper ships at runtime
 }
 
 tasks {
@@ -72,6 +77,10 @@ tasks {
         archiveClassifier.set("")
 
         relocate("org.bstats", "me.catalysmrl.catamines.shaded.metrics")
+    }
+
+    test {
+        useJUnitPlatform()
     }
 
     jar {

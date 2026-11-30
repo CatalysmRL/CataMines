@@ -1,0 +1,550 @@
+package me.catalysmrl.catamines.model.yaml;
+
+import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.RegionDefinition;
+import me.catalysmrl.catamines.model.RegionDefinition.Radius2;
+import me.catalysmrl.catamines.model.RegionDefinition.Radius3;
+import me.catalysmrl.catamines.model.RegionDefinition.Vec2;
+import me.catalysmrl.catamines.model.RegionDefinition.Vec3;
+import me.catalysmrl.catamines.model.ResetConditions;
+import me.catalysmrl.catamines.model.RollMode;
+import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.Triggers;
+import me.catalysmrl.catamines.model.Variant;
+import org.jetbrains.annotations.Nullable;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
+import org.yaml.snakeyaml.error.YAMLException;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.regex.Pattern;
+
+/**
+ * Reads mine files (see {@code docs/mine-format.md}). Strict: unknown keys and unknown triggers are errors, so
+ * typos are reported instead of silently ignored. All problems are collected before failing.
+ */
+public final class MineReader {
+
+    public static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-]+");
+
+    private static final Set<String> MINE_KEYS = Set.of("format-version", "name", "display-name", "regions",
+            "variants", "variants-roll", "reset", "flags");
+    private static final Set<String> VARIANT_KEYS = Set.of("weight", "steps", "steps-roll");
+    private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance");
+    private static final Set<String> BLOCK_KEYS = Set.of("block", "chance");
+    private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "final");
+    private static final Set<String> RESET_KEYS = Set.of("timer", "remaining-below");
+
+    private final List<String> problems = new ArrayList<>();
+
+    private MineReader() {
+    }
+
+    /**
+     * @param yaml     the file content
+     * @param fileName the file name without {@code .yml}, used as default name; may be null
+     */
+    public static MineDefinition read(String yaml, @Nullable String fileName) throws MineFormatException {
+        String source = fileName == null ? "<mine>" : fileName + ".yml";
+        Object root;
+        try {
+            root = new Yaml(new SafeConstructor(new LoaderOptions())).load(yaml);
+        } catch (YAMLException e) {
+            throw new MineFormatException(source, List.of("invalid YAML: " + e.getMessage()));
+        }
+
+        MineReader reader = new MineReader();
+        MineDefinition mine = reader.mine(root, fileName);
+        if (!reader.problems.isEmpty() || mine == null)
+            throw new MineFormatException(source, reader.problems);
+        return mine;
+    }
+
+    // ---- Mine ----
+
+    private @Nullable MineDefinition mine(Object root, @Nullable String fileName) {
+        Map<String, Object> map = map(root, "");
+        if (map == null)
+            return null;
+        checkKeys(map, "", MINE_KEYS, true);
+
+        Integer version = integer(map, "format-version", "", null);
+        if (version != null && version != MineDefinition.FORMAT_VERSION) {
+            problem("format-version", version > MineDefinition.FORMAT_VERSION
+                    ? "made by a newer CataMines (version " + version + ", this one reads "
+                            + MineDefinition.FORMAT_VERSION + ")"
+                    : "unsupported version " + version);
+        }
+
+        String name = string(map, "name", "", fileName);
+        if (name != null && !NAME.matcher(name).matches())
+            problem("name", "'" + name + "' may only contain letters, numbers, - and _");
+        if (name != null && fileName != null && !name.equals(fileName))
+            problem("name", "'" + name + "' doesn't match the file name '" + fileName + ".yml'");
+        String displayName = string(map, "display-name", "", name);
+
+        Map<String, RegionDefinition> regions = namedMap(map, "regions", "", this::region);
+        Map<String, Variant> variants = namedMap(map, "variants", "",
+                (value, path) -> variant(value, path, regions));
+        RollMode variantsRoll = rollMode(map, "variants-roll", "", RollMode.WEIGHTED);
+        ResetConditions reset = map.containsKey("reset") ? reset(map.get("reset"), "reset") : ResetConditions.NONE;
+        Triggers triggers = triggers(map, "");
+
+        Map<String, Object> flags = map.containsKey("flags") ? map(map.get("flags"), "flags") : Map.of();
+
+        if (name == null || displayName == null || regions == null || variants == null || reset == null
+                || flags == null)
+            return null;
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, flags);
+    }
+
+    // ---- Regions ----
+
+    private @Nullable RegionDefinition region(Object value, String path) {
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        String type = string(map, "type", path, null);
+        String world = string(map, "world", path, null);
+        if (type == null || world == null)
+            return null;
+
+        return switch (type) {
+            case "cuboid" -> {
+                checkKeys(map, path, Set.of("type", "world", "min", "max"), false);
+                Vec3 min = vec3(map, "min", path);
+                Vec3 max = vec3(map, "max", path);
+                yield min == null || max == null ? null : new RegionDefinition.Cuboid(world, min, max);
+            }
+            case "poly2d" -> {
+                checkKeys(map, path, Set.of("type", "world", "points", "min-y", "max-y"), false);
+                List<Vec2> points = list(map, "points", path, this::vec2);
+                Integer minY = integer(map, "min-y", path, null);
+                Integer maxY = integer(map, "max-y", path, null);
+                if (points != null && points.size() < 3)
+                    problem(path + ".points", "needs at least 3 points");
+                yield points == null || minY == null || maxY == null ? null
+                        : new RegionDefinition.Poly2d(world, points, minY, maxY);
+            }
+            case "ellipsoid" -> {
+                checkKeys(map, path, Set.of("type", "world", "center", "radius"), false);
+                Vec3 center = vec3(map, "center", path);
+                List<Double> r = numbers(map, "radius", path, 3);
+                yield center == null || r == null ? null
+                        : new RegionDefinition.Ellipsoid(world, center, new Radius3(r.get(0), r.get(1), r.get(2)));
+            }
+            case "cylinder" -> {
+                checkKeys(map, path, Set.of("type", "world", "center", "radius", "min-y", "max-y"), false);
+                Vec3 center = vec3(map, "center", path);
+                List<Double> r = numbers(map, "radius", path, 2);
+                Integer minY = integer(map, "min-y", path, null);
+                Integer maxY = integer(map, "max-y", path, null);
+                yield center == null || r == null || minY == null || maxY == null ? null
+                        : new RegionDefinition.Cylinder(world, center, new Radius2(r.get(0), r.get(1)), minY, maxY);
+            }
+            case "convex" -> {
+                checkKeys(map, path, Set.of("type", "world", "points"), false);
+                List<Vec3> points = list(map, "points", path, (v, p) -> vec3(v, p));
+                if (points != null && points.size() < 4)
+                    problem(path + ".points", "needs at least 4 points");
+                yield points == null ? null : new RegionDefinition.Convex(world, points);
+            }
+            case "schematic" -> {
+                checkKeys(map, path, Set.of("type", "world", "file", "origin", "rotate"), false);
+                String file = string(map, "file", path, null);
+                Vec3 origin = vec3(map, "origin", path);
+                Integer rotate = integer(map, "rotate", path, 0);
+                if (rotate != null && rotate % 90 != 0)
+                    problem(path + ".rotate", "must be 0, 90, 180 or 270");
+                yield file == null || origin == null || rotate == null ? null
+                        : new RegionDefinition.Schematic(world, file, origin, Math.floorMod(rotate, 360));
+            }
+            default -> {
+                problem(path + ".type", "unknown region type '" + type
+                        + "' (cuboid, poly2d, ellipsoid, cylinder, convex, schematic)");
+                yield null;
+            }
+        };
+    }
+
+    // ---- Variants and steps ----
+
+    private @Nullable Variant variant(Object value, String path,
+            @Nullable Map<String, RegionDefinition> regions) {
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        checkKeys(map, path, VARIANT_KEYS, true);
+
+        Double weight = number(map, "weight", path, Variant.DEFAULT_WEIGHT);
+        if (weight != null && weight <= 0)
+            problem(path + ".weight", "must be greater than 0");
+        List<Step> steps = list(map, "steps", path, (v, p) -> step(v, p, regions));
+        if (steps != null && steps.isEmpty())
+            problem(path + ".steps", "needs at least one step");
+        RollMode stepsRoll = rollMode(map, "steps-roll", path, RollMode.ALL);
+        Triggers triggers = triggers(map, path);
+
+        return weight == null || steps == null ? null : new Variant(weight, steps, stepsRoll, triggers);
+    }
+
+    private @Nullable Step step(Object value, String path, @Nullable Map<String, RegionDefinition> regions) {
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        checkKeys(map, path, STEP_KEYS, true);
+
+        String regionName = string(map, "fill", path, null);
+        RegionDefinition region = null;
+        if (regionName != null && regions != null) {
+            region = regions.get(regionName);
+            if (region == null)
+                problem(path + ".fill", "unknown region '" + regionName + "' (regions: "
+                        + String.join(", ", regions.keySet()) + ")");
+        }
+
+        Double chance = number(map, "chance", path, Step.DEFAULT_CHANCE);
+        if (chance != null && (chance < 0 || chance > 100))
+            problem(path + ".chance", "must be between 0 and 100");
+
+        boolean hasBlocks = map.containsKey("blocks");
+        boolean hasPattern = map.containsKey("pattern");
+        Step.Content content = null;
+        if (region instanceof RegionDefinition.Schematic) {
+            if (hasBlocks || hasPattern)
+                problem(path, "region '" + regionName + "' is a schematic, so the step takes no blocks or pattern");
+            else
+                content = new Step.Schematic();
+        } else if (hasBlocks == hasPattern) {
+            problem(path, hasBlocks ? "has both blocks and pattern, use one" : "needs blocks or pattern");
+        } else if (hasBlocks) {
+            List<BlockEntry> entries = list(map, "blocks", path, this::blockEntry);
+            if (entries != null && entries.isEmpty())
+                problem(path + ".blocks", "needs at least one block");
+            content = entries == null ? null : new Step.Blocks(entries);
+        } else {
+            String pattern = string(map, "pattern", path, null);
+            if (pattern != null) {
+                if (pattern.isBlank())
+                    problem(path + ".pattern", "is empty");
+                Optional<List<BlockEntry>> asBlocks = PercentPattern.toBlocks(pattern);
+                content = asBlocks.<Step.Content>map(Step.Blocks::new).orElse(new Step.Pattern(pattern));
+            }
+        }
+
+        Triggers triggers = triggers(map, path);
+        if (regionName == null || chance == null || content == null)
+            return null;
+        return new Step(regionName, content, chance, triggers);
+    }
+
+    private @Nullable BlockEntry blockEntry(Object value, String path) {
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        checkKeys(map, path, BLOCK_KEYS, true);
+        String block = string(map, "block", path, null);
+        if (block != null && block.isBlank())
+            problem(path + ".block", "is empty");
+        Double chance = number(map, "chance", path, null);
+        if (chance != null && chance <= 0)
+            problem(path + ".chance", "must be greater than 0");
+        Triggers triggers = triggers(map, path);
+        return block == null || chance == null ? null : new BlockEntry(block, chance, triggers);
+    }
+
+    // ---- Reset conditions ----
+
+    private @Nullable ResetConditions reset(Object value, String path) {
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        checkKeys(map, path, RESET_KEYS, false);
+
+        Duration timer = null;
+        if (map.containsKey("timer")) {
+            Object raw = map.get("timer");
+            Optional<Duration> parsed = raw instanceof Number n
+                    ? Optional.of(Duration.ofSeconds(n.longValue()))
+                    : Durations.parse(String.valueOf(raw));
+            if (parsed.isEmpty() || parsed.get().isZero() || parsed.get().isNegative())
+                problem(path + ".timer", "'" + raw + "' isn't a duration like 30s, 10m, 1h30m or 2d");
+            else
+                timer = parsed.get();
+        }
+
+        Double remainingBelow = null;
+        if (map.containsKey("remaining-below")) {
+            Object raw = map.get("remaining-below");
+            Double parsed = raw instanceof Number n ? Double.valueOf(n.doubleValue()) : parsePercent(String.valueOf(raw));
+            if (parsed == null || parsed <= 0 || parsed >= 100)
+                problem(path + ".remaining-below", "'" + raw + "' must be a percentage between 0% and 100%");
+            else
+                remainingBelow = parsed;
+        }
+        return new ResetConditions(timer, remainingBelow);
+    }
+
+    private static @Nullable Double parsePercent(String raw) {
+        String s = raw.trim();
+        if (s.endsWith("%"))
+            s = s.substring(0, s.length() - 1).trim();
+        try {
+            return Double.parseDouble(s);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    // ---- Triggers and rules ----
+
+    private Triggers triggers(Map<String, Object> map, String path) {
+        Map<String, List<Triggers.Rule>> rules = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : map.entrySet()) {
+            if (!entry.getKey().startsWith("on-"))
+                continue;
+            String trigger = entry.getKey().substring(3);
+            if (!Triggers.KNOWN.contains(trigger))
+                continue; // reported by checkKeys
+            List<Triggers.Rule> list = list(entry.getValue(), join(path, entry.getKey()), this::rule);
+            if (list != null)
+                rules.put(trigger, list);
+        }
+        return rules.isEmpty() ? Triggers.NONE : new Triggers(rules);
+    }
+
+    private @Nullable Triggers.Rule rule(Object value, String path) {
+        if (value instanceof String line) {
+            if (line.isBlank()) {
+                problem(path, "is empty");
+                return null;
+            }
+            return Triggers.Rule.shorthand(line);
+        }
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        checkKeys(map, path, RULE_KEYS, false);
+
+        String match = map.containsKey("match") ? string(map, "match", path, null) : null;
+        List<String> conditions = map.containsKey("if") ? lines(map.get("if"), path + ".if") : List.of();
+        List<String> actions = null;
+        if (!map.containsKey("do"))
+            problem(path + ".do", "is required");
+        else
+            actions = lines(map.get("do"), path + ".do");
+        if (actions != null && actions.isEmpty())
+            problem(path + ".do", "needs at least one action");
+        Boolean isFinal = bool(map, "final", path, false);
+
+        if (conditions == null || actions == null || isFinal == null)
+            return null;
+        return new Triggers.Rule(match, conditions, actions, isFinal, false);
+    }
+
+    /** A single line or a list of lines. */
+    private @Nullable List<String> lines(Object value, String path) {
+        if (value instanceof String s)
+            return List.of(s);
+        return list(value, path, (v, p) -> {
+            if (v instanceof String s && !s.isBlank())
+                return s;
+            problem(p, "must be a non-empty line");
+            return null;
+        });
+    }
+
+    // ---- Generic helpers ----
+
+    private void problem(String path, String message) {
+        problems.add((path.isEmpty() ? "" : path + ": ") + message);
+    }
+
+    private static String join(String path, String key) {
+        return path.isEmpty() ? key : path + "." + key;
+    }
+
+    /** Reports keys that aren't allowed here. {@code on-<trigger>} keys are allowed if triggers are. */
+    private void checkKeys(Map<String, Object> map, String path, Set<String> allowed, boolean allowTriggers) {
+        for (String key : map.keySet()) {
+            if (allowed.contains(key))
+                continue;
+            if (allowTriggers && key.startsWith("on-")) {
+                if (!Triggers.KNOWN.contains(key.substring(3)))
+                    problem(join(path, key), "unknown trigger (on-" + String.join(", on-", Triggers.KNOWN) + ")");
+                continue;
+            }
+            problem(join(path, key), "unknown key");
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private @Nullable Map<String, Object> map(Object value, String path) {
+        if (value instanceof Map<?, ?> m) {
+            for (Object key : m.keySet()) {
+                if (!(key instanceof String)) {
+                    problem(join(path, String.valueOf(key)), "keys must be text");
+                    return null;
+                }
+            }
+            return (Map<String, Object>) m;
+        }
+        problem(path.isEmpty() ? "file" : path, value == null ? "is empty" : "must be a section with keys");
+        return null;
+    }
+
+    /** A required section of name → value, e.g. {@code regions}. Names must be valid; values parsed by {@code fn}. */
+    private <T> @Nullable Map<String, T> namedMap(Map<String, Object> parent, String key, String path,
+            BiFunction<Object, String, T> fn) {
+        String here = join(path, key);
+        if (!parent.containsKey(key)) {
+            problem(here, "is required");
+            return null;
+        }
+        Map<String, Object> map = map(parent.get(key), here);
+        if (map == null)
+            return null;
+        if (map.isEmpty())
+            problem(here, "needs at least one entry");
+
+        Map<String, T> result = new LinkedHashMap<>();
+        boolean failed = false;
+        for (Map.Entry<String, Object> entry : map.entrySet()) {
+            String entryPath = here + "." + entry.getKey();
+            if (!NAME.matcher(entry.getKey()).matches())
+                problem(entryPath, "name may only contain letters, numbers, - and _");
+            T parsed = fn.apply(entry.getValue(), entryPath);
+            if (parsed == null)
+                failed = true;
+            else
+                result.put(entry.getKey(), parsed);
+        }
+        return failed ? null : result;
+    }
+
+    private <T> @Nullable List<T> list(Map<String, Object> parent, String key, String path,
+            BiFunction<Object, String, T> fn) {
+        if (!parent.containsKey(key)) {
+            problem(join(path, key), "is required");
+            return null;
+        }
+        return list(parent.get(key), join(path, key), fn);
+    }
+
+    private <T> @Nullable List<T> list(Object value, String path, BiFunction<Object, String, T> fn) {
+        if (!(value instanceof List<?> raw)) {
+            problem(path, "must be a list");
+            return null;
+        }
+        List<T> result = new ArrayList<>();
+        boolean failed = false;
+        for (int i = 0; i < raw.size(); i++) {
+            T parsed = fn.apply(raw.get(i), path + "[" + i + "]");
+            if (parsed == null)
+                failed = true;
+            else
+                result.add(parsed);
+        }
+        return failed ? null : result;
+    }
+
+    /** @param def default if the key is missing; null means required */
+    private @Nullable String string(Map<String, Object> map, String key, String path, @Nullable String def) {
+        if (!map.containsKey(key)) {
+            if (def == null)
+                problem(join(path, key), "is required");
+            return def;
+        }
+        Object value = map.get(key);
+        if (value instanceof String || value instanceof Number || value instanceof Boolean)
+            return String.valueOf(value);
+        problem(join(path, key), "must be text");
+        return null;
+    }
+
+    private @Nullable Integer integer(Map<String, Object> map, String key, String path, @Nullable Integer def) {
+        if (!map.containsKey(key)) {
+            if (def == null)
+                problem(join(path, key), "is required");
+            return def;
+        }
+        if (map.get(key) instanceof Integer i)
+            return i;
+        problem(join(path, key), "must be a whole number");
+        return null;
+    }
+
+    private @Nullable Double number(Map<String, Object> map, String key, String path, @Nullable Double def) {
+        if (!map.containsKey(key)) {
+            if (def == null)
+                problem(join(path, key), "is required");
+            return def;
+        }
+        if (map.get(key) instanceof Number n)
+            return n.doubleValue();
+        problem(join(path, key), "must be a number");
+        return null;
+    }
+
+    private @Nullable Boolean bool(Map<String, Object> map, String key, String path, Boolean def) {
+        if (!map.containsKey(key))
+            return def;
+        if (map.get(key) instanceof Boolean b)
+            return b;
+        problem(join(path, key), "must be true or false");
+        return null;
+    }
+
+    private RollMode rollMode(Map<String, Object> map, String key, String path, RollMode def) {
+        if (!map.containsKey(key))
+            return def;
+        Object raw = map.get(key);
+        Optional<RollMode> mode = RollMode.parse(String.valueOf(raw));
+        if (mode.isEmpty())
+            problem(join(path, key), "'" + raw + "' isn't a roll mode (weighted, weighted{count=N}, each, all, cycle)");
+        return mode.orElse(def);
+    }
+
+    private @Nullable List<Double> numbers(Map<String, Object> map, String key, String path, int size) {
+        if (!map.containsKey(key)) {
+            problem(join(path, key), "is required");
+            return null;
+        }
+        Object value = map.get(key);
+        if (value instanceof List<?> l && l.size() == size && l.stream().allMatch(Number.class::isInstance))
+            return l.stream().map(n -> ((Number) n).doubleValue()).toList();
+        problem(join(path, key), "must be a list of " + size + " numbers");
+        return null;
+    }
+
+    private @Nullable Vec3 vec3(Map<String, Object> map, String key, String path) {
+        if (!map.containsKey(key)) {
+            problem(join(path, key), "is required");
+            return null;
+        }
+        return vec3(map.get(key), join(path, key));
+    }
+
+    private @Nullable Vec3 vec3(Object value, String path) {
+        if (value instanceof List<?> l && l.size() == 3 && l.stream().allMatch(Integer.class::isInstance))
+            return new Vec3((Integer) l.get(0), (Integer) l.get(1), (Integer) l.get(2));
+        problem(path, "must be [x, y, z] with whole numbers");
+        return null;
+    }
+
+    private @Nullable Vec2 vec2(Object value, String path) {
+        if (value instanceof List<?> l && l.size() == 2 && l.stream().allMatch(Integer.class::isInstance))
+            return new Vec2((Integer) l.get(0), (Integer) l.get(1));
+        problem(path, "must be [x, z] with whole numbers");
+        return null;
+    }
+}

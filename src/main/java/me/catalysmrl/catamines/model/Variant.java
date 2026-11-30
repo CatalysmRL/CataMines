@@ -1,0 +1,20 @@
+package me.catalysmrl.catamines.model;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * One possible outcome of a reset: steps that run together.
+ *
+ * @param weight relative weight when variants roll {@code weighted}
+ */
+public record Variant(double weight, List<Step> steps, RollMode stepsRoll, Triggers triggers) {
+
+    public static final double DEFAULT_WEIGHT = 1;
+
+    public Variant {
+        steps = Collections2.copy(steps);
+        Objects.requireNonNull(stepsRoll);
+        Objects.requireNonNull(triggers);
+    }
+}

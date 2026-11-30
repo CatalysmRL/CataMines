@@ -1,0 +1,166 @@
+package me.catalysmrl.catamines.model.yaml;
+
+import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.RegionDefinition;
+import me.catalysmrl.catamines.model.RegionDefinition.Vec3;
+import me.catalysmrl.catamines.model.RollMode;
+import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.Triggers;
+import me.catalysmrl.catamines.model.Variant;
+import org.yaml.snakeyaml.DumperOptions;
+import org.yaml.snakeyaml.Yaml;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Writes mines in the format {@link MineReader} reads. Default values are left out to keep files short.
+ * <p>
+ * The output is regenerated from the model: YAML comments and anchors in a hand-written file are not kept.
+ */
+public final class MineWriter {
+
+    private MineWriter() {
+    }
+
+    public static String write(MineDefinition mine) {
+        DumperOptions options = new DumperOptions();
+        options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
+        options.setIndent(2);
+        options.setIndicatorIndent(2);
+        options.setIndentWithIndicator(true);
+        options.setWidth(Integer.MAX_VALUE);
+        options.setSplitLines(false);
+        options.setAllowUnicode(true);
+        return new Yaml(options).dump(toMap(mine));
+    }
+
+    static Map<String, Object> toMap(MineDefinition mine) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("format-version", MineDefinition.FORMAT_VERSION);
+        map.put("name", mine.name());
+        if (!mine.displayName().equals(mine.name()))
+            map.put("display-name", mine.displayName());
+
+        Map<String, Object> regions = new LinkedHashMap<>();
+        mine.regions().forEach((name, region) -> regions.put(name, region(region)));
+        map.put("regions", regions);
+
+        Map<String, Object> variants = new LinkedHashMap<>();
+        mine.variants().forEach((name, variant) -> variants.put(name, variant(variant)));
+        map.put("variants", variants);
+        if (!mine.variantsRoll().equals(RollMode.WEIGHTED))
+            map.put("variants-roll", mine.variantsRoll().toString());
+
+        Map<String, Object> reset = new LinkedHashMap<>();
+        mine.reset().timerOptional().ifPresent(timer -> reset.put("timer", Durations.format(timer)));
+        mine.reset().remainingBelowOptional().ifPresent(p -> reset.put("remaining-below", number(p) + "%"));
+        if (!reset.isEmpty())
+            map.put("reset", reset);
+
+        triggers(map, mine.triggers());
+        if (!mine.flags().isEmpty())
+            map.put("flags", new LinkedHashMap<>(mine.flags()));
+        return map;
+    }
+
+    private static Map<String, Object> region(RegionDefinition region) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("type", region.type());
+        map.put("world", region.world());
+        switch (region) {
+            case RegionDefinition.Cuboid c -> {
+                map.put("min", vec(c.min()));
+                map.put("max", vec(c.max()));
+            }
+            case RegionDefinition.Poly2d p -> {
+                map.put("points", p.points().stream().map(v -> List.of(v.x(), v.z())).toList());
+                map.put("min-y", p.minY());
+                map.put("max-y", p.maxY());
+            }
+            case RegionDefinition.Ellipsoid e -> {
+                map.put("center", vec(e.center()));
+                map.put("radius", List.of(number(e.radius().x()), number(e.radius().y()), number(e.radius().z())));
+            }
+            case RegionDefinition.Cylinder c -> {
+                map.put("center", vec(c.center()));
+                map.put("radius", List.of(number(c.radius().x()), number(c.radius().z())));
+                map.put("min-y", c.minY());
+                map.put("max-y", c.maxY());
+            }
+            case RegionDefinition.Convex c -> map.put("points", c.points().stream().map(MineWriter::vec).toList());
+            case RegionDefinition.Schematic s -> {
+                map.put("file", s.file());
+                map.put("origin", vec(s.origin()));
+                if (s.rotate() != 0)
+                    map.put("rotate", s.rotate());
+            }
+        }
+        return map;
+    }
+
+    private static Map<String, Object> variant(Variant variant) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("weight", number(variant.weight()));
+        if (!variant.stepsRoll().equals(RollMode.ALL))
+            map.put("steps-roll", variant.stepsRoll().toString());
+        map.put("steps", variant.steps().stream().map(MineWriter::step).toList());
+        triggers(map, variant.triggers());
+        return map;
+    }
+
+    private static Map<String, Object> step(Step step) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("fill", step.region());
+        switch (step.content()) {
+            case Step.Blocks blocks -> map.put("blocks", blocks.entries().stream().map(MineWriter::block).toList());
+            case Step.Pattern pattern -> map.put("pattern", pattern.pattern());
+            case Step.Schematic ignored -> {
+            }
+        }
+        if (step.chance() != Step.DEFAULT_CHANCE)
+            map.put("chance", number(step.chance()));
+        triggers(map, step.triggers());
+        return map;
+    }
+
+    private static Map<String, Object> block(BlockEntry entry) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("block", entry.block());
+        map.put("chance", number(entry.chance()));
+        triggers(map, entry.triggers());
+        return map;
+    }
+
+    private static void triggers(Map<String, Object> map, Triggers triggers) {
+        triggers.rules().forEach((trigger, rules) ->
+                map.put("on-" + trigger, rules.stream().map(MineWriter::rule).toList()));
+    }
+
+    private static Object rule(Triggers.Rule rule) {
+        if (rule.shorthand() && rule.match() == null && rule.conditions().isEmpty() && rule.actions().size() == 1
+                && !rule.isFinal())
+            return rule.actions().getFirst();
+        Map<String, Object> map = new LinkedHashMap<>();
+        if (rule.match() != null)
+            map.put("match", rule.match());
+        if (!rule.conditions().isEmpty())
+            map.put("if", new ArrayList<>(rule.conditions()));
+        map.put("do", new ArrayList<>(rule.actions()));
+        if (rule.isFinal())
+            map.put("final", true);
+        return map;
+    }
+
+    private static List<Integer> vec(Vec3 v) {
+        return List.of(v.x(), v.y(), v.z());
+    }
+
+    /** Whole numbers without ".0". */
+    private static Number number(double value) {
+        return value == Math.rint(value) && Math.abs(value) < Integer.MAX_VALUE ? (Number) (int) value : value;
+    }
+}

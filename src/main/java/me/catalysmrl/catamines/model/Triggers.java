@@ -1,0 +1,55 @@
+package me.catalysmrl.catamines.model;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * The {@code on-<trigger>} lists of one level (mine, variant, step or block entry).
+ *
+ * @param rules trigger name ({@code break}, {@code reset}) → rules, in file order
+ */
+public record Triggers(Map<String, List<Rule>> rules) {
+
+    /** Triggers that exist. Unknown {@code on-*} keys are errors, so typos like {@code on-brake} are caught. */
+    public static final List<String> KNOWN = List.of("break", "reset");
+
+    public static final Triggers NONE = new Triggers(Map.of());
+
+    public Triggers {
+        rules = Collections2.orderedCopy(rules);
+    }
+
+    public List<Rule> get(String trigger) {
+        return rules.getOrDefault(trigger, List.of());
+    }
+
+    public boolean isEmpty() {
+        return rules.isEmpty();
+    }
+
+    /**
+     * Actions that run when the conditions hold. Lines are kept as written here and parsed by the rule engine.
+     *
+     * @param match      WorldEdit mask the block must match
+     * @param conditions all must hold
+     * @param actions    MythicMobs-style action lines, in order
+     * @param isFinal    stop evaluating further rules if this one ran
+     * @param shorthand  written as a single string in the file (kept when saving)
+     */
+    public record Rule(@Nullable String match, List<String> conditions, List<String> actions, boolean isFinal,
+            boolean shorthand) {
+
+        public Rule {
+            conditions = List.copyOf(conditions);
+            actions = List.copyOf(actions);
+            Objects.requireNonNull(actions);
+        }
+
+        public static Rule shorthand(String action) {
+            return new Rule(null, List.of(), List.of(action), false, true);
+        }
+    }
+}
