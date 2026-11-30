@@ -40,6 +40,9 @@ permissions:
   catamines.admin:
     description: Lets you target every mine at once with *.
     default: op
+  catamines.bypass.requirements:
+    description: Lets you break mine blocks without meeting a mine's break-requires. Not part of catamines.*.
+    default: false
   catamines.help:
     description: Lets you list all mine commands.
     default: op

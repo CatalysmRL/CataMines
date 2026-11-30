@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.model.yaml;
 
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition.Radius2;
 import me.catalysmrl.catamines.model.RegionDefinition.Radius3;
@@ -37,12 +38,14 @@ public final class MineReader {
     public static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-]+");
 
     private static final Set<String> MINE_KEYS = Set.of("format-version", "name", "display-name", "regions",
-            "variants", "variants-roll", "reset", "flags");
+            "variants", "variants-roll", "reset", "settings");
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "steps", "steps-roll");
-    private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance");
+    private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "replace");
     private static final Set<String> BLOCK_KEYS = Set.of("block", "chance");
-    private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "final");
+    private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "final", "at");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining-below");
+    private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
+            "actionbar", "break-requires", "break-denied");
 
     private final List<String> problems = new ArrayList<>();
 
@@ -97,14 +100,89 @@ public final class MineReader {
                 (value, path) -> variant(value, path, regions));
         RollMode variantsRoll = rollMode(map, "variants-roll", "", RollMode.WEIGHTED);
         ResetConditions reset = map.containsKey("reset") ? reset(map.get("reset"), "reset") : ResetConditions.NONE;
-        Triggers triggers = triggers(map, "");
-
-        Map<String, Object> flags = map.containsKey("flags") ? map(map.get("flags"), "flags") : Map.of();
+        Triggers triggers = triggers(map, "", true);
+        MineSettings settings = map.containsKey("settings") ? settings(map.get("settings"), "settings")
+                : MineSettings.DEFAULT;
 
         if (name == null || displayName == null || regions == null || variants == null || reset == null
-                || flags == null)
+                || settings == null)
             return null;
-        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, flags);
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings);
+    }
+
+    // ---- Settings ----
+
+    private @Nullable MineSettings settings(Object value, String path) {
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        checkKeys(map, path, SETTINGS_KEYS, false);
+        MineSettings defaults = MineSettings.DEFAULT;
+
+        MineSettings.ResetTeleport resetTeleport = choice(map, "reset-teleport", path,
+                MineSettings.ResetTeleport.class, defaults.resetTeleport());
+        MineSettings.Position location = null;
+        if (map.containsKey("reset-teleport-location"))
+            location = position(map.get("reset-teleport-location"), path + ".reset-teleport-location");
+        else if (resetTeleport == MineSettings.ResetTeleport.LOCATION)
+            problem(path + ".reset-teleport-location", "is required when reset-teleport is location");
+
+        MineSettings.DropsTo dropsTo = choice(map, "drops-to", path, MineSettings.DropsTo.class, defaults.dropsTo());
+
+        MineSettings.Actionbar actionbar = null;
+        if (map.containsKey("actionbar")) {
+            String barPath = path + ".actionbar";
+            Map<String, Object> bar = map(map.get("actionbar"), barPath);
+            if (bar != null) {
+                checkKeys(bar, barPath, Set.of("distance", "text"), false);
+                Double distance = number(bar, "distance", barPath, 10.0);
+                String text = string(bar, "text", barPath, null);
+                if (distance != null && distance < 0)
+                    problem(barPath + ".distance", "must be 0 or more");
+                if (distance != null && text != null)
+                    actionbar = new MineSettings.Actionbar(distance, text);
+            }
+        }
+
+        List<String> breakRequires = map.containsKey("break-requires")
+                ? lines(map.get("break-requires"), path + ".break-requires") : List.of();
+        String breakDenied = map.containsKey("break-denied") ? string(map, "break-denied", path, null) : null;
+
+        if (resetTeleport == null || dropsTo == null || breakRequires == null)
+            return null;
+        return new MineSettings(resetTeleport, location, dropsTo, actionbar, breakRequires, breakDenied);
+    }
+
+    private @Nullable MineSettings.Position position(Object value, String path) {
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        checkKeys(map, path, Set.of("world", "x", "y", "z", "yaw", "pitch"), false);
+        String world = string(map, "world", path, null);
+        Double x = number(map, "x", path, null);
+        Double y = number(map, "y", path, null);
+        Double z = number(map, "z", path, null);
+        Double yaw = number(map, "yaw", path, 0.0);
+        Double pitch = number(map, "pitch", path, 0.0);
+        if (world == null || x == null || y == null || z == null || yaw == null || pitch == null)
+            return null;
+        return new MineSettings.Position(world, x, y, z, yaw.floatValue(), pitch.floatValue());
+    }
+
+    /** An enum value written in lowercase with dashes, like {@code reset-teleport: top}. */
+    private <E extends Enum<E>> @Nullable E choice(Map<String, Object> map, String key, String path, Class<E> type,
+            E def) {
+        if (!map.containsKey(key))
+            return def;
+        String raw = String.valueOf(map.get(key));
+        for (E value : type.getEnumConstants()) {
+            if (value.name().replace('_', '-').equalsIgnoreCase(raw))
+                return value;
+        }
+        List<String> names = java.util.Arrays.stream(type.getEnumConstants())
+                .map(e -> e.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-')).toList();
+        problem(join(path, key), "'" + raw + "' isn't one of " + String.join(", ", names));
+        return null;
     }
 
     // ---- Regions ----
@@ -192,7 +270,7 @@ public final class MineReader {
         if (steps != null && steps.isEmpty())
             problem(path + ".steps", "needs at least one step");
         RollMode stepsRoll = rollMode(map, "steps-roll", path, RollMode.ALL);
-        Triggers triggers = triggers(map, path);
+        Triggers triggers = triggers(map, path, false);
 
         return weight == null || steps == null ? null : new Variant(weight, steps, stepsRoll, triggers);
     }
@@ -240,10 +318,14 @@ public final class MineReader {
             }
         }
 
-        Triggers triggers = triggers(map, path);
-        if (regionName == null || chance == null || content == null)
+        Step.Replace replace = choice(map, "replace", path, Step.Replace.class, Step.Replace.ALL);
+        if (replace == Step.Replace.AIR && content instanceof Step.Schematic)
+            problem(path + ".replace", "schematic steps always paste the whole schematic");
+
+        Triggers triggers = triggers(map, path, false);
+        if (regionName == null || chance == null || content == null || replace == null)
             return null;
-        return new Step(regionName, content, chance, triggers);
+        return new Step(regionName, content, chance, replace, triggers);
     }
 
     private @Nullable BlockEntry blockEntry(Object value, String path) {
@@ -257,7 +339,7 @@ public final class MineReader {
         Double chance = number(map, "chance", path, null);
         if (chance != null && chance <= 0)
             problem(path + ".chance", "must be greater than 0");
-        Triggers triggers = triggers(map, path);
+        Triggers triggers = triggers(map, path, false);
         return block == null || chance == null ? null : new BlockEntry(block, chance, triggers);
     }
 
@@ -306,7 +388,8 @@ public final class MineReader {
 
     // ---- Triggers and rules ----
 
-    private Triggers triggers(Map<String, Object> map, String path) {
+    /** @param mineLevel whether these are the mine's own triggers (some triggers exist only there) */
+    private Triggers triggers(Map<String, Object> map, String path, boolean mineLevel) {
         Map<String, List<Triggers.Rule>> rules = new LinkedHashMap<>();
         for (Map.Entry<String, Object> entry : map.entrySet()) {
             if (!entry.getKey().startsWith("on-"))
@@ -314,17 +397,27 @@ public final class MineReader {
             String trigger = entry.getKey().substring(3);
             if (!Triggers.KNOWN.contains(trigger))
                 continue; // reported by checkKeys
-            List<Triggers.Rule> list = list(entry.getValue(), join(path, entry.getKey()), this::rule);
+            String triggerPath = join(path, entry.getKey());
+            if (!mineLevel && Triggers.MINE_ONLY.contains(trigger)) {
+                problem(triggerPath, "only works on the mine itself, not on variants, steps or blocks");
+                continue;
+            }
+            List<Triggers.Rule> list = list(entry.getValue(), triggerPath, (v, p) -> rule(v, p, trigger));
             if (list != null)
                 rules.put(trigger, list);
         }
         return rules.isEmpty() ? Triggers.NONE : new Triggers(rules);
     }
 
-    private @Nullable Triggers.Rule rule(Object value, String path) {
+    private @Nullable Triggers.Rule rule(Object value, String path, String trigger) {
+        boolean warning = trigger.equals("warning");
         if (value instanceof String line) {
             if (line.isBlank()) {
                 problem(path, "is empty");
+                return null;
+            }
+            if (warning) {
+                problem(path, "warning rules need 'at:' (when to warn) and 'do:'");
                 return null;
             }
             return Triggers.Rule.shorthand(line);
@@ -333,6 +426,16 @@ public final class MineReader {
         if (map == null)
             return null;
         checkKeys(map, path, RULE_KEYS, false);
+
+        List<Duration> at = List.of();
+        if (warning) {
+            if (!map.containsKey("at"))
+                problem(path + ".at", "is required for warnings (like [60s, 10s, 5s])");
+            else
+                at = durations(map.get("at"), path + ".at");
+        } else if (map.containsKey("at")) {
+            problem(path + ".at", "only works in on-warning");
+        }
 
         String match = map.containsKey("match") ? string(map, "match", path, null) : null;
         List<String> conditions = map.containsKey("if") ? lines(map.get("if"), path + ".if") : List.of();
@@ -345,9 +448,29 @@ public final class MineReader {
             problem(path + ".do", "needs at least one action");
         Boolean isFinal = bool(map, "final", path, false);
 
-        if (conditions == null || actions == null || isFinal == null)
+        if (conditions == null || actions == null || isFinal == null || at == null)
             return null;
-        return new Triggers.Rule(match, conditions, actions, isFinal, false);
+        return new Triggers.Rule(match, conditions, actions, isFinal, at, false);
+    }
+
+    /** A duration or a list of them: {@code 10s} or {@code [60s, 10s]}; plain numbers are seconds. */
+    private @Nullable List<Duration> durations(Object value, String path) {
+        List<?> raw = value instanceof List<?> l ? l : List.of(value);
+        List<Duration> result = new ArrayList<>();
+        for (int i = 0; i < raw.size(); i++) {
+            Object entry = raw.get(i);
+            String entryPath = value instanceof List<?> ? path + "[" + i + "]" : path;
+            Optional<Duration> parsed = entry instanceof Number n ? Optional.of(Duration.ofSeconds(n.longValue()))
+                    : Durations.parse(String.valueOf(entry));
+            if (parsed.isEmpty() || parsed.get().isZero() || parsed.get().isNegative()) {
+                problem(entryPath, "'" + entry + "' isn't a duration like 30s, 10m, 1h30m or 2d");
+                return null;
+            }
+            result.add(parsed.get());
+        }
+        if (result.isEmpty())
+            problem(path, "needs at least one time");
+        return result;
     }
 
     /** A single line or a list of lines. */

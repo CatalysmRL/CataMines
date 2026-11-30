@@ -20,6 +20,8 @@ import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.MineSettings;
+import me.catalysmrl.catamines.rules.CompiledRule;
 import me.catalysmrl.catamines.rules.CompiledRules;
 import me.catalysmrl.catamines.rules.RuleRegistry;
 import org.bukkit.Bukkit;
@@ -54,20 +56,25 @@ public final class CompiledMine {
     }
 
     /** What a step does. {@code pattern} is null for schematic steps and for empty block lists (no-op). */
-    public record CompiledStep(CompiledRegion region, @Nullable Pattern pattern) {
+    public record CompiledStep(CompiledRegion region, @Nullable Pattern pattern, Step.Replace replace) {
     }
 
     private final MineDefinition definition;
     private final Map<String, CompiledRegion> regions;
     private final Map<ResetPlan.StepRef, CompiledStep> steps;
     private final CompiledRules rules;
+    private final List<CompiledRule.Condition> breakRequires;
+    private final @Nullable Location resetTeleportLocation;
 
     private CompiledMine(MineDefinition definition, Map<String, CompiledRegion> regions,
-            Map<ResetPlan.StepRef, CompiledStep> steps, CompiledRules rules) {
+            Map<ResetPlan.StepRef, CompiledStep> steps, CompiledRules rules,
+            List<CompiledRule.Condition> breakRequires, @Nullable Location resetTeleportLocation) {
         this.definition = definition;
         this.regions = regions;
         this.steps = steps;
         this.rules = rules;
+        this.breakRequires = breakRequires;
+        this.resetTeleportLocation = resetTeleportLocation;
     }
 
     public MineDefinition definition() {
@@ -76,6 +83,16 @@ public final class CompiledMine {
 
     public CompiledRules rules() {
         return rules;
+    }
+
+    /** {@code settings.break-requires}, compiled. */
+    public List<CompiledRule.Condition> breakRequires() {
+        return breakRequires;
+    }
+
+    /** {@code settings.reset-teleport-location}, or null if not set. */
+    public @Nullable Location resetTeleportLocation() {
+        return resetTeleportLocation == null ? null : resetTeleportLocation.clone();
     }
 
     public Map<String, CompiledRegion> regions() {
@@ -186,7 +203,7 @@ public final class CompiledMine {
                 if (region == null)
                     continue; // its region already has a problem
                 Pattern pattern = pattern(step.content(), region.world(), problems, path);
-                steps.put(new ResetPlan.StepRef(variantName, i), new CompiledStep(region, pattern));
+                steps.put(new ResetPlan.StepRef(variantName, i), new CompiledStep(region, pattern, step.replace()));
             }
         });
 
@@ -194,10 +211,22 @@ public final class CompiledMine {
         CompiledRules rules = CompiledRules.compile(mine, ruleRegistry,
                 region -> regions.containsKey(region) ? regions.get(region).world() : null, defaultWorld, logger,
                 problems);
+        List<CompiledRule.Condition> breakRequires = CompiledRules.compileConditions(
+                mine.settings().breakRequires(), "settings.break-requires", ruleRegistry, logger, problems);
+
+        Location teleport = null;
+        MineSettings.Position position = mine.settings().resetTeleportLocation();
+        if (position != null) {
+            org.bukkit.World world = Bukkit.getWorld(position.world());
+            if (world == null)
+                problems.add("settings.reset-teleport-location.world: world '" + position.world() + "' isn't loaded");
+            else
+                teleport = new Location(world, position.x(), position.y(), position.z(), position.yaw(), position.pitch());
+        }
 
         if (!problems.isEmpty())
             throw new CompileException(mine.name(), problems);
-        return new CompiledMine(mine, regions, steps, rules);
+        return new CompiledMine(mine, regions, steps, rules, breakRequires, teleport);
     }
 
     private static @Nullable Pattern pattern(Step.Content content, World world, List<String> problems, String path) {

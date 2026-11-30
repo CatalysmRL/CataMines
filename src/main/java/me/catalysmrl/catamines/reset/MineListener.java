@@ -1,26 +1,46 @@
 package me.catalysmrl.catamines.reset;
 
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import me.catalysmrl.catamines.engine.ResetPlan;
+import me.catalysmrl.catamines.model.MineSettings;
+import me.catalysmrl.catamines.rules.CompiledRule;
+import me.catalysmrl.catamines.rules.RuleContext;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
+import me.catalysmrl.catamines.utils.message.Messages;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.world.WorldLoadEvent;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Iterator;
+import java.util.Map;
+
 /**
- * Block breaks in mines: runs {@code on-break} rules and counts blocks left (resetting a mine once it drops below
- * its {@code reset.remaining-below}).
- * <p>
+ * Block breaks in mines, in event order:
+ * <ol>
+ *   <li>HIGH: {@code settings.break-requires}, cancels the break if not met</li>
+ *   <li>HIGHEST: {@code on-break} rules</li>
+ *   <li>MONITOR: counts blocks left, resets below {@code reset.remaining-below}</li>
+ *   <li>drops: {@code settings.drops-to: inventory}</li>
+ * </ol>
  * Only blocks inside regions filled by the last reset count. Blocks placed or removed by other means (explosions,
  * pistons, WorldEdit, players placing blocks) aren't told apart; the count is corrected on the next reset.
  */
 public final class MineListener implements Listener {
+
+    public static final String BYPASS_REQUIREMENTS = "catamines.bypass.requirements";
 
     private final MineRegistry registry;
     private final MineResetter resetter;
@@ -34,17 +54,38 @@ public final class MineListener implements Listener {
     private record Hit(Mine mine, CompiledMine compiled, ResetPlan.StepRef step) {
     }
 
+    /** HIGH: after protection plugins, before rules, so a denied break never pays out. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void checkRequirements(BlockBreakEvent event) {
+        Hit hit = find(event.getBlock());
+        if (hit == null || hit.compiled().breakRequires().isEmpty())
+            return;
+        Player player = event.getPlayer();
+        if (player.hasPermission(BYPASS_REQUIREMENTS))
+            return;
+        RuleContext ctx = RuleDispatcher.blockContext(event, hit.mine(), hit.compiled(), hit.step().variant());
+        for (CompiledRule.Condition condition : hit.compiled().breakRequires()) {
+            if (!condition.test(ctx, ctx.triggerTarget())) {
+                event.setCancelled(true);
+                String denied = hit.mine().definition().settings().breakDenied();
+                if (denied != null)
+                    player.sendMessage(Messages.colorize(ctx.resolve(denied, ctx.triggerTarget())));
+                return;
+            }
+        }
+    }
+
     /** HIGHEST: after protection plugins decided, but early enough that rules can still change drops. */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void runRules(BlockBreakEvent event) {
-        Hit hit = find(event.getBlock().getLocation());
+        Hit hit = find(event.getBlock());
         if (hit != null)
             RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void countBlocks(BlockBreakEvent event) {
-        Hit hit = find(event.getBlock().getLocation());
+        Hit hit = find(event.getBlock());
         if (hit == null)
             return;
         Mine mine = hit.mine();
@@ -54,7 +95,34 @@ public final class MineListener implements Listener {
             resetter.reset(mine).exceptionally(e -> null); // problems are logged by the resetter
     }
 
-    private @Nullable Hit find(Location location) {
+    /**
+     * {@code drops-to: inventory}: moves the block's drops into the player's inventory; what doesn't fit stays on the
+     * ground. Uses the actual drops, so Fortune, Silk Touch and other plugins' changes are respected.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void moveDrops(BlockDropItemEvent event) {
+        // The block is already gone here; its state from before the break has the type
+        Hit hit = find(event.getBlock().getLocation(), event.getBlockState().getType());
+        if (hit == null || hit.mine().definition().settings().dropsTo() != MineSettings.DropsTo.INVENTORY)
+            return;
+        Player player = event.getPlayer();
+        for (Iterator<Item> it = event.getItems().iterator(); it.hasNext(); ) {
+            Item item = it.next();
+            Map<Integer, ItemStack> leftover = player.getInventory().addItem(item.getItemStack());
+            if (leftover.isEmpty())
+                it.remove();
+            else
+                item.setItemStack(leftover.values().iterator().next());
+        }
+    }
+
+    private @Nullable Hit find(Block block) {
+        return find(block.getLocation(), block.getType());
+    }
+
+    /** The mine a block belongs to and the step it came from ({@link ResetPlan#sourceOf}). */
+    private @Nullable Hit find(Location location, Material type) {
+        String blockType = BukkitAdapter.asBlockType(type).id();
         for (Mine mine : registry.all()) {
             if (mine.isResetting())
                 continue;
@@ -64,10 +132,10 @@ public final class MineListener implements Listener {
             } catch (CompiledMine.CompileException e) {
                 continue;
             }
-            ResetPlan.StepRef step = mine.state().lastPlan().placedBy(compiled.definition(), region -> {
+            ResetPlan.StepRef step = mine.state().lastPlan().sourceOf(compiled.definition(), region -> {
                 CompiledMine.CompiledRegion r = compiled.regions().get(region);
                 return r != null && r.contains(location);
-            }).orElse(null);
+            }, ref -> compiled.rules().couldPlace(ref, blockType)).orElse(null);
             if (step != null)
                 return new Hit(mine, compiled, step);
         }

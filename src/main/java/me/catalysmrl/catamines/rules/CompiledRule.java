@@ -13,7 +13,7 @@ import java.util.logging.Logger;
 public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
 
     public record Condition(RuleComponents.Condition condition, Args args, boolean negated) {
-        boolean test(RuleContext ctx, @Nullable RuleContext.Target target) {
+        public boolean test(RuleContext ctx, @Nullable RuleContext.Target target) {
             return condition.test(ctx, target, args) != negated;
         }
     }
@@ -26,14 +26,22 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
     private final List<Condition> conditions;
     private final List<Line> lines;
     private final boolean isFinal;
+    private final List<Long> atSeconds;
     private final Logger logger;
 
-    CompiledRule(@Nullable Mask match, List<Condition> conditions, List<Line> lines, boolean isFinal, Logger logger) {
+    CompiledRule(@Nullable Mask match, List<Condition> conditions, List<Line> lines, boolean isFinal,
+            List<Long> atSeconds, Logger logger) {
         this.match = match;
         this.conditions = List.copyOf(conditions);
         this.lines = List.copyOf(lines);
         this.isFinal = isFinal;
+        this.atSeconds = List.copyOf(atSeconds);
         this.logger = logger;
+    }
+
+    /** {@code on-warning} only: seconds before the reset at which this rule fires. */
+    public List<Long> atSeconds() {
+        return atSeconds;
     }
 
     @Override

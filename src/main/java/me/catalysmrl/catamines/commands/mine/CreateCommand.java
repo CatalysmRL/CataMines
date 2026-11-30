@@ -11,6 +11,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.ResetConditions;
 import me.catalysmrl.catamines.model.RollMode;
@@ -104,7 +105,7 @@ public class CreateCommand extends SubCommand {
         Variant variant = new Variant(Variant.DEFAULT_WEIGHT,
                 List.of(new Step(MAIN, content, Step.DEFAULT_CHANCE, Triggers.NONE)), RollMode.ALL, Triggers.NONE);
         MineDefinition mine = new MineDefinition(name, name, Map.of(MAIN, region), Map.of(MAIN, variant),
-                RollMode.WEIGHTED, ResetConditions.NONE, Triggers.NONE, Map.of());
+                RollMode.WEIGHTED, ResetConditions.NONE, Triggers.NONE, MineSettings.DEFAULT);
         try {
             registry().create(mine);
         } catch (IOException e) {

@@ -45,6 +45,20 @@ reset:
   timer: 10m
   remaining-below: 25%
 
+settings:
+  reset-teleport: top
+  actionbar:
+    distance: 10
+    text: "&b<mine.display-name> &7resets in &a<mine.next-reset>"
+
 on-reset:
   # Everyone inside the mine or within 10 blocks of it
   - "message{m=\"&7<mine.display-name> &7has been reset.\"} @playersNearMine{d=10}"
+
+on-warning:
+  - at: [60s, 30s, 10s]
+    do: [ "message{m=\"&b<mine.display-name> &7resets in &a<warning.time>\"} @playersNearMine{d=10}" ]
+  - at: [5s, 4s, 3s, 2s, 1s]
+    do:
+      - "title{t=\"&c<warning.seconds>\", s=\"&7until reset\", in=0, stay=25, out=5} @playersNearMine{d=10}"
+      - "sound{s=block.note_block.pling, p=2} @playersNearMine{d=10}"

@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.model.yaml;
 
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
@@ -91,6 +92,8 @@ class MineReaderTest {
         assertEquals(Duration.ofMinutes(10), mine.reset().timer());
         assertEquals(25.0, mine.reset().remainingBelow());
         assertEquals(1, mine.triggers().get("reset").size());
+        assertEquals(2, mine.triggers().get("warning").size());
+        assertEquals(10, mine.settings().actionbar().distance());
     }
 
     @Test
@@ -112,7 +115,7 @@ class MineReaderTest {
         assertEquals(new Step.Pattern("##ores"), only.steps().getFirst().content());
         assertNull(mine.reset().timer());
         assertTrue(mine.triggers().isEmpty());
-        assertTrue(mine.flags().isEmpty());
+        assertEquals(MineSettings.DEFAULT, mine.settings());
     }
 
     @Test

@@ -1,25 +1,45 @@
 package me.catalysmrl.catamines.reset;
 
+import me.catalysmrl.catamines.model.MineSettings;
+import me.catalysmrl.catamines.rules.RuleContext;
+import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
+import me.catalysmrl.catamines.utils.message.Messages;
+import me.catalysmrl.catamines.worldedit.CompiledMine;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.time.Duration;
 import java.util.Map;
 import java.util.OptionalLong;
+import java.util.SortedSet;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Resets mines whose {@code reset.timer} has run out. Checks every 5 ticks on the main thread. */
+/**
+ * Time-based work on the main thread, checked every tick: timer resets, {@code on-warning} rules and the
+ * {@code settings.actionbar} timer. Warnings and the action bar update on the same tick, the moment the seconds left
+ * change, so all countdowns stay in step.
+ */
 public final class ResetScheduler {
+
+    /** How often the action bar is resent while the seconds left don't change (it fades after a few seconds). */
+    private static final long ACTIONBAR_REFRESH_TICKS = 20L;
 
     private final Plugin plugin;
     private final MineRegistry registry;
     private final MineResetter resetter;
     /** For mines never reset: when the plugin first saw them, so their timer starts then. */
     private final Map<String, Long> firstSeen = new ConcurrentHashMap<>();
+    /** Seconds left at the previous tick, per mine, to notice when a warning time is passed. */
+    private final Map<String, Long> lastSecondsLeft = new ConcurrentHashMap<>();
+    /** The tick each mine's action bar was last sent. */
+    private final Map<String, Long> lastActionbar = new ConcurrentHashMap<>();
     private BukkitTask task;
+    private long ticks;
 
     public ResetScheduler(Plugin plugin, MineRegistry registry, MineResetter resetter) {
         this.plugin = plugin;
@@ -29,7 +49,7 @@ public final class ResetScheduler {
 
     public void start() {
         stop();
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 5L, 5L);
+        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
 
     public void stop() {
@@ -40,21 +60,84 @@ public final class ResetScheduler {
 
     private void tick() {
         long now = System.currentTimeMillis();
+        ticks++;
         for (Mine mine : registry.all()) {
-            OptionalLong next = nextReset(mine, now);
-            if (next.isPresent() && now >= next.getAsLong() && !mine.isResetting())
-                resetter.reset(mine).exceptionally(e -> null); // problems are logged by the resetter
+            boolean changed = false;
+            if (!mine.isResetting()) {
+                OptionalLong next = nextReset(mine, now);
+                if (next.isPresent() && now >= next.getAsLong()) {
+                    lastSecondsLeft.remove(mine.name());
+                    resetter.reset(mine).exceptionally(e -> null); // problems are logged by the resetter
+                    changed = true; // show "resetting" right away
+                } else {
+                    changed = warn(mine, now);
+                }
+            }
+            Long lastBar = lastActionbar.get(mine.name());
+            if (changed || lastBar == null || ticks - lastBar >= ACTIONBAR_REFRESH_TICKS) {
+                lastActionbar.put(mine.name(), ticks);
+                showActionbar(mine);
+            }
+        }
+    }
+
+    /**
+     * Fires {@code on-warning} rules whose time was passed since the last tick (each once per countdown).
+     *
+     * @return whether the seconds left changed since the last tick
+     */
+    private boolean warn(Mine mine, long now) {
+        OptionalLong left = secondsUntilReset(mine, now);
+        if (left.isEmpty())
+            return lastSecondsLeft.remove(mine.name()) != null;
+        Long previous = lastSecondsLeft.put(mine.name(), left.getAsLong());
+        if (previous == null || previous <= left.getAsLong())
+            return previous == null || previous != left.getAsLong(); // first look, or the countdown restarted
+        CompiledMine compiled = compiled(mine);
+        if (compiled != null) {
+            SortedSet<Long> times = compiled.rules().warningSeconds();
+            // Every warning time in [left, previous), so a lag spike that skips seconds doesn't skip warnings
+            for (long seconds : times.subSet(left.getAsLong(), previous))
+                RuleDispatcher.fireWarning(mine, compiled, seconds);
+        }
+        return true;
+    }
+
+    private void showActionbar(Mine mine) {
+        MineSettings.Actionbar bar = mine.definition().settings().actionbar();
+        if (bar == null)
+            return;
+        CompiledMine compiled = compiled(mine);
+        if (compiled == null)
+            return;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!compiled.isNear(player.getLocation(), bar.distance()))
+                continue;
+            RuleContext ctx = RuleDispatcher.playerContext("actionbar", mine, compiled, player);
+            String text = Messages.colorize(ctx.resolve(bar.text(), ctx.triggerTarget()));
+            player.sendActionBar(LegacyComponentSerializer.legacySection().deserialize(text));
+        }
+    }
+
+    private CompiledMine compiled(Mine mine) {
+        try {
+            return resetter.compile(mine);
+        } catch (CompiledMine.CompileException e) {
+            return null;
         }
     }
 
     /**
      * Whole seconds until the timer resets the mine, rounded up (so "0" only shows once it's due), or empty if it
-     * has no timer.
+     * has no timer. Stays at 0 while the mine resets and for the first second after, so countdowns show 0 for a whole
+     * second and then continue at the timer minus one second.
      */
     public OptionalLong secondsUntilReset(Mine mine, long now) {
         OptionalLong next = nextReset(mine, now);
         if (next.isEmpty())
             return next;
+        if (now - mine.state().lastReset() < 1000)
+            return OptionalLong.of(0);
         long millis = Math.max(0, next.getAsLong() - now);
         return OptionalLong.of((millis + 999) / 1000);
     }

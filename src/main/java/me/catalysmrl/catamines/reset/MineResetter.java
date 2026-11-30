@@ -7,12 +7,16 @@ import me.catalysmrl.catamines.worldedit.CompiledMine;
 import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.WorldEditException;
+import com.sk89q.worldedit.function.mask.ExistingBlockMask;
+import com.sk89q.worldedit.function.mask.Masks;
 import com.sk89q.worldedit.function.operation.Operation;
 import com.sk89q.worldedit.function.operation.Operations;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.session.ClipboardHolder;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.MineSettings;
+import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
 import org.bukkit.Bukkit;
@@ -158,7 +162,7 @@ public final class MineResetter {
             // Before moving trapped players: rules targeting players in the mine must still find them
             RuleDispatcher.fireReset(mine, compiledMine, plan);
         } finally {
-            moveTrappedPlayers(steps);
+            moveTrappedPlayers(compiledMine, steps);
             future.complete(Result.RESET);
         }
     }
@@ -174,6 +178,10 @@ public final class MineResetter {
                     holder.setTransform(region.transform());
                     Operation paste = holder.createPaste(session).to(region.origin()).ignoreAirBlocks(false).build();
                     Operations.complete(paste);
+                } else if (step.pattern() != null && step.replace() == Step.Replace.AIR) {
+                    // Only refill mined-out spots, keep blocks that are still there
+                    session.replaceBlocks(region.region(), Masks.negate(new ExistingBlockMask(session)),
+                            step.pattern());
                 } else if (step.pattern() != null) {
                     session.setBlocks(region.region(), step.pattern());
                 }
@@ -208,18 +216,24 @@ public final class MineResetter {
     }
 
     /**
-     * Players inside a freshly filled region would suffocate: move them to just above it. Placeholder behavior until
-     * mines get configurable reset teleports.
+     * Players inside a freshly filled region would suffocate. {@code settings.reset-teleport} decides: on top of the
+     * region they're in, to a fixed location, or nowhere.
      */
-    private static void moveTrappedPlayers(List<CompiledMine.CompiledStep> steps) {
+    private static void moveTrappedPlayers(CompiledMine compiled, List<CompiledMine.CompiledStep> steps) {
+        MineSettings.ResetTeleport mode = compiled.definition().settings().resetTeleport();
+        if (mode == MineSettings.ResetTeleport.NONE)
+            return;
         for (Player player : Bukkit.getOnlinePlayers()) {
             Location location = player.getLocation();
             for (CompiledMine.CompiledStep step : steps) {
                 if ((step.pattern() == null && step.region().schematic() == null) || !step.region().contains(location))
                     continue;
-                Location safe = location.clone();
-                safe.setY(step.region().region().getMaximumPoint().y() + 1);
-                player.teleport(safe);
+                Location target = compiled.resetTeleportLocation();
+                if (mode == MineSettings.ResetTeleport.TOP || target == null) {
+                    target = location.clone();
+                    target.setY(step.region().region().getMaximumPoint().y() + 1);
+                }
+                player.teleport(target);
                 break;
             }
         }

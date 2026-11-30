@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.rules;
 
 import me.catalysmrl.catamines.utils.message.Messages;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
@@ -54,6 +55,57 @@ public final class BuiltInComponents {
                 args.require(TEXT);
             }
         }, "actionbar");
+
+        registry.registerAction(new RuleComponents.Action() {
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                if (target.player() == null)
+                    return;
+                LegacyComponentSerializer legacy = LegacyComponentSerializer.legacySection();
+                String title = args.text(ctx, target, "t", "title");
+                String subtitle = args.text(ctx, target, "s", "subtitle");
+                Title.Times times = Title.Times.times(
+                        ticks(args.number(ctx, target, 10, "in", "fadein")),
+                        ticks(args.number(ctx, target, 40, "stay")),
+                        ticks(args.number(ctx, target, 10, "out", "fadeout")));
+                target.player().showTitle(Title.title(
+                        legacy.deserialize(Messages.colorize(title == null ? "" : title)),
+                        legacy.deserialize(Messages.colorize(subtitle == null ? "" : subtitle)), times));
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("t", "title", "s", "subtitle", "in", "fadein", "stay", "out", "fadeout"));
+                if (!args.has("t", "title") && !args.has("s", "subtitle"))
+                    throw new IllegalArgumentException("needs 't' (title) or 's' (subtitle)");
+                args.requireNumber(0, 72000, "in", "fadein");
+                args.requireNumber(0, 72000, "stay");
+                args.requireNumber(0, 72000, "out", "fadeout");
+            }
+        }, "title");
+
+        registry.registerAction(new RuleComponents.Action() {
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                if (target.player() == null)
+                    return;
+                // String sound ids also work for resource pack sounds, unlike the Sound enum
+                target.player().playSound(target.player().getLocation(), args.text(ctx, target, "s", "sound"),
+                        (float) args.number(ctx, target, 1, "v", "volume"),
+                        (float) args.number(ctx, target, 1, "p", "pitch"));
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("s", "sound", "v", "volume", "p", "pitch"));
+                args.require("s", "sound");
+                args.requireNumber(0, 100, "v", "volume");
+                args.requireNumber(0.5, 2, "p", "pitch");
+                String sound = args.raw("s", "sound");
+                if (!sound.contains("<") && !sound.contains("%") && !sound.matches("([a-z0-9_.-]+:)?[a-z0-9_./-]+"))
+                    throw new IllegalArgumentException("'" + sound + "' isn't a sound id like block.note_block.pling");
+            }
+        }, "sound");
 
         registry.registerAction(new RuleComponents.Action() {
             @Override
@@ -217,6 +269,10 @@ public final class BuiltInComponents {
                 args.requireNumber(0, 100, "c", "chance");
             }
         }, "chance");
+    }
+
+    private static java.time.Duration ticks(double ticks) {
+        return java.time.Duration.ofMillis((long) (ticks * 50));
     }
 
     private static ItemStack item(RuleContext ctx, RuleContext.Target target, Args args) {

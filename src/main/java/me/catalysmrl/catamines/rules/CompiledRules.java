@@ -18,8 +18,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.logging.Logger;
 
@@ -36,14 +38,26 @@ public final class CompiledRules {
     private final Map<String, Map<String, List<CompiledRule>>> variants;
     private final Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps;
     private final Map<ResetPlan.StepRef, List<EntryRules>> entries;
+    /** Block type ids each {@code blocks:} step places. Pattern and schematic steps aren't listed. */
+    private final Map<ResetPlan.StepRef, Set<String>> blockTypes;
 
     private CompiledRules(Map<String, List<CompiledRule>> mine, Map<String, Map<String, List<CompiledRule>>> variants,
             Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps,
-            Map<ResetPlan.StepRef, List<EntryRules>> entries) {
+            Map<ResetPlan.StepRef, List<EntryRules>> entries, Map<ResetPlan.StepRef, Set<String>> blockTypes) {
         this.mine = mine;
         this.variants = variants;
         this.steps = steps;
         this.entries = entries;
+        this.blockTypes = blockTypes;
+    }
+
+    /**
+     * Whether {@code step} could have placed a block of this type ({@code minecraft:glass}). Pattern and schematic
+     * steps always could.
+     */
+    public boolean couldPlace(ResetPlan.StepRef step, String blockType) {
+        Set<String> types = blockTypes.get(step);
+        return types == null || types.contains(blockType);
     }
 
     /** Rules for a broken block placed by {@code step}, most specific first. */
@@ -72,6 +86,39 @@ public final class CompiledRules {
         return rules;
     }
 
+    /** Seconds-before-reset at which {@code on-warning} rules fire. */
+    public java.util.SortedSet<Long> warningSeconds() {
+        java.util.SortedSet<Long> seconds = new java.util.TreeSet<>();
+        for (CompiledRule rule : mine.getOrDefault("warning", List.of()))
+            seconds.addAll(rule.atSeconds());
+        return seconds;
+    }
+
+    /** The {@code on-warning} rules that fire {@code seconds} before a reset, in file order. */
+    public List<CompiledRule> forWarning(long seconds) {
+        return mine.getOrDefault("warning", List.of()).stream()
+                .filter(rule -> rule.atSeconds().contains(seconds))
+                .toList();
+    }
+
+    /** Compiles a list of condition lines, like {@code settings.break-requires}. */
+    public static List<CompiledRule.Condition> compileConditions(List<String> lines, String path,
+            RuleRegistry registry, Logger logger, List<String> problems) {
+        Compiler c = new Compiler(registry, logger, problems);
+        List<CompiledRule.Condition> conditions = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            String linePath = path + "[" + i + "]";
+            try {
+                CompiledRule.Condition condition = c.condition(LineParser.parseCondition(lines.get(i)), linePath);
+                if (condition != null)
+                    conditions.add(condition);
+            } catch (LineParser.ParseException e) {
+                problems.add(linePath + ": " + e.getMessage());
+            }
+        }
+        return conditions;
+    }
+
     public boolean has(String trigger) {
         return mine.containsKey(trigger)
                 || variants.values().stream().anyMatch(m -> m.containsKey(trigger))
@@ -91,19 +138,21 @@ public final class CompiledRules {
         Map<String, Map<String, List<CompiledRule>>> variants = new HashMap<>();
         Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps = new HashMap<>();
         Map<ResetPlan.StepRef, List<EntryRules>> entries = new HashMap<>();
+        Map<ResetPlan.StepRef, Set<String>> blockTypes = new HashMap<>();
 
         definition.variants().forEach((variantName, variant) -> {
             String variantPath = "variants." + variantName;
             putIfAny(variants, variantName, c.triggers(variant.triggers(), variantPath, defaultWorld));
-            compileSteps(c, variantName, variant, variantPath, worldOfRegion, defaultWorld, steps, entries);
+            compileSteps(c, variantName, variant, variantPath, worldOfRegion, defaultWorld, steps, entries,
+                    blockTypes);
         });
-        return new CompiledRules(mine, variants, steps, entries);
+        return new CompiledRules(mine, variants, steps, entries, blockTypes);
     }
 
     private static void compileSteps(Compiler c, String variantName, Variant variant, String variantPath,
             Function<String, @Nullable World> worldOfRegion, @Nullable World defaultWorld,
             Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps,
-            Map<ResetPlan.StepRef, List<EntryRules>> entries) {
+            Map<ResetPlan.StepRef, List<EntryRules>> entries, Map<ResetPlan.StepRef, Set<String>> blockTypes) {
         for (int i = 0; i < variant.steps().size(); i++) {
             Step step = variant.steps().get(i);
             ResetPlan.StepRef ref = new ResetPlan.StepRef(variantName, i);
@@ -114,17 +163,20 @@ public final class CompiledRules {
             if (!(step.content() instanceof Step.Blocks blocks))
                 continue;
             List<EntryRules> list = new ArrayList<>();
+            Set<String> types = new HashSet<>();
             for (int b = 0; b < blocks.entries().size(); b++) {
                 BlockEntry entry = blocks.entries().get(b);
-                if (entry.triggers().isEmpty())
-                    continue;
                 String type = blockType(entry.block());
                 if (type == null)
                     continue; // the invalid block itself is reported by CompiledMine
+                types.add(type);
+                if (entry.triggers().isEmpty())
+                    continue;
                 list.add(new EntryRules(type, c.triggers(entry.triggers(), stepPath + ".blocks[" + b + "]", null)));
             }
             if (!list.isEmpty())
                 entries.put(ref, list);
+            blockTypes.put(ref, Set.copyOf(types));
         }
     }
 
@@ -209,7 +261,8 @@ public final class CompiledRules {
 
             if (problems.size() > before)
                 return null;
-            return new CompiledRule(mask, conditions, lines, rule.isFinal(), logger);
+            List<Long> at = rule.at().stream().map(java.time.Duration::toSeconds).toList();
+            return new CompiledRule(mask, conditions, lines, rule.isFinal(), at, logger);
         }
 
         private @Nullable CompiledRule.Line line(String source, ActionLine parsed, String path) {
@@ -243,7 +296,7 @@ public final class CompiledRules {
             return new CompiledRule.Line(source, action, actionArgs, targeter, targeterArgs, conditions);
         }
 
-        private @Nullable CompiledRule.Condition condition(ActionLine.InlineCondition inline, String path) {
+        @Nullable CompiledRule.Condition condition(ActionLine.InlineCondition inline, String path) {
             String name = inline.condition().name();
             RuleComponents.Condition condition = registry.condition(name);
             if (condition == null) {

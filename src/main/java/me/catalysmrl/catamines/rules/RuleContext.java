@@ -1,6 +1,8 @@
 package me.catalysmrl.catamines.rules;
 
+import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.engine.rules.Placeholders;
+import me.catalysmrl.catamines.model.yaml.Durations;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
@@ -10,7 +12,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.Locale;
+import java.util.Map;
+import java.util.OptionalLong;
 
 /**
  * Everything a rule can see when a trigger fires.
@@ -19,10 +24,15 @@ import java.util.Locale;
  * @param location   where it happened: the broken block, or the mine's first region for resets
  * @param blockType  the broken block's type id (like {@code minecraft:diamond_ore}); null if no block
  * @param breakEvent the break event, for actions like {@code canceldrops}; null for other triggers
+ * @param extra      trigger-specific placeholders, like {@code warning.time}
  */
 public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nullable String variant,
         @Nullable Player player, Location location, @Nullable String blockType,
-        @Nullable BlockBreakEvent breakEvent) {
+        @Nullable BlockBreakEvent breakEvent, Map<String, String> extra) {
+
+    public RuleContext {
+        extra = Map.copyOf(extra);
+    }
 
     /** The {@code @trigger} target: the player, or "nobody" at the event location. */
     public Target triggerTarget() {
@@ -54,7 +64,15 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
             case "block.x" -> String.valueOf(location.getBlockX());
             case "block.y" -> String.valueOf(location.getBlockY());
             case "block.z" -> String.valueOf(location.getBlockZ());
-            default -> null;
+            case "mine.next-reset", "mine.next-reset-seconds" -> {
+                OptionalLong seconds = CataMines.getInstance().getResetScheduler()
+                        .secondsUntilReset(mine, System.currentTimeMillis());
+                if (seconds.isEmpty())
+                    yield "-";
+                yield key.endsWith("-seconds") ? String.valueOf(seconds.getAsLong())
+                        : Durations.format(Duration.ofSeconds(seconds.getAsLong()));
+            }
+            default -> extra.get(key);
         };
     }
 

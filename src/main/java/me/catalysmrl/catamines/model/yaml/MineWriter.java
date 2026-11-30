@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.model.yaml;
 
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition.Vec3;
 import me.catalysmrl.catamines.model.RollMode;
@@ -61,10 +62,47 @@ public final class MineWriter {
         if (!reset.isEmpty())
             map.put("reset", reset);
 
+        Map<String, Object> settings = settings(mine.settings());
+        if (!settings.isEmpty())
+            map.put("settings", settings);
         triggers(map, mine.triggers());
-        if (!mine.flags().isEmpty())
-            map.put("flags", new LinkedHashMap<>(mine.flags()));
         return map;
+    }
+
+    /** Only settings that differ from the defaults. */
+    private static Map<String, Object> settings(MineSettings settings) {
+        MineSettings defaults = MineSettings.DEFAULT;
+        Map<String, Object> map = new LinkedHashMap<>();
+        if (settings.resetTeleport() != defaults.resetTeleport())
+            map.put("reset-teleport", choice(settings.resetTeleport()));
+        if (settings.resetTeleportLocation() != null) {
+            MineSettings.Position p = settings.resetTeleportLocation();
+            Map<String, Object> location = new LinkedHashMap<>();
+            location.put("world", p.world());
+            location.put("x", number(p.x()));
+            location.put("y", number(p.y()));
+            location.put("z", number(p.z()));
+            location.put("yaw", number(p.yaw()));
+            location.put("pitch", number(p.pitch()));
+            map.put("reset-teleport-location", location);
+        }
+        if (settings.dropsTo() != defaults.dropsTo())
+            map.put("drops-to", choice(settings.dropsTo()));
+        if (settings.actionbar() != null) {
+            Map<String, Object> bar = new LinkedHashMap<>();
+            bar.put("distance", number(settings.actionbar().distance()));
+            bar.put("text", settings.actionbar().text());
+            map.put("actionbar", bar);
+        }
+        if (!settings.breakRequires().isEmpty())
+            map.put("break-requires", new ArrayList<>(settings.breakRequires()));
+        if (settings.breakDenied() != null)
+            map.put("break-denied", settings.breakDenied());
+        return map;
+    }
+
+    private static String choice(Enum<?> value) {
+        return value.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
     }
 
     private static Map<String, Object> region(RegionDefinition region) {
@@ -123,6 +161,8 @@ public final class MineWriter {
         }
         if (step.chance() != Step.DEFAULT_CHANCE)
             map.put("chance", number(step.chance()));
+        if (step.replace() != Step.Replace.ALL)
+            map.put("replace", choice(step.replace()));
         triggers(map, step.triggers());
         return map;
     }
@@ -142,9 +182,11 @@ public final class MineWriter {
 
     private static Object rule(Triggers.Rule rule) {
         if (rule.shorthand() && rule.match() == null && rule.conditions().isEmpty() && rule.actions().size() == 1
-                && !rule.isFinal())
+                && !rule.isFinal() && rule.at().isEmpty())
             return rule.actions().getFirst();
         Map<String, Object> map = new LinkedHashMap<>();
+        if (!rule.at().isEmpty())
+            map.put("at", rule.at().stream().map(Durations::format).toList());
         if (rule.match() != null)
             map.put("match", rule.match());
         if (!rule.conditions().isEmpty())

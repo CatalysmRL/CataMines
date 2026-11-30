@@ -66,6 +66,34 @@ class ResetPlannerTest {
     }
 
     @Test
+    void sourceOfFindsLeftoverBlocksFromOtherSteps() throws Exception {
+        MineDefinition mine = diamondMine();
+        ResetPlan normal = new ResetPlan(List.of(new ResetPlan.StepRef("normal", 0)));
+        ResetPlan jackpot = new ResetPlan(List.of(new ResetPlan.StepRef("jackpot", 0),
+                new ResetPlan.StepRef("jackpot", 1)));
+        java.util.function.Predicate<String> inCenter = Set.of("cube", "center")::contains;
+        // Which step places which block type: glass in the cube steps, diamond blocks in the jackpot center
+        java.util.function.Function<String, java.util.function.Predicate<ResetPlan.StepRef>> places = type ->
+                ref -> ref.equals(new ResetPlan.StepRef("jackpot", 1)) ? type.equals("diamond_block")
+                        : type.equals("glass");
+
+        // A diamond block left over in the center after a normal reset keeps the jackpot's rules
+        assertEquals(new ResetPlan.StepRef("jackpot", 1),
+                normal.sourceOf(mine, inCenter, places.apply("diamond_block")).orElseThrow());
+        // Glass in the center after a normal reset came from the normal reset
+        assertEquals(new ResetPlan.StepRef("normal", 0),
+                normal.sourceOf(mine, inCenter, places.apply("glass")).orElseThrow());
+        // Glass left in the center under a "replace: air" center step came from the earlier cube step
+        assertEquals(new ResetPlan.StepRef("jackpot", 0),
+                jackpot.sourceOf(mine, inCenter, places.apply("glass")).orElseThrow());
+        // Nothing could have placed it: falls back to the step that placed the spot
+        assertEquals(new ResetPlan.StepRef("jackpot", 1),
+                jackpot.sourceOf(mine, inCenter, places.apply("stone")).orElseThrow());
+        // Outside the mine
+        assertTrue(normal.sourceOf(mine, region -> false, ref -> true).isEmpty());
+    }
+
+    @Test
     void staleStepRefsAreIgnored() throws Exception {
         MineDefinition mine = diamondMine();
         ResetPlan stale = new ResetPlan(List.of(new ResetPlan.StepRef("jackpot", 0),

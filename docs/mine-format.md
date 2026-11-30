@@ -76,7 +76,7 @@ on-reset:
 | `variants-roll` | roll mode | `weighted` | See [Roll modes](#roll-modes). |
 | `reset` | reset conditions | none | Without any, the mine only resets manually. |
 | `on-<trigger>` | rules | none | Mine-level triggers, see [Triggers](#triggers). |
-| `flags` | map | none | Mine settings (teleport players out on reset, ...). Defined later. |
+| `settings` | settings | defaults | See [Settings](#settings). |
 
 ## Regions
 
@@ -112,6 +112,7 @@ A `schematic` region is filled by pasting the schematic. Steps that use it take 
 | `blocks` | list of block entries | one of `blocks`/`pattern` | Editable in the GUI; supports per-block triggers. |
 | `pattern` | WorldEdit pattern | one of `blocks`/`pattern` | Anything `//set` accepts (`##ores`, `#clipboard`, ...). Passed to WorldEdit/FAWE as is. |
 | `chance` | 0-100 | `100` | Only for `steps-roll: each`. |
+| `replace` | `all` / `air` | `all` | `air`: only refill mined-out (air) spots, keep blocks that are still there. Not for schematics. |
 | `on-<trigger>` | rules | none | Step-level triggers. With `pattern:`, rules use `match:` to pick blocks. |
 
 A `pattern` that is only `N%block,N%block,...` is read as a `blocks:` list (so the GUI can show it) and saved
@@ -148,22 +149,69 @@ reset:
 Any condition that is met resets the mine. "Blocks left" is counted on reset and decremented on each break
 (cheap; blocks placed or removed by other means aren't tracked).
 
+## Settings
+
+```yaml
+settings:
+  reset-teleport: top                  # top | none | location
+  reset-teleport-location: { world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }
+  drops-to: ground                     # ground | inventory
+  actionbar:
+    distance: 10
+    text: "&b<mine.display-name> &7resets in &a<mine.next-reset>"
+  break-requires: [ "permission{p=mines.use}" ]
+  break-denied: "&cYou can't mine here yet!"
+```
+
+| Key | Default | |
+|---|---|---|
+| `reset-teleport` | `top` | Players inside a region that gets refilled: `top` puts them on top of that region, `location` sends them to `reset-teleport-location`, `none` leaves them. |
+| `reset-teleport-location` | none | Required for `reset-teleport: location`. `yaw`/`pitch` default to 0. |
+| `drops-to` | `ground` | `inventory` puts the drops of mine blocks into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drop changes. |
+| `actionbar` | off | Shown every second to players inside or within `distance` (default 10) blocks of the mine. Supports placeholders. |
+| `break-requires` | none | Conditions (rule syntax) that must all hold to break a mine block, checked after protection plugins. Bypass: `catamines.bypass.requirements` (not in `catamines.*`). |
+| `break-denied` | none | Message when `break-requires` denies a break. |
+
+All settings are optional; defaults are left out when CataMines saves the file.
+
 ## Triggers
 
 A trigger is a key `on-<name>` whose value is a list of rules. It can sit on the mine, a variant, a step or a
-block entry.
+block entry (except where noted).
 
 | Trigger | Fires when | `@trigger` is |
 |---|---|---|
 | `on-break` | A player breaks a block in the mine. | the player |
 | `on-reset` | The mine has been reset (before players stuck in the new blocks are moved out). | nobody |
+| `on-warning` | The timer is about to reset the mine. Mine level only; every rule needs `at:`. | nobody |
 
-More triggers (`on-empty`, `on-reset-warning`, `on-enter`, ...) use the same rule format.
+### Warnings
+
+```yaml
+on-warning:
+  - at: [60s, 30s, 10s]
+    do: [ "message{m=\"&b<mine.display-name> &7resets in &a<warning.time>\"} @playersNearMine{d=10}" ]
+  - at: [5s, 4s, 3s, 2s, 1s]
+    do:
+      - "title{t=\"&c<warning.seconds>\", s=\"&7until reset\", in=0, stay=25, out=5} @playersNearMine{d=10}"
+      - "sound{s=block.note_block.pling, p=2} @playersNearMine{d=10}"
+```
+
+Each rule runs once per countdown at each of its `at` times (a lag spike that skips seconds doesn't skip warnings).
+Only timer resets are warned about; `remaining-below` resets can't be predicted. Extra placeholders:
+`<warning.time>` (like `1m30s`) and `<warning.seconds>`.
+
+More triggers (`on-empty`, `on-enter`, ...) use the same rule format.
 
 ### Which rules run on a break
 
-When a block breaks, CataMines finds the step that placed it: the last step of the last reset whose region
-contains the block. Rules are then evaluated from most to least specific:
+When a block breaks, CataMines finds the step it came from: the last step of the last reset whose region
+contains the block and that could have placed its type (a `blocks:` step lists the type; `pattern:` steps
+could place anything). With `replace: air`, blocks can be left over from an earlier step or an earlier
+reset, so if no step of the last reset fits, the other steps of its variants are checked, then the other
+variants in file order. A diamond block a jackpot left behind keeps its jackpot rewards after a normal
+reset. If nothing fits, the step that filled the spot last is used. Rules are then evaluated from most to
+least specific:
 
 1. the block entry (for `blocks:` steps)
 2. the step
@@ -215,8 +263,9 @@ action{arg=value,...} @targeter{arg=value} ?condition{arg=value} ?!negatedCondit
   when the mine loads (in the console and in `/cm info`), with the path to the line.
 
 Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
-`<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<variant.name>`, `<block.type>`,
-`<block.x>`/`.y`/`.z`, and PlaceholderAPI `%...%` when installed (for the target's player).
+`<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<mine.next-reset>` (like `4m10s`, `-` without a
+timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`, `<block.x>`/`.y`/`.z`, the trigger's own
+(like `<warning.time>`), and PlaceholderAPI `%...%` when installed (for the target's player).
 
 When nobody triggered the event (`on-reset`), `@trigger` runs the action once without a player: console commands
 work, messages go nowhere. To message players on reset (or warn them), use `@playersNearMine` for everyone in or
@@ -228,6 +277,8 @@ around the mine, or `@playersInMine` for only those inside it.
 |---|---|---|
 | Action | `message` (`msg`) | `m` (aliases `msg`, `message`, `text`) |
 | Action | `actionbar` | `m` |
+| Action | `title` | `t` (title) and/or `s` (subtitle), `in`/`stay`/`out` in ticks (default 10/40/10) |
+| Action | `sound` | `s` (sound id like `block.note_block.pling`, resource pack sounds work), `v` volume, `p` pitch (0.5-2) |
 | Action | `command` (`cmd`) | `c` (aliases `cmd`, `command`), `as=console\|player` (default console) |
 | Action | `give` | `item` (vanilla `/give` syntax, e.g. `diamond_sword[enchantments={sharpness:5}]`), `amount` |
 | Action | `drop` | `item`, `amount`; dropped at the block |
@@ -250,7 +301,8 @@ the original. v2 mine files get a migrator once the v3 format is final.
 ## Build order
 
 Status: phases 1-3 and 5 are done and the old code is gone. Phase 4 is partly done (commands on the new core, no
-GUI and no commands for adding regions/variants yet).
+GUI and no commands for adding regions/variants yet). v2 parity work in progress: settings and warnings done;
+next: tool conditions (`enchant`, `tool`, `holding`), `drops:` with Fortune/conditions, `mine-defaults`, GUI.
 
 1. **Model and file format.** Plain data classes for mines, regions, variants, steps, block entries and roll
    modes; load/save this format with clear errors (file, path, reason). No WorldEdit in the model, so it can be
