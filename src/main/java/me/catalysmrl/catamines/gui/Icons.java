@@ -51,6 +51,16 @@ public final class Icons {
     public static final Icon MINE_RUNNING = of("gui.mine.running", "left", "total", "percent", "next", "last");
     public static final Icon MINE_SUSPENDED = of("gui.mine.suspended", "problems", "mine");
 
+    // ---- Composition ----
+    public static final Icon VARIANT = of("gui.variants.variant", "variant", "weight", "percent", "steps");
+    public static final Icon VARIANT_ADD = of("gui.variants.add");
+    public static final Icon VARIANT_WEIGHT = of("gui.variant.weight", "weight", "percent");
+    public static final Icon STEP = of("gui.variant.step", "number", "region", "content", "replace", "chance");
+    public static final Icon STEP_ADD = of("gui.variant.add-step");
+    public static final Icon REGION = of("gui.regions.region", "region", "type", "world");
+    public static final Icon BLOCK = of("gui.blocks.block", "block", "chance", "percent", "extras");
+    public static final Icon BLOCKS_HELP = of("gui.blocks.help", "total");
+
     // ---- Settings ----
     public static final Icon SETTINGS_WARNINGS = of("gui.settings.warnings", "state", "source");
     public static final Icon SETTINGS_WARNING_TIMES = of("gui.settings.warning-times", "times", "source");

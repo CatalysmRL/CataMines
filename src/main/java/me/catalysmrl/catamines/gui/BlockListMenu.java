@@ -1,0 +1,157 @@
+package me.catalysmrl.catamines.gui;
+
+import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.Variant;
+import me.catalysmrl.catamines.runtime.Mine;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The blocks of one step with their chances, like v2's composition menu. Click a block in your own inventory to add
+ * it; left/right click +1/-1, shift +10/-10, a number key to type the chance, Q to remove. Blocks with NBT or
+ * WorldEdit extras are added with {@code /cm set}. Needs {@code catamines.set} ({@code catamines.unset} to remove).
+ */
+public final class BlockListMenu extends PagedMenu<String> {
+
+    /** Chance of a block added from the inventory to a list that already has blocks. */
+    private static final double NEW_BLOCK_CHANCE = 10;
+
+    private final String mine;
+    private final String variant;
+    private final int stepIndex;
+
+    public BlockListMenu(CataMines plugin, Player player, Menu parent, String mine, String variant, int stepIndex) {
+        super(plugin, player, parent);
+        this.mine = mine;
+        this.variant = variant;
+        this.stepIndex = stepIndex;
+    }
+
+    @Override
+    protected Component title() {
+        String region = step().map(Step::region).orElse("?");
+        return Message.GUI_TITLE_BLOCKS.component(player, mine, variant, region);
+    }
+
+    private Optional<Step> step() {
+        return plugin.getMineRegistry().get(mine).map(Mine::definition)
+                .map(d -> d.variants().get(variant))
+                .filter(v -> stepIndex < v.steps().size())
+                .map(v -> v.steps().get(stepIndex))
+                .filter(s -> s.content() instanceof Step.Blocks);
+    }
+
+    private Optional<Step.Blocks> blocks() {
+        return step().map(s -> (Step.Blocks) s.content());
+    }
+
+    @Override
+    protected List<String> entries() {
+        return blocks().map(b -> b.entries().stream().map(BlockEntry::block).toList()).orElse(List.of());
+    }
+
+    @Override
+    protected void draw() {
+        if (blocks().isEmpty()) {
+            Bukkit.getScheduler().runTask(plugin, () -> parent.open());
+            return;
+        }
+        super.draw();
+        set(bar() + 8, Icons.item(Material.BOOK, Icons.BLOCKS_HELP, player,
+                MineMenus.number(blocks().orElseThrow().totalChance())), null);
+    }
+
+    @Override
+    protected ItemStack icon(String block) {
+        Step.Blocks blocks = blocks().orElseThrow();
+        BlockEntry entry = blocks.entries().get(blocks.indexOf(block));
+        double total = blocks.totalChance();
+        List<Component> extras = new ArrayList<>();
+        if (!entry.drops().isEmpty())
+            extras.add(Message.GUI_BLOCK_HAS_DROPS.component(player));
+        if (!entry.triggers().isEmpty())
+            extras.add(Message.GUI_BLOCK_HAS_RULES.component(player));
+        Component extra = extras.isEmpty() ? Component.empty()
+                : Component.join(JoinConfiguration.separator(Component.text(", ")), extras);
+        String shown = block.length() > 48 ? block.substring(0, 45) + "..." : block;
+        return Icons.item(MineMenus.material(block), Icons.BLOCK, player, shown, MineMenus.number(entry.chance()),
+                MineMenus.number(total <= 0 ? 0 : Math.round(entry.chance() / total * 1000) / 10.0), extra);
+    }
+
+    @Override
+    protected @Nullable Click click(String block) {
+        return type -> {
+            BlockEntry entry = blocks().map(b -> b.indexOf(block) < 0 ? null : b.entries().get(b.indexOf(block)))
+                    .orElse(null);
+            if (entry == null)
+                return;
+            double chance = entry.chance();
+            switch (type) {
+                case LEFT -> setChance(block, chance + 1);
+                case RIGHT -> setChance(block, Math.max(1, chance - 1));
+                case SHIFT_LEFT -> setChance(block, chance + 10);
+                case SHIFT_RIGHT -> setChance(block, Math.max(1, chance - 10));
+                case NUMBER_KEY -> {
+                    if (allowed("set", mine))
+                        ask(Message.GUI_PROMPT_CHANCE, answer -> {
+                            Double typed = MineMenus.parsePositive(answer);
+                            if (typed == null)
+                                Message.GUI_INVALID_NUMBER.send(player, answer);
+                            else
+                                setChance(block, typed);
+                        }, block);
+                }
+                case DROP, CONTROL_DROP -> editBlocks("unset", "remove " + block, b -> b.without(block));
+                default -> {
+                }
+            }
+        };
+    }
+
+    /** Adds a block from the player's inventory, or raises its chance by 1 if it's already in the list. */
+    @Override
+    protected boolean ownItemClicked(ItemStack item, ClickType type) {
+        Material material = item.getType();
+        if (!material.isBlock() || material.isAir()) {
+            Message.GUI_NOT_A_BLOCK.send(player);
+            return false;
+        }
+        String block = material.getKey().asMinimalString();
+        Step.Blocks blocks = blocks().orElse(null);
+        if (blocks == null)
+            return false;
+        int index = blocks.indexOf(block);
+        double chance = index >= 0 ? blocks.entries().get(index).chance() + 1
+                : blocks.entries().isEmpty() ? Step.DEFAULT_CHANCE : NEW_BLOCK_CHANCE;
+        setChance(block, chance);
+        return true;
+    }
+
+    private void setChance(String block, double chance) {
+        editBlocks("set", block + " " + MineMenus.number(chance), b -> b.withChance(block, chance));
+    }
+
+    private void editBlocks(String permission, String what, java.util.function.UnaryOperator<Step.Blocks> change) {
+        editMine(mine, permission, "variant " + variant + " step " + (stepIndex + 1) + " " + what, d -> {
+            Variant v = d.variants().get(variant);
+            if (v == null || stepIndex >= v.steps().size() || !(v.steps().get(stepIndex).content()
+                    instanceof Step.Blocks blocks))
+                return d;
+            return d.withVariant(variant, v.withStep(stepIndex, v.steps().get(stepIndex)
+                    .withContent(change.apply(blocks))));
+        });
+    }
+}

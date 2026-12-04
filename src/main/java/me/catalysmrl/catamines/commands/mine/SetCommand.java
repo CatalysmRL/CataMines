@@ -59,15 +59,9 @@ public class SetCommand extends SubCommand {
             if (steps.stream().noneMatch(s -> s.step().content() instanceof Step.Blocks))
                 throw fail(sender, Message.SET_PATTERN_STEP, target.raw());
 
-            MineDefinition updated = StepTargets.update(definition, steps, entries -> {
-                BlockEntry entry = new BlockEntry(block, chance, Triggers.NONE);
-                int existing = indexOf(entries, block);
-                if (existing >= 0)
-                    entries.set(existing, new BlockEntry(block, chance, entries.get(existing).triggers()));
-                else
-                    entries.add(entry);
-                return entries;
-            });
+            // Keeps the block's rules and drops when only its chance changes
+            MineDefinition updated = StepTargets.update(definition, steps,
+                    entries -> new java.util.ArrayList<>(new Step.Blocks(entries).withChance(block, chance).entries()));
 
             double total = StepTargets.resolve(updated, target).stream()
                     .filter(s -> s.step().content() instanceof Step.Blocks)

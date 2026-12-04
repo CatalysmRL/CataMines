@@ -36,6 +36,10 @@ public record Step(String region, Content content, double chance, Replace replac
         return new Step(region, content, chance, replace, triggers);
     }
 
+    public Step withReplace(Replace replace) {
+        return new Step(region, content, chance, replace, triggers);
+    }
+
     /** What a step places. */
     public sealed interface Content {
     }
@@ -44,6 +48,36 @@ public record Step(String region, Content content, double chance, Replace replac
     public record Blocks(List<BlockEntry> entries) implements Content {
         public Blocks {
             entries = Collections2.copy(entries);
+        }
+
+        /** Index of the entry for {@code block} (case ignored), or -1. */
+        public int indexOf(String block) {
+            for (int i = 0; i < entries.size(); i++) {
+                if (entries.get(i).block().equalsIgnoreCase(block))
+                    return i;
+            }
+            return -1;
+        }
+
+        /** Sets a block's chance, keeping its rules and drops; adds the block if it isn't in the list. */
+        public Blocks withChance(String block, double chance) {
+            java.util.List<BlockEntry> copy = new java.util.ArrayList<>(entries);
+            int index = indexOf(block);
+            if (index >= 0)
+                copy.set(index, copy.get(index).withChance(chance));
+            else
+                copy.add(new BlockEntry(block, chance, Triggers.NONE));
+            return new Blocks(copy);
+        }
+
+        public Blocks without(String block) {
+            java.util.List<BlockEntry> copy = new java.util.ArrayList<>(entries);
+            copy.removeIf(entry -> entry.block().equalsIgnoreCase(block));
+            return new Blocks(copy);
+        }
+
+        public double totalChance() {
+            return entries.stream().mapToDouble(BlockEntry::chance).sum();
         }
     }
 

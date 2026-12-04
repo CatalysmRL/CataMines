@@ -135,24 +135,7 @@ public final class MineSettingsMenu extends Menu {
 
     /** Changes the mine's own settings, saves them and records undo. */
     private void edit(String what, UnaryOperator<MineSettings> change) {
-        if (!allowed("settings", name))
-            return;
-        Mine mine = plugin.getMineRegistry().get(name).orElse(null);
-        if (mine == null)
-            return;
-        MineDefinition before = mine.definition();
-        MineDefinition after = before.withSettings(change.apply(before.settings()));
-        if (!after.equals(before)) {
-            try {
-                plugin.getMineRegistry().update(mine, after);
-            } catch (IOException e) {
-                plugin.getLogger().log(Level.SEVERE, "Could not save mine " + name, e);
-                Message.SAVE_FAILED.send(player, name);
-                return;
-            }
-            UndoManager.record(player, Map.of(name, before), "/cm gui: " + name + " " + what);
-        }
-        refresh();
+        editMine(name, "settings", what, mine -> mine.withSettings(change.apply(mine.settings())));
     }
 
     /** Left click flips the current value; right click goes back to the default (null). */

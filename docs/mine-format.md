@@ -434,8 +434,8 @@ the original. v2 mine files get a migrator once the v3 format is final.
 Status: phases 1-3 and 5 are done and the old code is gone. Phase 4 is partly done (commands on the new core, no
 GUI and no commands for adding regions/variants yet). v2 parity: settings, warnings, reset teleport, tool
 conditions, drops, item library, `mine-defaults`, the language system and message switches are done (phase 4b,
-see "Language system"). GUI stage 1 (mine list, mine menu: reset, timer, message switches, settings) is built;
-next: stage 2 (variants, steps, block lists), stage 3 (drops, regions), then integrations.
+see "Language system"). GUI stages 1-2 (mine list, mine menu, settings, variants, steps, block lists) are built;
+next: stage 3 (drops, regions), then integrations.
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.

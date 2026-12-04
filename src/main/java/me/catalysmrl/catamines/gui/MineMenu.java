@@ -56,7 +56,8 @@ public final class MineMenu extends Menu {
 
         int blocks = own.variants().values().stream().flatMap(v -> v.steps().stream())
                 .mapToInt(s -> s.content() instanceof Step.Blocks b ? b.entries().size() : 0).sum();
-        set(10, Icons.item(MineMenus.icon(own), Icons.MINE_COMPOSITION, player, blocks, own.variants().size()), null);
+        set(10, Icons.item(MineMenus.icon(own), Icons.MINE_COMPOSITION, player, blocks, own.variants().size()),
+                type -> new VariantListMenu(plugin, player, this, name).open());
 
         // Reset conditions: type a value, right click turns it off, shift steps it up/down
         ResetConditions reset = own.reset();
@@ -167,13 +168,5 @@ public final class MineMenu extends Menu {
 
     private Component onOff(@Nullable Boolean value) {
         return (MineSettings.on(value) ? Message.GUI_ON : Message.GUI_OFF).component(player);
-    }
-
-    /** Asks in chat, then runs {@code answer} and reopens this menu. */
-    private void ask(Message prompt, Consumer<String> answer) {
-        ChatInput.ask(plugin, player, prompt, value -> {
-            answer.accept(value);
-            reopenLater();
-        }, this::reopenLater);
     }
 }

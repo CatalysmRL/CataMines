@@ -195,6 +195,26 @@ public final class Message {
     public static final Message GUI_PROMPT_DISPLAY_NAME = of("gui.input.display-name");
     public static final Message GUI_PROMPT_RENAME = of("gui.input.rename");
     public static final Message GUI_INVALID_TIMES = of("gui.input.invalid-times", "input");
+    public static final Message GUI_TITLE_VARIANTS = of("gui.variants.title", "mine");
+    public static final Message GUI_TITLE_VARIANT = of("gui.variant.title", "mine", "variant");
+    public static final Message GUI_TITLE_REGIONS = of("gui.regions.title", "mine");
+    public static final Message GUI_TITLE_BLOCKS = of("gui.blocks.title", "mine", "variant", "region");
+    public static final Message GUI_PROMPT_VARIANT_NAME = of("gui.input.variant-name");
+    public static final Message GUI_PROMPT_WEIGHT = of("gui.input.weight");
+    public static final Message GUI_PROMPT_CHANCE = of("gui.input.chance", "block");
+    public static final Message GUI_INVALID_NUMBER = of("gui.input.invalid-number", "input");
+    public static final Message GUI_VARIANT_EXISTS = of("gui.variants.exists", "variant");
+    public static final Message GUI_LAST_VARIANT = of("gui.variants.last");
+    public static final Message GUI_LAST_STEP = of("gui.variant.last-step");
+    public static final Message GUI_EDIT_IN_FILE = of("gui.variant.edit-in-file");
+    public static final Message GUI_CONTENT_BLOCKS = of("gui.variant.content-blocks", "count");
+    public static final Message GUI_CONTENT_PATTERN = of("gui.variant.content-pattern", "pattern");
+    public static final Message GUI_CONTENT_SCHEMATIC = of("gui.variant.content-schematic");
+    public static final Message GUI_REPLACE_ALL = of("gui.variant.replace-all");
+    public static final Message GUI_REPLACE_AIR = of("gui.variant.replace-air");
+    public static final Message GUI_BLOCK_HAS_DROPS = of("gui.blocks.has-drops");
+    public static final Message GUI_BLOCK_HAS_RULES = of("gui.blocks.has-rules");
+    public static final Message GUI_NOT_A_BLOCK = of("gui.blocks.not-a-block");
     public static final Message GUI_DESCRIPTION = of("command.gui.description");
     public static final Message GUI_USAGE = of("command.gui.usage");
 

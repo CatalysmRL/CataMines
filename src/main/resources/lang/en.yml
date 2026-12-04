@@ -264,6 +264,10 @@ gui:
     display-name: "<prefix> <gray>The new display name? Colors like <aqua>&b <gray>or <aqua>\\<aqua> <gray>work."
     rename: "<prefix> <gray>The new name? Letters, numbers, - and _ only."
     invalid-times: "<prefix> <gold><input> <red>aren't times. Use e.g. 60s, 20s, 5s."
+    variant-name: "<prefix> <gray>The new variant's name? Letters, numbers, - and _ only."
+    weight: "<prefix> <gray>The variant's weight? For example <aqua>90<gray>."
+    chance: "<prefix> <gray>The chance of <aqua><block><gray>? For example <aqua>65<gray>."
+    invalid-number: "<prefix> <gold><input> <red>isn't a number above 0."
 
   list:
     title: "<dark_gray>Mines"
@@ -294,12 +298,11 @@ gui:
   mine:
     title: "<dark_gray>Mine <mine>"
     composition:
-      name: "<gold>Composition"
+      name: "<gold>Blocks"
       lore:
         - "<gray><blocks> block(s) in <variants> variant(s)"
         - ""
-        - "<dark_gray>Editing comes with the next update."
-        - "<dark_gray>Until then: /cm set, /cm unset"
+        - "<yellow>Click <gray>to edit the variants and blocks"
     timer:
       name: "<gold>Reset timer: <yellow><timer>"
       lore:
@@ -411,6 +414,85 @@ gui:
         - ""
         - "<yellow>Left click <gray>to switch"
         - "<yellow>Right click <gray>for the default"
+
+  variants:
+    title: "<dark_gray>Variants of <mine>"
+    exists: "<prefix> <red>The mine already has a variant <gold><variant><red>."
+    last: "<prefix> <gray>A mine needs a variant, so its last one was emptied instead. <dark_gray>(/cm undo)"
+    variant:
+      name: "<aqua><variant>"
+      lore:
+        - "<gray>Weight: <yellow><weight> <gray>(<percent>% of resets)"
+        - "<gray>Steps: <yellow><steps>"
+        - ""
+        - "<yellow>Click <gray>to open"
+        - "<yellow>Shift left/right click <gray>weight +1 / -1"
+        - "<yellow>Q <gray>to delete"
+    add:
+      name: "<green>New variant"
+      lore:
+        - "<gray>Starts with an empty block list"
+        - "<gray>in the mine's first region."
+
+  variant:
+    title: "<dark_gray><mine>: <variant>"
+    last-step: "<prefix> <gray>A variant needs a step, so its last one was emptied instead. <dark_gray>(/cm undo)"
+    edit-in-file: "<prefix> <gray>Patterns and schematics are edited in the mine file."
+    content-blocks: "<count> block(s)"
+    content-pattern: "pattern <pattern>"
+    content-schematic: "schematic"
+    replace-all: "everything"
+    replace-air: "only mined-out spots"
+    step:
+      name: "<gold>Step <number>: <yellow><region>"
+      lore:
+        - "<gray>Fills: <white><content>"
+        - "<gray>Refills: <white><replace>"
+        - "<gray>Chance: <white><chance>%"
+        - ""
+        - "<yellow>Left click <gray>to edit the blocks"
+        - "<yellow>Right click <gray>to switch what it refills"
+        - "<yellow>Q <gray>to delete"
+    weight:
+      name: "<gold>Weight: <yellow><weight> <gray>(<percent>% of resets)"
+      lore:
+        - "<gray>How often this variant is picked."
+        - ""
+        - "<yellow>Left click <gray>to type a weight"
+        - "<yellow>Shift left/right click <gray>+1 / -1"
+    add-step:
+      name: "<green>New step"
+      lore:
+        - "<gray>Fills a region you pick, after the other steps."
+
+  regions:
+    title: "<dark_gray>Pick a region of <mine>"
+    region:
+      name: "<aqua><region>"
+      lore:
+        - "<gray><type> in <world>"
+
+  blocks:
+    title: "<dark_gray><mine>: <variant> » <region>"
+    has-drops: "custom drops"
+    has-rules: "rules"
+    not-a-block: "<prefix> <red>Only blocks can go in a block list."
+    block:
+      name: "<aqua><block>"
+      lore:
+        - "<gray>Chance: <yellow><chance> <gray>(<percent>%)"
+        - "<dark_gray><extras>"
+        - ""
+        - "<yellow>Left/right click <gray>+1 / -1, <yellow>shift <gray>+10 / -10"
+        - "<yellow>Number key <gray>to type the chance"
+        - "<yellow>Q <gray>to remove"
+    help:
+      name: "<gold>Adding blocks"
+      lore:
+        - "<gray>Click a block in your inventory to add it."
+        - "<gray>Blocks with NBT: /cm set"
+        - ""
+        - "<gray>Total weight: <yellow><total>"
 
   confirm:
     title: "<dark_gray>Are you sure?"

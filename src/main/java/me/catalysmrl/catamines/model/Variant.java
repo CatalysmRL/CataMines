@@ -23,4 +23,21 @@ public record Variant(double weight, List<Step> steps, RollMode stepsRoll, Trigg
         copy.set(index, step);
         return new Variant(weight, copy, stepsRoll, triggers);
     }
+
+    public Variant withWeight(double weight) {
+        return new Variant(weight, steps, stepsRoll, triggers);
+    }
+
+    /** With {@code step} added at the end (it runs last). */
+    public Variant withAddedStep(Step step) {
+        java.util.List<Step> copy = new java.util.ArrayList<>(steps);
+        copy.add(step);
+        return new Variant(weight, copy, stepsRoll, triggers);
+    }
+
+    public Variant withoutStep(int index) {
+        java.util.List<Step> copy = new java.util.ArrayList<>(steps);
+        copy.remove(index);
+        return new Variant(weight, copy, stepsRoll, triggers);
+    }
 }

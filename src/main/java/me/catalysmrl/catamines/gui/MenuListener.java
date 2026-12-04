@@ -38,6 +38,8 @@ public final class MenuListener implements Listener {
         event.setCancelled(true);
         if (event.getClickedInventory() == event.getView().getTopInventory())
             menu.click(event.getRawSlot(), event.getClick());
+        else if (event.getClickedInventory() != null && event.getCurrentItem() != null)
+            menu.clickOwnItem(event.getCurrentItem(), event.getClick());
     }
 
     @EventHandler(priority = EventPriority.HIGH)

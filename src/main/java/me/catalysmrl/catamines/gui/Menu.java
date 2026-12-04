@@ -114,6 +114,17 @@ public abstract class Menu implements InventoryHolder {
         click.run(type);
     }
 
+    /** A click on an item in the player's own inventory while this menu is open (it doesn't move). */
+    void clickOwnItem(ItemStack item, ClickType type) {
+        if (type != ClickType.DOUBLE_CLICK && !item.getType().isAir() && ownItemClicked(item, type))
+            sound(Sound.UI_BUTTON_CLICK);
+    }
+
+    /** Override to use items from the player's inventory, like adding blocks. @return whether it was used */
+    protected boolean ownItemClicked(ItemStack item, ClickType type) {
+        return false;
+    }
+
     boolean isLive() {
         return live();
     }
@@ -153,6 +164,47 @@ public abstract class Menu implements InventoryHolder {
             return false;
         }
         return true;
+    }
+
+    /**
+     * Changes a mine without a command: checks the permission, saves the mine, records undo ({@code /cm undo}) and
+     * redraws this menu.
+     *
+     * @param what for the undo history, like "warnings"
+     * @return whether the mine changed
+     */
+    protected boolean editMine(String mine, String permission, String what,
+            java.util.function.UnaryOperator<me.catalysmrl.catamines.model.MineDefinition> change) {
+        if (!allowed(permission, mine))
+            return false;
+        me.catalysmrl.catamines.runtime.Mine found = plugin.getMineRegistry().get(mine).orElse(null);
+        if (found == null)
+            return false;
+        me.catalysmrl.catamines.model.MineDefinition before = found.definition();
+        me.catalysmrl.catamines.model.MineDefinition after = change.apply(before);
+        if (after.equals(before)) {
+            refresh();
+            return false;
+        }
+        try {
+            plugin.getMineRegistry().update(found, after);
+        } catch (java.io.IOException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not save mine " + mine, e);
+            Message.SAVE_FAILED.send(player, mine);
+            return false;
+        }
+        me.catalysmrl.catamines.utils.undo.UndoManager.record(player, Map.of(mine, before),
+                "/cm gui: " + mine + " " + what);
+        refresh();
+        return true;
+    }
+
+    /** Asks in chat, then runs {@code answer} and opens this menu again (also on cancel). */
+    protected void ask(Message prompt, java.util.function.Consumer<String> answer, Object... args) {
+        ChatInput.ask(plugin, player, prompt, value -> {
+            answer.accept(value);
+            reopenLater();
+        }, this::reopenLater, args);
     }
 
     /** Checks {@code catamines.<permission>} or its per-mine form; tells the player if not. */

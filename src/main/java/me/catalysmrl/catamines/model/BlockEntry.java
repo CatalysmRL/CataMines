@@ -21,6 +21,10 @@ public record BlockEntry(String block, double chance, Triggers triggers, Drops d
         this(block, chance, triggers, Drops.NONE);
     }
 
+    public BlockEntry withChance(double chance) {
+        return new BlockEntry(block, chance, triggers, drops);
+    }
+
     public BlockEntry withDrops(Drops drops) {
         return new BlockEntry(block, chance, triggers, drops);
     }
