@@ -94,9 +94,10 @@ class MineReaderTest {
 
         assertEquals(Duration.ofMinutes(10), mine.reset().timer());
         assertEquals(25.0, mine.reset().remainingBelow());
-        assertEquals(1, mine.triggers().get("reset").size());
-        assertEquals(2, mine.triggers().get("warning").size());
-        assertEquals(10, mine.settings().actionbar().distance());
+        assertTrue(mine.triggers().get("reset").isEmpty());
+        assertEquals(1, mine.triggers().get("warning").size());
+        assertEquals(true, mine.settings().warnings());
+        assertEquals(10.0, mine.settings().broadcastDistance());
     }
 
     @Test

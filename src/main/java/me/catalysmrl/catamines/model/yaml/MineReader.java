@@ -50,6 +50,7 @@ public final class MineReader {
     private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "final", "at");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining-below");
     private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
+            "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text", "actionbar-text",
             "actionbar", "break-requires", "break-denied");
 
     private final List<String> problems = new ArrayList<>();
@@ -154,6 +155,7 @@ public final class MineReader {
         Map<String, Object> map = map(value, path);
         if (map == null)
             return null;
+        int before = problemCount();
         checkKeys(map, path, SETTINGS_KEYS, false);
         boolean failed = false;
 
@@ -172,23 +174,27 @@ public final class MineReader {
             failed |= dropsTo == null;
         }
 
-        MineSettings.Actionbar actionbar = null;
-        Object rawBar = map.get("actionbar");
-        if (rawBar instanceof Boolean b && !b || "off".equals(rawBar)) {
-            actionbar = MineSettings.Actionbar.OFF;
-        } else if (map.containsKey("actionbar")) {
-            String barPath = path + ".actionbar";
-            Map<String, Object> bar = map(map.get("actionbar"), barPath);
-            if (bar != null) {
-                checkKeys(bar, barPath, Set.of("distance", "text"), false);
-                Double distance = number(bar, "distance", barPath, 10.0);
-                String text = string(bar, "text", barPath, null);
-                if (distance != null && distance < 0)
-                    problem(barPath + ".distance", "must be 0 or more");
-                if (distance != null && text != null)
-                    actionbar = new MineSettings.Actionbar(distance, text);
-            }
+        Boolean warnings = optionalBool(map, "warnings", path);
+        Boolean resetMessage = optionalBool(map, "reset-message", path);
+        Boolean actionbar = optionalBool(map, "actionbar", path);
+        if (map.get("actionbar") instanceof Map<?, ?>)
+            problem(path + ".actionbar", "is now true or false; the text goes in actionbar-text and the distance in "
+                    + "broadcast-distance");
+        List<Duration> warningTimes = null;
+        if (map.containsKey("warning-times")) {
+            warningTimes = durations(map.get("warning-times"), path + ".warning-times");
+            failed |= warningTimes == null;
         }
+        Double broadcastDistance = null;
+        if (map.containsKey("broadcast-distance")) {
+            broadcastDistance = number(map, "broadcast-distance", path, null);
+            if (broadcastDistance != null && broadcastDistance < 0)
+                problem(path + ".broadcast-distance", "must be 0 or more");
+            failed |= broadcastDistance == null;
+        }
+        String warningText = map.containsKey("warning-text") ? string(map, "warning-text", path, null) : null;
+        String resetText = map.containsKey("reset-text") ? string(map, "reset-text", path, null) : null;
+        String actionbarText = map.containsKey("actionbar-text") ? string(map, "actionbar-text", path, null) : null;
 
         List<String> breakRequires = null;
         if (map.containsKey("break-requires")) {
@@ -198,9 +204,25 @@ public final class MineReader {
         }
         String breakDenied = map.containsKey("break-denied") ? string(map, "break-denied", path, null) : null;
 
-        if (failed)
+        if (failed || problemCount() > before)
             return null;
-        return new MineSettings(resetTeleport, location, dropsTo, actionbar, breakRequires, breakDenied);
+        return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
+                resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+    }
+
+    /** null if not set; reports values that aren't true/false. */
+    private @Nullable Boolean optionalBool(Map<String, Object> map, String key, String path) {
+        if (!map.containsKey(key))
+            return null;
+        if (map.get(key) instanceof Boolean b)
+            return b;
+        if (!(map.get(key) instanceof Map<?, ?>))
+            problem(join(path, key), "must be true or false");
+        return null;
+    }
+
+    private int problemCount() {
+        return problems.size();
     }
 
     private @Nullable MineSettings.Position position(Object value, String path) {

@@ -8,3 +8,15 @@ mine-defaults:
   settings:
     reset-teleport: top
     drops-to: ground
+    # Messages for players inside a mine or within broadcast-distance blocks of it. Off by default;
+    # set one to true to switch it on for every mine, or in a mine's own settings for that mine only.
+    # The texts are in the language files (lang/en.yml, "mine:" section).
+    warnings: false              # chat countdown before a timer reset, at warning-times
+    warning-times: [60s, 30s, 10s, 5s, 4s, 3s, 2s, 1s]
+    reset-message: false         # a message after each reset
+    actionbar: false             # countdown in the action bar (mines with a timer)
+    broadcast-distance: 10
+    # To use the same text for every player instead of the language files, set it here:
+    # warning-text: "<aqua><mine> <gray>resets in <green><time>"
+    # reset-text: "<aqua><mine> <gray>has been reset!"
+    # actionbar-text: "<aqua><mine> <gray>resets in <green><time>"

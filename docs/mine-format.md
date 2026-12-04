@@ -206,9 +206,12 @@ settings:
   reset-teleport: top                  # top | none | location
   reset-teleport-location: { world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }
   drops-to: ground                     # ground | inventory
-  actionbar:
-    distance: 10
-    text: "&b<mine.display-name> &7resets in &a<mine.next-reset>"
+  warnings: true                       # chat countdown before a timer reset
+  warning-times: [60s, 30s, 10s, 5s, 4s, 3s, 2s, 1s]
+  reset-message: true                  # a message after each reset
+  actionbar: true                      # countdown in the action bar (mines with a timer)
+  broadcast-distance: 10
+  warning-text: "<aqua><mine> <gray>resets in <green><time>"   # optional, see "Language system"
   break-requires: [ "permission{p=mines.use}" ]
   break-denied: "&cYou can't mine here yet!"
 ```
@@ -218,7 +221,12 @@ settings:
 | `reset-teleport` | `top` | Players inside a region that gets refilled: `top` puts them on top of that region, `location` sends them to `reset-teleport-location`, `none` leaves them. |
 | `reset-teleport-location` | none | Required for `reset-teleport: location`. `yaw`/`pitch` default to 0. |
 | `drops-to` | `ground` | `inventory` puts the drops of mine blocks into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drop changes. |
-| `actionbar` | off | Shown every second to players inside or within `distance` (default 10) blocks of a mine that has a reset timer. Supports placeholders. `actionbar: off` turns it off. |
+| `warnings` | `false` | Chat countdown at each of `warning-times` before a timer reset. |
+| `warning-times` | 60s, 30s, 10s, 5s-1s | When the warnings come. |
+| `reset-message` | `false` | A message after each reset (any cause). |
+| `actionbar` | `false` | A countdown in the action bar, every second, for mines with a reset timer. |
+| `broadcast-distance` | `10` | These three go to players inside the mine or within this many blocks of it. |
+| `warning-text`, `reset-text`, `actionbar-text` | language file | Own texts instead of the language file's `mine.*` texts (the same for every player). `<mine>` is the display name, `<time>` the time left; rule placeholders like `<mine.next-reset>` work too. |
 | `break-requires` | none | Conditions (rule syntax) that must all hold to break a mine block, checked after protection plugins. Bypass: `catamines.bypass.requirements` (not in `catamines.*`). |
 | `break-denied` | none | Message when `break-requires` denies a break. |
 
@@ -363,8 +371,7 @@ Examples: `break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}
 
 ## Language system
 
-Built before the GUI, since every GUI item needs translated names and lore. Everything below is done except the
-message switches and the four message layers (next).
+Built before the GUI, since every GUI item needs translated names and lore. All of it is done.
 
 **Files.** One file per language in `plugins/CataMines/lang/` (`en.yml`, `de.yml`, ...), grouped by area
 (`command`, `gui`, `mine`, `error`). The bundled files are copied once; edits are never overwritten. After a
@@ -385,9 +392,9 @@ translated for each target player.
 **Mine messages, four layers.** The built-in mine messages (warning, reset message, action bar) are switched on
 with settings (below) and their text is found in this order:
 
-1. the mine's own `settings` (e.g. `warning-message: "..."`), for that mine only
+1. the mine's own `settings` (`warning-text`, `reset-text`, `actionbar-text`), for that mine only
 2. `mine-defaults.settings` in `config.yml`, for all mines, the same text for every player
-3. the language file, translated per player
+3. the language file (`mine.warning`, `mine.reset`, `mine.actionbar`), translated per player
 4. the bundled English text
 
 So changing one message for everyone is a single line in `mine-defaults`; translating it means editing the
@@ -402,7 +409,7 @@ settings:
   reset-message: false         # "<mine> has been reset!"
   actionbar: false             # countdown in the action bar
   broadcast-distance: 10       # players within this many blocks of the mine see them
-  # warning-message, reset-message-text, actionbar-text: optional texts (layer 1/2 above)
+  # warning-text, reset-text, actionbar-text: optional texts (layer 1/2 above)
 ```
 
 One switch in `mine-defaults` turns a message on for every mine, the same switch in a mine's `settings` for one
@@ -421,8 +428,8 @@ the original. v2 mine files get a migrator once the v3 format is final.
 
 Status: phases 1-3 and 5 are done and the old code is gone. Phase 4 is partly done (commands on the new core, no
 GUI and no commands for adding regions/variants yet). v2 parity: settings, warnings, reset teleport, tool
-conditions, drops, item library, `mine-defaults` and the language system are done. Next: message switches
-(phase 4b, see "Language system"), then the GUI, then integrations.
+conditions, drops, item library, `mine-defaults`, the language system and message switches are done (phase 4b,
+see "Language system"). Next: the GUI, then integrations.
 
 Open smaller items: plain WorldEdit fills large mines in one tick (spreading over ticks isn't built), a
 `<reset.cause>` placeholder and condition (timer / remaining / command), commands for adding regions, variants

@@ -26,7 +26,8 @@ class MineDefaultsTest {
             mine-defaults:
               settings:
                 drops-to: inventory
-                actionbar: { distance: 5, text: "default bar" }
+                actionbar: true
+                actionbar-text: "default bar"
               on-reset: [ "message{m=default reset}" ]
               on-warning:
                 - at: [10s]
@@ -46,14 +47,18 @@ class MineDefaultsTest {
         MineSettings s = effective.settings();
         assertEquals(MineSettings.ResetTeleport.NONE, s.resetTeleport()); // the mine's own
         assertEquals(MineSettings.DropsTo.INVENTORY, s.dropsTo()); // from mine-defaults
-        assertEquals("default bar", s.activeActionbar().text());
+        assertEquals(true, s.actionbar());
+        assertEquals("default bar", s.actionbarText());
+        assertEquals(false, s.warnings()); // built-in: off
+        assertEquals(10.0, s.broadcastDistance());
         assertEquals(List.of(), s.breakRequires()); // built-in
         // Per trigger: the mine's own on-reset replaces the default one, on-warning comes from the defaults
         assertEquals(List.of("message{m=own reset}"), effective.triggers().get("reset").getFirst().actions());
         assertEquals(1, effective.triggers().get("warning").size());
 
         // The mine itself is unchanged, so saving it doesn't copy the defaults into its file
-        assertEquals(new MineSettings(MineSettings.ResetTeleport.NONE, null, null, null, null, null), own.settings());
+        assertEquals(new MineSettings(MineSettings.ResetTeleport.NONE, null, null, null, null, null, null, null, null, null,
+                null, null, null), own.settings());
         assertFalse(MineWriter.write(own).contains("default"));
     }
 
@@ -67,7 +72,7 @@ class MineDefaultsTest {
                 """), "test");
 
         MineDefinition effective = defaults.applyTo(mine);
-        assertNull(effective.settings().activeActionbar());
+        assertEquals(false, effective.settings().actionbar());
         assertTrue(effective.triggers().get("warning").isEmpty());
         assertEquals(1, effective.triggers().get("reset").size());
 
@@ -104,7 +109,9 @@ class MineDefaultsTest {
             MineDefaults defaults = MineReader.readDefaults(new String(in.readAllBytes(), StandardCharsets.UTF_8));
             // Nothing broadcasts by default: a fresh mine shouldn't start sending messages
             assertTrue(defaults.triggers().isEmpty());
-            assertNull(defaults.settings().actionbar());
+            assertEquals(false, defaults.settings().warnings());
+            assertEquals(false, defaults.settings().resetMessage());
+            assertEquals(false, defaults.settings().actionbar());
         }
     }
 }

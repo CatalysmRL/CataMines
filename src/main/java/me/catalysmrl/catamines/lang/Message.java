@@ -175,6 +175,11 @@ public final class Message {
     public static final Message GUI_DESCRIPTION = of("command.gui.description");
     public static final Message GUI_USAGE = of("command.gui.usage");
 
+    // ---- Mine messages (settings: warnings, reset-message, actionbar) ----
+    public static final Message MINE_WARNING = of("mine.warning", "mine", "time");
+    public static final Message MINE_RESET = of("mine.reset", "mine");
+    public static final Message MINE_ACTIONBAR = of("mine.actionbar", "mine", "time");
+
     // ---- Other ----
     public static final Message UPDATE_AVAILABLE = of("update-available", "version");
 

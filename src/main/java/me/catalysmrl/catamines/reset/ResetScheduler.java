@@ -1,14 +1,11 @@
 package me.catalysmrl.catamines.reset;
 
 import me.catalysmrl.catamines.model.MineSettings;
-import me.catalysmrl.catamines.rules.RuleContext;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
-import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -16,6 +13,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.OptionalLong;
 import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -97,10 +95,17 @@ public final class ResetScheduler {
             return true;
         CompiledMine compiled = compiled(mine);
         if (compiled != null) {
-            SortedSet<Long> times = compiled.rules().warningSeconds();
             // Every warning time in [left, previous), so a lag spike that skips seconds doesn't skip warnings
-            for (long seconds : times.subSet(left.getAsLong(), previous))
+            SortedSet<Long> ruleTimes = compiled.rules().warningSeconds();
+            for (long seconds : ruleTimes.subSet(left.getAsLong(), previous).reversed())
                 RuleDispatcher.fireWarning(mine, compiled, seconds);
+            MineSettings settings = compiled.definition().settings();
+            if (MineSettings.on(settings.warnings()) && settings.warningTimes() != null) {
+                SortedSet<Long> times = new TreeSet<>();
+                settings.warningTimes().forEach(time -> times.add(time.toSeconds()));
+                for (long seconds : times.subSet(left.getAsLong(), previous).reversed())
+                    Broadcasts.warning(mine, compiled, seconds);
+            }
         }
         return true;
     }
@@ -109,16 +114,12 @@ public final class ResetScheduler {
         CompiledMine compiled = compiled(mine);
         if (compiled == null)
             return;
-        // A reset timer, so only for mines that have one
-        MineSettings.Actionbar bar = compiled.definition().settings().activeActionbar();
-        if (bar == null || compiled.definition().reset().timer() == null)
+        // A reset countdown, so only for mines with a timer
+        if (!MineSettings.on(compiled.definition().settings().actionbar())
+                || compiled.definition().reset().timer() == null)
             return;
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!compiled.isNear(player.getLocation(), bar.distance()))
-                continue;
-            RuleContext ctx = RuleDispatcher.playerContext("actionbar", mine, compiled, player);
-            player.sendActionBar(Lang.get().parse(ctx.resolve(bar.text(), ctx.triggerTarget()), player));
-        }
+        OptionalLong left = secondsUntilReset(mine, System.currentTimeMillis());
+        Broadcasts.actionbar(mine, compiled, left.isPresent() ? left.getAsLong() : null);
     }
 
     private CompiledMine compiled(Mine mine) {

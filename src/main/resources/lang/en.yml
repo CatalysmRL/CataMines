@@ -194,6 +194,13 @@ command:
     description: "Opens the mine GUI."
     usage: "/cm gui"
 
+# Messages a mine sends to players near it. Switch them on in config.yml (mine-defaults) or in a mine's settings:
+# warnings, reset-message, actionbar. <mine> is the mine's display name, <time> the time until the reset.
+mine:
+  warning: "<prefix> <aqua><mine> <gray>resets in <green><time><gray>!"
+  reset: "<prefix> <aqua><mine> <gray>has been reset!"
+  actionbar: "<aqua><mine> <gray>resets in <green><time>"
+
 # Your own texts, usable in mine files as <lang:custom.your-key>
 custom:
   example: "<gold>A text of your own, used in mine files as \\<lang:custom.example>"

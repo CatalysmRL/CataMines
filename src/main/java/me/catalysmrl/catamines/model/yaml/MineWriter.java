@@ -10,6 +10,7 @@ import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
+import org.jetbrains.annotations.Nullable;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.Yaml;
 
@@ -71,6 +72,11 @@ public final class MineWriter {
     }
 
     /** Only settings that differ from the defaults. */
+    private static void putIfSet(Map<String, Object> map, String key, @Nullable Object value) {
+        if (value != null)
+            map.put(key, value);
+    }
+
     private static Map<String, Object> settings(MineSettings settings) {
         // Only what the mine sets itself; the rest comes from mine-defaults
         Map<String, Object> map = new LinkedHashMap<>();
@@ -89,14 +95,16 @@ public final class MineWriter {
         }
         if (settings.dropsTo() != null)
             map.put("drops-to", choice(settings.dropsTo()));
-        if (settings.actionbar() != null && settings.actionbar().isOff()) {
-            map.put("actionbar", "off");
-        } else if (settings.actionbar() != null) {
-            Map<String, Object> bar = new LinkedHashMap<>();
-            bar.put("distance", number(settings.actionbar().distance()));
-            bar.put("text", settings.actionbar().text());
-            map.put("actionbar", bar);
-        }
+        putIfSet(map, "warnings", settings.warnings());
+        if (settings.warningTimes() != null)
+            map.put("warning-times", settings.warningTimes().stream().map(Durations::format).toList());
+        putIfSet(map, "reset-message", settings.resetMessage());
+        putIfSet(map, "actionbar", settings.actionbar());
+        if (settings.broadcastDistance() != null)
+            map.put("broadcast-distance", number(settings.broadcastDistance()));
+        putIfSet(map, "warning-text", settings.warningText());
+        putIfSet(map, "reset-text", settings.resetText());
+        putIfSet(map, "actionbar-text", settings.actionbarText());
         if (settings.breakRequires() != null)
             map.put("break-requires", new ArrayList<>(settings.breakRequires()));
         if (settings.breakDenied() != null)

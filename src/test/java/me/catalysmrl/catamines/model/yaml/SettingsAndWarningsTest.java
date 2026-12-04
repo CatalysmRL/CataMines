@@ -30,7 +30,13 @@ class SettingsAndWarningsTest {
                   reset-teleport: location
                   reset-teleport-location: { world: world, x: 110.5, y: 125, z: 110.5, yaw: 90 }
                   drops-to: inventory
-                  actionbar: { distance: 15, text: "&bresets in <mine.next-reset>" }
+                  warnings: true
+                  warning-times: [2m, 30s]
+                  reset-message: false
+                  actionbar: true
+                  broadcast-distance: 15
+                  warning-text: "<mine> in <time>"
+                  actionbar-text: "&bresets in <mine.next-reset>"
                   break-requires: [ "permission{p=mines.use}", "enchant{e=efficiency, min=3}" ]
                   break-denied: "&cYour tool is too weak!"
                 """), "test");
@@ -39,7 +45,14 @@ class SettingsAndWarningsTest {
         assertEquals(MineSettings.ResetTeleport.LOCATION, s.resetTeleport());
         assertEquals(new MineSettings.Position("world", 110.5, 125, 110.5, 90, 0), s.resetTeleportLocation());
         assertEquals(MineSettings.DropsTo.INVENTORY, s.dropsTo());
-        assertEquals(new MineSettings.Actionbar(15, "&bresets in <mine.next-reset>"), s.actionbar());
+        assertEquals(true, s.warnings());
+        assertEquals(List.of(java.time.Duration.ofMinutes(2), java.time.Duration.ofSeconds(30)), s.warningTimes());
+        assertEquals(false, s.resetMessage());
+        assertEquals(true, s.actionbar());
+        assertEquals(15.0, s.broadcastDistance());
+        assertEquals("<mine> in <time>", s.warningText());
+        assertNull(s.resetText());
+        assertEquals("&bresets in <mine.next-reset>", s.actionbarText());
         assertEquals(List.of("permission{p=mines.use}", "enchant{e=efficiency, min=3}"), s.breakRequires());
         assertEquals("&cYour tool is too weak!", s.breakDenied());
     }
@@ -49,9 +62,10 @@ class SettingsAndWarningsTest {
         MineDefinition mine = MineReader.read(mine(VARIANT + """
                 settings:
                   reset-teleport: none
-                  actionbar: { text: "hi" }
+                  actionbar: true
+                  warning-times: [1m, 5s]
+                  reset-text: "hi"
                 """), "test");
-        assertEquals(10, mine.settings().actionbar().distance());
 
         String written = MineWriter.write(mine);
         assertEquals(mine, MineReader.read(written, "test"), written);
@@ -68,12 +82,17 @@ class SettingsAndWarningsTest {
                 settings:
                   reset-teleport: location
                   drops-to: chest
-                  actionbar: { distance: -1 }
+                  actionbar: { distance: 10, text: old }
+                  warnings: yes please
+                  warning-times: [soon]
+                  broadcast-distance: -1
                   autopickup: true
                 """));
         assertProblem(problems, "settings.drops-to: 'chest' isn't one of ground, inventory");
-        assertProblem(problems, "settings.actionbar.distance: must be 0 or more");
-        assertProblem(problems, "settings.actionbar.text: is required");
+        assertProblem(problems, "settings.actionbar: is now true or false");
+        assertProblem(problems, "settings.warnings: must be true or false");
+        assertProblem(problems, "settings.warning-times[0]: 'soon' isn't a duration");
+        assertProblem(problems, "settings.broadcast-distance: must be 0 or more");
         assertProblem(problems, "settings.autopickup: unknown key");
     }
 

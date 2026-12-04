@@ -56,17 +56,15 @@ reset:
 
 settings:
   reset-teleport: top
-  actionbar:
-    distance: 10
-    text: "&b<mine.display-name> &7resets in &a<mine.next-reset>"
+  # Built-in messages for players within broadcast-distance (texts in lang/en.yml)
+  warnings: true
+  warning-times: [60s, 30s, 10s]
+  reset-message: true
+  actionbar: true
+  broadcast-distance: 10
 
-on-reset:
-  # Everyone inside the mine or within 10 blocks of it
-  - "message{m=\"&7<mine.display-name> &7has been reset.\"} @playersNearMine{d=10}"
-
+# Extras on top of the built-in messages: a title and a sound for the last five seconds
 on-warning:
-  - at: [60s, 30s, 10s]
-    do: [ "message{m=\"&b<mine.display-name> &7resets in &a<warning.time>\"} @playersNearMine{d=10}" ]
   - at: [5s, 4s, 3s, 2s, 1s]
     do:
       - "title{t=\"&c<warning.seconds>\", s=\"&7until reset\", in=0, stay=25, out=5} @playersNearMine{d=10}"

@@ -184,6 +184,8 @@ public final class MineResetter {
         mine.finishReset();
         try {
             // Before moving trapped players: rules targeting players in the mine must still find them
+            if (MineSettings.on(compiledMine.definition().settings().resetMessage()))
+                Broadcasts.reset(mine, compiledMine);
             RuleDispatcher.fireReset(mine, compiledMine, plan);
         } finally {
             moveTrappedPlayers(compiledMine, steps);
