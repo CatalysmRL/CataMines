@@ -170,11 +170,11 @@ command:
     usage: "/cm redefine \\<mine[:region]>"
 
   timer:
-    invalid-unit: "<prefix> <red>Invalid time unit <gold><unit><red>!"
+    invalid-time: "<prefix> <gold><time> <red>isn't a time. Use e.g. 30s, 10m or 1h30m."
     success: "<prefix> <gray><mine> now resets every <green><time><gray>."
     disabled: "<prefix> <gray><mine> no longer resets on a timer."
     description: "Sets how often a mine resets."
-    usage: "/cm timer \\<mine> \\<amount> [s|m|h|d] | off"
+    usage: "/cm timer \\<mine> \\<time like 7m30s> | off"
 
   resetpercentage:
     success: "<prefix> <gray><mine> now resets below <green><percent>% <gray>blocks left."
@@ -194,12 +194,40 @@ command:
     description: "Opens the mine GUI."
     usage: "/cm gui"
 
+# How times are written. Wherever a message has a time, three styles are available:
+#   <time>        7:45
+#   <time-short>  7m45s, with the letters below
+#   <time-long>   7 minutes 45 seconds, with the words below
+# For the words, give a text per number ("1"), per range ("2-4") or for all other numbers (other).
+# <n> is the number.
+time:
+  short:
+    day: "d"
+    hour: "h"
+    minute: "m"
+    second: "s"
+  long:
+    separator: " "
+    day:
+      1: "1 day"
+      other: "<n> days"
+    hour:
+      1: "1 hour"
+      other: "<n> hours"
+    minute:
+      1: "1 minute"
+      other: "<n> minutes"
+    second:
+      1: "1 second"
+      other: "<n> seconds"
+
 # Messages a mine sends to players near it. Switch them on in config.yml (mine-defaults) or in a mine's settings:
-# warnings, reset-message, actionbar. <mine> is the mine's display name, <time> the time until the reset.
+# warnings, reset-message, actionbar. <mine> is the mine's display name; <time>, <time-short> and <time-long> the
+# time until the reset.
 mine:
   warning: "<prefix> <aqua><mine> <gray>resets in <green><time><gray>!"
   reset: "<prefix> <aqua><mine> <gray>has been reset!"
-  actionbar: "<aqua><mine> <gray>resets in <green><time>"
+  actionbar: "<green><time>"
 
 # Your own texts, usable in mine files as <lang:custom.your-key>
 custom:

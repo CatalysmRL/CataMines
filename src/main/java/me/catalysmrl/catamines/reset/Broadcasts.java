@@ -2,19 +2,17 @@ package me.catalysmrl.catamines.reset;
 
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.lang.Message;
-import me.catalysmrl.catamines.model.MineSettings;
-import me.catalysmrl.catamines.model.yaml.Durations;
 import me.catalysmrl.catamines.rules.RuleContext;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
-import java.time.Duration;
 import java.util.function.Consumer;
 
 /**
@@ -28,23 +26,21 @@ final class Broadcasts {
     }
 
     static void warning(Mine mine, CompiledMine compiled, long seconds) {
-        MineSettings settings = compiled.definition().settings();
-        String time = Durations.format(Duration.ofSeconds(seconds));
+        String own = compiled.definition().settings().warningText();
         forPlayersNear(compiled, player -> player.sendMessage(
-                text(settings.warningText(), Message.MINE_WARNING, mine, compiled, player, "warning", time)));
+                text(own, Message.MINE_WARNING, mine, compiled, player, "warning", seconds)));
     }
 
     static void reset(Mine mine, CompiledMine compiled) {
-        MineSettings settings = compiled.definition().settings();
+        String own = compiled.definition().settings().resetText();
         forPlayersNear(compiled, player -> player.sendMessage(
-                text(settings.resetText(), Message.MINE_RESET, mine, compiled, player, "reset", "")));
+                text(own, Message.MINE_RESET, mine, compiled, player, "reset", 0)));
     }
 
-    static void actionbar(Mine mine, CompiledMine compiled, @Nullable Long secondsLeft) {
-        MineSettings settings = compiled.definition().settings();
-        String time = secondsLeft == null ? "-" : Durations.format(Duration.ofSeconds(secondsLeft));
+    static void actionbar(Mine mine, CompiledMine compiled, long secondsLeft) {
+        String own = compiled.definition().settings().actionbarText();
         forPlayersNear(compiled, player -> player.sendActionBar(
-                text(settings.actionbarText(), Message.MINE_ACTIONBAR, mine, compiled, player, "actionbar", time)));
+                text(own, Message.MINE_ACTIONBAR, mine, compiled, player, "actionbar", secondsLeft)));
     }
 
     private static void forPlayersNear(CompiledMine compiled, Consumer<Player> action) {
@@ -56,16 +52,14 @@ final class Broadcasts {
         }
     }
 
-    /** {@code <mine>} (display name) and {@code <time>} work in both; own texts also take rule placeholders. */
+    /** {@code <mine>} (display name) and the times work in both; own texts also take rule placeholders. */
     private static Component text(@Nullable String own, Message fallback, Mine mine, CompiledMine compiled,
-            Player player, String trigger, String time) {
-        Component displayName = Lang.get().parse(compiled.definition().displayName(), player);
-        if (own == null) {
-            return fallback.placeholders().size() == 1 ? fallback.component(player, displayName)
-                    : fallback.component(player, displayName, time);
-        }
+            Player player, String trigger, long seconds) {
+        TagResolver name = Placeholder.component("mine", Lang.get().parse(compiled.definition().displayName(), player));
+        TagResolver time = Lang.get().time(seconds, player);
+        if (own == null)
+            return fallback.component(player, name, time);
         RuleContext ctx = RuleDispatcher.playerContext(trigger, mine, compiled, player);
-        return Lang.get().parse(ctx.resolve(own, ctx.triggerTarget()), player,
-                Placeholder.component("mine", displayName), Placeholder.unparsed("time", time));
+        return Lang.get().parse(ctx.resolve(own, ctx.triggerTarget()), player, name, time);
     }
 }

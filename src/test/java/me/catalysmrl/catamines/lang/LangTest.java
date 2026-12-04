@@ -144,6 +144,38 @@ class LangTest {
     }
 
     @Test
+    void formatsTimesInThreeStyles() throws Exception {
+        Translations en = new Translations(Map.of(), Map.of("en", LangFiles.read(bundled("en"))), "en");
+        assertEquals("7:45", TimeFormat.clock(465));
+        assertEquals("0:05", TimeFormat.clock(5));
+        assertEquals("1:02:03", TimeFormat.clock(3723));
+        assertEquals("26:00:00", TimeFormat.clock(93600));
+        assertEquals("7m45s", TimeFormat.compact(en, "en", 465));
+        assertEquals("1d2h", TimeFormat.compact(en, "en", 93600));
+        assertEquals("0s", TimeFormat.compact(en, "en", 0));
+        assertEquals("7 minutes 45 seconds", TimeFormat.words(en, "en", 465));
+        assertEquals("1 minute 1 second", TimeFormat.words(en, "en", 61));
+        assertEquals("1 hour", TimeFormat.words(en, "en", 3600));
+        assertEquals("0 seconds", TimeFormat.words(en, "en", 0));
+    }
+
+    @Test
+    void timeWordsSupportRangesForLanguagesWithMorePluralForms() {
+        // Polish-style: 1 minuta, 2-4 minuty, 5+ minut
+        Translations pl = new Translations(Map.of("pl", Map.of(
+                "time.long.separator", " i ",
+                "time.long.minute.1", "1 minuta",
+                "time.long.minute.2-4", "<n> minuty",
+                "time.long.minute.other", "<n> minut",
+                "time.long.second.other", "<n> s")), Map.of(), "pl");
+        assertEquals("1 minuta", TimeFormat.words(pl, "pl", 60));
+        assertEquals("3 minuty i 5 s", TimeFormat.words(pl, "pl", 185));
+        assertEquals("7 minut", TimeFormat.words(pl, "pl", 420));
+        // A language's forms are never mixed with English ones
+        assertEquals(Map.of("other", "<n> s"), pl.section("pl", "time.long.second"));
+    }
+
+    @Test
     void placeholdersAreInsertedAsPlainText() {
         // Player input can't inject formatting
         String text = PlainTextComponentSerializer.plainText().serialize(MiniMessage.miniMessage()

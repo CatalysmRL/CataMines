@@ -59,6 +59,29 @@ public record Translations(Map<String, Map<String, Object>> files, Map<String, M
         return List.of(value != null ? (String) value : "<red>Missing text: " + key);
     }
 
+    /**
+     * The texts under {@code prefix} ({@code time.long.minute} → {@code 1}, {@code other}, ...) from the first
+     * language in the lookup order that has any, so forms of one language are never mixed with another's.
+     */
+    public Map<String, String> section(String language, String prefix) {
+        String start = prefix + ".";
+        for (String lang : List.of(language, defaultLanguage, ENGLISH)) {
+            for (Map<String, Map<String, Object>> source : List.of(files, bundled)) {
+                Map<String, Object> file = source.get(lang);
+                if (file == null)
+                    continue;
+                Map<String, String> section = new java.util.LinkedHashMap<>();
+                file.forEach((key, value) -> {
+                    if (key.startsWith(start) && value instanceof String text)
+                        section.put(key.substring(start.length()), text);
+                });
+                if (!section.isEmpty())
+                    return section;
+            }
+        }
+        return Map.of();
+    }
+
     public boolean has(String key) {
         return lookup(ENGLISH, key) != null;
     }

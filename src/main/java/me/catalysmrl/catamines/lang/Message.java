@@ -154,7 +154,7 @@ public final class Message {
     public static final Message REDEFINE_DESCRIPTION = of("command.redefine.description");
     public static final Message REDEFINE_USAGE = of("command.redefine.usage");
 
-    public static final Message TIMER_INVALID_FORMAT = of("command.timer.invalid-unit", "unit");
+    public static final Message TIMER_INVALID_FORMAT = of("command.timer.invalid-time", "time");
     public static final Message TIMER_SUCCESS = of("command.timer.success", "mine", "time");
     public static final Message TIMER_OFF = of("command.timer.disabled", "mine");
     public static final Message TIMER_DESCRIPTION = of("command.timer.description");
@@ -176,9 +176,10 @@ public final class Message {
     public static final Message GUI_USAGE = of("command.gui.usage");
 
     // ---- Mine messages (settings: warnings, reset-message, actionbar) ----
-    public static final Message MINE_WARNING = of("mine.warning", "mine", "time");
-    public static final Message MINE_RESET = of("mine.reset", "mine");
-    public static final Message MINE_ACTIONBAR = of("mine.actionbar", "mine", "time");
+    // <mine> and the times (Lang.time: <time>, <time-short>, <time-long>) are passed as optional TagResolvers
+    public static final Message MINE_WARNING = of("mine.warning");
+    public static final Message MINE_RESET = of("mine.reset");
+    public static final Message MINE_ACTIONBAR = of("mine.actionbar");
 
     // ---- Other ----
     public static final Message UPDATE_AVAILABLE = of("update-available", "version");
@@ -224,15 +225,22 @@ public final class Message {
         return Lang.get().lines(key, viewer, resolvers(args));
     }
 
+    /** Arguments for the declared placeholders, in order; {@link TagResolver} arguments are extra tags (times). */
     private TagResolver[] resolvers(Object... args) {
-        if (args.length != placeholders.size())
-            throw new IllegalArgumentException(key + " takes " + placeholders + ", got " + args.length + " arguments");
-        TagResolver[] resolvers = new TagResolver[args.length];
-        for (int i = 0; i < args.length; i++) {
-            Object arg = args[i];
-            resolvers[i] = Placeholder.component(placeholders.get(i), arg instanceof ComponentLike component
-                    ? component : Component.text(String.valueOf(arg)));
+        List<TagResolver> resolvers = new ArrayList<>();
+        int index = 0;
+        for (Object arg : args) {
+            if (arg instanceof TagResolver extra) {
+                resolvers.add(extra);
+                continue;
+            }
+            if (index >= placeholders.size())
+                throw new IllegalArgumentException(key + " takes " + placeholders + ", got more arguments");
+            resolvers.add(Placeholder.component(placeholders.get(index++), arg instanceof ComponentLike component
+                    ? component : Component.text(String.valueOf(arg))));
         }
-        return resolvers;
+        if (index != placeholders.size())
+            throw new IllegalArgumentException(key + " takes " + placeholders + ", got " + index + " arguments");
+        return resolvers.toArray(TagResolver[]::new);
     }
 }

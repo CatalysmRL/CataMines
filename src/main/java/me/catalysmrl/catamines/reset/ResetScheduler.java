@@ -119,7 +119,8 @@ public final class ResetScheduler {
                 || compiled.definition().reset().timer() == null)
             return;
         OptionalLong left = secondsUntilReset(mine, System.currentTimeMillis());
-        Broadcasts.actionbar(mine, compiled, left.isPresent() ? left.getAsLong() : null);
+        if (left.isPresent())
+            Broadcasts.actionbar(mine, compiled, left.getAsLong());
     }
 
     private CompiledMine compiled(Mine mine) {

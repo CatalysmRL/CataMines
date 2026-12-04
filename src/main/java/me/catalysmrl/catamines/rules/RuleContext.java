@@ -2,7 +2,7 @@ package me.catalysmrl.catamines.rules;
 
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.engine.rules.Placeholders;
-import me.catalysmrl.catamines.model.yaml.Durations;
+import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
@@ -64,16 +64,27 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
             case "block.x" -> String.valueOf(location.getBlockX());
             case "block.y" -> String.valueOf(location.getBlockY());
             case "block.z" -> String.valueOf(location.getBlockZ());
-            case "mine.next-reset", "mine.next-reset-seconds" -> {
+            case "mine.next-reset", "mine.next-reset-short", "mine.next-reset-long", "mine.next-reset-seconds" -> {
                 OptionalLong seconds = CataMines.getInstance().getResetScheduler()
                         .secondsUntilReset(mine, System.currentTimeMillis());
                 if (seconds.isEmpty())
                     yield "-";
                 yield key.endsWith("-seconds") ? String.valueOf(seconds.getAsLong())
-                        : Durations.format(Duration.ofSeconds(seconds.getAsLong()));
+                        : time(seconds.getAsLong(), key.substring("mine.next-reset".length()), target);
+            }
+            case "warning.time", "warning.time-short", "warning.time-long" -> {
+                String seconds = extra.get("warning.seconds");
+                yield seconds == null ? null
+                        : time(Long.parseLong(seconds), key.substring("warning.time".length()), target);
             }
             default -> extra.get(key);
         };
+    }
+
+    /** @param style "", "-short" or "-long", in the language of the target (or trigger) player */
+    private String time(long seconds, String style, @Nullable Target target) {
+        Player viewer = target != null && target.player() != null ? target.player() : player;
+        return Lang.get().time(seconds, style.isEmpty() ? "clock" : style.substring(1), viewer);
     }
 
     /** Who or where an action applies to. {@code player} is null for location-only targets. */

@@ -207,7 +207,7 @@ settings:
   reset-teleport-location: { world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }
   drops-to: ground                     # ground | inventory
   warnings: true                       # chat countdown before a timer reset
-  warning-times: [60s, 30s, 10s, 5s, 4s, 3s, 2s, 1s]
+  warning-times: [60s, 20s, 5s]
   reset-message: true                  # a message after each reset
   actionbar: true                      # countdown in the action bar (mines with a timer)
   broadcast-distance: 10
@@ -222,11 +222,11 @@ settings:
 | `reset-teleport-location` | none | Required for `reset-teleport: location`. `yaw`/`pitch` default to 0. |
 | `drops-to` | `ground` | `inventory` puts the drops of mine blocks into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drop changes. |
 | `warnings` | `false` | Chat countdown at each of `warning-times` before a timer reset. |
-| `warning-times` | 60s, 30s, 10s, 5s-1s | When the warnings come. |
+| `warning-times` | 60s, 20s, 5s | When the warnings come. |
 | `reset-message` | `false` | A message after each reset (any cause). |
 | `actionbar` | `false` | A countdown in the action bar, every second, for mines with a reset timer. |
-| `broadcast-distance` | `10` | These three go to players inside the mine or within this many blocks of it. |
-| `warning-text`, `reset-text`, `actionbar-text` | language file | Own texts instead of the language file's `mine.*` texts (the same for every player). `<mine>` is the display name, `<time>` the time left; rule placeholders like `<mine.next-reset>` work too. |
+| `broadcast-distance` | `5` | These three go to players inside the mine or within this many blocks of it. |
+| `warning-text`, `reset-text`, `actionbar-text` | language file | Own texts instead of the language file's `mine.*` texts (the same for every player). `<mine>` is the display name, `<time>`/`<time-short>`/`<time-long>` the time left (see "Times"); rule placeholders like `<mine.next-reset>` work too. |
 | `break-requires` | none | Conditions (rule syntax) that must all hold to break a mine block, checked after protection plugins. Bypass: `catamines.bypass.requirements` (not in `catamines.*`). |
 | `break-denied` | none | Message when `break-requires` denies a break. |
 
@@ -269,7 +269,7 @@ on-warning:
 
 Each rule runs once per countdown at each of its `at` times (a lag spike that skips seconds doesn't skip warnings).
 Only timer resets are warned about; `remaining-below` resets can't be predicted. Extra placeholders:
-`<warning.time>` (like `1m30s`) and `<warning.seconds>`.
+`<warning.time>` (`1:30`, also `-short` `1m30s` and `-long` `1 minute 30 seconds`) and `<warning.seconds>`.
 
 More triggers (`on-empty`, `on-enter`, ...) use the same rule format.
 
@@ -333,7 +333,7 @@ action{arg=value,...} @targeter{arg=value} ?condition{arg=value} ?!negatedCondit
   when the mine loads (in the console and in `/cm info`), with the path to the line.
 
 Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
-`<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<mine.next-reset>` (like `4m10s`, `-` without a
+`<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<mine.next-reset>` (`4:10`; `-short` and `-long` too; `-` without a
 timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`, `<block.x>`/`.y`/`.z`, the trigger's own
 (like `<warning.time>`), and PlaceholderAPI `%...%` when installed (for the target's player).
 
@@ -405,7 +405,7 @@ language files.
 ```yaml
 settings:
   warnings: false              # chat countdown before a reset
-  warning-times: [60s, 30s, 10s, 5s, 4s, 3s, 2s, 1s]
+  warning-times: [60s, 20s, 5s]
   reset-message: false         # "<mine> has been reset!"
   actionbar: false             # countdown in the action bar
   broadcast-distance: 10       # players within this many blocks of the mine see them
@@ -414,6 +414,11 @@ settings:
 
 One switch in `mine-defaults` turns a message on for every mine, the same switch in a mine's `settings` for one
 mine. `on-warning`/`on-reset` stay for anything beyond that (titles, sounds, commands) and run in addition.
+
+**Times.** Every time in a message comes in three styles: `<time>` is a clock (`7:45`, `1:02:03`), `<time-short>`
+uses the unit letters from `time.short.*` (`7m45s`), `<time-long>` the words from `time.long.<unit>.*` (`7 minutes
+45 seconds`). Each unit has a text per number (`1`), per range (`2-4`) or for `other` numbers, with `<n>` for the
+number, so languages with several plural forms can be translated. `/cm timer` takes the short style (`7m30s`).
 
 **In code.** `lang/Message` constants declare each key with its placeholder names (`of("command.reset.success",
 "mine")`); call sites pass arguments in that order. A unit test checks every key exists in every bundled
@@ -430,6 +435,9 @@ Status: phases 1-3 and 5 are done and the old code is gone. Phase 4 is partly do
 GUI and no commands for adding regions/variants yet). v2 parity: settings, warnings, reset teleport, tool
 conditions, drops, item library, `mine-defaults`, the language system and message switches are done (phase 4b,
 see "Language system"). Next: the GUI, then integrations.
+
+Polish before release (collected along the way): config and language file comments only explain usage, nothing
+about how the plugin works inside; review all default texts and their wording.
 
 Open smaller items: plain WorldEdit fills large mines in one tick (spreading over ticks isn't built), a
 `<reset.cause>` placeholder and condition (timer / remaining / command), commands for adding regions, variants

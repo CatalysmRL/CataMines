@@ -4,7 +4,6 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.Vector3;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
-import me.catalysmrl.catamines.model.yaml.Durations;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Location;
@@ -66,7 +65,6 @@ public final class RuleDispatcher {
             return;
         RuleContext ctx = new RuleContext(WARNING, mine, compiled, null, null, center(compiled, ResetPlan.EMPTY),
                 null, null, Map.of(
-                        "warning.time", Durations.format(Duration.ofSeconds(seconds)),
                         "warning.seconds", String.valueOf(seconds)));
         RuleEvaluator.run(rules, ctx);
     }

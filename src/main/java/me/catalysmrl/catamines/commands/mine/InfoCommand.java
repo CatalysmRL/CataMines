@@ -57,14 +57,14 @@ public class InfoCommand extends SubCommand {
         MineState state = mine.state();
         long now = System.currentTimeMillis();
         Component last = state.lastReset() == 0 ? Message.INFO_TIME_NEVER.component(sender)
-                : Message.INFO_TIME_AGO.component(sender, Durations.format(Duration.ofSeconds((now - state.lastReset()) / 1000)));
+                : Message.INFO_TIME_AGO.component(sender, Lang.get().time((now - state.lastReset()) / 1000, "short", sender));
         Component next;
         if (mine.isResetting()) {
             next = Message.INFO_TIME_RESETTING.component(sender);
         } else {
             OptionalLong seconds = plugin.getResetScheduler().secondsUntilReset(mine, now);
             next = seconds.isEmpty() ? Message.INFO_TIME_NONE.component(sender)
-                    : Message.INFO_TIME_IN.component(sender, Durations.format(Duration.ofSeconds(seconds.getAsLong())));
+                    : Message.INFO_TIME_IN.component(sender, Lang.get().time(seconds.getAsLong(), "short", sender));
         }
         Message.INFO_STATE.send(sender, state.remainingBlocks(), state.totalBlocks(),
                 Math.round(state.remainingPercent()), last, next);
@@ -98,7 +98,7 @@ public class InfoCommand extends SubCommand {
 
     private static Component describe(CommandSender sender, ResetConditions reset) {
         List<Component> parts = new ArrayList<>();
-        reset.timerOptional().ifPresent(timer -> parts.add(Message.INFO_RESET_TIMER.component(sender, Durations.format(timer))));
+        reset.timerOptional().ifPresent(timer -> parts.add(Message.INFO_RESET_TIMER.component(sender, Lang.get().time(timer.toSeconds(), "short", sender))));
         reset.remainingBelowOptional().ifPresent(p ->
                 parts.add(Message.INFO_RESET_REMAINING.component(sender, SetCommand.format(p))));
         return parts.isEmpty() ? Message.INFO_RESET_MANUAL.component(sender)

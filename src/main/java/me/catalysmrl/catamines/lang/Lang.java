@@ -3,6 +3,7 @@ package me.catalysmrl.catamines.lang;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.Tag;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
@@ -198,6 +199,29 @@ public final class Lang {
     /** MiniMessage and {@code &} codes only, no {@code <prefix>}/{@code <lang:...>}. */
     private static Component plain(String text) {
         return MiniMessage.miniMessage().deserialize(LegacyColors.toMiniMessage(text));
+    }
+
+    /** {@code <time>}, {@code <time-short>}, {@code <time-long>} for a number of seconds, in {@code viewer}'s language. */
+    public TagResolver time(long seconds, @Nullable CommandSender viewer) {
+        return time("time", seconds, viewer);
+    }
+
+    /** Like {@link #time(long, CommandSender)}, named {@code <name>}, {@code <name-short>}, {@code <name-long>}. */
+    public TagResolver time(String name, long seconds, @Nullable CommandSender viewer) {
+        String language = language(viewer);
+        return TagResolver.resolver(
+                Placeholder.unparsed(name, TimeFormat.clock(seconds)),
+                Placeholder.unparsed(name + "-short", TimeFormat.compact(translations, language, seconds)),
+                Placeholder.unparsed(name + "-long", TimeFormat.words(translations, language, seconds)));
+    }
+
+    /** A time as text in one of the styles: {@code clock}, {@code short} or {@code long}. */
+    public String time(long seconds, String style, @Nullable CommandSender viewer) {
+        return switch (style) {
+            case "short" -> TimeFormat.compact(translations, language(viewer), seconds);
+            case "long" -> TimeFormat.words(translations, language(viewer), seconds);
+            default -> TimeFormat.clock(seconds);
+        };
     }
 
     /** For places that need a plain legacy string (PlaceholderAPI). */

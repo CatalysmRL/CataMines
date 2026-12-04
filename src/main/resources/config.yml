@@ -12,11 +12,11 @@ mine-defaults:
     # set one to true to switch it on for every mine, or in a mine's own settings for that mine only.
     # The texts are in the language files (lang/en.yml, "mine:" section).
     warnings: false              # chat countdown before a timer reset, at warning-times
-    warning-times: [60s, 30s, 10s, 5s, 4s, 3s, 2s, 1s]
+    warning-times: [60s, 20s, 5s]
     reset-message: false         # a message after each reset
     actionbar: false             # countdown in the action bar (mines with a timer)
-    broadcast-distance: 10
+    broadcast-distance: 5
     # To use the same text for every player instead of the language files, set it here:
-    # warning-text: "<aqua><mine> <gray>resets in <green><time>"
+    # warning-text: "<aqua><mine> <gray>resets in <green><time>"   (<time> 7:45, <time-short> 7m45s, <time-long> 7 minutes 45 seconds)
     # reset-text: "<aqua><mine> <gray>has been reset!"
-    # actionbar-text: "<aqua><mine> <gray>resets in <green><time>"
+    # actionbar-text: "<green><time>"

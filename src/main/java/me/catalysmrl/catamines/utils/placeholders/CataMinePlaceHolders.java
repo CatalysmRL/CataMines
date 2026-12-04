@@ -4,6 +4,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.model.yaml.Durations;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.lang.TimeFormat;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
@@ -70,7 +71,7 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
                 if (seconds.isEmpty())
                     yield "-";
                 yield identifier.startsWith("nextresetseconds") ? String.valueOf(seconds.getAsLong())
-                        : Durations.format(Duration.ofSeconds(seconds.getAsLong()));
+                        : TimeFormat.clock(seconds.getAsLong());
             }
             default -> null;
         };

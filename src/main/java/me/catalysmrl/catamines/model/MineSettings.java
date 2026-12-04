@@ -60,9 +60,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
      * doesn't start broadcasting; texts come from the language files.
      */
     public static final MineSettings BUILT_IN = new MineSettings(ResetTeleport.TOP, null, DropsTo.GROUND, List.of(),
-            "", false, List.of(Duration.ofSeconds(60), Duration.ofSeconds(30), Duration.ofSeconds(10),
-            Duration.ofSeconds(5), Duration.ofSeconds(4), Duration.ofSeconds(3), Duration.ofSeconds(2),
-            Duration.ofSeconds(1)), false, false, 10.0, null, null, null);
+            "", false, List.of(Duration.ofSeconds(60), Duration.ofSeconds(20), Duration.ofSeconds(5)),
+            false, false, 5.0, null, null, null);
 
     public MineSettings {
         breakRequires = breakRequires == null ? null : List.copyOf(breakRequires);

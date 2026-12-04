@@ -50,7 +50,7 @@ class MineDefaultsTest {
         assertEquals(true, s.actionbar());
         assertEquals("default bar", s.actionbarText());
         assertEquals(false, s.warnings()); // built-in: off
-        assertEquals(10.0, s.broadcastDistance());
+        assertEquals(5.0, s.broadcastDistance());
         assertEquals(List.of(), s.breakRequires()); // built-in
         // Per trigger: the mine's own on-reset replaces the default one, on-warning comes from the defaults
         assertEquals(List.of("message{m=own reset}"), effective.triggers().get("reset").getFirst().actions());
