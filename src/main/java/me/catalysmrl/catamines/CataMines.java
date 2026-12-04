@@ -2,6 +2,7 @@ package me.catalysmrl.catamines;
 
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import me.catalysmrl.catamines.command.CataCommand;
+import me.catalysmrl.catamines.gui.MenuListener;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.model.yaml.MineFormatException;
 import me.catalysmrl.catamines.model.yaml.MineReader;
@@ -74,6 +75,7 @@ public final class CataMines extends JavaPlugin {
         resetScheduler = new ResetScheduler(this, mineRegistry, resetter);
         resetScheduler.start();
         getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter), this);
+        getServer().getPluginManager().registerEvents(new MenuListener(this), this);
 
         cataCommand = new CataCommand(this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,

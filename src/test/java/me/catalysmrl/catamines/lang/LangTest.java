@@ -47,6 +47,39 @@ class LangTest {
     }
 
     @Test
+    void noKeyIsAYamlBooleanWord() throws Exception {
+        // YAML reads keys like on/off/yes/no as true/false, so such a text could never be found
+        for (String language : Lang.BUNDLED) {
+            for (String key : LangFiles.read(bundled(language)).keySet()) {
+                for (String part : key.split("\\."))
+                    assertFalse(part.equals("true") || part.equals("false"), language + ": key " + key);
+            }
+        }
+    }
+
+    @Test
+    void everyGuiIconHasItsTextsAndPlaceholders() throws Exception {
+        List<String> problems = new ArrayList<>();
+        for (String language : Lang.BUNDLED) {
+            Map<String, Object> texts = LangFiles.read(bundled(language));
+            for (me.catalysmrl.catamines.gui.Icons.Icon icon : me.catalysmrl.catamines.gui.Icons.all()) {
+                Object name = texts.get(icon.key() + ".name");
+                if (name == null) {
+                    problems.add(language + ": missing " + icon.key() + ".name");
+                    continue;
+                }
+                Object lore = texts.get(icon.key() + ".lore");
+                String all = name + "\n" + (lore == null ? "" : lore.toString());
+                for (String placeholder : icon.placeholders()) {
+                    if (!all.contains("<" + placeholder + ">"))
+                        problems.add(language + ": " + icon.key() + " doesn't use <" + placeholder + ">");
+                }
+            }
+        }
+        assertEquals(List.of(), problems);
+    }
+
+    @Test
     void bundledTextsAreValidMiniMessage() throws Exception {
         Map<String, Object> texts = LangFiles.read(bundled("en"));
         TagResolver anything = TagResolver.resolver("prefix", (args, ctx) -> null); // unknown tags stay text

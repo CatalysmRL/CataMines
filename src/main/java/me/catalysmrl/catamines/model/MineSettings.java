@@ -86,6 +86,43 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
                 or(actionbarText, fallback.actionbarText));
     }
 
+    // ---- Copies with one setting changed (null = not set here, use mine-defaults) ----
+
+    public MineSettings withResetTeleport(@Nullable ResetTeleport mode, @Nullable Position location) {
+        return new MineSettings(mode, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
+                resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+    }
+
+    public MineSettings withDropsTo(@Nullable DropsTo dropsTo) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+                warningTimes, resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+    }
+
+    public MineSettings withWarnings(@Nullable Boolean warnings) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+                warningTimes, resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+    }
+
+    public MineSettings withWarningTimes(@Nullable List<Duration> warningTimes) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+                warningTimes, resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+    }
+
+    public MineSettings withResetMessage(@Nullable Boolean resetMessage) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+                warningTimes, resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+    }
+
+    public MineSettings withActionbar(@Nullable Boolean actionbar) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+                warningTimes, resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+    }
+
+    public MineSettings withBroadcastDistance(@Nullable Double broadcastDistance) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+                warningTimes, resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+    }
+
     private static <T> @Nullable T or(@Nullable T value, @Nullable T fallback) {
         return value != null ? value : fallback;
     }

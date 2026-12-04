@@ -190,9 +190,8 @@ command:
     usage: "/cm teleport \\<mine> [player]"
 
   gui:
-    disabled: "<prefix> <red>The GUI isn't available in this version yet."
-    description: "Opens the mine GUI."
-    usage: "/cm gui"
+    description: "Opens the mine menus."
+    usage: "/cm gui [mine]"
 
 # How times are written. Wherever a message has a time, three styles are available:
 #   <time>        7:45
@@ -228,6 +227,196 @@ mine:
   warning: "<prefix> <aqua><mine> <gray>resets in <green><time><gray>!"
   reset: "<prefix> <aqua><mine> <gray>has been reset!"
   actionbar: "<green><time>"
+
+# The mine menus (/cm gui). Items have a name and an optional lore (a list of lines).
+gui:
+  back:
+    name: "<gray>« Back"
+  close:
+    name: "<red>Close"
+  previous-page:
+    name: "<gold>« Previous page"
+    lore: ["<gray>Page <page>/<pages>"]
+  next-page:
+    name: "<gold>Next page »"
+    lore: ["<gray>Page <page>/<pages>"]
+  cancel:
+    name: "<dark_red><bold>CANCEL"
+
+  value:
+    enabled: "<green>on"
+    disabled: "<red>off"
+    source-mine: "<dark_gray>(set for this mine)"
+    source-defaults: "<dark_gray>(default from config.yml)"
+    teleport-top: "on top of the mine"
+    teleport-none: "stay where they are"
+    teleport-location: "to <location>"
+    drops-ground: "on the ground"
+    drops-inventory: "into the inventory"
+
+  input:
+    hint: "<gray>Type it in chat, or <red>cancel<gray>."
+    cancelled: "<prefix> <gray>Cancelled."
+    timeout: "<prefix> <gray>No answer, cancelled."
+    timer: "<prefix> <gray>How often should the mine reset? For example <aqua>10m<gray>, <aqua>7m30s <gray>or <aqua>1h<gray>."
+    remaining-below: "<prefix> <gray>Reset when how many percent of the blocks are left? For example <aqua>25<gray>."
+    warning-times: "<prefix> <gray>When should the warnings come? For example <aqua>60s, 20s, 5s<gray>, or <aqua>default<gray>."
+    display-name: "<prefix> <gray>The new display name? Colors like <aqua>&b <gray>or <aqua>\\<aqua> <gray>work."
+    rename: "<prefix> <gray>The new name? Letters, numbers, - and _ only."
+    invalid-times: "<prefix> <gold><input> <red>aren't times. Use e.g. 60s, 20s, 5s."
+
+  list:
+    title: "<dark_gray>Mines"
+    mine:
+      name: "<aqua><display-name>"
+      lore:
+        - "<dark_gray><mine>"
+        - ""
+        - "<gray>Blocks left: <green><percent>%"
+        - "<gray>Next reset: <green><next>"
+        - ""
+        - "<yellow>Click to open"
+    mine-suspended:
+      name: "<red>✖ <display-name>"
+      lore:
+        - "<dark_gray><mine>"
+        - ""
+        - "<red>Suspended: <problems> problem(s)"
+        - "<gray>See /cm info <mine> or /cm reload"
+        - ""
+        - "<yellow>Click to open"
+    mine-broken:
+      name: "<red>✖ <mine>.yml"
+      lore:
+        - "<red>The file has errors and isn't loaded."
+        - "<gray>See /cm reload <mine>"
+
+  mine:
+    title: "<dark_gray>Mine <mine>"
+    composition:
+      name: "<gold>Composition"
+      lore:
+        - "<gray><blocks> block(s) in <variants> variant(s)"
+        - ""
+        - "<dark_gray>Editing comes with the next update."
+        - "<dark_gray>Until then: /cm set, /cm unset"
+    timer:
+      name: "<gold>Reset timer: <yellow><timer>"
+      lore:
+        - "<gray>Resets the mine this often."
+        - ""
+        - "<yellow>Left click <gray>to type a time"
+        - "<yellow>Shift left/right click <gray>+1 / -1 minute"
+        - "<yellow>Right click <gray>to turn off"
+    remaining-below:
+      name: "<gold>Reset when blocks left are below: <yellow><remaining>"
+      lore:
+        - "<gray>Resets the mine early when it's mined out."
+        - ""
+        - "<yellow>Left click <gray>to type a percentage"
+        - "<yellow>Shift left/right click <gray>+5 / -5%"
+        - "<yellow>Right click <gray>to turn off"
+    settings:
+      name: "<gold>Settings"
+      lore:
+        - "<gray>Warnings: <warnings>"
+        - "<gray>Reset message: <reset-message>"
+        - "<gray>Action bar: <actionbar>"
+        - ""
+        - "<yellow>Click to change"
+    name:
+      name: "<gold>Name: <reset><display-name>"
+      lore:
+        - "<dark_gray><mine>"
+        - ""
+        - "<yellow>Left click <gray>to change the display name"
+        - "<yellow>Right click <gray>to rename the mine"
+    reset:
+      name: "<red>Reset mine"
+    teleport:
+      name: "<light_purple>Teleport to mine"
+      lore: ["<gray>To the top of the mine"]
+    delete:
+      name: "<dark_red><bold>Delete <mine>"
+      lore: ["<gray>Can be undone with /cm undo"]
+    running:
+      name: "<green>Mine is running"
+      lore:
+        - "<gray>Blocks left: <green><left><gray>/<green><total> <gray>(<percent>%)"
+        - "<gray>Next reset: <green><next>"
+        - "<gray>Last reset: <green><last>"
+    suspended:
+      name: "<gray>Mine is suspended"
+      lore:
+        - "<red><problems> problem(s) in the mine file."
+        - "<gray>It doesn't reset or give rewards until"
+        - "<gray>they're fixed: see /cm info <mine>"
+
+
+  settings:
+    title: "<dark_gray>Settings of <mine>"
+    warnings:
+      name: "<gold>Warnings: <state>"
+      lore:
+        - "<gray>Chat countdown before a timer reset."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to switch"
+        - "<yellow>Right click <gray>for the default"
+    warning-times:
+      name: "<gold>Warning times: <yellow><times>"
+      lore:
+        - "<gray>When the warnings come."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to type times"
+        - "<yellow>Right click <gray>for the default"
+    actionbar:
+      name: "<gold>Action bar countdown: <state>"
+      lore:
+        - "<gray>Time until the reset above the hotbar."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to switch"
+        - "<yellow>Right click <gray>for the default"
+    reset-message:
+      name: "<gold>Reset message: <state>"
+      lore:
+        - "<gray>A message after each reset."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to switch"
+        - "<yellow>Right click <gray>for the default"
+    broadcast-distance:
+      name: "<gold>Message distance: <yellow><distance> blocks"
+      lore:
+        - "<gray>Players this close to the mine get the messages."
+        - "<source>"
+        - ""
+        - "<yellow>Left/right click <gray>+1/-1, <yellow>shift <gray>+5/-5"
+        - "<yellow>Q <gray>for the default"
+    reset-teleport:
+      name: "<gold>Players in the mine on reset: <yellow><mode>"
+      lore:
+        - "<gray>Where players inside the mine go when it resets."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to change (\"to ...\" uses your position)"
+        - "<yellow>Right click <gray>for the default"
+    drops-to:
+      name: "<gold>Drops go: <yellow><mode>"
+      lore:
+        - "<gray>Where blocks mined here drop."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to switch"
+        - "<yellow>Right click <gray>for the default"
+
+  confirm:
+    title: "<dark_gray>Are you sure?"
+    delete:
+      name: "<green><bold>CONFIRM"
+      lore: ["<red>Deletes <mine> <gray>(/cm undo brings it back)"]
 
 # Your own texts, usable in mine files as <lang:custom.your-key>
 custom:

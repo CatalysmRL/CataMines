@@ -1,0 +1,121 @@
+package me.catalysmrl.catamines.gui;
+
+import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.lang.Message;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Menu items whose name and lore come from the language files: {@code <key>.name} and {@code <key>.lore} (a list,
+ * optional). Placeholders work like in {@link Message}. A unit test checks every icon's texts exist.
+ */
+public final class Icons {
+
+    /** An item text in the language files with its named placeholders. */
+    public record Icon(String key, List<String> placeholders) {
+    }
+
+    private static final List<Icon> ALL = new ArrayList<>();
+
+    // ---- Navigation ----
+    public static final Icon BACK = of("gui.back");
+    public static final Icon CLOSE = of("gui.close");
+    public static final Icon PREVIOUS_PAGE = of("gui.previous-page", "page", "pages");
+    public static final Icon NEXT_PAGE = of("gui.next-page", "page", "pages");
+    public static final Icon CANCEL = of("gui.cancel");
+
+    // ---- Mine list ----
+    public static final Icon LIST_MINE = of("gui.list.mine", "mine", "display-name", "percent", "next");
+    public static final Icon LIST_MINE_SUSPENDED = of("gui.list.mine-suspended", "mine", "display-name", "problems");
+    public static final Icon LIST_MINE_BROKEN = of("gui.list.mine-broken", "mine");
+
+    // ---- Mine ----
+    public static final Icon MINE_COMPOSITION = of("gui.mine.composition", "blocks", "variants");
+    public static final Icon MINE_TIMER = of("gui.mine.timer", "timer");
+    public static final Icon MINE_REMAINING = of("gui.mine.remaining-below", "remaining");
+    public static final Icon MINE_SETTINGS = of("gui.mine.settings", "warnings", "reset-message", "actionbar");
+    public static final Icon MINE_NAME = of("gui.mine.name", "display-name", "mine");
+    public static final Icon MINE_RESET = of("gui.mine.reset");
+    public static final Icon MINE_TELEPORT = of("gui.mine.teleport");
+    public static final Icon MINE_DELETE = of("gui.mine.delete", "mine");
+    public static final Icon MINE_RUNNING = of("gui.mine.running", "left", "total", "percent", "next", "last");
+    public static final Icon MINE_SUSPENDED = of("gui.mine.suspended", "problems", "mine");
+
+    // ---- Settings ----
+    public static final Icon SETTINGS_WARNINGS = of("gui.settings.warnings", "state", "source");
+    public static final Icon SETTINGS_WARNING_TIMES = of("gui.settings.warning-times", "times", "source");
+    public static final Icon SETTINGS_RESET_MESSAGE = of("gui.settings.reset-message", "state", "source");
+    public static final Icon SETTINGS_ACTIONBAR = of("gui.settings.actionbar", "state", "source");
+    public static final Icon SETTINGS_DISTANCE = of("gui.settings.broadcast-distance", "distance", "source");
+    public static final Icon SETTINGS_TELEPORT = of("gui.settings.reset-teleport", "mode", "source");
+    public static final Icon SETTINGS_DROPS_TO = of("gui.settings.drops-to", "mode", "source");
+
+    // ---- Confirm ----
+    public static final Icon CONFIRM_DELETE = of("gui.confirm.delete", "mine");
+
+    private Icons() {
+    }
+
+    private static Icon of(String key, String... placeholders) {
+        Icon icon = new Icon(key, List.of(placeholders));
+        ALL.add(icon);
+        return icon;
+    }
+
+    public static List<Icon> all() {
+        return Collections.unmodifiableList(ALL);
+    }
+
+    /** An item with the icon's name and lore in {@code viewer}'s language. */
+    public static ItemStack item(Material material, Icon icon, Player viewer, Object... args) {
+        return item(new ItemStack(material), icon, viewer, args);
+    }
+
+    public static ItemStack item(ItemStack base, Icon icon, Player viewer, Object... args) {
+        TagResolver[] placeholders = Message.placeholders(icon.key(), icon.placeholders(), args);
+        Component name = Lang.get().text(icon.key() + ".name", viewer, placeholders);
+        List<Component> lore = Lang.get().translations().has(icon.key() + ".lore")
+                ? Lang.get().lines(icon.key() + ".lore", viewer, placeholders) : List.of();
+        return named(base, name, lore);
+    }
+
+    /** Makes an item glint, e.g. for a switch that is on. */
+    public static ItemStack glow(ItemStack item, boolean glow) {
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null && glow) {
+            meta.setEnchantmentGlintOverride(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public static ItemStack filler() {
+        return named(new ItemStack(Material.GRAY_STAINED_GLASS_PANE), Component.empty(), List.of());
+    }
+
+    private static ItemStack named(ItemStack base, Component name, List<Component> lore) {
+        ItemStack item = base.clone();
+        item.setAmount(1);
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null)
+            return item;
+        // Item texts are italic unless said otherwise
+        meta.displayName(name.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+        meta.lore(lore.stream()
+                .map(line -> line.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE))
+                .toList());
+        meta.addItemFlags(ItemFlag.values());
+        item.setItemMeta(meta);
+        return item;
+    }
+}

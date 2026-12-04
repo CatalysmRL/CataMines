@@ -66,6 +66,11 @@ public final class MineResetter {
     /**
      * The compiled form of a mine's current definition, cached until the definition changes. Main thread only.
      */
+    /** The mine as it runs, with {@code mine-defaults} filled in, even if it can't be compiled. */
+    public MineDefinition effective(Mine mine) {
+        return defaults.applyTo(mine.definition());
+    }
+
     public CompiledMine compile(Mine mine) throws CompiledMine.CompileException {
         MineDefinition definition = mine.definition();
         Compiled cached = compiled.get(mine.name());

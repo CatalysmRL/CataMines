@@ -171,7 +171,30 @@ public final class Message {
     public static final Message TELEPORT_DESCRIPTION = of("command.teleport.description");
     public static final Message TELEPORT_USAGE = of("command.teleport.usage");
 
-    public static final Message GUI_DISABLED = of("command.gui.disabled");
+
+    // ---- GUI (item texts are in gui/Icons) ----
+    public static final Message GUI_TITLE_LIST = of("gui.list.title");
+    public static final Message GUI_TITLE_MINE = of("gui.mine.title", "mine");
+    public static final Message GUI_TITLE_SETTINGS = of("gui.settings.title", "mine");
+    public static final Message GUI_TITLE_CONFIRM = of("gui.confirm.title");
+    public static final Message GUI_ON = of("gui.value.enabled");
+    public static final Message GUI_OFF = of("gui.value.disabled");
+    public static final Message GUI_SOURCE_MINE = of("gui.value.source-mine");
+    public static final Message GUI_SOURCE_DEFAULTS = of("gui.value.source-defaults");
+    public static final Message GUI_TELEPORT_TOP = of("gui.value.teleport-top");
+    public static final Message GUI_TELEPORT_NONE = of("gui.value.teleport-none");
+    public static final Message GUI_TELEPORT_LOCATION = of("gui.value.teleport-location", "location");
+    public static final Message GUI_DROPS_GROUND = of("gui.value.drops-ground");
+    public static final Message GUI_DROPS_INVENTORY = of("gui.value.drops-inventory");
+    public static final Message GUI_INPUT_HINT = of("gui.input.hint");
+    public static final Message GUI_INPUT_CANCELLED = of("gui.input.cancelled");
+    public static final Message GUI_INPUT_TIMEOUT = of("gui.input.timeout");
+    public static final Message GUI_PROMPT_TIMER = of("gui.input.timer");
+    public static final Message GUI_PROMPT_REMAINING = of("gui.input.remaining-below");
+    public static final Message GUI_PROMPT_WARNING_TIMES = of("gui.input.warning-times");
+    public static final Message GUI_PROMPT_DISPLAY_NAME = of("gui.input.display-name");
+    public static final Message GUI_PROMPT_RENAME = of("gui.input.rename");
+    public static final Message GUI_INVALID_TIMES = of("gui.input.invalid-times", "input");
     public static final Message GUI_DESCRIPTION = of("command.gui.description");
     public static final Message GUI_USAGE = of("command.gui.usage");
 
@@ -225,8 +248,15 @@ public final class Message {
         return Lang.get().lines(key, viewer, resolvers(args));
     }
 
-    /** Arguments for the declared placeholders, in order; {@link TagResolver} arguments are extra tags (times). */
     private TagResolver[] resolvers(Object... args) {
+        return placeholders(key, placeholders, args);
+    }
+
+    /**
+     * Arguments for declared placeholders, in order: a {@link Component} keeps its formatting, anything else is
+     * plain text. {@link TagResolver} arguments are extra tags (like times) and don't count.
+     */
+    public static TagResolver[] placeholders(String key, List<String> names, Object... args) {
         List<TagResolver> resolvers = new ArrayList<>();
         int index = 0;
         for (Object arg : args) {
@@ -234,13 +264,13 @@ public final class Message {
                 resolvers.add(extra);
                 continue;
             }
-            if (index >= placeholders.size())
-                throw new IllegalArgumentException(key + " takes " + placeholders + ", got more arguments");
-            resolvers.add(Placeholder.component(placeholders.get(index++), arg instanceof ComponentLike component
+            if (index >= names.size())
+                throw new IllegalArgumentException(key + " takes " + names + ", got more arguments");
+            resolvers.add(Placeholder.component(names.get(index++), arg instanceof ComponentLike component
                     ? component : Component.text(String.valueOf(arg))));
         }
-        if (index != placeholders.size())
-            throw new IllegalArgumentException(key + " takes " + placeholders + ", got " + index + " arguments");
+        if (index != names.size())
+            throw new IllegalArgumentException(key + " takes " + names + ", got " + index + " arguments");
         return resolvers.toArray(TagResolver[]::new);
     }
 }

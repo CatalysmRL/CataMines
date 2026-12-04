@@ -33,6 +33,7 @@ permissions:
       catamines.timer: true
       catamines.resetpercentage: true
       catamines.gui: true
+      catamines.settings: true
       catamines.reload: true
       catamines.item: true
       catamines.confirm: true
@@ -87,7 +88,10 @@ permissions:
     description: Lets you reset a mine by blocks left.
     default: op
   catamines.gui:
-    description: Lets you open the gui.
+    description: Lets you open the mine menus. Changes need the permission of the matching command.
+    default: op
+  catamines.settings:
+    description: Lets you change mine settings in the GUI (messages, teleport, drops).
     default: op
   catamines.reload:
     description: Lets you reload all mine files.

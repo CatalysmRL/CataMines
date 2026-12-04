@@ -1,0 +1,171 @@
+package me.catalysmrl.catamines.gui;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.command.CommandErrors;
+import me.catalysmrl.catamines.lang.Message;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.logging.Level;
+
+/**
+ * A chest menu for one player. Subclasses place items with {@link #set} in {@link #draw()}; the navigation bar
+ * gets filler glass. Menus with more than one row have a navigation bar in the last row: back (if there's a parent menu) in the
+ * corner, close in the middle. Clicks never move items and play a click sound. Main thread only.
+ */
+public abstract class Menu implements InventoryHolder {
+
+    /** What a click does. */
+    @FunctionalInterface
+    public interface Click {
+        void run(ClickType type);
+    }
+
+    protected final CataMines plugin;
+    protected final Player player;
+    protected final @Nullable Menu parent;
+    private final Map<Integer, Click> clicks = new HashMap<>();
+    private Inventory inventory;
+
+    protected Menu(CataMines plugin, Player player, @Nullable Menu parent) {
+        this.plugin = plugin;
+        this.player = player;
+        this.parent = parent;
+    }
+
+    protected abstract Component title();
+
+    /** Places this menu's items; called on open and on every {@link #refresh()}. */
+    protected abstract void draw();
+
+    protected int rows() {
+        return 6;
+    }
+
+    protected final int size() {
+        return rows() * 9;
+    }
+
+    /** First slot of the navigation bar (the last row). */
+    protected final int bar() {
+        return size() - 9;
+    }
+
+    /** Whether the menu is redrawn every second while open (live countdowns). */
+    protected boolean live() {
+        return false;
+    }
+
+    public void open() {
+        inventory = Bukkit.createInventory(this, size(), title());
+        refresh();
+        player.openInventory(inventory);
+    }
+
+    /** Redraws everything, e.g. after a change. */
+    public void refresh() {
+        if (inventory == null)
+            return;
+        clicks.clear();
+        inventory.clear();
+        if (rows() > 1) {
+            if (parent != null)
+                set(bar(), Icons.item(Material.ARROW, Icons.BACK, player), type -> parent.open());
+            set(bar() + 4, Icons.item(Material.BARRIER, Icons.CLOSE, player), type -> player.closeInventory());
+        }
+        draw();
+        // Glass only along the navigation bar
+        if (rows() > 1) {
+            ItemStack filler = Icons.filler();
+            for (int slot = bar(); slot < size(); slot++) {
+                if (inventory.getItem(slot) == null)
+                    inventory.setItem(slot, filler);
+            }
+        }
+    }
+
+    protected void set(int slot, ItemStack item, @Nullable Click click) {
+        inventory.setItem(slot, item);
+        if (click != null)
+            clicks.put(slot, click);
+        else
+            clicks.remove(slot);
+    }
+
+    /** Called by {@link MenuListener} for clicks in this menu's own slots. */
+    void click(int slot, ClickType type) {
+        Click click = clicks.get(slot);
+        // Two fast left clicks arrive as LEFT, LEFT and then an extra DOUBLE_CLICK: skip that one
+        if (click == null || type == ClickType.DOUBLE_CLICK)
+            return;
+        sound(Sound.UI_BUTTON_CLICK);
+        click.run(type);
+    }
+
+    boolean isLive() {
+        return live();
+    }
+
+    protected void sound(Sound sound) {
+        player.playSound(player.getLocation(), sound, 0.3f, 1f);
+    }
+
+    /** Opens this menu again a tick later (after a command ran or chat input). */
+    protected void reopenLater() {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (player.isOnline())
+                open();
+        });
+    }
+
+    /**
+     * Runs a CataMines command as the player, so permissions, messages and undo are the same as typing it.
+     *
+     * @param permission the command's name ({@code catamines.<name>}, or {@code catamines.<name>.<mine>})
+     * @return whether it ran
+     */
+    protected boolean command(String permission, String mine, String args) {
+        if (!allowed(permission, mine))
+            return false;
+        try {
+            player.performCommand("catamines " + args);
+        } catch (RuntimeException e) {
+            // A command error (like an invalid value) isn't caught on this path: show it like the command would
+            Throwable cause = e;
+            while (cause != null && !(cause instanceof CommandSyntaxException))
+                cause = cause.getCause();
+            if (cause instanceof CommandSyntaxException syntax)
+                CommandErrors.send(player, syntax);
+            else
+                plugin.getLogger().log(Level.SEVERE, "Menu command /catamines " + args + " failed", e);
+            return false;
+        }
+        return true;
+    }
+
+    /** Checks {@code catamines.<permission>} or its per-mine form; tells the player if not. */
+    protected boolean allowed(String permission, String mine) {
+        if (player.hasPermission("catamines." + permission) || player.hasPermission("catamines." + permission + "." + mine))
+            return true;
+        Message.NO_PERMISSION.send(player);
+        sound(Sound.BLOCK_NOTE_BLOCK_BASS);
+        return false;
+    }
+
+    @Override
+    public @NotNull Inventory getInventory() {
+        return inventory;
+    }
+}
