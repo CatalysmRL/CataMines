@@ -1,24 +1,28 @@
 # CataMines
 
-A mines management plugin
+A mines management plugin for Paper servers.
 
-- Create mines
-- Manage via GUI
-- Fast and stable
-- Custom drop tables
-- Great features for SkyMining servers
-- Fortune support
+- Mines that reset on a timer, when they're mined out, or by command
+- Random block compositions with variants, several regions per mine and schematics
+- WorldEdit patterns and blocks with NBT (player heads, loot chests, ...)
+- Custom drops with Fortune support, and an item library for custom items
+- Rewards and rules on block breaks, resets and reset warnings (messages, commands, items, money, ...)
+- A GUI for everything, with undo
+- Messages in your own language and style (MiniMessage), per player
+- Great for SkyMining and prison servers
 
-## Dependency
+## Dependencies
 
 - [WorldEdit](https://enginehub.org/worldedit/#downloads)
-  / [FastAsyncWorldEdit](https://www.spigotmc.org/resources/13932)
-- [PlaceholderAPI](https://www.spigotmc.org/resources/6245) (optional)
+  or [FastAsyncWorldEdit](https://www.spigotmc.org/resources/13932) (recommended: resets run asynchronously)
+- [PlaceholderAPI](https://www.spigotmc.org/resources/6245) (optional): placeholders in messages and rules
+- [Vault](https://www.spigotmc.org/resources/34315) with an economy plugin (optional): money rewards
+- [Skript](https://github.com/SkriptLang/Skript/releases) 2.15 or newer (optional): mine events and syntax
 
 ## Compatibility
 
-- Java 8 to 21
-- Minecraft 1.13.2 - 1.20.1
+- Paper (or a fork) 1.21 - 26.3
+- Java 21 or newer
 
 ## 🔗 Links
 

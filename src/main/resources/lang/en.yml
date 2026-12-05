@@ -10,10 +10,6 @@
 
 prefix: "<gold>[<aqua>Cata<green>Mines<gold>]<reset>"
 
-update-available:
-  - "<prefix> <gray>An update for <aqua>Cata<green>Mines <gold>(v<version>) <gray>is available at:"
-  - "<light_purple><click:open_url:'https://spigotmc.org/resources/96457/'>https://spigotmc.org/resources/96457/</click>"
-
 error:
   save-failed: "<prefix> <red>Could not save mine <mine>! Check the console."
   delete-failed: "<prefix> <red>Could not delete the file of mine <mine>! Check the console."

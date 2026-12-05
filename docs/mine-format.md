@@ -480,8 +480,7 @@ Polish before release (collected along the way): config and language file commen
 about how the plugin works inside; review all default texts and their wording.
 
 Open smaller items: plain WorldEdit fills large mines in one tick (spreading over ticks isn't built), a command for adding variants and
-steps with blocks (covered by the GUI), and v2 leftovers (`announceUpdate`, `default_properties.yml`, the
-language list in `config.yml`, the README).
+steps with blocks (covered by the GUI) and an `icon:` override for mines and variants in the GUI.
 
 1. **Model and file format.** Plain data classes for mines, regions, variants, steps, block entries and roll
    modes; load/save this format with clear errors (file, path, reason). No WorldEdit in the model, so it can be

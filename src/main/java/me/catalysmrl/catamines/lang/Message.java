@@ -256,9 +256,6 @@ public final class Message {
     public static final Message MINE_RESET = of("mine.reset");
     public static final Message MINE_ACTIONBAR = of("mine.actionbar");
 
-    // ---- Other ----
-    public static final Message UPDATE_AVAILABLE = of("update-available", "version");
-
     private final String key;
     private final List<String> placeholders;
 
