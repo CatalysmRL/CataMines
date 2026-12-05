@@ -1,0 +1,17 @@
+# Named rules that mines can use, so the same rewards don't have to be copied into every mine.
+# Run one from any rule line with: rule{r=<name>, <parameter>=<value>} @<targeter>
+# In the called rule, @trigger is the player it was called for, and <param.name> is a parameter.
+# "params" lists the parameters: a list of names (all needed), or name: default (~ means needed).
+# "if", "do" and "cooldown" work like in mine files. Reload with /cm reload.
+#
+# Example. In a mine: rule{r=jackpot, amount=500} @trigger
+#
+# jackpot:
+#   params:
+#     amount: 100
+#     sound: entity.player.levelup
+#   cooldown: 10s
+#   do:
+#     - money{amount=<param.amount>} @trigger
+#     - sound{s=<param.sound>} @trigger
+#     - message{m="<gold><trigger.name> <gray>hit the jackpot of <gold><param.amount>!"} @playersNearMine

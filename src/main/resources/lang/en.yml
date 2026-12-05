@@ -48,6 +48,7 @@ command:
     broken: "<red>✖ <mine>.yml <gray>couldn't be loaded:"
     defaults: "<red>✖ config.yml <gray>mine-defaults has problems (the previous ones stay in use):"
     items: "<red>✖ items.yml <gray>has problems:"
+    rules: "<red>✖ rules.yml <gray>has problems:"
     lang: "<red>✖ lang/ <gray>has problems:"
     problem: "<gray>   - <white><problem>"
     more: "<gray>   ...and <count> more, see the console"

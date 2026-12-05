@@ -114,6 +114,12 @@ public final class CompiledRules {
                 .toList();
     }
 
+    /** Compiles a rule of {@code rules.yml}; null if it has problems (added to {@code problems}). */
+    public static @Nullable CompiledRule compileRule(Triggers.Rule rule, String path, RuleRegistry registry,
+            Logger logger, List<String> problems) {
+        return new Compiler(registry, logger, problems).rule(rule, path, null);
+    }
+
     /** Compiles a list of condition lines, like {@code settings.break-requires}. */
     public static List<CompiledRule.Condition> compileConditions(List<String> lines, String path,
             RuleRegistry registry, Logger logger, List<String> problems) {

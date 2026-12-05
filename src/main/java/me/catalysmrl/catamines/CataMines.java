@@ -38,6 +38,7 @@ public final class CataMines extends JavaPlugin {
     private final RuleRegistry ruleRegistry = new RuleRegistry();
     private MineRegistry mineRegistry;
     private ItemLibrary itemLibrary;
+    private me.catalysmrl.catamines.rules.RuleLibrary ruleLibrary;
     private MineResetter resetter;
     private me.catalysmrl.catamines.runtime.Variables variables;
     private Metrics metrics;
@@ -78,12 +79,20 @@ public final class CataMines extends JavaPlugin {
         itemLibrary = new ItemLibrary(new File(getDataFolder(), "items.yml"), getLogger());
         itemLibrary.load();
         BuiltInComponents.register(ruleRegistry);
+        if (!new File(getDataFolder(), "rules.yml").exists())
+            saveResource("rules.yml", false);
+        ruleLibrary = new me.catalysmrl.catamines.rules.RuleLibrary(getDataFolder().toPath().resolve("rules.yml"),
+                ruleRegistry, getLogger());
+        ruleLibrary.load();
         resetter = new MineResetter(this, mineRegistry, new File(getDataFolder(), "schematics"),
                 CompatibilityProvider.isFaweEnabled(), ruleRegistry);
         loadMineDefaults();
         // One tick later, when all worlds are loaded and other plugins had a chance to register rule components:
         // prepare every mine so the first reset doesn't lag
-        getServer().getScheduler().runTask(this, () -> resetter.warmUp(mineRegistry.all()));
+        getServer().getScheduler().runTask(this, () -> {
+            ruleLibrary.compileAll();
+            resetter.warmUp(mineRegistry.all());
+        });
         resetScheduler = new ResetScheduler(this, mineRegistry, resetter);
         resetScheduler.start();
         getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter), this);
@@ -178,6 +187,11 @@ public final class CataMines extends JavaPlugin {
 
     public ItemLibrary getItemLibrary() {
         return itemLibrary;
+    }
+
+    /** The named rules of rules.yml. */
+    public me.catalysmrl.catamines.rules.RuleLibrary getRuleLibrary() {
+        return ruleLibrary;
     }
 
     public MineResetter getResetter() {

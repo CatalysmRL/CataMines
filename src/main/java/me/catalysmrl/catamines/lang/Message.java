@@ -57,6 +57,7 @@ public final class Message {
     public static final Message RELOAD_MINE_NOT_FOUND = of("command.reload.mine-not-found", "mine");
     public static final Message RELOAD_DEFAULTS = of("command.reload.defaults");
     public static final Message RELOAD_ITEMS = of("command.reload.items");
+    public static final Message RELOAD_RULES = of("command.reload.rules");
     public static final Message RELOAD_LANG = of("command.reload.lang");
     public static final Message RELOAD_DESCRIPTION = of("command.reload.description");
     public static final Message RELOAD_USAGE = of("command.reload.usage");

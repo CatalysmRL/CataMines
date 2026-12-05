@@ -422,6 +422,48 @@ on-reset:
   - delvar{var=mine.player.blocks, all=true}
 ```
 
+### Rule library
+
+Rules used in many places can be written once in `plugins/CataMines/rules.yml` and called from any rule line with
+`rule{r=<name>, <parameter>=<value>}`, like MythicMobs' `skill{s=...}`:
+
+```yaml
+# rules.yml
+jackpot:
+  params:                          # name: default; ~ means it must be given
+    amount: 100
+    sound: entity.player.levelup
+  cooldown: 10s
+  do:
+    - money{amount=<param.amount>} @trigger
+    - sound{s=<param.sound>} @trigger
+    - message{m="<gold><trigger.name> <gray>hit the jackpot of <gold><param.amount>!"} @playersNearMine
+announce:
+  params: [ text ]                 # a list: all must be given
+  do:
+    - message{m="<param.text>"} @playersNearMine
+cheer:                             # just actions, no parameters
+  - sound{s=entity.villager.yes} @trigger
+```
+
+```yaml
+# a mine
+on-break:
+  - if: [ "chance{c=0.1}" ]
+    do:
+      - rule{r=jackpot, amount=<var.mine.jackpot>} @trigger
+      - rule{r=announce, text="<trigger.name> found the jackpot!"}
+```
+
+- The called rule runs once per target of the line. Inside it, `@trigger` (and `<trigger.name>`, player variables,
+  `if:` and the cooldown) is that target. The block, mine and trigger placeholders stay those of the event.
+- Parameter values are filled in by the caller, for its target: `finder=<trigger.name>` passes the name of the
+  player who broke the block, even when the rule is called for others.
+- `if:`, `do:` and `cooldown:` work like in mine files (the cooldown counts per player in each mine); `match:` and
+  `at:` don't. Rules can call other rules.
+- Unknown rule names, unknown or missing parameters and `<param.x>` without a parameter `x` are reported when the
+  mines load. `/cm reload` reloads `rules.yml`.
+
 ### Built-in components
 
 | Kind | Name | Args |
@@ -439,6 +481,7 @@ on-reset:
 | Action | `setvar` | `var`, `value`: math is worked out (`value="<var.mine.x> * 2"`, quoted because of the spaces), anything else is stored as text (`value=<trigger.name>`) |
 | Action | `addvar` | `var`, `amount` (default 1, negative to subtract, math works). A variable that isn't a number counts as 0 |
 | Action | `delvar` | `var`; `all=true` removes a `player.`/`mine.player.` variable for every player |
+| Action | `rule` (`call`) | `r`: a rule of `rules.yml`, plus its parameters (see "Rule library") |
 | Targeter | `@trigger` | the player that caused the event |
 | Targeter | `@playersInMine` | players inside any region of the mine (not players standing on top of it) |
 | Targeter | `@playersNearMine` (`@pnm`) | `d` (default 10): players inside the mine or within `d` blocks of any region's bounding box |
@@ -556,8 +599,8 @@ block lists, patterns, drops and their conditions, roll modes, schematic rotatio
 
 Without FAWE, resets are spread over ticks (`reset-ms-per-tick` in config.yml, 16x16x16 sections, step after
 step; schematic pastes in one go). The chunks of the next sections are loaded in the background and held until
-the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes, variables, comparisons and
-rule cooldowns (phase 7) are done.
+the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes, variables, comparisons,
+rule cooldowns and the rule library (phase 7) are done.
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.

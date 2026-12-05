@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.model.yaml;
 
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
+import me.catalysmrl.catamines.model.LibraryRule;
 import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
@@ -98,6 +99,96 @@ public final class MineReader {
         if (!reader.problems.isEmpty() || defaults == null)
             throw new MineFormatException("config.yml", reader.problems);
         return defaults;
+    }
+
+    private static final java.util.regex.Pattern LIBRARY_NAME = java.util.regex.Pattern.compile("[a-z0-9_-]+");
+    private static final java.util.regex.Pattern PARAM_USE = java.util.regex.Pattern.compile("<param\\.([A-Za-z0-9_-]+)>");
+
+    /**
+     * Reads {@code rules.yml}: named rules with parameters, called from mines with {@code rule{r=name}}.
+     *
+     * @return name → rule, in file order; empty for an empty file
+     */
+    public static Map<String, LibraryRule> readLibrary(String yaml) throws MineFormatException {
+        Object root;
+        try {
+            root = new Yaml(new SafeConstructor(new LoaderOptions())).load(yaml);
+        } catch (YAMLException e) {
+            throw new MineFormatException("rules.yml", List.of("invalid YAML: " + e.getMessage()));
+        }
+        Map<String, LibraryRule> rules = new LinkedHashMap<>();
+        if (root == null)
+            return rules;
+        MineReader reader = new MineReader();
+        Map<String, Object> map = reader.map(root, "");
+        if (map != null) {
+            map.forEach((name, value) -> {
+                LibraryRule rule = reader.libraryRule(name, value);
+                if (rule != null)
+                    rules.put(name, rule);
+            });
+        }
+        if (!reader.problems.isEmpty())
+            throw new MineFormatException("rules.yml", reader.problems);
+        return rules;
+    }
+
+    private @Nullable LibraryRule libraryRule(String name, Object value) {
+        if (!LIBRARY_NAME.matcher(name).matches()) {
+            problem(name, "rule names may only use a-z, 0-9, _ and -");
+            return null;
+        }
+        int before = problems.size();
+        Map<String, @Nullable String> params = new LinkedHashMap<>();
+        Object ruleValue = value;
+        if (value instanceof Map<?, ?> m && m.containsKey("params")) {
+            Object raw = m.get("params");
+            if (raw instanceof List<?> list) {
+                // [ amount, sound ]: all required
+                for (Object param : list)
+                    params.put(String.valueOf(param), null);
+            } else if (raw instanceof Map<?, ?> defaults) {
+                // { amount: 10, sound: ~ }: defaults, ~ means required
+                defaults.forEach((param, def) -> params.put(String.valueOf(param),
+                        def == null ? null : def instanceof Double d ? number(d) : String.valueOf(def)));
+            } else {
+                problem(name + ".params", "must be a list of names or a section of name: default");
+            }
+            for (String param : params.keySet()) {
+                if (!LIBRARY_NAME.matcher(param).matches())
+                    problem(name + ".params." + param, "parameter names may only use a-z, 0-9, _ and -");
+                else if (param.equals("r") || param.equals("rule"))
+                    problem(name + ".params." + param, "is taken by the rule name");
+            }
+            Map<Object, Object> rest = new LinkedHashMap<>(m);
+            rest.remove("params");
+            ruleValue = rest;
+        }
+        if (ruleValue instanceof List<?>)
+            ruleValue = Map.of("do", ruleValue); // just the actions
+        if (ruleValue instanceof Map<?, ?> m && m.containsKey("match"))
+            problem(name + ".match", "only works in mine files");
+        Triggers.Rule rule = rule(ruleValue, name, "library");
+        if (rule == null || problems.size() > before)
+            return null;
+
+        // <param.x> must be declared, so typos show up here
+        List<String> lines = new ArrayList<>(rule.conditions());
+        lines.addAll(rule.actions());
+        for (String line : lines) {
+            java.util.regex.Matcher used = PARAM_USE.matcher(line);
+            while (used.find()) {
+                String param = used.group(1).toLowerCase(java.util.Locale.ROOT);
+                if (!params.containsKey(param))
+                    problem(name, "uses <param." + param + "> but has no parameter '" + param + "'"
+                            + (params.isEmpty() ? " (add params: [ " + param + " ])" : " (" + String.join(", ", params.keySet()) + ")"));
+            }
+        }
+        return problems.size() > before ? null : new LibraryRule(name, params, rule);
+    }
+
+    private static String number(double d) {
+        return d == Math.rint(d) ? Long.toString((long) d) : Double.toString(d);
     }
 
     private @Nullable MineDefaults defaults(Object value, String path) {

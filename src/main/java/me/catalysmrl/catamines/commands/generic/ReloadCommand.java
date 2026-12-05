@@ -60,6 +60,7 @@ public class ReloadCommand extends SubCommand {
         Lang.get().load();
         List<String> langProblems = Lang.get().problems();
         plugin.getItemLibrary().load(); // before the mines compile, they use its items
+        plugin.getRuleLibrary().load(); // same for the rules they call
         List<String> defaultsProblems = plugin.loadMineDefaults();
         MineRegistry.LoadResult result;
         try {
@@ -68,6 +69,7 @@ public class ReloadCommand extends SubCommand {
             plugin.getLogger().log(Level.SEVERE, "Could not reload mines", e);
             throw fail(sender, Message.COMMAND_ERROR, "reload");
         }
+        plugin.getRuleLibrary().compileAll();
         plugin.getResetter().clearCache();
         plugin.getResetter().warmUp(registry().all());
 
@@ -79,13 +81,15 @@ public class ReloadCommand extends SubCommand {
         }
         Map<String, MineFormatException> broken = registry().broken();
         List<String> itemProblems = plugin.getItemLibrary().problems();
-        if (suspended.isEmpty() && broken.isEmpty() && itemProblems.isEmpty() && defaultsProblems.isEmpty()
+        List<String> ruleProblems = plugin.getRuleLibrary().problems();
+        if (suspended.isEmpty() && broken.isEmpty() && itemProblems.isEmpty() && ruleProblems.isEmpty()
+                && defaultsProblems.isEmpty()
                 && langProblems.isEmpty()) {
             Message.RELOAD_SUCCESS.send(sender, result.loaded());
             return Command.SINGLE_SUCCESS;
         }
         Message.RELOAD_PROBLEMS.send(sender, result.loaded(),
-                suspended.size() + broken.size() + (itemProblems.isEmpty() ? 0 : 1)
+                suspended.size() + broken.size() + (itemProblems.isEmpty() ? 0 : 1) + (ruleProblems.isEmpty() ? 0 : 1)
                         + (defaultsProblems.isEmpty() ? 0 : 1) + (langProblems.isEmpty() ? 0 : 1));
         if (!langProblems.isEmpty()) {
             Message.RELOAD_LANG.send(sender);
@@ -98,6 +102,10 @@ public class ReloadCommand extends SubCommand {
         if (!itemProblems.isEmpty()) {
             Message.RELOAD_ITEMS.send(sender);
             sendProblems(sender, itemProblems);
+        }
+        if (!ruleProblems.isEmpty()) {
+            Message.RELOAD_RULES.send(sender);
+            sendProblems(sender, ruleProblems);
         }
         broken.forEach((name, e) -> {
             Message.RELOAD_BROKEN.send(sender, name);

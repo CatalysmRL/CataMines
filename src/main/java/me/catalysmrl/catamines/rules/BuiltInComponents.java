@@ -252,6 +252,7 @@ public final class BuiltInComponents {
         }, "skript");
 
         VariableComponents.register(registry);
+        registry.registerAction(new RuleCallAction(), "rule", "call");
 
         // ---- Targeters ----
         registry.registerTargeter(new RuleComponents.Targeter() {
