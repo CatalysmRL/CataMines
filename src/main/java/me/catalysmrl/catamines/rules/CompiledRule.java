@@ -22,15 +22,20 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
             Args targeterArgs, List<Condition> conditions) {
     }
 
+    private final String id;
     private final @Nullable Mask match;
     private final List<Condition> conditions;
     private final List<Line> lines;
     private final boolean isFinal;
     private final List<Long> atSeconds;
+    private final long cooldownMillis;
     private final Logger logger;
 
-    CompiledRule(@Nullable Mask match, List<Condition> conditions, List<Line> lines, boolean isFinal,
-            List<Long> atSeconds, Logger logger) {
+    /** @param id where the rule is in the mine file, for its cooldown */
+    CompiledRule(String id, @Nullable Mask match, List<Condition> conditions, List<Line> lines, boolean isFinal,
+            List<Long> atSeconds, long cooldownMillis, Logger logger) {
+        this.id = id;
+        this.cooldownMillis = cooldownMillis;
         this.match = match;
         this.conditions = List.copyOf(conditions);
         this.lines = List.copyOf(lines);
@@ -56,6 +61,8 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
 
     @Override
     public boolean conditionsHold(RuleContext ctx) {
+        if (cooldownMillis > 0 && ctx.mine().onCooldown(cooldownKey(ctx), System.currentTimeMillis()))
+            return false;
         RuleContext.Target trigger = ctx.triggerTarget();
         for (Condition condition : conditions) {
             if (!condition.test(ctx, trigger))
@@ -66,6 +73,10 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
 
     @Override
     public void run(RuleContext ctx) {
+        if (cooldownMillis > 0) {
+            long now = System.currentTimeMillis();
+            ctx.mine().startCooldown(cooldownKey(ctx), now + cooldownMillis, now);
+        }
         for (Line line : lines) {
             try {
                 for (RuleContext.Target target : line.targeter().targets(ctx, line.targeterArgs())) {
@@ -79,6 +90,11 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
                 logger.log(Level.WARNING, "Rule line failed in mine " + ctx.mine().name() + ": " + line.source(), e);
             }
         }
+    }
+
+    /** Per trigger player, or for the whole mine if there's none. */
+    private String cooldownKey(RuleContext ctx) {
+        return id + "|" + (ctx.player() == null ? "mine" : ctx.player().getUniqueId());
     }
 
     @Override

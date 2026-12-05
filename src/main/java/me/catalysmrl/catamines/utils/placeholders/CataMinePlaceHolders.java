@@ -8,6 +8,7 @@ import me.catalysmrl.catamines.lang.TimeFormat;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.Optional;
@@ -46,10 +47,31 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
         return true;
     }
 
+    /**
+     * {@code var_global.x}, {@code var_player.x}, and for mine scopes the mine first: {@code var_gold:mine.x},
+     * {@code var_gold:mine.player.x}. 0 if not set.
+     */
+    private @Nullable String variable(@Nullable OfflinePlayer player, String written) {
+        int colon = written.indexOf(':');
+        String mine = colon < 0 ? null : written.substring(0, colon);
+        me.catalysmrl.catamines.runtime.Variables.Ref ref;
+        try {
+            ref = me.catalysmrl.catamines.runtime.Variables.parse(written.substring(colon + 1));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        if (ref.scope().perMine() && (mine == null || plugin.getMineRegistry().get(mine).isEmpty()))
+            return null;
+        String value = plugin.getVariables().get(ref, mine, player == null ? null : player.getUniqueId());
+        return value == null ? "0" : value;
+    }
+
     @Override
     public String onRequest(OfflinePlayer player, @NotNull String identifier) {
         if (identifier.equals("prefix"))
             return Lang.legacy(Lang.get().text("prefix", player == null ? null : player.getPlayer()));
+        if (identifier.startsWith("var_"))
+            return variable(player, identifier.substring(4));
         int split = identifier.indexOf('_');
         if (split <= 0)
             return null;

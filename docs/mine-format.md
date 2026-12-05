@@ -54,14 +54,14 @@ variants:
           - block: diamond_block
             chance: 100
             on-break:
-              - "message{m=\"&bYou found a rare diamond block!\"} @trigger"
+              - message{m="&bYou found a rare diamond block!"} @trigger
 
 reset:
   timer: 10m
   remaining-below: 25%
 
 on-reset:
-  - "message{m=\"&7<mine.display-name> &7has been reset.\"} @playersNearMine{d=10}"
+  - message{m="&7<mine.display-name> &7has been reset."} @playersNearMine{d=10}
 ```
 
 ## Mine
@@ -149,8 +149,8 @@ as `blocks:`.
     - item: "@legendary_key"
       chance: 0.01
       on-drop:                            # rules that run when it drops
-        - "sound{s=ui.toast.challenge_complete} @trigger"
-        - "title{t=\"<gold>Legendary key!\", s=\"\"} @trigger"
+        - sound{s=ui.toast.challenge_complete} @trigger
+        - title{t="<gold>Legendary key!", s=""} @trigger
     - { item: emerald, chance: 5 }
 - block: stone
   chance: 65
@@ -192,7 +192,7 @@ across Minecraft updates. Items can also be written there by hand in `/give` syn
 drops:
   - { item: "@rare_pickaxe", chance: 1 }       # quotes are needed: YAML can't start a value with @
 on-break:
-  - "give{item=@vip_key}"
+  - give{item=@vip_key}
 ```
 
 `/cm item give <name> [player] [amount]`, `/cm item list`, `/cm item delete <name>`. Saving or deleting an item
@@ -286,11 +286,12 @@ block entry (except where noted). Drop items have their own `on-drop` (see "Drop
 ```yaml
 on-warning:
   - at: [60s, 30s, 10s]
-    do: [ "message{m=\"&b<mine.display-name> &7resets in &a<warning.time>\"} @playersNearMine{d=10}" ]
+    do:
+      - message{m="&b<mine.display-name> &7resets in &a<warning.time>"} @playersNearMine{d=10}
   - at: [5s, 4s, 3s, 2s, 1s]
     do:
-      - "title{t=\"&c<warning.seconds>\", s=\"&7until reset\", in=0, stay=25, out=5} @playersNearMine{d=10}"
-      - "sound{s=block.note_block.pling, p=2} @playersNearMine{d=10}"
+      - title{t="&c<warning.seconds>", s="&7until reset", in=0, stay=25, out=5} @playersNearMine{d=10}
+      - sound{s=block.note_block.pling, p=2} @playersNearMine{d=10}
 ```
 
 Each rule runs once per countdown at each of its `at` times (a lag spike that skips seconds doesn't skip warnings).
@@ -323,14 +324,14 @@ A rule is either a single line (shorthand) or an object:
 ```yaml
 on-break:
   # shorthand: one action line
-  - "message{m=\"&bYou found a rare diamond block!\"} @trigger"
+  - message{m="&bYou found a rare diamond block!"} @trigger
 
   # full form
   - match: "diamond_ore"                 # WorldEdit mask, only on pattern steps and higher levels
     if: [ "permission{p=mines.vip}" ]    # all must hold
     do:
-      - "message{m=\"&6VIP bonus!\"} @trigger"
-      - "money{amount=1000} @trigger"
+      - message{m="&6VIP bonus!"} @trigger
+      - money{amount=1000} @trigger
     final: true
 ```
 
@@ -340,6 +341,7 @@ on-break:
 | `if` | list of conditions | All must hold for the rule to run. |
 | `do` | list of action lines | Run in order. |
 | `final` | boolean, default `false` | Stop evaluating further rules if this rule ran. |
+| `cooldown` | duration (`30s`, `5m`) | After running, the rule doesn't run again for the same player until this much time passed (for triggers without a player, for the whole mine). Not kept over restarts. |
 
 ### Action lines
 
@@ -354,18 +356,71 @@ action{arg=value,...} @targeter{arg=value} ?condition{arg=value} ?!negatedCondit
 - **Targeter:** who or where it applies to. Defaults to `@trigger`.
 - **Inline conditions:** `?cond` must hold, `?!cond` must not. Checked per target.
 - Rule-level `if:` entries are single conditions (`permission{p=vip}`, negated with a leading `!`), checked for the
-  trigger.
+  trigger. An entry that doesn't start with a name is a comparison (see "Variables and comparisons"):
+  `if: [ "<var.mine.player.blocks> % 100 == 0" ]`.
 - Names and argument keys are case-insensitive. Unknown actions, targeters, conditions and arguments are reported
   when the mine loads (in the console and in `/cm info`), with the path to the line.
 
+In the mine file, lines don't need YAML quotes when they're in a `-` list (like in MythicMobs), so quotes inside
+them need no escaping:
+
+```yaml
+do:
+  - message{m="<gold>Nice find!"} @trigger
+  - 'message{m="<gold>Reward: 5 coins"} @trigger'   # wrap in '...' if the line has ": " or " #"
+```
+
+Wrap a line in `'...'` if it contains `: ` or ` #`, starts with `!`, `@`, `&` or `*`, or sits in a `[ ... ]`
+list. Inside a line, values can be quoted with `"` or `'`. CataMines writes lines this way when it saves a file.
+
 Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
-`<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<mine.next-reset>` (`4:10`; `-short` and `-long` too; `-` without a
+`<var.scope.name>` (a variable, `0` if not set), `<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<mine.next-reset>` (`4:10`; `-short` and `-long` too; `-` without a
 timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`, `<block.x>`/`.y`/`.z`, the trigger's own
 (like `<warning.time>`, `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command` or `plugin`; `<drop.item>`, `<drop.amount>` in `on-drop`), and PlaceholderAPI `%...%` when installed (for the target's player).
 
 When nobody triggered the event (`on-reset`), `@trigger` runs the action once without a player: console commands
 work, messages go nowhere. To message players on reset (or warn them), use `@playersNearMine` for everyone in or
 around the mine, or `@playersInMine` for only those inside it.
+
+### Variables and comparisons
+
+Rules can remember numbers and text in variables. A variable's name starts with its scope:
+
+| Scope | One value per | Example |
+|---|---|---|
+| `global.` | server | `global.diamonds-found` |
+| `mine.` | mine | `mine.jackpot` |
+| `player.` | player, the same in every mine | `player.level` |
+| `mine.player.` | player in each mine | `mine.player.blocks` |
+
+Player variables belong to the action's target (in `if:`, the player who triggered the rule); without a player they
+are skipped. Variables are kept in `plugins/CataMines/variables.yml` and survive restarts. Read them anywhere
+placeholders work with `<var.mine.jackpot>`. PlaceholderAPI: `%catamines_var_global.x%`, `%catamines_var_player.x%`,
+and with the mine first for mine scopes: `%catamines_var_gold:mine.jackpot%`, `%catamines_var_gold:mine.player.blocks%`.
+
+Math and comparisons work in `compare`, in `setvar`/`addvar` values and in number arguments (`money`, `title`
+times, ...): `+ - * / %`, parentheses, `== != < <= > >=`, `&&` (and), `||` (or), `!` (not). Text compares with
+`==` and `!=`, ignoring case (`<block.type> == diamond_ore`).
+
+```yaml
+on-break:
+  # Count every block, and fill the jackpot a little
+  - do:
+      - addvar{var=mine.player.blocks}
+      - addvar{var=mine.jackpot, amount=0.5}
+  # Every 100th block of a player in this mine
+  - if: [ "<var.mine.player.blocks> % 100 == 0" ]
+    do:
+      - message{m="<gold>That's <var.mine.player.blocks> blocks!"} @trigger
+  # A 1 in 1000 chance to win the jackpot, at most once a minute per player
+  - if: [ "chance{c=0.1}" ]
+    cooldown: 60s
+    do:
+      - money{amount=<var.mine.jackpot>} @trigger
+      - setvar{var=mine.jackpot, value=0}
+on-reset:
+  - delvar{var=mine.player.blocks, all=true}
+```
 
 ### Built-in components
 
@@ -381,6 +436,9 @@ around the mine, or `@playersInMine` for only those inside it.
 | Action | `canceldrops` | none: no vanilla drops for this block |
 | Action | `money` | `amount` (alias `a`): `10`, `2.5`, a random amount in a range `5-20`, or negative to take money. Needs Vault and an economy plugin (like EssentialsX) |
 | Action | `skript` | `function` (alias `f`): calls a Skript function with the target player and the mine's name, then the values of `args` (comma-separated, e.g. `args="5, gold"`). Values are converted to the parameter types (player, text, number). Needs Skript 2.15 or newer |
+| Action | `setvar` | `var`, `value`: math is worked out (`value="<var.mine.x> * 2"`, quoted because of the spaces), anything else is stored as text (`value=<trigger.name>`) |
+| Action | `addvar` | `var`, `amount` (default 1, negative to subtract, math works). A variable that isn't a number counts as 0 |
+| Action | `delvar` | `var`; `all=true` removes a `player.`/`mine.player.` variable for every player |
 | Targeter | `@trigger` | the player that caused the event |
 | Targeter | `@playersInMine` | players inside any region of the mine (not players standing on top of it) |
 | Targeter | `@playersNearMine` (`@pnm`) | `d` (default 10): players inside the mine or within `d` blocks of any region's bounding box |
@@ -390,6 +448,7 @@ around the mine, or `@playersInMine` for only those inside it.
 | Condition | `resetcause` (`cause`) | `c`: `timer`, `remaining`, `command` or `plugin`, several comma-separated in quotes. Only in `on-reset` |
 | Condition | `enchant` (`enchantment`) | `e` (e.g. `silk_touch`, `fortune`, datapack enchantments as `ns:id`), `min` (default 1), `max`: the tool in the main hand has it at that level |
 | Condition | `tool` | `t`/`type`: `pickaxe`, `axe`, `shovel`, `hoe`, `sword`, `hand` (empty hand), an item id (`shears`) or an item tag (`#minecraft:pickaxes`); several comma-separated in quotes (`type="pickaxe,shears"`) |
+| Condition | `compare` (`check`) | `v`: a comparison like `"<var.player.level> >= 5"`; in `if:` it can be written without `compare{...}` |
 | Condition | `holding` | `item` (vanilla syntax; without `[...]` only the type must match, with `[...]` the item must match exactly), `hand=main\|off\|any` (default main) |
 
 Examples: `break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}" ]` (v2's min-efficiency),
@@ -497,7 +556,8 @@ block lists, patterns, drops and their conditions, roll modes, schematic rotatio
 
 Without FAWE, resets are spread over ticks (`reset-ms-per-tick` in config.yml, 16x16x16 sections, step after
 step; schematic pastes in one go). The chunks of the next sections are loaded in the background and held until
-the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes (phase 7) are done.
+the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes, variables, comparisons and
+rule cooldowns (phase 7) are done.
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.

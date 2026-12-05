@@ -51,10 +51,12 @@ public record Triggers(Map<String, List<Rule>> rules) {
      * @param actions    MythicMobs-style action lines, in order
      * @param isFinal    stop evaluating further rules if this one ran
      * @param at         {@code on-warning} only: how long before the reset the rule runs
+     * @param cooldown   after running, the rule waits this long before it runs again (per player; for triggers
+     *                   without a player, for the mine); null for none
      * @param shorthand  written as a single string in the file (kept when saving)
      */
     public record Rule(@Nullable String match, List<String> conditions, List<String> actions, boolean isFinal,
-            List<Duration> at, boolean shorthand) {
+            List<Duration> at, @Nullable Duration cooldown, boolean shorthand) {
 
         public Rule {
             conditions = List.copyOf(conditions);
@@ -63,27 +65,31 @@ public record Triggers(Map<String, List<Rule>> rules) {
         }
 
         public static Rule shorthand(String action) {
-            return new Rule(null, List.of(), List.of(action), false, List.of(), true);
+            return new Rule(null, List.of(), List.of(action), false, List.of(), null, true);
         }
 
         public Rule withMatch(@Nullable String match) {
-            return new Rule(match, conditions, actions, isFinal, at, shorthand);
+            return new Rule(match, conditions, actions, isFinal, at, cooldown, shorthand);
         }
 
         public Rule withConditions(List<String> conditions) {
-            return new Rule(match, conditions, actions, isFinal, at, shorthand);
+            return new Rule(match, conditions, actions, isFinal, at, cooldown, shorthand);
         }
 
         public Rule withActions(List<String> actions) {
-            return new Rule(match, conditions, actions, isFinal, at, shorthand);
+            return new Rule(match, conditions, actions, isFinal, at, cooldown, shorthand);
         }
 
         public Rule withFinal(boolean isFinal) {
-            return new Rule(match, conditions, actions, isFinal, at, shorthand);
+            return new Rule(match, conditions, actions, isFinal, at, cooldown, shorthand);
         }
 
         public Rule withAt(List<Duration> at) {
-            return new Rule(match, conditions, actions, isFinal, at, shorthand);
+            return new Rule(match, conditions, actions, isFinal, at, cooldown, shorthand);
+        }
+
+        public Rule withCooldown(@Nullable Duration cooldown) {
+            return new Rule(match, conditions, actions, isFinal, at, cooldown, shorthand);
         }
     }
 }

@@ -15,6 +15,8 @@ public final class Mine {
     private final AtomicBoolean resetting = new AtomicBoolean();
     // The plan a running reset is placing (resets can take a while without FAWE)
     private volatile @Nullable ResetPlan placing;
+    // Rule cooldowns: key → until (millis)
+    private final java.util.Map<String, Long> cooldowns = new java.util.concurrent.ConcurrentHashMap<>();
 
     Mine(MineDefinition definition, MineState state) {
         this.definition = Objects.requireNonNull(definition);
@@ -35,6 +37,18 @@ public final class Mine {
 
     public MineState state() {
         return state;
+    }
+
+    /** Whether a rule cooldown ({@code key}: the rule and who it's for) is still running. */
+    public boolean onCooldown(String key, long now) {
+        Long until = cooldowns.get(key);
+        return until != null && until > now;
+    }
+
+    public void startCooldown(String key, long until, long now) {
+        if (cooldowns.size() > 1000)
+            cooldowns.values().removeIf(u -> u <= now); // forget expired ones now and then
+        cooldowns.put(key, until);
     }
 
     /** @return false if a reset is already running */

@@ -20,6 +20,9 @@ import java.util.Map;
 public final class LineParser {
 
     /** A syntax error with the position (0-based) in the line where it was found. */
+    /** The condition a bare comparison line becomes. */
+    public static final String COMPARE = "compare";
+
     public static class ParseException extends Exception {
         private final int position;
 
@@ -76,10 +79,16 @@ public final class LineParser {
         return new ActionLine(action, targeter, conditions);
     }
 
-    /** A rule-level condition: {@code condition{...}}, optionally negated with a leading {@code !}. */
+    /**
+     * A rule-level condition: {@code condition{...}}, optionally negated with a leading {@code !}. A line that
+     * doesn't start with a name (like {@code <var.player.blocks> >= 100}) is a comparison: {@code compare{v=...}}.
+     */
     public static ActionLine.InlineCondition parseCondition(String line) throws ParseException {
         LineParser p = new LineParser(line);
         p.skipSpaces();
+        int first = p.pos < line.length() && line.charAt(p.pos) == '!' ? p.pos + 1 : p.pos;
+        if (first < line.length() && !Character.isLetter(line.charAt(first)))
+            return new ActionLine.InlineCondition(new ActionLine.Component(COMPARE, Map.of("v", line.trim())), false);
         boolean negated = p.consume('!');
         ActionLine.InlineCondition condition = new ActionLine.InlineCondition(p.component("condition"), negated);
         p.skipSpaces();

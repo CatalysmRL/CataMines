@@ -34,11 +34,17 @@ public final class MineRegistry {
     private final Logger logger;
     private final Map<String, Mine> mines = new ConcurrentHashMap<>();
     private final Map<String, MineFormatException> broken = new ConcurrentHashMap<>();
+    private @Nullable Variables variables;
 
     public MineRegistry(Path minesDir, Path stateDir, Logger logger) {
         this.minesDir = minesDir;
         this.stateDir = stateDir;
         this.logger = logger;
+    }
+
+    /** Variables that move along when a mine is renamed and go away when it's deleted. */
+    public void setVariables(@Nullable Variables variables) {
+        this.variables = variables;
     }
 
     /** Mine files that couldn't be loaded, by file name. */
@@ -201,12 +207,16 @@ public final class MineRegistry {
         mines.remove(oldName);
         mine.setDefinition(renamed);
         mines.put(newName, mine);
+        if (variables != null)
+            variables.renameMine(oldName, newName);
     }
 
     public synchronized void delete(Mine mine) throws IOException {
         Files.deleteIfExists(mineFile(mine.name()));
         Files.deleteIfExists(stateFile(mine.name()));
         mines.remove(mine.name(), mine);
+        if (variables != null)
+            variables.deleteMine(mine.name());
     }
 
     public void saveState(Mine mine) {

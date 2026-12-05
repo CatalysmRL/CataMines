@@ -39,6 +39,7 @@ public final class CataMines extends JavaPlugin {
     private MineRegistry mineRegistry;
     private ItemLibrary itemLibrary;
     private MineResetter resetter;
+    private me.catalysmrl.catamines.runtime.Variables variables;
     private Metrics metrics;
     private ResetScheduler resetScheduler;
     private CataCommand cataCommand;
@@ -63,6 +64,16 @@ public final class CataMines extends JavaPlugin {
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "Could not load mines", e);
         }
+
+        variables = new me.catalysmrl.catamines.runtime.Variables(getDataFolder().toPath().resolve("variables.yml"));
+        try {
+            variables.load();
+        } catch (IOException e) {
+            getLogger().log(Level.SEVERE, "Could not load variables.yml", e);
+        }
+        mineRegistry.setVariables(variables);
+        // Rules change variables often (every block): save them every minute instead
+        getServer().getScheduler().runTaskTimerAsynchronously(this, this::saveVariables, 1200, 1200);
 
         itemLibrary = new ItemLibrary(new File(getDataFolder(), "items.yml"), getLogger());
         itemLibrary.load();
@@ -110,6 +121,8 @@ public final class CataMines extends JavaPlugin {
             metrics.shutdown();
         if (mineRegistry != null)
             mineRegistry.saveAllStates();
+        if (variables != null)
+            saveVariables();
         INSTANCE = null;
     }
 
@@ -122,6 +135,19 @@ public final class CataMines extends JavaPlugin {
 
     public MineRegistry getMineRegistry() {
         return mineRegistry;
+    }
+
+    /** Variables set by rules. */
+    public me.catalysmrl.catamines.runtime.Variables getVariables() {
+        return variables;
+    }
+
+    private void saveVariables() {
+        try {
+            variables.saveIfChanged();
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "Could not save variables.yml", e);
+        }
     }
 
     /** Register custom actions, targeters and conditions here (in your plugin's onEnable). */

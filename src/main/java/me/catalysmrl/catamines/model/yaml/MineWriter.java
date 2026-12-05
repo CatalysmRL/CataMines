@@ -227,7 +227,7 @@ public final class MineWriter {
 
     private static Object rule(Triggers.Rule rule) {
         if (rule.shorthand() && rule.match() == null && rule.conditions().isEmpty() && rule.actions().size() == 1
-                && !rule.isFinal() && rule.at().isEmpty())
+                && !rule.isFinal() && rule.at().isEmpty() && rule.cooldown() == null)
             return rule.actions().getFirst();
         Map<String, Object> map = new LinkedHashMap<>();
         if (!rule.at().isEmpty())
@@ -239,6 +239,8 @@ public final class MineWriter {
         map.put("do", new ArrayList<>(rule.actions()));
         if (rule.isFinal())
             map.put("final", true);
+        if (rule.cooldown() != null)
+            map.put("cooldown", Durations.format(rule.cooldown()));
         return map;
     }
 

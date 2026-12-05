@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.rules;
 
+import me.catalysmrl.catamines.engine.rules.Expression;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -36,7 +37,10 @@ public final class Args {
         return value == null ? null : ctx.resolve(value, target);
     }
 
-    /** A number, placeholders resolved; {@code fallback} if missing or not a number. */
+    /**
+     * A number, placeholders resolved, math like {@code <var.mine.jackpot> * 0.1} worked out; {@code fallback} if
+     * missing or not a number.
+     */
     public double number(RuleContext ctx, @Nullable RuleContext.Target target, double fallback, String... names) {
         String value = text(ctx, target, names);
         if (value == null)
@@ -44,7 +48,17 @@ public final class Args {
         try {
             return Double.parseDouble(value.trim());
         } catch (NumberFormatException e) {
-            return fallback;
+            Double math = math(raw(names), ctx, target);
+            return math == null ? fallback : math;
+        }
+    }
+
+    /** {@code value} worked out as math with placeholders, or null if it isn't that. */
+    public static @Nullable Double math(String value, RuleContext ctx, @Nullable RuleContext.Target target) {
+        try {
+            return Expression.parse(value).number(placeholder -> ctx.resolve(placeholder, target));
+        } catch (Expression.ExpressionException e) {
+            return null;
         }
     }
 
@@ -77,12 +91,43 @@ public final class Args {
         if (value == null || value.contains("<") || value.contains("%"))
             return;
         try {
-            double d = Double.parseDouble(value.trim());
+            double d = parseNumberOrMath(value);
             if (d < min || d > max)
                 throw new IllegalArgumentException("'" + names[0] + "' must be between " + min + " and " + max);
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("'" + names[0] + "' must be a number, got '" + value + "'");
         }
+    }
+
+    /** A plain number, or math without placeholders like {@code 60 * 5}. */
+    private static double parseNumberOrMath(String value) {
+        try {
+            return Double.parseDouble(value.trim());
+        } catch (NumberFormatException e) {
+            try {
+                return Expression.parse(value).number(p -> p);
+            } catch (Expression.ExpressionException ex) {
+                throw e;
+            }
+        }
+    }
+
+    /**
+     * @throws IllegalArgumentException if the value is given and isn't valid math or a comparison (with
+     *                                  {@code condition})
+     */
+    public void requireExpression(boolean condition, String... names) {
+        String value = raw(names);
+        if (value == null)
+            return;
+        Expression expression;
+        try {
+            expression = Expression.parse(value);
+        } catch (Expression.ExpressionException e) {
+            throw new IllegalArgumentException("'" + value + "': " + e.getMessage());
+        }
+        if (condition && !expression.isCondition())
+            throw new IllegalArgumentException("'" + value + "' doesn't compare anything, like <var.player.blocks> >= 100");
     }
 
     /** @throws IllegalArgumentException for arguments not in {@code allowed} (catches typos like {@code mesage=}) */

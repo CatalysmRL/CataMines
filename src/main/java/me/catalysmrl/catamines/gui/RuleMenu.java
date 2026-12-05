@@ -4,6 +4,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Triggers;
+import me.catalysmrl.catamines.model.yaml.Durations;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -93,6 +94,30 @@ public final class RuleMenu extends Menu {
                             ask(Message.GUI_PROMPT_MATCH, answer -> edit("match " + answer, r -> r.withMatch(answer)));
                     }
                     case RIGHT -> edit("match any", r -> r.withMatch(null));
+                    default -> {
+                    }
+                }
+            });
+        }
+
+        if (!trigger.equals("warning")) {
+            Object cooldown = rule.cooldown() == null ? Message.GUI_RULE_NO_COOLDOWN.component(player)
+                    : Durations.format(rule.cooldown());
+            set(22, Icons.item(Material.CLOCK, Icons.RULE_COOLDOWN, player, cooldown), type -> {
+                switch (type) {
+                    case LEFT -> {
+                        if (allowed("set", mine))
+                            ask(Message.GUI_PROMPT_RULE_COOLDOWN, answer -> {
+                                String time = answer.trim().chars().allMatch(Character::isDigit) ? answer.trim() + "s"
+                                        : answer.trim();
+                                Duration parsed = Durations.parse(time).filter(d -> !d.isZero()).orElse(null);
+                                if (parsed == null)
+                                    Message.GUI_INVALID_COOLDOWN.send(player, answer);
+                                else
+                                    edit("cooldown " + time, r -> r.withCooldown(parsed));
+                            });
+                    }
+                    case RIGHT -> edit("no cooldown", r -> r.withCooldown(null));
                     default -> {
                     }
                 }

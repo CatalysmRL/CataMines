@@ -27,6 +27,19 @@ class RulesTest {
     }
 
     @Test
+    void readsBareComparisonsAsCompare() throws Exception {
+        assertEquals(new ActionLine.InlineCondition(new ActionLine.Component(LineParser.COMPARE,
+                Map.of("v", "<var.mine.player.blocks> % 100 == 0")), false),
+                LineParser.parseCondition(" <var.mine.player.blocks> % 100 == 0 "));
+        assertEquals("!(<var.player.level> > 5)", LineParser.parseCondition("!(<var.player.level> > 5)").condition()
+                .args().get("v"));
+        // Names still work as before
+        ActionLine.InlineCondition negated = LineParser.parseCondition("!permission{p=vip}");
+        assertEquals("permission", negated.condition().name());
+        assertTrue(negated.negated());
+    }
+
+    @Test
     void parsesShortForms() throws Exception {
         ActionLine bare = LineParser.parseAction("canceldrops");
         assertEquals(new ActionLine.Component("canceldrops", Map.of()), bare.action());

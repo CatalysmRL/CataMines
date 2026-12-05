@@ -4,6 +4,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.engine.rules.Placeholders;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.runtime.Variables;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import me.clip.placeholderapi.PlaceholderAPI;
@@ -84,8 +85,26 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
                 yield seconds == null ? null
                         : time(Long.parseLong(seconds), key.substring("warning.time".length()), target);
             }
-            default -> extra.get(key);
+            default -> key.startsWith("var.") ? variable(key.substring(4), target) : extra.get(key);
         };
+    }
+
+    /** {@code <var.scope.name>}: the value, or 0 if it isn't set. */
+    private @Nullable String variable(String written, @Nullable Target target) {
+        Variables.Ref ref;
+        try {
+            ref = Variables.parse(written);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        String value = CataMines.getInstance().getVariables().get(ref, mine.name(), playerId(target));
+        return value == null ? "0" : value;
+    }
+
+    /** The player whose variables {@code player.} scopes use: the target's, else the trigger's. */
+    public @Nullable java.util.UUID playerId(@Nullable Target target) {
+        Player p = target != null && target.player() != null ? target.player() : player;
+        return p == null ? null : p.getUniqueId();
     }
 
     /** @param style "", "-short" or "-long", in the language of the target (or trigger) player */

@@ -93,6 +93,7 @@ public final class Icons {
     public static final Icon RULE_AT = of("gui.rule.at", "times");
     public static final Icon RULE_MATCH = of("gui.rule.match", "match");
     public static final Icon RULE_FINAL = of("gui.rule.final", "state");
+    public static final Icon RULE_COOLDOWN = of("gui.rule.cooldown", "time");
     public static final Icon LINE = of("gui.lines.line", "number", "line");
     public static final Icon ACTION_ADD = of("gui.lines.add-action");
     public static final Icon CONDITION_ADD = of("gui.lines.add-condition");

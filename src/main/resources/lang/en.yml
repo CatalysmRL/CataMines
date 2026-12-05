@@ -294,6 +294,8 @@ gui:
     action: "<prefix> <gray>The action line? For example <aqua>message{m=\"Nice find!\"} @trigger <gray>or <aqua>money{amount=50} @trigger<gray>."
     condition: "<prefix> <gray>The condition? For example <aqua>permission{p=mines.vip} <gray>or <aqua>holding{item=diamond_pickaxe}<gray>."
     rule-at: "<prefix> <gray>How long before the reset should it run? For example <aqua>60s, 10s<gray>."
+    rule-cooldown: "<prefix> <gray>How long should the rule wait before it runs again for the same player? For example <aqua>30s<gray> or <aqua>5m<gray>."
+    invalid-cooldown: "<prefix> <gold><input> <red>isn't a time. Use e.g. 30s or 5m."
     match: "<prefix> <gray>Which blocks is it for? A WorldEdit mask, for example <aqua>diamond_ore <gray>or <aqua>#existing<gray>."
     edit-invalid: "<prefix> <red>Not saved, this has a problem:"
     edit-problem: "<gray>   - <white><problem>"
@@ -702,6 +704,7 @@ gui:
     of-step: "<variant> » step <number>"
     has-match: "for <match>"
     has-at: "at <times>"
+    has-cooldown: "every <time> at most"
     has-final: "final"
     break:
       name: "<gold>On break"
@@ -762,6 +765,7 @@ gui:
     title-actions: "<dark_gray>On <trigger>, rule <number>: do"
     title-conditions: "<dark_gray>On <trigger>, rule <number>: only if"
     match-any: "any block"
+    no-cooldown: "none"
     last-action: "<prefix> <red>A rule needs an action. Delete the whole rule instead."
     delete:
       name: "<red>Delete this rule"
@@ -792,6 +796,14 @@ gui:
         - "<gray>How long before the reset."
         - ""
         - "<yellow>Click <gray>to type times"
+    cooldown:
+      name: "<gold>Cooldown: <yellow><time>"
+      lore:
+        - "<gray>After running, the rule waits this long"
+        - "<gray>before it runs again for the same player."
+        - ""
+        - "<yellow>Left click <gray>to type a time"
+        - "<yellow>Right click <gray>for no cooldown"
     final:
       name: "<gold>Final: <state>"
       lore:

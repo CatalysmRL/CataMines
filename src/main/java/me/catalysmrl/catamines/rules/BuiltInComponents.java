@@ -194,8 +194,12 @@ public final class BuiltInComponents {
                 if (target.player() == null || !vault())
                     return;
                 double[] range = Args.range(args.text(ctx, target, AMOUNT));
-                if (range == null)
-                    return;
+                if (range == null) { // math, like <var.mine.jackpot> * 0.1
+                    Double math = Args.math(args.raw(AMOUNT), ctx, target);
+                    if (math == null)
+                        return;
+                    range = new double[] { math, math };
+                }
                 double amount = range[0] + ThreadLocalRandom.current().nextDouble() * (range[1] - range[0]);
                 amount = Math.round(amount * 100) / 100.0;
                 if (amount != 0 && !VaultHook.pay(target.player(), amount) && !VaultHook.hasEconomy() && !warned) {
@@ -212,9 +216,9 @@ public final class BuiltInComponents {
                 if (!vault())
                     throw new IllegalArgumentException("needs the Vault plugin and an economy plugin");
                 String amount = args.raw(AMOUNT);
-                if (!amount.contains("<") && !amount.contains("%") && Args.range(amount) == null)
+                if (Args.range(amount) == null && !isMath(amount))
                     throw new IllegalArgumentException("'amount' must be a number like 10 or 2.5, a range like "
-                            + "5-20, or negative to take money, got '" + amount + "'");
+                            + "5-20, math like <var.mine.jackpot> * 0.1, or negative to take money, got '" + amount + "'");
             }
         }, "money");
 
@@ -246,6 +250,8 @@ public final class BuiltInComponents {
                     throw new IllegalArgumentException("'" + function + "' isn't a function name");
             }
         }, "skript");
+
+        VariableComponents.register(registry);
 
         // ---- Targeters ----
         registry.registerTargeter(new RuleComponents.Targeter() {
@@ -525,6 +531,15 @@ public final class BuiltInComponents {
 
     private static java.time.Duration ticks(double ticks) {
         return java.time.Duration.ofMillis((long) (ticks * 50));
+    }
+
+    /** Whether {@code value} is math (or a placeholder), not a comparison. */
+    private static boolean isMath(String value) {
+        try {
+            return !me.catalysmrl.catamines.engine.rules.Expression.parse(value).isCondition();
+        } catch (me.catalysmrl.catamines.engine.rules.Expression.ExpressionException e) {
+            return false;
+        }
     }
 
     private static ItemStack item(RuleContext ctx, RuleContext.Target target, Args args) {

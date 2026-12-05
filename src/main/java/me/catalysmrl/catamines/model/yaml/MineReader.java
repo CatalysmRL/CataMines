@@ -47,7 +47,7 @@ public final class MineReader {
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
     private static final Set<String> DROP_KEYS = Set.of("item", "amount", "chance", "fortune", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
-    private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "final", "at");
+    private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "final", "at", "cooldown");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining-below");
     private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
             "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text", "actionbar-text",
@@ -584,10 +584,18 @@ public final class MineReader {
         if (actions != null && actions.isEmpty())
             problem(path + ".do", "needs at least one action");
         Boolean isFinal = bool(map, "final", path, false);
+        Duration cooldown = null;
+        if (map.containsKey("cooldown")) {
+            List<Duration> parsed = durations(map.get("cooldown"), path + ".cooldown");
+            if (parsed != null && parsed.size() == 1 && !parsed.getFirst().isZero())
+                cooldown = parsed.getFirst();
+            else if (parsed != null)
+                problem(path + ".cooldown", "must be one duration like 30s or 5m");
+        }
 
         if (conditions == null || actions == null || isFinal == null || at == null)
             return null;
-        return new Triggers.Rule(match, conditions, actions, isFinal, at, false);
+        return new Triggers.Rule(match, conditions, actions, isFinal, at, cooldown, false);
     }
 
     /** A duration or a list of them: {@code 10s} or {@code [60s, 10s]}; plain numbers are seconds. */

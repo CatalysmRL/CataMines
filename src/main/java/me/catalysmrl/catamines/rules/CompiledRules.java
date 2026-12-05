@@ -277,7 +277,8 @@ public final class CompiledRules {
             if (problems.size() > before)
                 return null;
             List<Long> at = rule.at().stream().map(java.time.Duration::toSeconds).toList();
-            return new CompiledRule(mask, conditions, lines, rule.isFinal(), at, logger);
+            long cooldown = rule.cooldown() == null ? 0 : rule.cooldown().toMillis();
+            return new CompiledRule(path, mask, conditions, lines, rule.isFinal(), at, cooldown, logger);
         }
 
         private @Nullable CompiledRule.Line line(String source, ActionLine parsed, String path) {

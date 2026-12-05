@@ -89,7 +89,7 @@ public final class RuleListMenu extends PagedMenu<Integer> {
                 return;
             }
             editRules(this, mine, scope, trigger, "add", rules -> {
-                rules.add(new Triggers.Rule(null, List.of(), List.of(action), false, at, false));
+                rules.add(new Triggers.Rule(null, List.of(), List.of(action), false, at, null, false));
                 return rules;
             });
         });
@@ -103,6 +103,8 @@ public final class RuleListMenu extends PagedMenu<Integer> {
             extras.add(Message.GUI_RULE_HAS_MATCH.component(player, rule.match()));
         if (!rule.at().isEmpty())
             extras.add(Message.GUI_RULE_HAS_AT.component(player, times(rule.at())));
+        if (rule.cooldown() != null)
+            extras.add(Message.GUI_RULE_HAS_COOLDOWN.component(player, Durations.format(rule.cooldown())));
         if (rule.isFinal())
             extras.add(Message.GUI_RULE_HAS_FINAL.component(player));
         Component extra = Component.join(JoinConfiguration.separator(Component.text(", ")), extras);

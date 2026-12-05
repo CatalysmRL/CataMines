@@ -1,0 +1,70 @@
+package me.catalysmrl.catamines.runtime;
+
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class VariablesTest {
+
+    private static final UUID ALEX = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID STEVE = UUID.fromString("00000000-0000-0000-0000-000000000002");
+
+    @Test
+    void parsesScopes() {
+        assertEquals(new Variables.Ref(Variables.Scope.MINE_PLAYER, "blocks"), Variables.parse("mine.player.blocks"));
+        assertEquals(new Variables.Ref(Variables.Scope.MINE, "jackpot"), Variables.parse("Mine.Jackpot"));
+        assertEquals(new Variables.Ref(Variables.Scope.PLAYER, "level"), Variables.parse("player.level"));
+        assertEquals(new Variables.Ref(Variables.Scope.GLOBAL, "x"), Variables.parse("global.x"));
+        assertEquals("mine.player.blocks", Variables.parse("mine.player.blocks").toString());
+        assertThrows(IllegalArgumentException.class, () -> Variables.parse("blocks"));
+        assertThrows(IllegalArgumentException.class, () -> Variables.parse("player.a b"));
+        assertThrows(IllegalArgumentException.class, () -> Variables.parse("mine."));
+    }
+
+    @Test
+    void keepsScopesApart() {
+        Variables vars = new Variables(Path.of("unused.yml"));
+        Variables.Ref minePlayer = Variables.parse("mine.player.blocks");
+        Variables.Ref player = Variables.parse("player.blocks");
+        vars.set(minePlayer, "a", ALEX, "5");
+        vars.set(minePlayer, "b", ALEX, "7");
+        vars.set(player, "a", ALEX, "12");
+        assertEquals("5", vars.get(minePlayer, "a", ALEX));
+        assertEquals("7", vars.get(minePlayer, "b", ALEX));
+        assertEquals("12", vars.get(player, "b", ALEX));
+        assertNull(vars.get(minePlayer, "a", STEVE));
+        assertNull(vars.get(minePlayer, "a", null));
+
+        vars.set(minePlayer, "a", STEVE, "1");
+        vars.clearAllPlayers(minePlayer, "a");
+        assertNull(vars.get(minePlayer, "a", ALEX));
+        assertNull(vars.get(minePlayer, "a", STEVE));
+        assertEquals("7", vars.get(minePlayer, "b", ALEX));
+
+        vars.renameMine("b", "c");
+        assertEquals("7", vars.get(minePlayer, "c", ALEX));
+        vars.deleteMine("c");
+        assertNull(vars.get(minePlayer, "c", ALEX));
+    }
+
+    @Test
+    void writesAndReadsTheFile() {
+        Variables vars = new Variables(Path.of("unused.yml"));
+        vars.set(Variables.parse("global.total"), null, null, "100");
+        vars.set(Variables.parse("mine.jackpot"), "gold", null, "2.5");
+        vars.set(Variables.parse("mine.player.blocks"), "gold", ALEX, "42");
+        vars.set(Variables.parse("player.title"), null, STEVE, "Miner");
+        String yaml = vars.write();
+
+        Variables again = new Variables(Path.of("unused.yml"));
+        again.read(yaml);
+        assertEquals("100", again.get(Variables.parse("global.total"), null, null));
+        assertEquals("2.5", again.get(Variables.parse("mine.jackpot"), "gold", null));
+        assertEquals("42", again.get(Variables.parse("mine.player.blocks"), "gold", ALEX));
+        assertEquals("Miner", again.get(Variables.parse("player.title"), null, STEVE));
+        assertEquals(yaml, again.write());
+    }
+}
