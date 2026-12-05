@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.lang.Message;
+import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -13,7 +14,7 @@ import java.util.function.Consumer;
 
 /**
  * Asks a player to type a value in chat (menus can't take text). The next chat message is the answer, not shown
- * to others; {@code cancel} or a minute without an answer gives up. Answers are handled on the main thread.
+ * to others; {@code cancel} [Cancel] or a minute without an answer gives up. Answers are handled on the main thread.
  */
 public final class ChatInput {
 
@@ -37,12 +38,21 @@ public final class ChatInput {
             Runnable onCancel, Object... args) {
         player.closeInventory();
         prompt.send(player, args);
-        Message.GUI_INPUT_HINT.send(player);
         BukkitTask timeout = Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (PENDING.remove(player.getUniqueId()) != null && player.isOnline())
                 Message.GUI_INPUT_TIMEOUT.send(player);
         }, TIMEOUT_TICKS);
-        Pending old = PENDING.put(player.getUniqueId(), new Pending(onAnswer, onCancel, timeout));
+        Pending pending = new Pending(onAnswer, onCancel, timeout);
+        // [Cancel] works like typing cancel, but only for this question (not a later one)
+        Message.GUI_INPUT_HINT.send(player, Message.GUI_BUTTON_CANCEL.component(player).clickEvent(
+                ClickEvent.callback(audience -> Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (player.isOnline() && PENDING.remove(player.getUniqueId(), pending)) {
+                        pending.timeout().cancel();
+                        Message.GUI_INPUT_CANCELLED.send(player);
+                        pending.onCancel().run();
+                    }
+                }))));
+        Pending old = PENDING.put(player.getUniqueId(), pending);
         if (old != null)
             old.timeout().cancel();
     }

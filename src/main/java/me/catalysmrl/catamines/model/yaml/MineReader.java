@@ -339,8 +339,7 @@ public final class MineReader {
         if (weight != null && weight <= 0)
             problem(path + ".weight", "must be greater than 0");
         List<Step> steps = list(map, "steps", path, (v, p) -> step(v, p, regions));
-        if (steps != null && steps.isEmpty())
-            problem(path + ".steps", "needs at least one step");
+        // May be empty: such a variant places nothing (e.g. a reset that leaves the mine as it is)
         RollMode stepsRoll = rollMode(map, "steps-roll", path, RollMode.ALL);
         Triggers triggers = triggers(map, path, false);
 
@@ -369,11 +368,9 @@ public final class MineReader {
         boolean hasBlocks = map.containsKey("blocks");
         boolean hasPattern = map.containsKey("pattern");
         Step.Content content = null;
-        if (region instanceof RegionDefinition.Schematic) {
-            if (hasBlocks || hasPattern)
-                problem(path, "region '" + regionName + "' is a schematic, so the step takes no blocks or pattern");
-            else
-                content = new Step.Schematic();
+        if (region instanceof RegionDefinition.Schematic && !hasBlocks && !hasPattern) {
+            // Pastes the schematic as it is; with blocks or a pattern it fills the schematic's shape instead
+            content = new Step.Schematic();
         } else if (hasBlocks == hasPattern) {
             problem(path, hasBlocks ? "has both blocks and pattern, use one" : "needs blocks or pattern");
         } else if (hasBlocks) {

@@ -7,7 +7,7 @@ import java.util.Objects;
  * "Fill region X with this content."
  *
  * @param region  name of a region of the same mine
- * @param chance  0-100, only used when steps roll {@code each}
+ * @param chance  0-100: how often the step runs (100 = every reset); the weight when steps roll {@code weighted}
  * @param replace which blocks of the region get replaced
  */
 public record Step(String region, Content content, double chance, Replace replace, Triggers triggers) {
@@ -33,6 +33,10 @@ public record Step(String region, Content content, double chance, Replace replac
     }
 
     public Step withContent(Content content) {
+        return new Step(region, content, chance, replace, triggers);
+    }
+
+    public Step withChance(double chance) {
         return new Step(region, content, chance, replace, triggers);
     }
 

@@ -150,6 +150,19 @@ public final class Message {
     public static final Message UNSET_DESCRIPTION = of("command.unset.description");
     public static final Message UNSET_USAGE = of("command.unset.usage");
 
+    public static final Message REGION_ADDED = of("command.region.added", "mine", "region", "type");
+    public static final Message REGION_REMOVED = of("command.region.removed", "mine", "region");
+    public static final Message REGION_EXISTS = of("command.region.exists", "mine", "region");
+    public static final Message REGION_LAST = of("command.region.last", "mine");
+    public static final Message REGION_IN_USE = of("command.region.in-use", "region", "variants");
+    public static final Message REGION_DESCRIPTION = of("command.region.description");
+    public static final Message REGION_USAGE = of("command.region.usage");
+    public static final Message PATTERN_SUCCESS = of("command.pattern.success", "target", "pattern");
+    public static final Message PATTERN_ADDED = of("command.pattern.added", "mine", "variant", "region", "pattern");
+    public static final Message PATTERN_INVALID = of("command.pattern.invalid", "pattern", "reason");
+    public static final Message PATTERN_DESCRIPTION = of("command.pattern.description");
+    public static final Message PATTERN_USAGE = of("command.pattern.usage");
+
     public static final Message REDEFINE_SUCCESS = of("command.redefine.success", "region");
     public static final Message REDEFINE_DESCRIPTION = of("command.redefine.description");
     public static final Message REDEFINE_USAGE = of("command.redefine.usage");
@@ -175,6 +188,7 @@ public final class Message {
     // ---- GUI (item texts are in gui/Icons) ----
     public static final Message GUI_TITLE_LIST = of("gui.list.title");
     public static final Message GUI_TITLE_MINE = of("gui.mine.title", "mine");
+    public static final Message GUI_TITLE_RESET_CONDITIONS = of("gui.reset-conditions.title", "mine");
     public static final Message GUI_TITLE_SETTINGS = of("gui.settings.title", "mine");
     public static final Message GUI_TITLE_CONFIRM = of("gui.confirm.title");
     public static final Message GUI_ON = of("gui.value.enabled");
@@ -186,7 +200,7 @@ public final class Message {
     public static final Message GUI_TELEPORT_LOCATION = of("gui.value.teleport-location", "location");
     public static final Message GUI_DROPS_GROUND = of("gui.value.drops-ground");
     public static final Message GUI_DROPS_INVENTORY = of("gui.value.drops-inventory");
-    public static final Message GUI_INPUT_HINT = of("gui.input.hint");
+    public static final Message GUI_INPUT_HINT = of("gui.input.hint", "cancel");
     public static final Message GUI_INPUT_CANCELLED = of("gui.input.cancelled");
     public static final Message GUI_INPUT_TIMEOUT = of("gui.input.timeout");
     public static final Message GUI_PROMPT_TIMER = of("gui.input.timer");
@@ -198,6 +212,16 @@ public final class Message {
     public static final Message GUI_TITLE_VARIANTS = of("gui.variants.title", "mine");
     public static final Message GUI_TITLE_VARIANT = of("gui.variant.title", "mine", "variant");
     public static final Message GUI_TITLE_REGIONS = of("gui.regions.title", "mine");
+    public static final Message GUI_TITLE_REGIONS_EDIT = of("gui.regions.title-edit", "mine");
+    public static final Message GUI_PROMPT_REGION_NAME = of("gui.input.region-name");
+    public static final Message GUI_PROMPT_PATTERN = of("gui.input.pattern");
+    public static final Message GUI_PROMPT_STEP_CHANCE = of("gui.input.step-chance");
+    public static final Message GUI_TITLE_STEP_TYPE = of("gui.step-type.title", "region");
+    public static final Message GUI_SELECT_NEW_REGION = of("gui.regions.select-new", "region", "confirm", "back");
+    public static final Message GUI_SELECT_REDEFINE = of("gui.regions.select-redefine", "region", "confirm", "back");
+    public static final Message GUI_BUTTON_CONFIRM = of("gui.button.confirm");
+    public static final Message GUI_BUTTON_BACK = of("gui.button.back");
+    public static final Message GUI_BUTTON_CANCEL = of("gui.button.cancel");
     public static final Message GUI_TITLE_BLOCKS = of("gui.blocks.title", "mine", "variant", "region");
     public static final Message GUI_PROMPT_VARIANT_NAME = of("gui.input.variant-name");
     public static final Message GUI_PROMPT_WEIGHT = of("gui.input.weight");
@@ -205,7 +229,6 @@ public final class Message {
     public static final Message GUI_INVALID_NUMBER = of("gui.input.invalid-number", "input");
     public static final Message GUI_VARIANT_EXISTS = of("gui.variants.exists", "variant");
     public static final Message GUI_LAST_VARIANT = of("gui.variants.last");
-    public static final Message GUI_LAST_STEP = of("gui.variant.last-step");
     public static final Message GUI_EDIT_IN_FILE = of("gui.variant.edit-in-file");
     public static final Message GUI_CONTENT_BLOCKS = of("gui.variant.content-blocks", "count");
     public static final Message GUI_CONTENT_PATTERN = of("gui.variant.content-pattern", "pattern");
@@ -215,6 +238,14 @@ public final class Message {
     public static final Message GUI_BLOCK_HAS_DROPS = of("gui.blocks.has-drops");
     public static final Message GUI_BLOCK_HAS_RULES = of("gui.blocks.has-rules");
     public static final Message GUI_NOT_A_BLOCK = of("gui.blocks.not-a-block");
+    public static final Message GUI_TITLE_DROPS = of("gui.drops.title", "block");
+    public static final Message GUI_DROPS_REPLACED = of("gui.drops.replaced");
+    public static final Message GUI_DROPS_KEPT = of("gui.drops.kept");
+    public static final Message GUI_DROP_NO_CONDITIONS = of("gui.drops.no-conditions");
+    public static final Message GUI_DROP_SAVED = of("gui.drops.saved", "name");
+    public static final Message GUI_PROMPT_AMOUNT = of("gui.input.amount");
+    public static final Message GUI_PROMPT_DROP_CHANCE = of("gui.input.drop-chance");
+    public static final Message GUI_INVALID_AMOUNT = of("gui.input.invalid-amount", "input");
     public static final Message GUI_DESCRIPTION = of("command.gui.description");
     public static final Message GUI_USAGE = of("command.gui.usage");
 

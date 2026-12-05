@@ -42,6 +42,28 @@ class EditsTest {
     }
 
     @Test
+    void editsDrops() {
+        Drops.Item coal = new Drops.Item("coal", 1, 1, 100, false, List.of());
+        // A first custom drop replaces the vanilla drops, like writing a drops: list
+        Drops drops = Drops.NONE.withAdded(coal);
+        assertTrue(drops.replace());
+        assertEquals(List.of(coal), drops.items());
+
+        Drops kept = drops.withReplace(false).withAdded(new Drops.Item("@rare", 1, 1, 5, false, List.of()));
+        assertFalse(kept.replace());
+        assertEquals(2, kept.items().size());
+
+        Drops.Item changed = coal.withAmount(1, 3).withChance(50).withFortune(true);
+        assertEquals(new Drops.Item("coal", 1, 3, 50, true, List.of()), changed);
+        assertEquals(changed, kept.withItem(0, changed).items().getFirst());
+
+        // Removing the last item: with vanilla drops kept, nothing custom is left
+        assertEquals(Drops.NONE, kept.without(1).without(0));
+        // With vanilla drops replaced, an empty list stays (the block drops nothing)
+        assertEquals(new Drops(true, List.of()), drops.without(0));
+    }
+
+    @Test
     void editsVariantsAndSteps() throws Exception {
         MineDefinition mine = diamondMine();
         Variant jackpot = mine.variants().get("jackpot");

@@ -37,6 +37,8 @@ public final class CataCommand {
                 new RenameCommand(plugin),
                 new DisplayNameCommand(plugin),
                 new RedefineCommand(plugin),
+                new RegionCommand(plugin),
+                new PatternCommand(plugin),
                 new SetCommand(plugin),
                 new UnsetCommand(plugin),
                 new ResetCommand(plugin),

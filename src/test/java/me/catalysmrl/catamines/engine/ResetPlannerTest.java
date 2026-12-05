@@ -144,4 +144,30 @@ class ResetPlannerTest {
         }
         assertEquals(0.25, withEgg / 20_000.0, 0.015);
     }
+
+    @Test
+    void allStepsAlsoUseTheirChance() throws Exception {
+        // The default steps-roll: every step in order, a step with a chance only sometimes (a rare core)
+        MineDefinition mine = mine("""
+                variants:
+                  v:
+                    steps:
+                      - { fill: a, pattern: glass }
+                      - { fill: b, pattern: diamond_block, chance: 10 }
+                  empty:
+                    weight: 0.0001
+                    steps: []
+                """);
+        SplittableRandom random = new SplittableRandom(5);
+        int withCore = 0;
+        for (int i = 0; i < 20_000; i++) {
+            List<ResetPlan.StepRef> steps = ResetPlanner.plan(mine, random).steps();
+            if (steps.isEmpty())
+                continue; // the empty variant: places nothing
+            assertEquals(new ResetPlan.StepRef("v", 0), steps.getFirst());
+            if (steps.size() == 2)
+                withCore++;
+        }
+        assertEquals(0.10, withCore / 20_000.0, 0.015);
+    }
 }

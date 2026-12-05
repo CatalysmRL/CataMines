@@ -21,7 +21,7 @@ import java.util.Optional;
 
 /**
  * A mine's variants with their weights. Click opens one; shift-click changes its weight, Q deletes it. The emerald
- * adds a variant (one empty block list in the first region). Edits need {@code catamines.set}, deleting
+ * adds an empty variant and opens it. Edits need {@code catamines.set}, deleting
  * {@code catamines.unset}; all can be undone with {@code /cm undo}.
  */
 public final class VariantListMenu extends PagedMenu<String> {
@@ -56,7 +56,7 @@ public final class VariantListMenu extends PagedMenu<String> {
         super.draw();
         set(bar() + 8, Icons.item(Material.EMERALD, Icons.VARIANT_ADD, player), type -> {
             if (allowed("set", mine))
-                ask(Message.GUI_PROMPT_VARIANT_NAME, this::addVariant);
+                askThen(Message.GUI_PROMPT_VARIANT_NAME, this::addVariant);
         });
     }
 
@@ -81,16 +81,11 @@ public final class VariantListMenu extends PagedMenu<String> {
                         editMine(mine, "unset", "delete variant " + name, d -> d.withoutVariant(name));
                         return;
                     }
-                    // A mine needs a variant: empty the last one instead (one empty block list in its first region)
+                    // A mine needs a variant: empty the last one instead (no steps)
                     if (editMine(mine, "unset", "clear variant " + name, d -> {
                         Variant last = d.variants().get(name);
-                        if (last == null)
-                            return d;
-                        String region = last.steps().isEmpty() ? d.regions().keySet().iterator().next()
-                                : last.steps().getFirst().region();
-                        return d.withVariant(name, new Variant(last.weight(), List.of(new Step(region,
-                                new Step.Blocks(List.of()), Step.DEFAULT_CHANCE, Triggers.NONE)), last.stepsRoll(),
-                                last.triggers()));
+                        return last == null ? d : d.withVariant(name, new Variant(last.weight(), List.of(),
+                                last.stepsRoll(), last.triggers()));
                     }))
                         Message.GUI_LAST_VARIANT.send(player);
                 }
@@ -107,22 +102,25 @@ public final class VariantListMenu extends PagedMenu<String> {
         });
     }
 
+    /** Adds an empty variant and opens it, so its first step can be added. */
     private void addVariant(String name) {
-        if (!MineReader.NAME.matcher(name).matches()) {
-            Message.CREATE_INVALID_NAME.send(player);
-            return;
-        }
         MineDefinition definition = definition().orElse(null);
         if (definition == null)
             return;
-        if (definition.variants().containsKey(name)) {
-            Message.GUI_VARIANT_EXISTS.send(player, name);
+        if (!MineReader.NAME.matcher(name).matches()) {
+            Message.CREATE_INVALID_NAME.send(player);
+            reopenLater();
             return;
         }
-        String region = definition.regions().keySet().iterator().next();
-        Variant variant = new Variant(Variant.DEFAULT_WEIGHT,
-                List.of(new Step(region, new Step.Blocks(List.of()), Step.DEFAULT_CHANCE, Triggers.NONE)),
-                RollMode.ALL, Triggers.NONE);
-        editMine(mine, "set", "add variant " + name, d -> d.withVariant(name, variant));
+        if (definition.variants().containsKey(name)) {
+            Message.GUI_VARIANT_EXISTS.send(player, name);
+            reopenLater();
+            return;
+        }
+        Variant variant = new Variant(Variant.DEFAULT_WEIGHT, List.of(), RollMode.ALL, Triggers.NONE);
+        if (editMine(mine, "set", "add variant " + name, d -> d.withVariant(name, variant)))
+            new VariantMenu(plugin, player, this, mine, name).open();
+        else
+            reopenLater();
     }
 }

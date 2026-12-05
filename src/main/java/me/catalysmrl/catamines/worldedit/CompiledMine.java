@@ -45,9 +45,12 @@ import java.util.logging.Logger;
  */
 public final class CompiledMine {
 
-    /** A region ready to fill. {@code schematic} is set for schematic regions; {@code region} is then its bounds. */
+    /**
+     * A region ready to fill. For schematic regions, {@code schematic} is set, {@code region} is its bounds and
+     * {@code shape} the world positions of its non-air blocks (what a step with blocks or a pattern fills).
+     */
     public record CompiledRegion(String name, World world, Region region, @Nullable Clipboard schematic,
-            @Nullable AffineTransform transform, @Nullable BlockVector3 origin) {
+            @Nullable AffineTransform transform, @Nullable BlockVector3 origin, @Nullable java.util.Set<BlockVector3> shape) {
 
         public boolean contains(Location location) {
             return location.getWorld() != null && location.getWorld().getName().equals(world.getName())
@@ -55,8 +58,21 @@ public final class CompiledMine {
         }
     }
 
-    /** What a step does. {@code pattern} is null for schematic steps and for empty block lists (no-op). */
-    public record CompiledStep(CompiledRegion region, @Nullable Pattern pattern, Step.Replace replace) {
+    /**
+     * What a step does: paste the region's schematic ({@code paste}), or fill with {@code pattern} (the region, or
+     * a schematic region's shape). {@code pattern} is null for an empty block list: the step places nothing.
+     */
+    public record CompiledStep(CompiledRegion region, @Nullable Pattern pattern, Step.Replace replace, boolean paste) {
+
+        /** Whether the step places anything. */
+        public boolean places() {
+            return paste || pattern != null;
+        }
+
+        /** The positions it fills: a schematic's shape when filling one with blocks, else the whole region. */
+        public Iterable<BlockVector3> positions() {
+            return !paste && region.shape() != null ? region.shape() : region.region();
+        }
     }
 
     private final MineDefinition definition;
@@ -189,7 +205,7 @@ public final class CompiledMine {
                 if (compiled != null)
                     regions.put(name, compiled);
             } else {
-                regions.put(name, new CompiledRegion(name, world, Regions.toWorldEdit(definition, world), null, null,
+                regions.put(name, new CompiledRegion(name, world, Regions.toWorldEdit(definition, world), null, null, null,
                         null));
             }
         });
@@ -203,7 +219,8 @@ public final class CompiledMine {
                 if (region == null)
                     continue; // its region already has a problem
                 Pattern pattern = pattern(step.content(), region.world(), problems, path);
-                steps.put(new ResetPlan.StepRef(variantName, i), new CompiledStep(region, pattern, step.replace()));
+                steps.put(new ResetPlan.StepRef(variantName, i), new CompiledStep(region, pattern, step.replace(),
+                        step.content() instanceof Step.Schematic));
             }
         });
 
@@ -251,19 +268,37 @@ public final class CompiledMine {
                 yield random;
             }
             case Step.Pattern p -> {
-                ParserContext context = new ParserContext();
-                context.setWorld(world);
-                context.setExtent(world);
-                context.setRestricted(false);
-                context.setPreferringWildcard(false);
                 try {
-                    yield WorldEdit.getInstance().getPatternFactory().parseFromInput(p.pattern(), context);
+                    yield parsePattern(p.pattern(), world);
                 } catch (InputParseException | RuntimeException e) {
                     problems.add(path + ".pattern: '" + p.pattern() + "' isn't a valid pattern (" + e.getMessage() + ")");
                     yield null;
                 }
             }
         };
+    }
+
+    /** Parses a WorldEdit pattern like {@code //set} does. @param world the world it's used in, if loaded */
+    public static Pattern parsePattern(String pattern, @Nullable World world) throws InputParseException {
+        ParserContext context = new ParserContext();
+        if (world != null) {
+            context.setWorld(world);
+            context.setExtent(world);
+        }
+        context.setRestricted(false);
+        context.setPreferringWildcard(false);
+        return WorldEdit.getInstance().getPatternFactory().parseFromInput(pattern, context);
+    }
+
+    /** Why {@code pattern} can't be used in the world {@code worldName}, or null if it can. */
+    public static @Nullable String patternProblem(String pattern, String worldName) {
+        org.bukkit.World bukkitWorld = Bukkit.getWorld(worldName);
+        try {
+            parsePattern(pattern, bukkitWorld == null ? null : BukkitAdapter.adapt(bukkitWorld));
+            return null;
+        } catch (InputParseException | RuntimeException e) {
+            return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        }
     }
 
     private static @Nullable CompiledRegion schematic(String name, RegionDefinition.Schematic definition, World world,
@@ -285,7 +320,19 @@ public final class CompiledMine {
         BlockVector3 origin = Regions.vec(definition.origin());
         AffineTransform transform = new AffineTransform().rotateY(-definition.rotate());
         return new CompiledRegion(name, world, pastedBounds(clipboard, transform, origin, world), clipboard,
-                transform, origin);
+                transform, origin, shape(clipboard, transform, origin));
+    }
+
+    /** World positions of a pasted schematic's non-air blocks. */
+    private static java.util.Set<BlockVector3> shape(Clipboard clipboard, AffineTransform transform,
+            BlockVector3 origin) {
+        java.util.Set<BlockVector3> shape = new java.util.HashSet<>();
+        for (BlockVector3 position : clipboard.getRegion()) {
+            if (clipboard.getBlock(position).getBlockType().getMaterial().isAir())
+                continue;
+            shape.add(transform.apply(position.subtract(clipboard.getOrigin()).toVector3()).toBlockPoint().add(origin));
+        }
+        return java.util.Set.copyOf(shape);
     }
 
     /** Where a pasted schematic ends up: its clipboard bounds, rotated around the clipboard origin, moved to origin. */

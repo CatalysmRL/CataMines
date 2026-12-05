@@ -150,6 +150,27 @@ class MineReaderTest {
     }
 
     @Test
+    void schematicRegionsPasteOrServeAsShapes() throws Exception {
+        MineDefinition mine = MineReader.read("""
+                format-version: 1
+                regions:
+                  dome: { type: schematic, world: w, file: dome.schem, origin: [0, 64, 0] }
+                variants:
+                  v:
+                    steps:
+                      - { fill: dome }
+                      - { fill: dome, blocks: [ { block: stone, chance: 1 } ], replace: air }
+                      - { fill: dome, pattern: "##ores" }
+                """, "test");
+        List<Step> steps = mine.variants().get("v").steps();
+        assertInstanceOf(Step.Schematic.class, steps.get(0).content()); // pastes it as it is
+        assertInstanceOf(Step.Blocks.class, steps.get(1).content()); // fills its shape
+        assertEquals(Step.Replace.AIR, steps.get(1).replace());
+        assertEquals(new Step.Pattern("##ores"), steps.get(2).content());
+        assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
+    }
+
+    @Test
     void simplePercentPatternBecomesBlockList() throws Exception {
         MineDefinition mine = MineReader.read(mine("""
                 variants:
@@ -225,7 +246,6 @@ class MineReaderTest {
         assertProblem(problems, "format-version: made by a newer CataMines");
         assertProblem(problems, "regions.cube.type: unknown region type 'sphere'");
         assertProblem(problems, "variants.v.weight: must be greater than 0");
-        assertProblem(problems, "variants.v.steps: needs at least one step");
         assertProblem(problems, "reset.timer: 'soon' isn't a duration");
         assertProblem(problems, "reset.remaining-below: '150%' must be a percentage");
     }
@@ -247,8 +267,8 @@ class MineReaderTest {
                 """);
         assertProblem(problems, "variants.v.steps[0]: needs blocks or pattern");
         assertProblem(problems, "variants.v.steps[1]: has both blocks and pattern");
-        assertProblem(problems, "variants.v.steps[2]: region 'dome' is a schematic");
         assertProblem(problems, "variants.v.steps[3].blocks[0].chance: must be greater than 0");
+        assertTrue(problems.stream().noneMatch(p -> p.startsWith("variants.v.steps[2]")), problems::toString);
     }
 
     @Test

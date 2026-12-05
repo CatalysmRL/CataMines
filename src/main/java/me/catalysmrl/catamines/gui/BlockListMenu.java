@@ -21,7 +21,7 @@ import java.util.Optional;
 
 /**
  * The blocks of one step with their chances, like v2's composition menu. Click a block in your own inventory to add
- * it; left/right click +1/-1, shift +10/-10, a number key to type the chance, Q to remove. Blocks with NBT or
+ * it; click a block for its custom drops, shift click +1/-1, a number key to type the chance, Q to remove. Blocks with NBT or
  * WorldEdit extras are added with {@code /cm set}. Needs {@code catamines.set} ({@code catamines.unset} to remove).
  */
 public final class BlockListMenu extends PagedMenu<String> {
@@ -100,10 +100,9 @@ public final class BlockListMenu extends PagedMenu<String> {
                 return;
             double chance = entry.chance();
             switch (type) {
-                case LEFT -> setChance(block, chance + 1);
-                case RIGHT -> setChance(block, Math.max(1, chance - 1));
-                case SHIFT_LEFT -> setChance(block, chance + 10);
-                case SHIFT_RIGHT -> setChance(block, Math.max(1, chance - 10));
+                case LEFT, RIGHT -> new DropsMenu(plugin, player, this, mine, variant, stepIndex, block).open();
+                case SHIFT_LEFT -> setChance(block, chance + 1);
+                case SHIFT_RIGHT -> setChance(block, Math.max(1, chance - 1));
                 case NUMBER_KEY -> {
                     if (allowed("set", mine))
                         ask(Message.GUI_PROMPT_CHANCE, answer -> {

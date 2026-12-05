@@ -1,0 +1,115 @@
+package me.catalysmrl.catamines.gui;
+
+import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.RegionDefinition;
+import me.catalysmrl.catamines.model.yaml.MineReader;
+import me.catalysmrl.catamines.runtime.Mine;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * A mine's regions. Adding one or moving one to a new place uses your WorldEdit selection: the menu closes and chat
+ * offers [Confirm], which runs {@code /cm region add} or {@code /cm redefine} once you've selected the area. Q
+ * removes a region no step uses ({@code /cm region remove}).
+ */
+public final class RegionsMenu extends PagedMenu<String> {
+
+    private final String mine;
+
+    public RegionsMenu(CataMines plugin, Player player, Menu parent, String mine) {
+        super(plugin, player, parent);
+        this.mine = mine;
+    }
+
+    @Override
+    protected Component title() {
+        return Message.GUI_TITLE_REGIONS_EDIT.component(player, mine);
+    }
+
+    private Optional<MineDefinition> definition() {
+        return plugin.getMineRegistry().get(mine).map(Mine::definition);
+    }
+
+    @Override
+    protected List<String> entries() {
+        return definition().map(d -> List.copyOf(d.regions().keySet())).orElse(List.of());
+    }
+
+    @Override
+    protected void draw() {
+        if (definition().isEmpty()) {
+            Bukkit.getScheduler().runTask(plugin, () -> new MineListMenu(plugin, player).open());
+            return;
+        }
+        super.draw();
+        set(bar() + 8, Icons.item(Material.EMERALD, Icons.REGION_ADD, player), type -> {
+            if (allowed("region", mine))
+                askThen(Message.GUI_PROMPT_REGION_NAME, name -> {
+                    if (!MineReader.NAME.matcher(name).matches()) {
+                        Message.CREATE_INVALID_NAME.send(player);
+                        reopenLater();
+                        return;
+                    }
+                    if (definition().map(d -> d.regions().containsKey(name)).orElse(false)) {
+                        Message.REGION_EXISTS.send(player, mine, name);
+                        reopenLater();
+                        return;
+                    }
+                    waitForSelection(Message.GUI_SELECT_NEW_REGION, name, "region add " + mine + " " + name);
+                });
+        });
+    }
+
+    @Override
+    protected ItemStack icon(String name) {
+        MineDefinition definition = definition().orElseThrow();
+        RegionDefinition region = definition.regions().get(name);
+        List<String> users = definition.variants().entrySet().stream()
+                .filter(e -> e.getValue().steps().stream().anyMatch(s -> s.region().equals(name)))
+                .map(java.util.Map.Entry::getKey).toList();
+        Material material = region instanceof RegionDefinition.Schematic ? Material.STRUCTURE_BLOCK : Material.MAP;
+        return Icons.item(material, Icons.REGION_EDIT, player, name, region.type(), region.world(),
+                users.isEmpty() ? "-" : String.join(", ", users));
+    }
+
+    @Override
+    protected @Nullable Click click(String name) {
+        return type -> {
+            switch (type) {
+                case LEFT, RIGHT -> {
+                    if (allowed("redefine", mine))
+                        waitForSelection(Message.GUI_SELECT_REDEFINE, name, "redefine " + mine + ":" + name);
+                }
+                case DROP, CONTROL_DROP -> {
+                    command("region", mine, "region remove " + mine + ":" + name);
+                    refresh();
+                }
+                default -> {
+                }
+            }
+        };
+    }
+
+    /**
+     * Closes the menu and asks the player to select the area with WorldEdit; [Confirm] in chat then runs the
+     * command (which reads the selection at that moment), [Back] reopens the menu.
+     */
+    private void waitForSelection(Message prompt, String region, String command) {
+        player.closeInventory();
+        Component confirm = Message.GUI_BUTTON_CONFIRM.component(player)
+                .clickEvent(ClickEvent.runCommand("/catamines " + command));
+        Component back = Message.GUI_BUTTON_BACK.component(player)
+                .clickEvent(ClickEvent.runCommand("/catamines gui " + mine));
+        prompt.send(player, region, confirm, back);
+    }
+}

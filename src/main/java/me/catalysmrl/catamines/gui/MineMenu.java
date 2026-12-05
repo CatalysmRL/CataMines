@@ -20,8 +20,8 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * One mine, laid out like the v2 menu: composition, reset timer, blocks-left reset and settings in the second row;
- * name, reset, teleport and delete below; the mine's status in the corner. Actions run the matching command for the player.
+ * One mine: blocks, regions, reset conditions (timer and blocks left) and settings in the second row; reset, teleport
+ * and delete below; the name above the mine's status in the corner. Actions run the matching command for the player.
  */
 public final class MineMenu extends Menu {
 
@@ -58,46 +58,19 @@ public final class MineMenu extends Menu {
                 .mapToInt(s -> s.content() instanceof Step.Blocks b ? b.entries().size() : 0).sum();
         set(10, Icons.item(MineMenus.icon(own), Icons.MINE_COMPOSITION, player, blocks, own.variants().size()),
                 type -> new VariantListMenu(plugin, player, this, name).open());
+        set(12, Icons.item(Material.MAP, Icons.MINE_REGIONS, player, own.regions().size()),
+                type -> new RegionsMenu(plugin, player, this, name).open());
 
-        // Reset conditions: type a value, right click turns it off, shift steps it up/down
         ResetConditions reset = own.reset();
-        long timer = reset.timer() == null ? 0 : reset.timer().toSeconds();
-        set(12, Icons.item(Material.CLOCK, Icons.MINE_TIMER, player, timer(reset)), type -> {
-            switch (type) {
-                case RIGHT -> command("timer", name, "timer " + name + " off");
-                case SHIFT_LEFT -> setTimer(timer + 60);
-                case SHIFT_RIGHT -> setTimer(timer - 60);
-                case LEFT -> {
-                    if (allowed("timer", name))
-                        ask(Message.GUI_PROMPT_TIMER, answer -> command("timer", name, "timer " + name + " " + answer));
-                }
-                default -> {
-                }
-            }
-            refresh();
-        });
-        double remaining = reset.remainingBelow() == null ? 0 : reset.remainingBelow();
-        set(14, Icons.item(Material.STONE_PICKAXE, Icons.MINE_REMAINING, player, remaining(reset)), type -> {
-            switch (type) {
-                case RIGHT -> command("resetpercentage", name, "resetpercentage " + name + " off");
-                case SHIFT_LEFT -> setRemaining(remaining + 5);
-                case SHIFT_RIGHT -> setRemaining(remaining - 5);
-                case LEFT -> {
-                    if (allowed("resetpercentage", name))
-                        ask(Message.GUI_PROMPT_REMAINING, answer -> command("resetpercentage", name,
-                                "resetpercentage " + name + " " + answer.replace("%", "").trim()));
-                }
-                default -> {
-                }
-            }
-            refresh();
-        });
+        set(14, Icons.item(Material.CLOCK, Icons.MINE_RESET_CONDITIONS, player, ResetConditionsMenu.timer(player, reset),
+                ResetConditionsMenu.remaining(player, reset)),
+                type -> new ResetConditionsMenu(plugin, player, this, name).open());
 
         set(16, Icons.item(Material.TORCH, Icons.MINE_SETTINGS, player, onOff(effective.warnings()),
                 onOff(effective.resetMessage()), onOff(effective.actionbar())),
                 type -> new MineSettingsMenu(plugin, player, this, name).open());
 
-        set(28, Icons.item(Material.NAME_TAG, Icons.MINE_NAME, player, MineMenus.displayName(mine, player), name),
+        set(bar() - 1, Icons.item(Material.NAME_TAG, Icons.MINE_NAME, player, MineMenus.displayName(mine, player), name),
                 type -> {
                     if (type.isRightClick()) {
                         if (allowed("rename", name))
@@ -112,18 +85,18 @@ public final class MineMenu extends Menu {
                     }
                 });
 
-        set(30, Icons.item(Material.REDSTONE, Icons.MINE_RESET, player), type -> {
+        set(29, Icons.item(Material.REDSTONE, Icons.MINE_RESET, player), type -> {
             if (command("reset", name, "reset " + name))
                 Bukkit.getScheduler().runTaskLater(plugin, this::refresh, 5L);
         });
-        set(32, Icons.item(Material.ENDER_PEARL, Icons.MINE_TELEPORT, player), type -> {
+        set(31, Icons.item(Material.ENDER_PEARL, Icons.MINE_TELEPORT, player), type -> {
             if (!allowed("teleport", name))
                 return;
             player.closeInventory();
             if (command("teleport", name, "teleport " + name))
                 sound(Sound.ITEM_CHORUS_FRUIT_TELEPORT);
         });
-        set(34, Icons.item(Material.REDSTONE_BLOCK, Icons.MINE_DELETE, player, name), type -> {
+        set(33, Icons.item(Material.REDSTONE_BLOCK, Icons.MINE_DELETE, player, name), type -> {
             if (allowed("delete", name))
                 new ConfirmMenu(plugin, player, this, Icons.CONFIRM_DELETE, name, () -> {
                     command("delete", name, "delete " + name);
@@ -144,26 +117,6 @@ public final class MineMenu extends Menu {
                         mine.state().totalBlocks(), Math.round(mine.state().remainingPercent()),
                         MineMenus.nextReset(plugin, mine), lastText)
                 : Icons.item(Material.GRAY_DYE, Icons.MINE_SUSPENDED, player, problems.size(), name), null);
-    }
-
-    private void setTimer(long seconds) {
-        command("timer", name, "timer " + name + " " + (seconds <= 0 ? "off" : seconds + "s"));
-    }
-
-    private void setRemaining(double percent) {
-        double clamped = Math.min(99, percent);
-        command("resetpercentage", name, "resetpercentage " + name + " "
-                + (clamped <= 0 ? "off" : MineMenus.number(clamped)));
-    }
-
-    private Object timer(ResetConditions reset) {
-        return reset.timer() == null ? Message.GUI_OFF.component(player)
-                : Lang.get().time(reset.timer().toSeconds(), "short", player);
-    }
-
-    private Object remaining(ResetConditions reset) {
-        return reset.remainingBelow() == null ? Message.GUI_OFF.component(player)
-                : MineMenus.number(reset.remainingBelow()) + "%";
     }
 
     private Component onOff(@Nullable Boolean value) {

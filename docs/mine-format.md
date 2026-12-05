@@ -93,15 +93,22 @@ Any WorldEdit selection type, plus schematics. Coordinates are `[x, y, z]` (or `
 
 All regions also take `world`. Region names follow the same rules as mine names.
 
-A `schematic` region is filled by pasting the schematic. Steps that use it take no `blocks:`/`pattern:`.
+A step on a `schematic` region without `blocks:`/`pattern:` pastes the schematic as it is. With `blocks:` or a
+`pattern:`, it fills the schematic's shape (its non-air blocks, rotated and placed like a paste) instead, so a
+dome or statue can refill with ores. Regions are added with `/cm region add <mine> <name> [schematic]` (your
+WorldEdit selection, or a schematic placed where you stand), moved with `/cm redefine` and removed with
+`/cm region remove <mine:region>` (only when no step uses them), or in the GUI.
+
+A step is filled with a pattern with `/cm pattern <mine[:variant[:region]]> <pattern>` (a region no step of the
+variant fills yet gets a new step), or in the GUI.
 
 ## Variants
 
 | Key | Type | Default | |
 |---|---|---|---|
 | `weight` | number > 0 | `1` | Relative: `90`/`10` and `9`/`1` are the same odds. |
-| `steps` | list of steps | required | |
-| `steps-roll` | roll mode | `all` | `all` runs every step in order. |
+| `steps` | list of steps | required | May be empty (`steps: []`): the variant places nothing. |
+| `steps-roll` | roll mode | `all` | `all` runs every step in order, each with its own `chance`. |
 | `on-<trigger>` | rules | none | Variant-level triggers. |
 
 ## Steps
@@ -110,9 +117,9 @@ A `schematic` region is filled by pasting the schematic. Steps that use it take 
 |---|---|---|---|
 | `fill` | region name | required | |
 | `blocks` | list of block entries | one of `blocks`/`pattern` | Editable in the GUI; supports per-block triggers. |
-| `pattern` | WorldEdit pattern | one of `blocks`/`pattern` | Anything `//set` accepts (`##ores`, `#clipboard`, ...). Passed to WorldEdit/FAWE as is. |
-| `chance` | 0-100 | `100` | Only for `steps-roll: each`. |
-| `replace` | `all` / `air` | `all` | `air`: only refill mined-out (air) spots, keep blocks that are still there. Not for schematics. |
+| `pattern` | WorldEdit pattern | one of `blocks`/`pattern` | Anything `//set` accepts (`##ores`, `50%stone,50%andesite`, ...). Passed to WorldEdit/FAWE as is. |
+| `chance` | 0-100 | `100` | Percent of resets the step runs in (`100` = every reset), e.g. a glass cube with a diamond core in 10% of resets. With `steps-roll: weighted` it is the weight. |
+| `replace` | `all` / `air` | `all` | `air`: only refill mined-out (air) spots, keep blocks that are still there. Not for steps that paste a schematic. |
 | `on-<trigger>` | rules | none | Step-level triggers. With `pattern:`, rules use `match:` to pick blocks. |
 
 A `pattern` that is only `N%block,N%block,...` is read as a `blocks:` list (so the GUI can show it) and saved
@@ -185,7 +192,7 @@ Used by `variants-roll` and `steps-roll`.
 | `weighted` | Pick exactly one entry by `weight`. |
 | `weighted{count=N}` | Pick N different entries by `weight`. |
 | `each` | Every entry rolls its own `chance` independently. |
-| `all` | Every entry, in order. |
+| `all` | Every entry, in order. For steps: each still rolls its `chance` (default 100, so always). |
 | `cycle` | The next entry each time, round-robin. |
 
 ## Reset conditions
@@ -434,8 +441,8 @@ the original. v2 mine files get a migrator once the v3 format is final.
 Status: phases 1-3 and 5 are done and the old code is gone. Phase 4 is partly done (commands on the new core, no
 GUI and no commands for adding regions/variants yet). v2 parity: settings, warnings, reset teleport, tool
 conditions, drops, item library, `mine-defaults`, the language system and message switches are done (phase 4b,
-see "Language system"). GUI stages 1-2 (mine list, mine menu, settings, variants, steps, block lists) are built;
-next: stage 3 (drops, regions), then integrations.
+see "Language system"). The GUI is built (mine list, mine menu, settings, regions, variants, steps,
+block lists, patterns, drops); next: integrations.
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.

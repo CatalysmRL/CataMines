@@ -207,6 +207,14 @@ public abstract class Menu implements InventoryHolder {
         }, this::reopenLater, args);
     }
 
+    /**
+     * Like {@link #ask}, but after an answer {@code answer} decides what opens next (nothing, another menu, or
+     * {@link #reopenLater()}). Cancelling still opens this menu again.
+     */
+    protected void askThen(Message prompt, java.util.function.Consumer<String> answer, Object... args) {
+        ChatInput.ask(plugin, player, prompt, answer, this::reopenLater, args);
+    }
+
     /** Checks {@code catamines.<permission>} or its per-mine form; tells the player if not. */
     protected boolean allowed(String permission, String mine) {
         if (player.hasPermission("catamines." + permission) || player.hasPermission("catamines." + permission + "." + mine))

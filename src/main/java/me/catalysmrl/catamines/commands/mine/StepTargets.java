@@ -26,6 +26,12 @@ final class StepTargets {
     }
 
     static List<Located> resolve(MineDefinition mine, CommandTarget target) {
+        return resolve(mine, target, step -> step.content() instanceof Step.Blocks);
+    }
+
+    /** @param byDefault which step counts when no region is given (the variant's first one that matches) */
+    static List<Located> resolve(MineDefinition mine, CommandTarget target,
+            java.util.function.Predicate<Step> byDefault) {
         List<Located> result = new ArrayList<>();
         boolean defaultVariant = target.second() == null;
         for (Map.Entry<String, Variant> entry : mine.variants().entrySet()) {
@@ -35,7 +41,7 @@ final class StepTargets {
             for (int i = 0; i < steps.size(); i++) {
                 Step step = steps.get(i);
                 if (target.third() == null) {
-                    if (step.content() instanceof Step.Blocks) {
+                    if (byDefault.test(step)) {
                         result.add(new Located(entry.getKey(), i, step));
                         break;
                     }

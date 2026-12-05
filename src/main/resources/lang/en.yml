@@ -152,7 +152,7 @@ command:
 
   set:
     invalid-block: "<prefix> <red>Invalid block: <gray><block>"
-    pattern-step: "<prefix> <red><target> uses a pattern, edit it in the mine file."
+    pattern-step: "<prefix> <red><target> uses a pattern, change it with <gold>/cm pattern<red>."
     no-step: "<prefix> <red>No matching step in <gold><target><red>."
     success: "<prefix> <gray>Set <aqua><block> <gray>to <green><chance> <gray>in <gold><target><gray>. Total weight: <green><total>"
     description: "Adds a block to a mine or changes its chance."
@@ -163,6 +163,22 @@ command:
     success: "<prefix> <gray>Removed <aqua><block> <gray>from <gold><target><gray>."
     description: "Removes a block from a mine."
     usage: "/cm unset \\<mine[:variant[:region]]> \\<block>"
+
+  region:
+    added: "<prefix> <gray>Added region <aqua><region> <gray>(<type>) to <gold><mine><gray>. Use it in a new step."
+    removed: "<prefix> <gray>Removed region <aqua><region> <gray>from <gold><mine><gray>."
+    exists: "<prefix> <gold><mine> <red>already has a region <gold><region><red>."
+    last: "<prefix> <red><mine>'s last region can't be removed."
+    in-use: "<prefix> <red>Region <gold><region> <red>is still used by: <gray><variants>"
+    description: "Adds or removes a region of a mine."
+    usage: "/cm region add \\<mine> \\<name> [schematic] | remove \\<mine:region>"
+
+  pattern:
+    success: "<prefix> <gray><gold><target> <gray>now fills with <aqua><pattern><gray>."
+    added: "<prefix> <gray>Added a step to <gold><mine><gray>'s variant <aqua><variant> <gray>that fills <aqua><region> <gray>with <aqua><pattern><gray>."
+    invalid: "<prefix> <gold><pattern> <red>isn't a valid pattern: <gray><reason>"
+    description: "Fills a step with a WorldEdit pattern instead of blocks."
+    usage: "/cm pattern \\<mine[:variant[:region]]> \\<pattern>"
 
   redefine:
     success: "<prefix> <gray>Region <aqua><region> <gray>now uses your selection."
@@ -243,6 +259,11 @@ gui:
   cancel:
     name: "<dark_red><bold>CANCEL"
 
+  button:
+    confirm: "<green><bold>[Confirm]"
+    back: "<red>[Back to the menu]"
+    cancel: "<red>[Cancel]"
+
   value:
     enabled: "<green>on"
     disabled: "<red>off"
@@ -255,7 +276,7 @@ gui:
     drops-inventory: "into the inventory"
 
   input:
-    hint: "<gray>Type it in chat, or <red>cancel<gray>."
+    hint: "<gray>Type it in chat, or type <red>cancel <gray>or click <cancel><gray>."
     cancelled: "<prefix> <gray>Cancelled."
     timeout: "<prefix> <gray>No answer, cancelled."
     timer: "<prefix> <gray>How often should the mine reset? For example <aqua>10m<gray>, <aqua>7m30s <gray>or <aqua>1h<gray>."
@@ -265,7 +286,13 @@ gui:
     rename: "<prefix> <gray>The new name? Letters, numbers, - and _ only."
     invalid-times: "<prefix> <gold><input> <red>aren't times. Use e.g. 60s, 20s, 5s."
     variant-name: "<prefix> <gray>The new variant's name? Letters, numbers, - and _ only."
+    region-name: "<prefix> <gray>The new region's name? Letters, numbers, - and _ only."
+    amount: "<prefix> <gray>How many drop? For example <aqua>2 <gray>or <aqua>1-3<gray>."
+    drop-chance: "<prefix> <gray>The percent chance it drops? For example <aqua>100 <gray>or <aqua>2.5<gray>."
+    invalid-amount: "<prefix> <gold><input> <red>isn't an amount. Use e.g. 2 or 1-3."
+    pattern: "<prefix> <gray>The WorldEdit pattern? Anything //set takes, for example <aqua>##ores <gray>or <aqua>50%stone,50%andesite<gray>."
     weight: "<prefix> <gray>The variant's weight? For example <aqua>90<gray>."
+    step-chance: "<prefix> <gray>In how many percent of resets should this step run? <aqua>100 <gray>is every reset."
     chance: "<prefix> <gray>The chance of <aqua><block><gray>? For example <aqua>65<gray>."
     invalid-number: "<prefix> <gold><input> <red>isn't a number above 0."
 
@@ -303,6 +330,19 @@ gui:
         - "<gray><blocks> block(s) in <variants> variant(s)"
         - ""
         - "<yellow>Click <gray>to edit the variants and blocks"
+    regions:
+      name: "<gold>Regions"
+      lore:
+        - "<gray><count> region(s)"
+        - ""
+        - "<yellow>Click <gray>to add, move or remove regions"
+    reset-conditions:
+      name: "<gold>Reset conditions"
+      lore:
+        - "<gray>Timer: <yellow><timer>"
+        - "<gray>When blocks left are below: <yellow><remaining>"
+        - ""
+        - "<yellow>Click to change"
     timer:
       name: "<gold>Reset timer: <yellow><timer>"
       lore:
@@ -355,6 +395,9 @@ gui:
         - "<gray>It doesn't reset or give rewards until"
         - "<gray>they're fixed: see /cm info <mine>"
 
+
+  reset-conditions:
+    title: "<dark_gray>When <mine> resets"
 
   settings:
     title: "<dark_gray>Settings of <mine>"
@@ -418,7 +461,7 @@ gui:
   variants:
     title: "<dark_gray>Variants of <mine>"
     exists: "<prefix> <red>The mine already has a variant <gold><variant><red>."
-    last: "<prefix> <gray>A mine needs a variant, so its last one was emptied instead. <dark_gray>(/cm undo)"
+    last: "<prefix> <gray>A mine needs a variant, so its last one's steps were removed instead. <dark_gray>(/cm undo)"
     variant:
       name: "<aqua><variant>"
       lore:
@@ -431,13 +474,12 @@ gui:
     add:
       name: "<green>New variant"
       lore:
-        - "<gray>Starts with an empty block list"
-        - "<gray>in the mine's first region."
+        - "<gray>Starts without steps: add the regions"
+        - "<gray>it fills afterwards."
 
   variant:
     title: "<dark_gray><mine>: <variant>"
-    last-step: "<prefix> <gray>A variant needs a step, so its last one was emptied instead. <dark_gray>(/cm undo)"
-    edit-in-file: "<prefix> <gray>Patterns and schematics are edited in the mine file."
+    edit-in-file: "<prefix> <gray>This step pastes the schematic as it is, there are no blocks to edit."
     content-blocks: "<count> block(s)"
     content-pattern: "pattern <pattern>"
     content-schematic: "schematic"
@@ -448,10 +490,12 @@ gui:
       lore:
         - "<gray>Fills: <white><content>"
         - "<gray>Refills: <white><replace>"
-        - "<gray>Chance: <white><chance>%"
+        - "<gray>Runs in: <white><chance>% <gray>of resets"
         - ""
-        - "<yellow>Left click <gray>to edit the blocks"
+        - "<yellow>Left click <gray>to edit the blocks or the pattern"
         - "<yellow>Right click <gray>to switch what it refills"
+        - "<yellow>Shift left/right click <gray>+10 / -10%"
+        - "<yellow>Number key <gray>to type how often it runs"
         - "<yellow>Q <gray>to delete"
     weight:
       name: "<gold>Weight: <yellow><weight> <gray>(<percent>% of resets)"
@@ -465,12 +509,48 @@ gui:
       lore:
         - "<gray>Fills a region you pick, after the other steps."
 
+  step-type:
+    title: "<dark_gray>Fill <region> with"
+    blocks:
+      name: "<gold>Blocks"
+      lore:
+        - "<gray>A list of blocks with chances,"
+        - "<gray>added from your inventory."
+    pattern:
+      name: "<gold>WorldEdit pattern"
+      lore:
+        - "<gray>Anything //set takes, typed in chat,"
+        - "<gray>like ##ores or 50%stone,50%andesite."
+    schematic:
+      name: "<gold>The schematic"
+      lore:
+        - "<gray>Pastes the schematic as it is."
+        - "<gray>Blocks or a pattern fill only its shape."
+
   regions:
     title: "<dark_gray>Pick a region of <mine>"
+    title-edit: "<dark_gray>Regions of <mine>"
     region:
       name: "<aqua><region>"
       lore:
         - "<gray><type> in <world>"
+        - ""
+        - "<yellow>Click <gray>to pick"
+    edit:
+      name: "<aqua><region>"
+      lore:
+        - "<gray><type> in <world>"
+        - "<gray>Used by: <white><used-by>"
+        - ""
+        - "<yellow>Click <gray>to move it to a new WorldEdit selection"
+        - "<yellow>Q <gray>to remove it (only if no step uses it)"
+    add:
+      name: "<green>New region"
+      lore:
+        - "<gray>From your WorldEdit selection."
+        - "<gray>Use it in a new step afterwards."
+    select-new: "<prefix> <gray>Select the area of <aqua><region> <gray>with WorldEdit, then click <confirm> <gray>or <back><gray>."
+    select-redefine: "<prefix> <gray>Select the new area of <aqua><region> <gray>with WorldEdit, then click <confirm> <gray>or <back><gray>."
 
   blocks:
     title: "<dark_gray><mine>: <variant> » <region>"
@@ -483,7 +563,8 @@ gui:
         - "<gray>Chance: <yellow><chance> <gray>(<percent>%)"
         - "<dark_gray><extras>"
         - ""
-        - "<yellow>Left/right click <gray>+1 / -1, <yellow>shift <gray>+10 / -10"
+        - "<yellow>Click <gray>for its custom drops"
+        - "<yellow>Shift left/right click <gray>+1 / -1"
         - "<yellow>Number key <gray>to type the chance"
         - "<yellow>Q <gray>to remove"
     help:
@@ -493,6 +574,40 @@ gui:
         - "<gray>Blocks with NBT: /cm set"
         - ""
         - "<gray>Total weight: <yellow><total>"
+
+  drops:
+    title: "<dark_gray>Drops of <block>"
+    replaced: "<red>replaced by these"
+    kept: "<green>kept, these drop too"
+    no-conditions: "none"
+    saved: "<prefix> <gray>Saved the item to the library as <aqua>@<name><gray>."
+    drop:
+      name: "<reset><item>"
+      lore:
+        - "<gray>Amount: <yellow><amount>"
+        - "<gray>Chance: <yellow><chance>%"
+        - "<gray>Fortune: <fortune>"
+        - "<gray>Only if: <white><conditions>"
+        - ""
+        - "<yellow>Left click <gray>to type the amount"
+        - "<yellow>Right click <gray>to type the chance"
+        - "<yellow>Shift click <gray>to switch Fortune"
+        - "<yellow>Q <gray>to remove"
+    vanilla:
+      name: "<gold>Vanilla drops: <state>"
+      lore:
+        - "<gray>Whether the block still drops what it"
+        - "<gray>normally would."
+        - ""
+        - "<yellow>Click <gray>to switch"
+    help:
+      name: "<gold>Adding drops"
+      lore:
+        - "<gray>Click an item in your inventory to add it."
+        - "<gray>Its stack size becomes the amount."
+        - "<gray>Items with a name, lore or enchantments"
+        - "<gray>are saved to the item library."
+        - "<gray>Conditions (if:) are set in the mine file."
 
   confirm:
     title: "<dark_gray>Are you sure?"

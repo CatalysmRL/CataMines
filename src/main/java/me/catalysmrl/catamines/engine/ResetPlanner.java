@@ -15,7 +15,8 @@ import java.util.random.RandomGenerator;
  * Rolls a mine's variants, then each picked variant's steps, into a {@link ResetPlan}.
  * <p>
  * Weights: variants use {@code weight} (for {@code each}, the weight is the chance in percent); steps use
- * {@code chance} (for {@code weighted}, the chance is the weight).
+ * {@code chance} (for {@code weighted}, the chance is the weight). Steps rolled {@code all} still roll their chance,
+ * so a step with chance 10 runs in one of ten resets.
  */
 public final class ResetPlanner {
 
@@ -41,7 +42,9 @@ public final class ResetPlanner {
             String name = names.get(v);
             Variant variant = variants.get(v);
             String key = "variant:" + name;
-            Roller.Result pickedSteps = Roller.roll(variant.stepsRoll(), variant.steps(), Step::chance,
+            // "all" runs every step in order, each with its own chance (100 = always): like "each"
+            RollMode stepsRoll = variant.stepsRoll().kind() == RollMode.Kind.ALL ? RollMode.EACH : variant.stepsRoll();
+            Roller.Result pickedSteps = Roller.roll(stepsRoll, variant.steps(), Step::chance,
                     cycles.getOrDefault(key, 0), random);
             updateCycle(cycles, key, variant.stepsRoll(), pickedSteps);
             for (int s : pickedSteps.indices())

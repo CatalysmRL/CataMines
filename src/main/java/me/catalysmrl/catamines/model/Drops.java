@@ -21,6 +21,30 @@ public record Drops(boolean replace, List<Item> items) {
         return items.isEmpty() && !replace;
     }
 
+    public Drops withReplace(boolean replace) {
+        return new Drops(replace, items);
+    }
+
+    /** With {@code item} added at the end. A first custom drop replaces the vanilla drops, like a {@code drops:} list. */
+    public Drops withAdded(Item item) {
+        java.util.List<Item> copy = new java.util.ArrayList<>(items);
+        copy.add(item);
+        return new Drops(isEmpty() || replace, copy);
+    }
+
+    public Drops withItem(int index, Item item) {
+        java.util.List<Item> copy = new java.util.ArrayList<>(items);
+        copy.set(index, item);
+        return new Drops(replace, copy);
+    }
+
+    /** Without the item at {@code index}; with no items and vanilla drops kept, there are no custom drops anymore. */
+    public Drops without(int index) {
+        java.util.List<Item> copy = new java.util.ArrayList<>(items);
+        copy.remove(index);
+        return copy.isEmpty() && !replace ? NONE : new Drops(replace, copy);
+    }
+
     /**
      * One item that may drop.
      *
@@ -38,6 +62,18 @@ public record Drops(boolean replace, List<Item> items) {
         public Item {
             Objects.requireNonNull(item);
             conditions = List.copyOf(conditions);
+        }
+
+        public Item withAmount(int min, int max) {
+            return new Item(item, min, max, chance, fortune, conditions);
+        }
+
+        public Item withChance(double chance) {
+            return new Item(item, min, max, chance, fortune, conditions);
+        }
+
+        public Item withFortune(boolean fortune) {
+            return new Item(item, min, max, chance, fortune, conditions);
         }
     }
 }

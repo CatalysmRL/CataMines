@@ -204,11 +204,19 @@ public final class MineResetter {
             CompiledMine.CompiledRegion region = step.region();
             try (EditSession session = WorldEdit.getInstance().newEditSessionBuilder()
                     .world(region.world()).maxBlocks(-1).build()) {
-                if (region.schematic() != null) {
+                if (step.paste() && region.schematic() != null) {
                     ClipboardHolder holder = new ClipboardHolder(region.schematic());
                     holder.setTransform(region.transform());
                     Operation paste = holder.createPaste(session).to(region.origin()).ignoreAirBlocks(false).build();
                     Operations.complete(paste);
+                } else if (step.pattern() != null && region.shape() != null) {
+                    // A schematic used as a shape: fill only where it has blocks
+                    for (BlockVector3 position : region.shape()) {
+                        if (step.replace() == Step.Replace.AIR
+                                && !session.getBlock(position).getBlockType().getMaterial().isAir())
+                            continue;
+                        session.setBlock(position, step.pattern().applyBlock(position));
+                    }
                 } else if (step.pattern() != null && step.replace() == Step.Replace.AIR) {
                     // Only refill mined-out spots, keep blocks that are still there
                     session.replaceBlocks(region.region(), Masks.negate(new ExistingBlockMask(session)),
@@ -229,21 +237,28 @@ public final class MineResetter {
         long count = 0;
         for (int i = 0; i < steps.size(); i++) {
             CompiledMine.CompiledStep step = steps.get(i);
-            if (step.pattern() == null && step.region().schematic() == null)
+            if (!step.places())
                 continue;
-            for (BlockVector3 position : step.region().region()) {
+            for (BlockVector3 position : step.positions()) {
                 boolean coveredLater = false;
                 for (int j = i + 1; j < steps.size() && !coveredLater; j++) {
                     CompiledMine.CompiledStep later = steps.get(j);
-                    coveredLater = (later.pattern() != null || later.region().schematic() != null)
+                    coveredLater = later.places()
                             && later.region().world().getName().equals(step.region().world().getName())
-                            && later.region().region().contains(position);
+                            && covers(later, position);
                 }
                 if (!coveredLater)
                     count++;
             }
         }
         return count;
+    }
+
+    /** Whether a step fills this position: a schematic's shape when filling one, else its whole region. */
+    private static boolean covers(CompiledMine.CompiledStep step, BlockVector3 position) {
+        if (!step.paste() && step.region().shape() != null)
+            return step.region().shape().contains(position);
+        return step.region().region().contains(position);
     }
 
     /**
@@ -257,7 +272,7 @@ public final class MineResetter {
         for (Player player : Bukkit.getOnlinePlayers()) {
             Location location = player.getLocation();
             for (CompiledMine.CompiledStep step : steps) {
-                if ((step.pattern() == null && step.region().schematic() == null) || !step.region().contains(location))
+                if (!step.places() || !step.region().contains(location))
                     continue;
                 Location target = compiled.resetTeleportLocation();
                 if (mode == MineSettings.ResetTeleport.TOP || target == null) {

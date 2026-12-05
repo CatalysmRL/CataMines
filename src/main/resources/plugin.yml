@@ -26,6 +26,8 @@ permissions:
       catamines.rename: true
       catamines.displayname: true
       catamines.redefine: true
+      catamines.region: true
+      catamines.pattern: true
       catamines.set: true
       catamines.unset: true
       catamines.reset: true
@@ -68,6 +70,12 @@ permissions:
     default: op
   catamines.redefine:
     description: Lets you set a region to your selection.
+    default: op
+  catamines.pattern:
+    description: Lets you fill steps with WorldEdit patterns.
+    default: op
+  catamines.region:
+    description: Lets you add and remove regions of a mine.
     default: op
   catamines.set:
     description: Lets you add blocks to a mine.

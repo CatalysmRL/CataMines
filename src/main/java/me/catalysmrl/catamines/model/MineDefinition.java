@@ -55,6 +55,12 @@ public record MineDefinition(
         return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings);
     }
 
+    public MineDefinition withoutRegion(String regionName) {
+        java.util.LinkedHashMap<String, RegionDefinition> copy = new java.util.LinkedHashMap<>(regions);
+        copy.remove(regionName);
+        return new MineDefinition(name, displayName, copy, variants, variantsRoll, reset, triggers, settings);
+    }
+
     public MineDefinition withoutVariant(String variantName) {
         java.util.LinkedHashMap<String, Variant> copy = new java.util.LinkedHashMap<>(variants);
         copy.remove(variantName);
