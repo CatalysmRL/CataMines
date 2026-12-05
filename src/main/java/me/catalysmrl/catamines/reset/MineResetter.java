@@ -8,10 +8,15 @@ import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.WorldEditException;
 import com.sk89q.worldedit.function.mask.ExistingBlockMask;
+import com.sk89q.worldedit.function.mask.Mask;
+import com.sk89q.worldedit.function.mask.MaskIntersection;
 import com.sk89q.worldedit.function.mask.Masks;
+import com.sk89q.worldedit.function.mask.RegionMask;
 import com.sk89q.worldedit.function.operation.Operation;
 import com.sk89q.worldedit.function.operation.Operations;
 import com.sk89q.worldedit.math.BlockVector3;
+import com.sk89q.worldedit.regions.CuboidRegion;
+import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.session.ClipboardHolder;
 import me.catalysmrl.catamines.api.ResetCause;
 import me.catalysmrl.catamines.api.event.CataMineResetCompleteEvent;
@@ -27,6 +32,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -60,6 +66,9 @@ public final class MineResetter {
     // Async fills still running, so shutdown can wait for them
     private final AtomicInteger runningFills = new AtomicInteger();
     private volatile boolean stopping;
+    // Plain WorldEdit resets being filled over several ticks
+    private final java.util.Set<SpreadFill> spreading = new java.util.LinkedHashSet<>();
+    private volatile int msPerTick = 10;
 
     public MineResetter(Plugin plugin, MineRegistry registry, File schematicsDir, boolean async,
             RuleRegistry ruleRegistry) {
@@ -156,6 +165,8 @@ public final class MineResetter {
      */
     public void shutdown(long maxMillis) {
         stopping = true;
+        for (SpreadFill fill : List.copyOf(spreading))
+            fill.finishNow();
         long until = System.currentTimeMillis() + maxMillis;
         synchronized (runningFills) {
             while (runningFills.get() > 0) {
@@ -172,6 +183,11 @@ public final class MineResetter {
                 }
             }
         }
+    }
+
+    /** How many milliseconds per tick plain WorldEdit resets may use ({@code reset-ms-per-tick} in config.yml). */
+    public void setMsPerTick(int msPerTick) {
+        this.msPerTick = Math.max(1, msPerTick);
     }
 
     /** Sets {@code mine-defaults} (from {@code config.yml}); recompiles every mine. */
@@ -254,9 +270,9 @@ public final class MineResetter {
                     }
                 }
             });
+        } else {
+            new SpreadFill(mine, cause, compiledMine, plan, steps, startedAt, future).start();
         }
-        else
-            fill.run();
         return future;
     }
 
@@ -277,6 +293,162 @@ public final class MineResetter {
         }
     }
 
+    /**
+     * A plain WorldEdit reset, filled in pieces over several ticks so big mines don't freeze the server: every tick
+     * fills 16x16x16 sections (step after step, in order) until {@link #msPerTick} is used up. Main thread only.
+     */
+    private final class SpreadFill implements Runnable {
+
+        private final Mine mine;
+        private final ResetCause cause;
+        private final CompiledMine compiledMine;
+        private final ResetPlan plan;
+        private final List<CompiledMine.CompiledStep> steps;
+        private final long startedAt;
+        private final CompletableFuture<Result> future;
+        private final java.util.ArrayDeque<Section> sections;
+        private org.bukkit.scheduler.BukkitTask task;
+
+        SpreadFill(Mine mine, ResetCause cause, CompiledMine compiledMine, ResetPlan plan,
+                List<CompiledMine.CompiledStep> steps, long startedAt, CompletableFuture<Result> future) {
+            this.mine = mine;
+            this.cause = cause;
+            this.compiledMine = compiledMine;
+            this.plan = plan;
+            this.steps = steps;
+            this.startedAt = startedAt;
+            this.future = future;
+            this.sections = new java.util.ArrayDeque<>(sections(steps));
+        }
+
+        /** Fills the first sections right away (small mines are done at once), the rest on the next ticks. */
+        void start() {
+            spreading.add(this);
+            run();
+            if (!sections.isEmpty() && spreading.contains(this))
+                task = Bukkit.getScheduler().runTaskTimer(plugin, this, 1, 1);
+        }
+
+        @Override
+        public void run() {
+            long until = System.nanoTime() + msPerTick * 1_000_000L;
+            try {
+                do {
+                    Section section = sections.poll();
+                    if (section != null)
+                        section.fill();
+                } while (!sections.isEmpty() && System.nanoTime() < until);
+            } catch (Throwable t) {
+                stop();
+                mine.finishReset();
+                plugin.getLogger().log(Level.SEVERE, "Failed to reset mine " + mine.name(), t);
+                future.completeExceptionally(t);
+                return;
+            }
+            if (sections.isEmpty()) {
+                stop();
+                if (stopping) {
+                    // Shutting down: keep the state (saved on disable), skip messages, rules and events
+                    mine.state().recordReset(plan, startedAt, countBlocks(steps));
+                    mine.finishReset();
+                } else {
+                    finish(mine, cause, compiledMine, plan, steps, startedAt, countBlocks(steps), future);
+                }
+            }
+        }
+
+        /** Fills everything that's left at once (on shutdown). */
+        void finishNow() {
+            if (task != null)
+                task.cancel();
+            while (!sections.isEmpty() && spreading.contains(this))
+                run();
+        }
+
+        private void stop() {
+            spreading.remove(this);
+            if (task != null)
+                task.cancel();
+        }
+    }
+
+    /** One piece of a spread reset: a step applied to one 16x16x16 section, or a whole schematic paste. */
+    private record Section(CompiledMine.CompiledStep step, @Nullable CuboidRegion area,
+            @Nullable List<BlockVector3> positions) {
+
+        void fill() throws WorldEditException {
+            CompiledMine.CompiledRegion region = step.region();
+            try (EditSession session = WorldEdit.getInstance().newEditSessionBuilder()
+                    .world(region.world()).maxBlocks(-1).build()) {
+                if (area == null && positions == null) {
+                    paste(session, region);
+                } else if (positions != null) {
+                    fillShape(session, step, positions);
+                } else {
+                    Mask mask = region.region() instanceof CuboidRegion ? null : new RegionMask(region.region());
+                    if (step.replace() == Step.Replace.AIR) {
+                        Mask air = Masks.negate(new ExistingBlockMask(session));
+                        mask = mask == null ? air : new MaskIntersection(mask, air);
+                    }
+                    if (mask == null)
+                        session.setBlocks((Region) area, step.pattern());
+                    else
+                        session.replaceBlocks(area, mask, step.pattern());
+                }
+            }
+        }
+    }
+
+    /** Splits the steps into sections, step after step, so later steps still overwrite earlier ones. */
+    private static List<Section> sections(List<CompiledMine.CompiledStep> steps) {
+        List<Section> sections = new ArrayList<>();
+        for (CompiledMine.CompiledStep step : steps) {
+            CompiledMine.CompiledRegion region = step.region();
+            if (step.paste() && region.schematic() != null) {
+                sections.add(new Section(step, null, null)); // pasted in one go
+            } else if (step.pattern() != null && region.shape() != null) {
+                java.util.TreeMap<Long, List<BlockVector3>> bySection = new java.util.TreeMap<>();
+                for (BlockVector3 position : region.shape())
+                    bySection.computeIfAbsent(sectionKey(position.x() >> 4, position.y() >> 4, position.z() >> 4),
+                            k -> new ArrayList<>()).add(position);
+                bySection.values().forEach(positions -> sections.add(new Section(step, null, positions)));
+            } else if (step.pattern() != null) {
+                BlockVector3 min = region.region().getMinimumPoint();
+                BlockVector3 max = region.region().getMaximumPoint();
+                for (int sx = min.x() >> 4; sx <= max.x() >> 4; sx++)
+                    for (int sz = min.z() >> 4; sz <= max.z() >> 4; sz++)
+                        for (int sy = max.y() >> 4; sy >= min.y() >> 4; sy--) // top down
+                            sections.add(new Section(step, new CuboidRegion(region.world(),
+                                    BlockVector3.at(Math.max(min.x(), sx << 4), Math.max(min.y(), sy << 4),
+                                            Math.max(min.z(), sz << 4)),
+                                    BlockVector3.at(Math.min(max.x(), (sx << 4) + 15), Math.min(max.y(), (sy << 4) + 15),
+                                            Math.min(max.z(), (sz << 4) + 15))), null));
+            }
+        }
+        return sections;
+    }
+
+    private static long sectionKey(int x, int y, int z) {
+        return ((long) x & 0x3FFFFF) << 42 | ((long) z & 0x3FFFFF) << 20 | ((long) y & 0xFFFFF);
+    }
+
+    private static void paste(EditSession session, CompiledMine.CompiledRegion region) throws WorldEditException {
+        ClipboardHolder holder = new ClipboardHolder(region.schematic());
+        holder.setTransform(region.transform());
+        Operation paste = holder.createPaste(session).to(region.origin()).ignoreAirBlocks(false).build();
+        Operations.complete(paste);
+    }
+
+    /** A schematic used as a shape: fill only where it has blocks. */
+    private static void fillShape(EditSession session, CompiledMine.CompiledStep step, Iterable<BlockVector3> positions)
+            throws WorldEditException {
+        for (BlockVector3 position : positions) {
+            if (step.replace() == Step.Replace.AIR && !session.getBlock(position).getBlockType().getMaterial().isAir())
+                continue;
+            session.setBlock(position, step.pattern().applyBlock(position));
+        }
+    }
+
     /** Fills every step in order and returns how many block positions the reset covered. */
     private static long fill(List<CompiledMine.CompiledStep> steps) throws WorldEditException {
         for (CompiledMine.CompiledStep step : steps) {
@@ -284,18 +456,9 @@ public final class MineResetter {
             try (EditSession session = WorldEdit.getInstance().newEditSessionBuilder()
                     .world(region.world()).maxBlocks(-1).build()) {
                 if (step.paste() && region.schematic() != null) {
-                    ClipboardHolder holder = new ClipboardHolder(region.schematic());
-                    holder.setTransform(region.transform());
-                    Operation paste = holder.createPaste(session).to(region.origin()).ignoreAirBlocks(false).build();
-                    Operations.complete(paste);
+                    paste(session, region);
                 } else if (step.pattern() != null && region.shape() != null) {
-                    // A schematic used as a shape: fill only where it has blocks
-                    for (BlockVector3 position : region.shape()) {
-                        if (step.replace() == Step.Replace.AIR
-                                && !session.getBlock(position).getBlockType().getMaterial().isAir())
-                            continue;
-                        session.setBlock(position, step.pattern().applyBlock(position));
-                    }
+                    fillShape(session, step, region.shape());
                 } else if (step.pattern() != null && step.replace() == Step.Replace.AIR) {
                     // Only refill mined-out spots, keep blocks that are still there
                     session.replaceBlocks(region.region(), Masks.negate(new ExistingBlockMask(session)),

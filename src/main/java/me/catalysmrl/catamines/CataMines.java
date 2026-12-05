@@ -138,6 +138,7 @@ public final class CataMines extends JavaPlugin {
         File file = new File(getDataFolder(), "config.yml");
         try {
             String yaml = file.exists() ? Files.readString(file.toPath(), StandardCharsets.UTF_8) : "";
+            resetter.setMsPerTick(getConfig().getInt("reset-ms-per-tick", 10));
             resetter.setDefaults(MineReader.readDefaults(yaml));
             return List.of();
         } catch (MineFormatException e) {

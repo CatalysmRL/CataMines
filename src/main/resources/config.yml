@@ -3,6 +3,11 @@
 # Messages and the prefix are edited in the language files.
 language: en
 
+# Only without FastAsyncWorldEdit: resets fill the mine a bit every tick instead of all at once, so big mines
+# don't freeze the server. How many milliseconds of each tick (50 ms) resets may use. Lower is smoother,
+# higher resets big mines faster.
+reset-ms-per-tick: 10
+
 # Settings for every mine, written like in a mine file. A mine's own settings override these.
 mine-defaults:
   settings:

@@ -495,10 +495,13 @@ conditions, drops, item library, `mine-defaults`, the language system and messag
 see "Language system"). The GUI is built (mine list, mine menu, settings, regions, variants, steps,
 block lists, patterns, drops and their conditions, roll modes, schematic rotation, rules at every level).
 
+Without FAWE, resets are spread over ticks (`reset-ms-per-tick` in config.yml, 16x16x16 sections, step after
+step; schematic pastes in one go). Drop roll modes (phase 7) are done.
+
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.
 
-Open smaller items: plain WorldEdit fills large mines in one tick (spreading over ticks isn't built), a command for adding variants and
+Open smaller items: a command for adding variants and
 steps with blocks (covered by the GUI) and an `icon:` override for mines and variants in the GUI.
 
 1. **Model and file format.** Plain data classes for mines, regions, variants, steps, block entries and roll
