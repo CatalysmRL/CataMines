@@ -28,8 +28,9 @@ import java.util.stream.Stream;
 /**
  * The language files in {@code plugins/CataMines/lang/}, and turning texts into components.
  * <ul>
- *   <li>Bundled files are copied once and never overwritten; after an update, missing keys are added to them
- *   (the old file is kept as {@code <lang>.yml.old}).</li>
+ *   <li>Bundled files are copied once. After a plugin update, new texts are added and texts the admin never
+ *   changed get the new default; changed texts are kept (the old file is kept as {@code <lang>.yml.old}). Which
+ *   defaults a file was given is remembered in {@code data/lang-defaults/<lang>.yml}.</li>
  *   <li>Texts are MiniMessage; {@code &} color codes work too. {@code <prefix>} inserts the prefix,
  *   {@code <lang:key>} another text of the same language.</li>
  *   <li>{@code language: auto} in {@code config.yml} uses each player's client language if there's a file for it.</li>
@@ -97,26 +98,47 @@ public final class Lang {
         translations = new Translations(files, bundled, defaultLanguage);
     }
 
-    /** Adds keys a new plugin version brought to the server's copy of a bundled file, or creates it. */
+    /**
+     * Creates the server's copy of a bundled file, or brings it up to date after a plugin update: new texts are
+     * added, texts nobody changed get the new default, changed ones are kept. The defaults the file was given are
+     * remembered, so the next update can tell the two apart.
+     */
     private void updateFile(String language, String bundledYaml, Map<String, Object> bundledTexts) throws IOException {
         Path file = folder.resolve(language + ".yml");
+        Path record = plugin.getDataFolder().toPath().resolve("data").resolve("lang-defaults")
+                .resolve(language + ".yml");
         if (!Files.exists(file)) {
             Files.writeString(file, bundledYaml, StandardCharsets.UTF_8);
+            remember(record, bundledTexts);
             return;
         }
         String userYaml = Files.readString(file, StandardCharsets.UTF_8);
-        Map<String, Object> userTexts;
+        Map<String, Object> previous = Map.of();
         try {
-            userTexts = LangFiles.read(userYaml);
+            LangFiles.read(userYaml);
+            if (Files.exists(record))
+                previous = LangFiles.read(Files.readString(record, StandardCharsets.UTF_8));
         } catch (YAMLException e) {
-            return; // reported when the files are read
+            return; // an invalid file is reported when the files are read; an invalid record counts as unknown
         }
-        List<String> missing = LangFiles.missingKeys(bundledTexts, userTexts);
-        if (missing.isEmpty())
-            return;
-        Files.copy(file, folder.resolve(language + ".yml.old"), StandardCopyOption.REPLACE_EXISTING);
-        Files.writeString(file, LangFiles.addMissing(bundledYaml, userYaml), StandardCharsets.UTF_8);
-        plugin.getLogger().info("Added " + missing.size() + " new texts to lang/" + language + ".yml");
+        LangFiles.Update update = LangFiles.update(bundledYaml, userYaml, previous);
+        if (update.changed()) {
+            Files.copy(file, folder.resolve(language + ".yml.old"), StandardCopyOption.REPLACE_EXISTING);
+            Files.writeString(file, update.yaml(), StandardCharsets.UTF_8);
+            plugin.getLogger().info("lang/" + language + ".yml: added " + update.added().size()
+                    + " new texts, updated " + update.updated().size() + " to the new defaults");
+        }
+        if (!update.customized().isEmpty())
+            plugin.getLogger().info("lang/" + language + ".yml: kept your own version of "
+                    + String.join(", ", update.customized()) + ". Their default changed: remove a text from the "
+                    + "file to get the new one.");
+        if (!bundledTexts.equals(previous))
+            remember(record, bundledTexts);
+    }
+
+    private static void remember(Path record, Map<String, Object> defaults) throws IOException {
+        Files.createDirectories(record.getParent());
+        Files.writeString(record, LangFiles.dumpFlat(defaults), StandardCharsets.UTF_8);
     }
 
     private String resource(String language) throws IOException {

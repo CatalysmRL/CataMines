@@ -153,6 +153,71 @@ class LangTest {
                 List.copyOf(merged.keySet()));
     }
 
+    @Test
+    void updatesTextsNobodyChangedAndKeepsEditedOnes() {
+        String oldDefaults = """
+                warning: "<mine> resets in <time>"
+                reset: "<mine> has been reset"
+                lore: ["a", "b"]
+                same: "unchanged"
+                """;
+        String newBundled = """
+                # How to use this file
+
+                warning: "<mine> resets in <time>!"
+                reset: "<mine> was reset"
+                lore: ["a", "b", "c"]
+                same: "unchanged"
+                added: "new"
+                """;
+        // The admin changed "reset" and "same"; "warning" and "lore" are still the old defaults
+        String user = """
+                warning: "<mine> resets in <time>"
+                reset: "Die Mine <mine> wurde zurückgesetzt"
+                lore: ["a", "b"]
+                same: "my own"
+                custom:
+                  vip: "VIP!"
+                """;
+        LangFiles.Update update = LangFiles.update(newBundled, user, LangFiles.read(oldDefaults));
+        assertEquals(List.of("added"), update.added());
+        assertEquals(List.of("warning", "lore"), update.updated());
+        assertEquals(List.of("reset"), update.customized()); // "same": its default didn't change
+        assertTrue(update.yaml().startsWith("# How to use this file\n\nwarning:"), update.yaml());
+        Map<String, Object> result = LangFiles.read(update.yaml());
+        assertEquals("<mine> resets in <time>!", result.get("warning"));
+        assertEquals(List.of("a", "b", "c"), result.get("lore"));
+        assertEquals("Die Mine <mine> wurde zurückgesetzt", result.get("reset"));
+        assertEquals("my own", result.get("same"));
+        assertEquals("new", result.get("added"));
+        assertEquals("VIP!", result.get("custom.vip"));
+
+        // Without a record of the old defaults nothing is replaced, only added
+        LangFiles.Update unknown = LangFiles.update(newBundled, user, Map.of());
+        assertEquals(List.of(), unknown.updated());
+        assertEquals("<mine> resets in <time>", LangFiles.read(unknown.yaml()).get("warning"));
+
+        // The record round-trips, nested keys included
+        Map<String, Object> nested = LangFiles.read("a:\n  b: \"x\"\n  c: [\"1\", \"2\"]\n");
+        assertEquals(nested, LangFiles.read(LangFiles.dumpFlat(nested)));
+    }
+
+    @Test
+    void updatesTheRealBundledFiles() throws Exception {
+        // Number keys like the time words ("1: ...") must survive an update
+        for (String language : Lang.BUNDLED) {
+            String yaml = bundled(language);
+            Map<String, Object> texts = LangFiles.read(yaml);
+            Map<String, Object> older = new java.util.LinkedHashMap<>(texts);
+            older.put("time.long.day.1", "an old default");
+            String user = yaml.replace("\"1 day\"", "\"an old default\"");
+            LangFiles.Update update = LangFiles.update(yaml, user, older);
+            assertEquals(List.of("time.long.day.1"), update.updated(), language);
+            assertEquals(texts, LangFiles.read(update.yaml()), language);
+            assertEquals(texts, LangFiles.read(LangFiles.update(yaml, yaml, texts).yaml()), language);
+        }
+    }
+
     static String render(Translations t, String text, TagResolver... placeholders) {
         return PlainTextComponentSerializer.plainText().serialize(Lang.parse(t, "en", text, true, placeholders));
     }

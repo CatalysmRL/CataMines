@@ -382,7 +382,9 @@ Built before the GUI, since every GUI item needs translated names and lore. All 
 
 **Files.** One file per language in `plugins/CataMines/lang/` (`en.yml`, `de.yml`, ...), grouped by area
 (`command`, `gui`, `mine`, `error`). The bundled files are copied once; edits are never overwritten. After a
-plugin update, new keys are added to the existing file with their default text. `/cm reload` re-reads the files
+plugin update, new keys are added with their default text, and texts the admin never changed get the new default
+(the plugin remembers which defaults it gave the file in `data/lang-defaults/<lang>.yml`; the previous file is kept
+as `<lang>.yml.old`). `/cm reload` re-reads the files
 and lists problems.
 
 **Lookup.** A key is looked up in the player's language, then the server's `language`, then the bundled English

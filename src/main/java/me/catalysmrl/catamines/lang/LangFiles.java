@@ -38,24 +38,91 @@ public final class LangFiles {
      * user's texts and their own keys are kept.
      */
     public static String addMissing(String bundledYaml, String userYaml) {
-        Map<String, Object> merged = merge(load(bundledYaml), load(userYaml));
+        return update(bundledYaml, userYaml, Map.of()).yaml();
+    }
+
+    /**
+     * What {@link #update} did.
+     *
+     * @param yaml       the new file
+     * @param added      keys that were missing
+     * @param updated    texts nobody changed, now the new default
+     * @param customized texts the admin changed whose default changed too: kept as they are
+     */
+    public record Update(String yaml, List<String> added, List<String> updated, List<String> customized) {
+
+        public boolean changed() {
+            return !added.isEmpty() || !updated.isEmpty();
+        }
+    }
+
+    /**
+     * Brings a server's copy of a bundled language file up to date. Missing keys are added; a text that still
+     * is the default it was given ({@code previousDefaults}, the bundled texts of the last update) gets the new
+     * default; a text the admin changed is kept. Without a previous default (unknown) a text is kept too.
+     */
+    public static Update update(String bundledYaml, String userYaml, Map<String, Object> previousDefaults) {
+        Map<String, Object> bundledTexts = read(bundledYaml);
+        Map<String, Object> userTexts = read(userYaml);
+        List<String> added = new ArrayList<>();
+        List<String> updated = new ArrayList<>();
+        List<String> customized = new ArrayList<>();
+        bundledTexts.forEach((key, text) -> {
+            Object own = userTexts.get(key);
+            Object previous = previousDefaults.get(key);
+            if (own == null)
+                added.add(key);
+            else if (own.equals(text) || previous == null || previous.equals(text))
+                return; // already the default, unknown, or the default didn't change
+            else if (own.equals(previous))
+                updated.add(key);
+            else
+                customized.add(key);
+        });
+        Map<Object, Object> merged = merge(load(bundledYaml), load(userYaml), "", java.util.Set.copyOf(updated));
+        return new Update(header(bundledYaml) + dump(merged), List.copyOf(added), List.copyOf(updated),
+                List.copyOf(customized));
+    }
+
+    /** The comment lines at the top of a file (how to use it), which saving would lose otherwise. */
+    private static String header(String yaml) {
+        StringBuilder header = new StringBuilder();
+        for (String line : yaml.split("\\R")) {
+            if (!line.isBlank() && !line.startsWith("#"))
+                break;
+            header.append(line).append('\n');
+        }
+        return header.toString();
+    }
+
+    /** A flat map of texts by dotted key as YAML, readable with {@link #read}. */
+    public static String dumpFlat(Map<String, Object> texts) {
+        return dump(new LinkedHashMap<>(texts));
+    }
+
+    private static String dump(Map<?, ?> map) {
         DumperOptions options = new DumperOptions();
         options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
         options.setIndent(2);
         options.setWidth(Integer.MAX_VALUE);
         options.setAllowUnicode(true);
-        return new Yaml(options).dump(merged);
+        return new Yaml(options).dump(map);
     }
 
+    /** @param replace dotted keys whose text is taken from the bundled file even though the user has one */
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> merge(Map<String, Object> bundled, Map<String, Object> user) {
-        Map<String, Object> result = new LinkedHashMap<>();
+    private static Map<Object, Object> merge(Map<?, ?> bundled, Map<?, ?> user, String prefix,
+            java.util.Set<String> replace) {
+        // Keys aren't always strings: YAML reads "1:" (time words) as a number
+        Map<Object, Object> result = new LinkedHashMap<>();
         bundled.forEach((key, value) -> {
+            String path = prefix.isEmpty() ? String.valueOf(key) : prefix + "." + key;
             Object own = user.get(key);
             if (value instanceof Map<?, ?> bundledSection && own instanceof Map<?, ?> userSection)
-                result.put(key, merge((Map<String, Object>) bundledSection, (Map<String, Object>) userSection));
+                result.put(key, merge(bundledSection, userSection, path,
+                        replace));
             else
-                result.put(key, own != null ? own : value);
+                result.put(key, own != null && !replace.contains(path) ? own : value);
         });
         user.forEach(result::putIfAbsent); // the user's own keys (custom texts)
         return result;

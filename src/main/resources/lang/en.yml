@@ -5,7 +5,7 @@
 # <prefix> inserts the prefix below. Words in <angle brackets> like <mine> are filled in by the plugin.
 # Texts can also be lists of lines.
 #
-# Your changes to this file are kept. When an update adds new texts, they're added to this file automatically.
+# Your changes to this file are kept. Updates add new texts and improve the texts you haven't changed.
 # To translate, copy this file to e.g. de.yml and set "language: de" (or "auto") in config.yml.
 
 prefix: "<gold>[<aqua>Cata<green>Mines<gold>]<reset>"
