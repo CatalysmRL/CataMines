@@ -184,15 +184,13 @@ public final class MineListener implements Listener {
     private @Nullable Hit find(Location location, Material type) {
         String blockType = BukkitAdapter.asBlockType(type).id();
         for (Mine mine : registry.all()) {
-            if (mine.isResetting())
-                continue;
             CompiledMine compiled;
             try {
                 compiled = resetter.compile(mine);
             } catch (CompiledMine.CompileException e) {
                 continue;
             }
-            ResetPlan.StepRef step = mine.state().lastPlan().sourceOf(compiled.definition(), region -> {
+            ResetPlan.StepRef step = mine.currentPlan().sourceOf(compiled.definition(), region -> {
                 CompiledMine.CompiledRegion r = compiled.regions().get(region);
                 return r != null && r.contains(location);
             }, ref -> compiled.rules().couldPlace(ref, blockType)).orElse(null);

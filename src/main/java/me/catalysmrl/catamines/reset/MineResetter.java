@@ -7,6 +7,7 @@ import me.catalysmrl.catamines.worldedit.CompiledMine;
 import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.WorldEditException;
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.function.mask.ExistingBlockMask;
 import com.sk89q.worldedit.function.mask.Mask;
 import com.sk89q.worldedit.function.mask.MaskIntersection;
@@ -228,6 +229,7 @@ public final class MineResetter {
         // The reset counts from when it started, so the timer doesn't drift by however long filling takes
         long startedAt = System.currentTimeMillis();
         ResetPlan plan = mine.state().rollPlan(compiledMine.definition(), random);
+        mine.placing(plan);
         List<CompiledMine.CompiledStep> steps = new ArrayList<>();
         for (ResetPlan.StepRef ref : plan.steps())
             compiledMine.step(ref).ifPresent(steps::add);
@@ -243,7 +245,7 @@ public final class MineResetter {
                     return;
                 }
                 Bukkit.getScheduler().runTask(plugin,
-                        () -> finish(mine, cause, compiledMine, plan, steps, startedAt, blocks, future));
+                        () -> finish(mine, cause, compiledMine, plan, steps, startedAt, blocks, future, true));
             } catch (Throwable t) {
                 if (stopping) {
                     mine.finishReset();
@@ -277,7 +279,7 @@ public final class MineResetter {
     }
 
     private void finish(Mine mine, ResetCause cause, CompiledMine compiledMine, ResetPlan plan, List<CompiledMine.CompiledStep> steps,
-            long startedAt, long blocks, CompletableFuture<Result> future) {
+            long startedAt, long blocks, CompletableFuture<Result> future, boolean moveTrapped) {
         mine.state().recordReset(plan, startedAt, blocks);
         registry.saveState(mine);
         mine.finishReset();
@@ -288,16 +290,24 @@ public final class MineResetter {
             RuleDispatcher.fireReset(mine, compiledMine, plan, cause);
             new CataMineResetCompleteEvent(mine, cause, plan.variants(), blocks).callEvent();
         } finally {
-            moveTrappedPlayers(compiledMine, steps);
+            if (moveTrapped) // spread resets move them while filling
+                moveTrappedPlayers(compiledMine, steps);
             future.complete(Result.RESET);
         }
     }
 
     /**
      * A plain WorldEdit reset, filled in pieces over several ticks so big mines don't freeze the server: every tick
-     * fills 16x16x16 sections (step after step, in order) until {@link #msPerTick} is used up. Main thread only.
+     * fills 16x16x16 sections (step after step, in order) until {@link #msPerTick} is used up. The chunks of the next
+     * sections are loaded in the background first and kept loaded until the reset is done, so a section never waits
+     * for a chunk to load from disk. Players are moved out of a section as soon as it's filled. Main thread only.
      */
     private final class SpreadFill implements Runnable {
+
+        /** How many sections ahead chunks are loaded. */
+        private static final int LOOKAHEAD = 256;
+        /** How many chunks may be loading at once. */
+        private static final int MAX_LOADING = 16;
 
         private final Mine mine;
         private final ResetCause cause;
@@ -306,8 +316,18 @@ public final class MineResetter {
         private final List<CompiledMine.CompiledStep> steps;
         private final long startedAt;
         private final CompletableFuture<Result> future;
-        private final java.util.ArrayDeque<Section> sections;
+        private final List<Section> sections;
+        /** The chunks of each section whose chunks were asked for (same order as {@link #sections}). */
+        private final List<List<ChunkRef>> sectionChunks = new ArrayList<>();
+        /** The next section to fill. */
+        private int next;
+        /** Chunks asked for, and those loaded and held by a ticket. */
+        private final java.util.Set<ChunkRef> requested = new java.util.HashSet<>();
+        private final java.util.Set<ChunkRef> ready = new java.util.HashSet<>();
         private org.bukkit.scheduler.BukkitTask task;
+        private boolean done;
+        /** Fill without waiting for chunks (on shutdown). */
+        private boolean noWait;
 
         SpreadFill(Mine mine, ResetCause cause, CompiledMine compiledMine, ResetPlan plan,
                 List<CompiledMine.CompiledStep> steps, long startedAt, CompletableFuture<Result> future) {
@@ -318,26 +338,30 @@ public final class MineResetter {
             this.steps = steps;
             this.startedAt = startedAt;
             this.future = future;
-            this.sections = new java.util.ArrayDeque<>(sections(steps));
+            this.sections = sections(steps);
         }
 
-        /** Fills the first sections right away (small mines are done at once), the rest on the next ticks. */
+        /** Fills the first sections right away (small, loaded mines are done at once), the rest on the next ticks. */
         void start() {
             spreading.add(this);
             run();
-            if (!sections.isEmpty() && spreading.contains(this))
+            if (next < sections.size() && spreading.contains(this))
                 task = Bukkit.getScheduler().runTaskTimer(plugin, this, 1, 1);
         }
 
         @Override
         public void run() {
+            requestChunks();
+            List<Section> filled = new ArrayList<>();
             long until = System.nanoTime() + msPerTick * 1_000_000L;
             try {
                 do {
-                    Section section = sections.poll();
-                    if (section != null)
-                        section.fill();
-                } while (!sections.isEmpty() && System.nanoTime() < until);
+                    if (!noWait && (next >= sectionChunks.size() || !ready.containsAll(sectionChunks.get(next))))
+                        break; // its chunks are still loading
+                    Section section = sections.get(next++);
+                    section.fill();
+                    filled.add(section);
+                } while (next < sections.size() && System.nanoTime() < until);
             } catch (Throwable t) {
                 stop();
                 mine.finishReset();
@@ -345,14 +369,42 @@ public final class MineResetter {
                 future.completeExceptionally(t);
                 return;
             }
-            if (sections.isEmpty()) {
+            if (!stopping)
+                moveOutOf(compiledMine, filled);
+            if (next >= sections.size()) {
+                long blocks = countBlocks(steps); // while the chunks are still held
                 stop();
                 if (stopping) {
                     // Shutting down: keep the state (saved on disable), skip messages, rules and events
-                    mine.state().recordReset(plan, startedAt, countBlocks(steps));
+                    mine.state().recordReset(plan, startedAt, blocks);
                     mine.finishReset();
                 } else {
-                    finish(mine, cause, compiledMine, plan, steps, startedAt, countBlocks(steps), future);
+                    finish(mine, cause, compiledMine, plan, steps, startedAt, blocks, future, false);
+                }
+            }
+        }
+
+        /** Asks for the chunks of the next sections to be loaded in the background, a few at a time. */
+        private void requestChunks() {
+            if (stopping)
+                return;
+            int loading = requested.size() - ready.size();
+            while (loading < MAX_LOADING && sectionChunks.size() < sections.size()
+                    && sectionChunks.size() < next + LOOKAHEAD) {
+                List<ChunkRef> chunks = sections.get(sectionChunks.size()).chunks();
+                sectionChunks.add(chunks);
+                for (ChunkRef chunk : chunks) {
+                    if (!requested.add(chunk))
+                        continue;
+                    loading++;
+                    chunk.world().getChunkAtAsync(chunk.x(), chunk.z(), true).whenComplete((loaded, error) -> {
+                        if (done)
+                            return;
+                        // Hold it until the reset is done (a failed load is loaded by the fill itself)
+                        if (error == null)
+                            chunk.world().addPluginChunkTicket(chunk.x(), chunk.z(), plugin);
+                        ready.add(chunk);
+                    });
                 }
             }
         }
@@ -361,20 +413,64 @@ public final class MineResetter {
         void finishNow() {
             if (task != null)
                 task.cancel();
-            while (!sections.isEmpty() && spreading.contains(this))
+            noWait = true; // the fill loads chunks right away
+            while (next < sections.size() && spreading.contains(this))
                 run();
         }
 
         private void stop() {
+            done = true;
             spreading.remove(this);
             if (task != null)
                 task.cancel();
+            for (ChunkRef chunk : requested)
+                chunk.world().removePluginChunkTicket(chunk.x(), chunk.z(), plugin);
         }
+    }
+
+    private record ChunkRef(org.bukkit.World world, int x, int z) {
     }
 
     /** One piece of a spread reset: a step applied to one 16x16x16 section, or a whole schematic paste. */
     private record Section(CompiledMine.CompiledStep step, @Nullable CuboidRegion area,
             @Nullable List<BlockVector3> positions) {
+
+        /** The blocks it may change. */
+        BlockVector3 min() {
+            if (area != null)
+                return area.getMinimumPoint();
+            if (positions != null)
+                return BlockVector3.at(positions.getFirst().x() >> 4 << 4, positions.getFirst().y() >> 4 << 4,
+                        positions.getFirst().z() >> 4 << 4);
+            return step.region().region().getMinimumPoint();
+        }
+
+        BlockVector3 max() {
+            if (area != null)
+                return area.getMaximumPoint();
+            if (positions != null)
+                return min().add(15, 15, 15);
+            return step.region().region().getMaximumPoint();
+        }
+
+        /** Its chunks and the ones around them (placing a block updates its neighbors). */
+        List<ChunkRef> chunks() {
+            org.bukkit.World world = BukkitAdapter.adapt(step.region().world());
+            BlockVector3 min = min();
+            BlockVector3 max = max();
+            List<ChunkRef> chunks = new ArrayList<>();
+            for (int x = (min.x() >> 4) - 1; x <= (max.x() >> 4) + 1; x++)
+                for (int z = (min.z() >> 4) - 1; z <= (max.z() >> 4) + 1; z++)
+                    chunks.add(new ChunkRef(world, x, z));
+            return chunks;
+        }
+
+        /** Whether filling it puts a block at {@code position}. */
+        boolean fills(BlockVector3 position) {
+            if (!step.places() || !position.containedWithin(min(), max()))
+                return false;
+            return area != null || covers(step, position);
+        }
 
         void fill() throws WorldEditException {
             CompiledMine.CompiledRegion region = step.region();
@@ -516,14 +612,37 @@ public final class MineResetter {
             for (CompiledMine.CompiledStep step : steps) {
                 if (!step.places() || !step.region().contains(location))
                     continue;
-                Location target = compiled.resetTeleportLocation();
-                if (mode == MineSettings.ResetTeleport.TOP || target == null) {
-                    target = location.clone();
-                    target.setY(step.region().region().getMaximumPoint().y() + 1);
-                }
-                player.teleport(target);
+                player.teleport(teleportTarget(compiled, step, location));
                 break;
             }
         }
+    }
+
+    /** Moves players out of sections a spread reset just filled (feet or head inside). */
+    private static void moveOutOf(CompiledMine compiled, List<Section> filled) {
+        if (filled.isEmpty() || compiled.definition().settings().resetTeleport() == MineSettings.ResetTeleport.NONE)
+            return;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            Location location = player.getLocation();
+            BlockVector3 feet = BlockVector3.at(location.getBlockX(), location.getBlockY(), location.getBlockZ());
+            BlockVector3 head = feet.add(0, 1, 0);
+            for (Section section : filled) {
+                if (!section.step().region().world().getName().equals(location.getWorld().getName())
+                        || !(section.fills(feet) || section.fills(head)))
+                    continue;
+                player.teleport(teleportTarget(compiled, section.step(), location));
+                break;
+            }
+        }
+    }
+
+    /** On top of the step's region, or the mine's reset location. */
+    private static Location teleportTarget(CompiledMine compiled, CompiledMine.CompiledStep step, Location location) {
+        Location target = compiled.resetTeleportLocation();
+        if (compiled.definition().settings().resetTeleport() == MineSettings.ResetTeleport.TOP || target == null) {
+            target = location.clone();
+            target.setY(step.region().region().getMaximumPoint().y() + 1);
+        }
+        return target;
     }
 }

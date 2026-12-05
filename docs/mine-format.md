@@ -496,7 +496,8 @@ see "Language system"). The GUI is built (mine list, mine menu, settings, region
 block lists, patterns, drops and their conditions, roll modes, schematic rotation, rules at every level).
 
 Without FAWE, resets are spread over ticks (`reset-ms-per-tick` in config.yml, 16x16x16 sections, step after
-step; schematic pastes in one go). Drop roll modes (phase 7) are done.
+step; schematic pastes in one go). The chunks of the next sections are loaded in the background and held until
+the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes (phase 7) are done.
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.

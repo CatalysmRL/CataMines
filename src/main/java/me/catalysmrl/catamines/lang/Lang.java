@@ -230,11 +230,14 @@ public final class Lang {
 
     /** Like {@link #time(long, CommandSender)}, named {@code <name>}, {@code <name-short>}, {@code <name-long>}. */
     public TagResolver time(String name, long seconds, @Nullable CommandSender viewer) {
-        String language = language(viewer);
+        // Each format is only made if the text uses it (action bars send this every second)
         return TagResolver.resolver(
-                Placeholder.unparsed(name, TimeFormat.clock(seconds)),
-                Placeholder.unparsed(name + "-short", TimeFormat.compact(translations, language, seconds)),
-                Placeholder.unparsed(name + "-long", TimeFormat.words(translations, language, seconds)));
+                TagResolver.resolver(name, (args, ctx) -> Tag.selfClosingInserting(
+                        Component.text(TimeFormat.clock(seconds)))),
+                TagResolver.resolver(name + "-short", (args, ctx) -> Tag.selfClosingInserting(
+                        Component.text(TimeFormat.compact(translations, language(viewer), seconds)))),
+                TagResolver.resolver(name + "-long", (args, ctx) -> Tag.selfClosingInserting(
+                        Component.text(TimeFormat.words(translations, language(viewer), seconds)))));
     }
 
     /** A time as text in one of the styles: {@code clock}, {@code short} or {@code long}. */
