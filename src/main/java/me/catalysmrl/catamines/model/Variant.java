@@ -40,4 +40,12 @@ public record Variant(double weight, List<Step> steps, RollMode stepsRoll, Trigg
         copy.remove(index);
         return new Variant(weight, copy, stepsRoll, triggers);
     }
+
+    public Variant withStepsRoll(RollMode stepsRoll) {
+        return new Variant(weight, steps, stepsRoll, triggers);
+    }
+
+    public Variant withTriggers(Triggers triggers) {
+        return new Variant(weight, steps, stepsRoll, triggers);
+    }
 }

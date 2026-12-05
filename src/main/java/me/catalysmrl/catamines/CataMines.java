@@ -39,6 +39,7 @@ public final class CataMines extends JavaPlugin {
     private MineRegistry mineRegistry;
     private ItemLibrary itemLibrary;
     private MineResetter resetter;
+    private Metrics metrics;
     private ResetScheduler resetScheduler;
     private CataCommand cataCommand;
 
@@ -103,13 +104,17 @@ public final class CataMines extends JavaPlugin {
     public void onDisable() {
         if (resetScheduler != null)
             resetScheduler.stop();
+        if (resetter != null)
+            resetter.shutdown(10_000);
+        if (metrics != null)
+            metrics.shutdown();
         if (mineRegistry != null)
             mineRegistry.saveAllStates();
         INSTANCE = null;
     }
 
     private void setupMetrics() {
-        Metrics metrics = new Metrics(this, 12889);
+        metrics = new Metrics(this, 12889);
         metrics.addCustomChart(new SimplePie("we_implementation",
                 () -> CompatibilityProvider.isFaweEnabled() ? "FastAsyncWorldEdit" : "WorldEdit"));
         metrics.addCustomChart(new SingleLineChart("mines", () -> mineRegistry.all().size()));

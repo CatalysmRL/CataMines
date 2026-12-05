@@ -44,8 +44,8 @@ public final class MineReader {
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "steps", "steps-roll");
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "replace");
     private static final Set<String> BLOCK_KEYS = Set.of("block", "chance", "drops");
-    private static final Set<String> DROPS_KEYS = Set.of("replace", "items");
-    private static final Set<String> DROP_KEYS = Set.of("item", "amount", "chance", "fortune", "if");
+    private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
+    private static final Set<String> DROP_KEYS = Set.of("item", "amount", "chance", "fortune", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
     private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "final", "at");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining-below");
@@ -414,7 +414,10 @@ public final class MineReader {
                 : new BlockEntry(block, chance, triggers, drops);
     }
 
-    /** {@code drops: [items]} replaces the vanilla drops; {@code drops: {replace: false, items: [...]}} adds to them. */
+    /**
+     * {@code drops: [items]} replaces the vanilla drops; {@code drops: {replace: false, roll: weighted, items: [...]}}
+     * can keep them and pick items by weight.
+     */
     private @Nullable Drops drops(Object value, String path) {
         if (value instanceof List<?>) {
             List<Drops.Item> items = list(value, path, this::dropItem);
@@ -425,8 +428,11 @@ public final class MineReader {
             return null;
         checkKeys(map, path, DROPS_KEYS, false);
         Boolean replace = bool(map, "replace", path, true);
+        RollMode roll = rollMode(map, "roll", path, RollMode.EACH);
+        if (roll.kind() != RollMode.Kind.EACH && roll.kind() != RollMode.Kind.WEIGHTED)
+            problem(path + ".roll", "drops can only roll each or weighted");
         List<Drops.Item> items = map.containsKey("items") ? list(map, "items", path, this::dropItem) : List.of();
-        return replace == null || items == null ? null : new Drops(replace, items);
+        return replace == null || items == null ? null : new Drops(replace, roll, items);
     }
 
     private @Nullable Drops.Item dropItem(Object value, String path) {
@@ -445,9 +451,16 @@ public final class MineReader {
             problem(path + ".chance", "must be a percentage above 0 and at most 100");
         Boolean fortune = bool(map, "fortune", path, false);
         List<String> conditions = map.containsKey("if") ? lines(map.get("if"), path + ".if") : List.of();
+        Triggers triggers = Triggers.NONE;
+        if (map.containsKey("on-drop")) {
+            List<Triggers.Rule> rules = list(map.get("on-drop"), path + ".on-drop",
+                    (v, p) -> rule(v, p, Drops.Item.DROP));
+            if (rules != null && !rules.isEmpty())
+                triggers = new Triggers(Map.of(Drops.Item.DROP, rules));
+        }
         if (item == null || amount == null || chance == null || fortune == null || conditions == null)
             return null;
-        return new Drops.Item(item, amount[0], amount[1], chance, fortune, conditions);
+        return new Drops.Item(item, amount[0], amount[1], chance, fortune, conditions, triggers);
     }
 
     /** {@code 3} or {@code 1-3}. */

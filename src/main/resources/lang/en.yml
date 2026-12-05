@@ -285,13 +285,18 @@ gui:
     variant-name: "<prefix> <gray>The new variant's name? Letters, numbers, - and _ only."
     region-name: "<prefix> <gray>The new region's name? Letters, numbers, - and _ only."
     amount: "<prefix> <gray>How many drop? For example <aqua>2 <gray>or <aqua>1-3<gray>."
-    drop-chance: "<prefix> <gray>The percent chance it drops? For example <aqua>100 <gray>or <aqua>2.5<gray>."
     invalid-amount: "<prefix> <gold><input> <red>isn't an amount. Use e.g. 2 or 1-3."
     pattern: "<prefix> <gray>The WorldEdit pattern? Anything //set takes, for example <aqua>##ores <gray>or <aqua>50%stone,50%andesite<gray>."
-    weight: "<prefix> <gray>The variant's weight? For example <aqua>90<gray>."
-    step-chance: "<prefix> <gray>In how many percent of resets should this step run? <aqua>100 <gray>is every reset."
+    weight: "<prefix> <gray>The weight? Higher is picked more often, for example <aqua>90 <gray>and <aqua>10<gray>."
+    percent: "<prefix> <gray>The percent chance? <aqua>100 <gray>is always, for example <aqua>25 <gray>or <aqua>0.5<gray>."
     chance: "<prefix> <gray>The chance of <aqua><block><gray>? For example <aqua>65<gray>."
     invalid-number: "<prefix> <gold><input> <red>isn't a number above 0."
+    action: "<prefix> <gray>The action line? For example <aqua>message{m=\"Nice find!\"} @trigger <gray>or <aqua>money{amount=50} @trigger<gray>."
+    condition: "<prefix> <gray>The condition? For example <aqua>permission{p=mines.vip} <gray>or <aqua>holding{item=diamond_pickaxe}<gray>."
+    rule-at: "<prefix> <gray>How long before the reset should it run? For example <aqua>60s, 10s<gray>."
+    match: "<prefix> <gray>Which blocks is it for? A WorldEdit mask, for example <aqua>diamond_ore <gray>or <aqua>#existing<gray>."
+    edit-invalid: "<prefix> <red>Not saved, this has a problem:"
+    edit-problem: "<gray>   - <white><problem>"
 
   list:
     title: "<dark_gray>Mines"
@@ -364,6 +369,14 @@ gui:
         - "<gray>Action bar: <actionbar>"
         - ""
         - "<yellow>Click to change"
+    rules:
+      name: "<gold>Rules"
+      lore:
+        - "<gray><count> rule(s) for the whole mine"
+        - "<gray>Rewards, messages, commands on breaks,"
+        - "<gray>resets and before resets."
+        - ""
+        - "<yellow>Click <gray>to edit"
     name:
       name: "<gold>Name: <reset><display-name>"
       lore:
@@ -462,12 +475,20 @@ gui:
     variant:
       name: "<aqua><variant>"
       lore:
-        - "<gray>Weight: <yellow><weight> <gray>(<percent>% of resets)"
+        - "<gray>Picked: <odds>"
         - "<gray>Steps: <yellow><steps>"
         - ""
         - "<yellow>Click <gray>to open"
-        - "<yellow>Shift left/right click <gray>weight +1 / -1"
+        - "<yellow>Shift left/right click <gray>+1 / -1"
+        - "<yellow>Number key <gray>to type the number"
         - "<yellow>Q <gray>to delete"
+    roll:
+      name: "<gold>Variants picked: <yellow><mode>"
+      lore:
+        - "<gray><description>"
+        - ""
+        - "<yellow>Left/right click <gray>to switch"
+        - "<yellow>Shift left/right click <gray>more / fewer (weighted)"
     add:
       name: "<green>New variant"
       lore:
@@ -487,24 +508,68 @@ gui:
       lore:
         - "<gray>Fills: <white><content>"
         - "<gray>Refills: <white><replace>"
-        - "<gray>Runs in: <white><chance>% <gray>of resets"
+        - "<gray>Runs: <odds>"
         - ""
         - "<yellow>Left click <gray>to edit the blocks or the pattern"
         - "<yellow>Right click <gray>to switch what it refills"
         - "<yellow>Shift left/right click <gray>+10 / -10%"
-        - "<yellow>Number key <gray>to type how often it runs"
+        - "<yellow>Number key <gray>to type the number"
+        - "<yellow>F <gray>for its rules"
         - "<yellow>Q <gray>to delete"
-    weight:
-      name: "<gold>Weight: <yellow><weight> <gray>(<percent>% of resets)"
+    roll:
+      name: "<gold>Steps run: <yellow><mode>"
       lore:
-        - "<gray>How often this variant is picked."
+        - "<gray><description>"
         - ""
-        - "<yellow>Left click <gray>to type a weight"
-        - "<yellow>Shift left/right click <gray>+1 / -1"
+        - "<yellow>Left/right click <gray>to switch"
+        - "<yellow>Shift left/right click <gray>more / fewer (weighted)"
+    rules:
+      name: "<gold>Rules of this variant"
+      lore:
+        - "<gray><count> rule(s)"
+        - "<gray>Run for blocks this variant placed"
+        - "<gray>and when a reset picks it."
+        - ""
+        - "<yellow>Click <gray>to edit"
     add-step:
       name: "<green>New step"
       lore:
         - "<gray>Fills a region you pick, after the other steps."
+
+  roll:
+    variants-weighted: "<count> variant(s) per reset, picked by weight"
+    variants-each: "every variant whose weight (as a percent chance) hits"
+    variants-all: "all variants, one after another"
+    variants-cycle: "the next variant each reset, in order"
+    steps-weighted: "<count> step(s) per reset, picked by their chance"
+    steps-all: "every step, each in its chance of resets"
+    steps-cycle: "the next step each reset, in order"
+    drops-each: "every item rolls its own chance"
+    drops-weighted: "<count> item(s) per break, picked with their chances as weights"
+
+  odds:
+    weight: "<yellow><weight> <gray>weight, <yellow><percent>%<gray> of the picks"
+    chance: "<yellow><percent>%<gray> of the time"
+    always: "<yellow>always"
+    in-turn: "<yellow>in turn<gray>, one after another"
+    unused: "<prefix> <gray>The roll mode doesn't use numbers. Switch it to weighted or each to use them."
+    explain-weight: "Higher weights are picked more often."
+    explain-chance: "Rolled on its own: 100 is always."
+    this-variant: "This variant"
+    this-step: "This step"
+    this-block: "This block"
+    edit:
+      name: "<gold><what>: <odds>"
+      lore:
+        - "<gray><explain>"
+        - ""
+        - "<yellow>Left click <gray>to type the number"
+        - "<yellow>Shift left/right click <gray>up / down"
+    fixed:
+      name: "<gold><what>: <odds>"
+      lore:
+        - "<gray>The roll mode before doesn't use numbers."
+        - "<gray>Switch it to weighted or each to use them."
 
   step-type:
     title: "<dark_gray>Fill <region> with"
@@ -541,6 +606,16 @@ gui:
         - ""
         - "<yellow>Click <gray>to move it to a new WorldEdit selection"
         - "<yellow>Q <gray>to remove it (only if no step uses it)"
+    schematic:
+      name: "<aqua><region>"
+      lore:
+        - "<gray>Schematic <white><file> <gray>in <world>"
+        - "<gray>Rotated: <yellow><rotate>°"
+        - "<gray>Used by: <white><used-by>"
+        - ""
+        - "<yellow>Left click <gray>to paste it where you stand"
+        - "<yellow>Right click <gray>to rotate it by 90°"
+        - "<yellow>Q <gray>to remove it (only if no step uses it)"
     add:
       name: "<green>New region"
       lore:
@@ -548,21 +623,26 @@ gui:
         - "<gray>Use it in a new step afterwards."
     select-new: "<prefix> <gray>Select the area of <aqua><region> <gray>with WorldEdit, then click <confirm> <gray>or <back><gray>."
     select-redefine: "<prefix> <gray>Select the new area of <aqua><region> <gray>with WorldEdit, then click <confirm> <gray>or <back><gray>."
+    select-move: "<prefix> <gray>Go to where <aqua><region> <gray>should be pasted, then click <confirm> <gray>or <back><gray>."
 
   blocks:
     title: "<dark_gray><mine>: <variant> » <region>"
-    has-drops: "custom drops"
+    drops-vanilla: "vanilla"
+    drops-custom: "custom"
+    drops-both: "vanilla + custom"
     has-rules: "rules"
     not-a-block: "<prefix> <red>Only blocks can go in a block list."
     block:
       name: "<aqua><block>"
       lore:
         - "<gray>Chance: <yellow><chance> <gray>(<percent>%)"
+        - "<gray>Drops: <white><drops>"
         - "<dark_gray><extras>"
         - ""
         - "<yellow>Click <gray>for its custom drops"
         - "<yellow>Shift left/right click <gray>+1 / -1"
         - "<yellow>Number key <gray>to type the chance"
+        - "<yellow>F <gray>for its rules"
         - "<yellow>Q <gray>to remove"
     help:
       name: "<gold>Adding blocks"
@@ -577,19 +657,30 @@ gui:
     replaced: "<red>replaced by these"
     kept: "<green>kept, these drop too"
     no-conditions: "none"
+    conditions-title: "<dark_gray>Only drops <item> if"
     saved: "<prefix> <gray>Saved the item to the library as <aqua>@<name><gray>."
     drop:
       name: "<reset><item>"
       lore:
         - "<gray>Amount: <yellow><amount>"
-        - "<gray>Chance: <yellow><chance>%"
+        - "<gray>Chance: <odds>"
         - "<gray>Fortune: <fortune>"
         - "<gray>Only if: <white><conditions>"
+        - "<gray>Rules when it drops: <yellow><rules>"
         - ""
-        - "<yellow>Left click <gray>to type the amount"
-        - "<yellow>Right click <gray>to type the chance"
-        - "<yellow>Shift click <gray>to switch Fortune"
+        - "<yellow>Left click <gray>to type the chance"
+        - "<yellow>Right click <gray>to type the amount"
+        - "<yellow>Shift left click <gray>to switch Fortune"
+        - "<yellow>Shift right click <gray>to edit the conditions"
+        - "<yellow>F <gray>for its rules (a sound or title for a rare drop)"
         - "<yellow>Q <gray>to remove"
+    roll:
+      name: "<gold>Items picked: <yellow><mode>"
+      lore:
+        - "<gray><description>"
+        - ""
+        - "<yellow>Left/right click <gray>to switch"
+        - "<yellow>Shift left/right click <gray>more / fewer (weighted)"
     vanilla:
       name: "<gold>Vanilla drops: <state>"
       lore:
@@ -604,7 +695,128 @@ gui:
         - "<gray>Its stack size becomes the amount."
         - "<gray>Items with a name, lore or enchantments"
         - "<gray>are saved to the item library."
-        - "<gray>Conditions (if:) are set in the mine file."
+
+  rules:
+    title: "<dark_gray>Rules of <where>"
+    title-list: "<dark_gray><where>: on <trigger>"
+    of-step: "<variant> » step <number>"
+    has-match: "for <match>"
+    has-at: "at <times>"
+    has-final: "final"
+    break:
+      name: "<gold>On break"
+      lore:
+        - "<gray><count> rule(s)"
+        - "<gray>Run when a player breaks a block here."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    reset:
+      name: "<gold>On reset"
+      lore:
+        - "<gray><count> rule(s)"
+        - "<gray>Run after a reset that placed this."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    reset-mine:
+      name: "<gold>On reset"
+      lore:
+        - "<gray><count> rule(s)"
+        - "<gray>Run after every reset."
+        - "<dark_gray>Without rules here, the ones from"
+        - "<dark_gray>mine-defaults in config.yml run."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    warning:
+      name: "<gold>On warning"
+      lore:
+        - "<gray><count> rule(s)"
+        - "<gray>Run at set times before a timer reset."
+        - "<dark_gray>Without rules here, the ones from"
+        - "<dark_gray>mine-defaults in config.yml run."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    rule:
+      name: "<gold>Rule <number>"
+      lore:
+        - "<gray>Do: <white><actions>"
+        - "<gray>Only if: <white><conditions>"
+        - "<dark_gray><extras>"
+        - ""
+        - "<yellow>Click <gray>to edit"
+        - "<yellow>Shift left/right click <gray>to move up / down"
+        - "<yellow>Q <gray>to delete"
+    add:
+      name: "<green>New rule"
+      lore:
+        - "<gray>Starts with one action, typed in chat."
+    help:
+      name: "<gold>How rules work"
+      lore:
+        - "<gray>Rules run from top to bottom."
+        - "<gray>Each one runs its actions if all its"
+        - "<gray>conditions hold. A final rule that ran"
+        - "<gray>stops the rules after it."
+
+  rule:
+    title: "<dark_gray><where>: on <trigger>, rule <number>"
+    title-actions: "<dark_gray>On <trigger>, rule <number>: do"
+    title-conditions: "<dark_gray>On <trigger>, rule <number>: only if"
+    match-any: "any block"
+    last-action: "<prefix> <red>A rule needs an action. Delete the whole rule instead."
+    delete:
+      name: "<red>Delete this rule"
+      lore: ["<gray>Can be undone with /cm undo"]
+    actions:
+      name: "<gold>Actions: <yellow><count>"
+      lore:
+        - "<white><actions>"
+        - ""
+        - "<yellow>Click <gray>to edit"
+    conditions:
+      name: "<gold>Conditions: <yellow><count>"
+      lore:
+        - "<white><conditions>"
+        - "<gray>All must hold for the rule to run."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    match:
+      name: "<gold>For blocks: <yellow><match>"
+      lore:
+        - "<gray>Only blocks matching this WorldEdit mask."
+        - ""
+        - "<yellow>Left click <gray>to type a mask"
+        - "<yellow>Right click <gray>for any block"
+    at:
+      name: "<gold>Runs at: <yellow><times>"
+      lore:
+        - "<gray>How long before the reset."
+        - ""
+        - "<yellow>Click <gray>to type times"
+    final:
+      name: "<gold>Final: <state>"
+      lore:
+        - "<gray>If this rule runs, the rules after"
+        - "<gray>it don't."
+        - ""
+        - "<yellow>Click <gray>to switch"
+
+  lines:
+    current: "<gray>Now: <white><line> <dark_gray>(click to paste it into chat)"
+    line:
+      name: "<gold><number>. <white><line>"
+      lore:
+        - "<yellow>Left click <gray>to retype"
+        - "<yellow>Shift left/right click <gray>to move up / down"
+        - "<yellow>Q <gray>to remove"
+    add-action:
+      name: "<green>New action"
+      lore:
+        - "<gray>Runs after the others."
+    add-condition:
+      name: "<green>New condition"
+      lore:
+        - "<gray>Must hold too."
+
 
   confirm:
     title: "<dark_gray>Are you sure?"

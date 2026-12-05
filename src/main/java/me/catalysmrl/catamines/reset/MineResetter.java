@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 
 /**
@@ -56,6 +57,9 @@ public final class MineResetter {
     private final Map<String, Compiled> compiled = new ConcurrentHashMap<>();
     private volatile MineDefaults defaults = MineDefaults.NONE;
     private final Map<String, Failure> failures = new ConcurrentHashMap<>();
+    // Async fills still running, so shutdown can wait for them
+    private final AtomicInteger runningFills = new AtomicInteger();
+    private volatile boolean stopping;
 
     public MineResetter(Plugin plugin, MineRegistry registry, File schematicsDir, boolean async,
             RuleRegistry ruleRegistry) {
@@ -120,6 +124,19 @@ public final class MineResetter {
         }
     }
 
+    /**
+     * The problems {@code definition} would have (with {@code mine-defaults} filled in), e.g. to check an edit before
+     * saving it. Nothing is cached.
+     */
+    public java.util.List<String> check(MineDefinition definition) {
+        try {
+            CompiledMine.compile(defaults.applyTo(definition), schematicsDir, ruleRegistry, plugin.getLogger());
+            return java.util.List.of();
+        } catch (CompiledMine.CompileException e) {
+            return e.problems();
+        }
+    }
+
     /** Drops cached compilations, e.g. after a reload or when a world loads (problems may be fixed now). */
     public void clearCache() {
         compiled.clear();
@@ -133,6 +150,30 @@ public final class MineResetter {
     private record Compiled(MineDefinition source, CompiledMine mine) {
     }
 
+    /**
+     * Called on disable: starts no more resets and waits (up to {@code maxMillis}) for mines that are being filled
+     * async, so a reset isn't cut off halfway.
+     */
+    public void shutdown(long maxMillis) {
+        stopping = true;
+        long until = System.currentTimeMillis() + maxMillis;
+        synchronized (runningFills) {
+            while (runningFills.get() > 0) {
+                long left = until - System.currentTimeMillis();
+                if (left <= 0) {
+                    plugin.getLogger().warning(runningFills.get() + " mine reset(s) didn't finish before the shutdown");
+                    return;
+                }
+                try {
+                    runningFills.wait(left);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        }
+    }
+
     /** Sets {@code mine-defaults} (from {@code config.yml}); recompiles every mine. */
     public void setDefaults(MineDefaults defaults) {
         this.defaults = defaults;
@@ -144,7 +185,7 @@ public final class MineResetter {
      * it fails with {@link CompiledMine.CompileException} if the mine can't be compiled.
      */
     public CompletableFuture<Result> reset(Mine mine, ResetCause cause) {
-        if (!mine.tryStartReset())
+        if (stopping || !mine.tryStartReset())
             return CompletableFuture.completedFuture(Result.ALREADY_RESETTING);
 
         CompletableFuture<Result> future = new CompletableFuture<>();
@@ -178,9 +219,21 @@ public final class MineResetter {
         Runnable fill = () -> {
             try {
                 long blocks = fill(steps);
+                if (stopping) {
+                    // The server is shutting down: no more main thread tasks. Keep the state (saved on disable),
+                    // skip messages, rules and events.
+                    mine.state().recordReset(plan, startedAt, blocks);
+                    mine.finishReset();
+                    return;
+                }
                 Bukkit.getScheduler().runTask(plugin,
                         () -> finish(mine, cause, compiledMine, plan, steps, startedAt, blocks, future));
             } catch (Throwable t) {
+                if (stopping) {
+                    mine.finishReset();
+                    plugin.getLogger().log(Level.SEVERE, "Failed to reset mine " + mine.name(), t);
+                    return;
+                }
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     mine.finishReset();
                     plugin.getLogger().log(Level.SEVERE, "Failed to reset mine " + mine.name(), t);
@@ -189,8 +242,19 @@ public final class MineResetter {
             }
         };
 
-        if (async)
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, fill);
+        if (async) {
+            runningFills.incrementAndGet();
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                try {
+                    fill.run();
+                } finally {
+                    synchronized (runningFills) {
+                        runningFills.decrementAndGet();
+                        runningFills.notifyAll();
+                    }
+                }
+            });
+        }
         else
             fill.run();
         return future;

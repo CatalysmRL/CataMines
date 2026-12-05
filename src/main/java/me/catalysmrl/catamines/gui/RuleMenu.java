@@ -1,0 +1,142 @@
+package me.catalysmrl.catamines.gui;
+
+import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.Triggers;
+import me.catalysmrl.catamines.runtime.Mine;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
+
+/**
+ * One rule: its actions ({@code do}), conditions ({@code if}), the blocks it's for ({@code match}, not on block
+ * entries), when it runs ({@code at}, warnings only) and whether it stops the rules after it ({@code final}).
+ */
+public final class RuleMenu extends Menu {
+
+    private final String mine;
+    private final RuleScope scope;
+    private final String trigger;
+    private final int index;
+    private final Component where;
+
+    RuleMenu(CataMines plugin, Player player, Menu parent, String mine, RuleScope scope, String trigger, int index,
+            Component where) {
+        super(plugin, player, parent);
+        this.mine = mine;
+        this.scope = scope;
+        this.trigger = trigger;
+        this.index = index;
+        this.where = where;
+    }
+
+    @Override
+    protected Component title() {
+        return Message.GUI_TITLE_RULE.component(player, where, trigger, index + 1);
+    }
+
+    @Override
+    protected int rows() {
+        return 4;
+    }
+
+    private @Nullable Triggers.Rule rule(MineDefinition definition) {
+        Triggers triggers = scope.get(definition);
+        return triggers == null || index >= triggers.get(trigger).size() ? null : triggers.get(trigger).get(index);
+    }
+
+    @Override
+    protected void draw() {
+        Triggers.Rule rule = plugin.getMineRegistry().get(mine).map(Mine::definition).map(this::rule).orElse(null);
+        if (rule == null) {
+            Bukkit.getScheduler().runTask(plugin, () -> parent.open());
+            return;
+        }
+        set(10, Icons.item(Material.WRITABLE_BOOK, Icons.RULE_ACTIONS, player, rule.actions().size(),
+                RuleListMenu.summary(rule.actions())), type -> lines(new LinesMenu.Kind(
+                Message.GUI_TITLE_RULE_ACTIONS.component(player, trigger, index + 1), Icons.ACTION_ADD,
+                Message.GUI_PROMPT_ACTION, 1, Message.GUI_RULE_LAST_ACTION), "do", Triggers.Rule::actions,
+                Triggers.Rule::withActions));
+        Object conditions = rule.conditions().isEmpty() ? Message.GUI_DROP_NO_CONDITIONS.component(player)
+                : RuleListMenu.summary(rule.conditions());
+        set(12, Icons.item(Material.REPEATER, Icons.RULE_CONDITIONS, player, rule.conditions().size(), conditions),
+                type -> lines(new LinesMenu.Kind(Message.GUI_TITLE_RULE_CONDITIONS.component(player, trigger, index + 1),
+                        Icons.CONDITION_ADD, Message.GUI_PROMPT_CONDITION, 0, null), "if",
+                        Triggers.Rule::conditions, Triggers.Rule::withConditions));
+
+        if (trigger.equals("warning")) {
+            set(14, Icons.item(Material.CLOCK, Icons.RULE_AT, player, RuleListMenu.times(rule.at())), type -> {
+                if (allowed("set", mine))
+                    ask(Message.GUI_PROMPT_RULE_AT, answer -> {
+                        List<Duration> at = MineSettingsMenu.parseTimes(answer);
+                        if (at == null || at.isEmpty())
+                            Message.GUI_INVALID_TIMES.send(player, answer);
+                        else
+                            edit("at " + answer, r -> r.withAt(at));
+                    });
+            });
+        } else if (scope.level() != RuleScope.Level.BLOCK && scope.level() != RuleScope.Level.DROP) {
+            Object match = rule.match() == null ? Message.GUI_RULE_MATCH_ANY.component(player) : rule.match();
+            set(14, Icons.item(Material.SPYGLASS, Icons.RULE_MATCH, player, match), type -> {
+                switch (type) {
+                    case LEFT -> {
+                        if (allowed("set", mine))
+                            ask(Message.GUI_PROMPT_MATCH, answer -> edit("match " + answer, r -> r.withMatch(answer)));
+                    }
+                    case RIGHT -> edit("match any", r -> r.withMatch(null));
+                    default -> {
+                    }
+                }
+            });
+        }
+
+        set(bar() + 8, Icons.item(Material.TNT, Icons.RULE_DELETE, player), type -> {
+            if (RuleListMenu.editRules(this, mine, scope, trigger, "delete " + (index + 1), rules -> {
+                if (index < rules.size())
+                    rules.remove(index);
+                return rules;
+            }))
+                parent.open();
+        });
+        set(16, Icons.glow(Icons.item(rule.isFinal() ? Material.REDSTONE_TORCH : Material.LEVER, Icons.RULE_FINAL,
+                player, (rule.isFinal() ? Message.GUI_ON : Message.GUI_OFF).component(player)), rule.isFinal()),
+                type -> edit("final", r -> r.withFinal(!r.isFinal())));
+    }
+
+    /** Opens the actions or conditions of this rule as a list of lines. */
+    private void lines(LinesMenu.Kind kind, String what, Function<Triggers.Rule, List<String>> get,
+            BiFunction<Triggers.Rule, List<String>, Triggers.Rule> set) {
+        new LinesMenu(plugin, player, this, mine, kind,
+                scope.describe() + " on-" + trigger + " " + (index + 1) + " " + what,
+                d -> {
+                    Triggers.Rule rule = rule(d);
+                    return rule == null ? null : get.apply(rule);
+                },
+                (d, lines) -> {
+                    Triggers triggers = scope.get(d);
+                    Triggers.Rule rule = rule(d);
+                    if (triggers == null || rule == null)
+                        return d;
+                    List<Triggers.Rule> rules = new java.util.ArrayList<>(triggers.get(trigger));
+                    rules.set(index, set.apply(rule, lines));
+                    return scope.set(d, triggers.with(trigger, rules));
+                }).open();
+    }
+
+    private void edit(String what, UnaryOperator<Triggers.Rule> change) {
+        RuleListMenu.editRules(this, mine, scope, trigger, (index + 1) + " " + what, rules -> {
+            if (index < rules.size())
+                rules.set(index, change.apply(rules.get(index)));
+            return rules;
+        });
+    }
+}

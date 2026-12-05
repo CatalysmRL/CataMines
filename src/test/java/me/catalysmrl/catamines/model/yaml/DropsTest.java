@@ -108,6 +108,88 @@ class DropsTest {
     }
 
     @Test
+    void readsAndWritesDropRollModes() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        blocks:
+                          - block: beacon
+                            chance: 1
+                            drops:
+                              roll: weighted
+                              items:
+                                - { item: beacon, chance: 90 }
+                                - { item: "@enchanted_beacon", chance: 10 }
+                """), "test");
+        Drops drops = firstEntry(mine).drops();
+        assertTrue(drops.replace());
+        assertEquals(me.catalysmrl.catamines.model.RollMode.WEIGHTED, drops.roll());
+        assertEquals(drops, firstEntry(MineReader.read(MineWriter.write(mine), "test")).drops());
+        // The plain list form stays when nothing else is set
+        Drops each = drops.withRoll(me.catalysmrl.catamines.model.RollMode.EACH);
+        assertEquals(each, firstEntry(MineReader.read(MineWriter.write(mine.withVariant("v",
+                mine.variants().get("v").withStep(0, mine.variants().get("v").steps().getFirst()
+                        .withContent(new Step.Blocks(List.of(firstEntry(mine).withDrops(each)))))
+        )), "test")).drops());
+
+        List<String> problems = problems("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        blocks:
+                          - block: stone
+                            chance: 1
+                            drops: { roll: cycle, items: [ coal ] }
+                """);
+        assertProblem(problems, "variants.v.steps[0].blocks[0].drops.roll: drops can only roll each or weighted");
+    }
+
+    @Test
+    void readsAndWritesDropRules() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        blocks:
+                          - block: stone
+                            chance: 1
+                            drops:
+                              - item: "@legendary_key"
+                                chance: 0.01
+                                on-drop:
+                                  - "sound{s=ui.toast.challenge_complete} @trigger"
+                                  - if: [ "permission{p=vip}" ]
+                                    do: [ "message{m=\\"Lucky!\\"} @trigger" ]
+                """), "test");
+        Drops.Item key = firstEntry(mine).drops().items().getFirst();
+        List<me.catalysmrl.catamines.model.Triggers.Rule> rules = key.triggers().get(Drops.Item.DROP);
+        assertEquals(2, rules.size());
+        assertEquals(List.of("sound{s=ui.toast.challenge_complete} @trigger"), rules.get(0).actions());
+        assertEquals(List.of("permission{p=vip}"), rules.get(1).conditions());
+
+        MineDefinition again = MineReader.read(MineWriter.write(mine), "test");
+        assertEquals(key, firstEntry(again).drops().items().getFirst());
+
+        List<String> problems = problems("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        blocks:
+                          - block: stone
+                            chance: 1
+                            drops:
+                              - item: coal
+                                on-drop: [ "" ]
+                """);
+        assertProblem(problems, "variants.v.steps[0].blocks[0].drops[0].on-drop[0]: is empty");
+    }
+
+    @Test
     void rollsAmountsAndFortuneLikeVanillaOres() {
         SplittableRandom random = new SplittableRandom(1);
         Drops.Item range = new Drops.Item("coal", 1, 3, 100, false, List.of());

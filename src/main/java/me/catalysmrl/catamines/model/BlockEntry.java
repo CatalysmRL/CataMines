@@ -28,4 +28,8 @@ public record BlockEntry(String block, double chance, Triggers triggers, Drops d
     public BlockEntry withDrops(Drops drops) {
         return new BlockEntry(block, chance, triggers, drops);
     }
+
+    public BlockEntry withTriggers(Triggers triggers) {
+        return new BlockEntry(block, chance, triggers, drops);
+    }
 }

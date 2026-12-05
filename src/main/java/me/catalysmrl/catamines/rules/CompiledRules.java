@@ -11,6 +11,7 @@ import me.catalysmrl.catamines.engine.rules.ActionLine;
 import me.catalysmrl.catamines.engine.rules.LineParser;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
+import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
@@ -233,7 +234,7 @@ public final class CompiledRules {
             Mask mask = null;
             if (rule.match() != null) {
                 if (world == null) {
-                    problems.add(path + ".match: not supported here (block entries already match their block)");
+                    problems.add(path + ".match: not supported here (block entries and drops already match their block)");
                 } else {
                     ParserContext context = new ParserContext();
                     context.setWorld(world);
@@ -317,7 +318,7 @@ public final class CompiledRules {
             for (int i = 0; i < drops.items().size(); i++) {
                 Drops.Item item = drops.items().get(i);
                 // Same path as in the file: "drops[0]" for the list form, "drops.items[0]" otherwise
-                String itemPath = path + (drops.replace() ? "" : ".items") + "[" + i + "]";
+                String itemPath = path + (drops.replace() && drops.roll().equals(RollMode.EACH) ? "" : ".items") + "[" + i + "]";
                 ItemStack stack = null;
                 try {
                     stack = CataMines.getInstance().getItemLibrary().create(item.item());
@@ -336,10 +337,12 @@ public final class CompiledRules {
                         problems.add(conditionPath + ": " + e.getMessage());
                     }
                 }
+                List<CompiledRule> rules = triggers(item.triggers(), itemPath, null)
+                        .getOrDefault(Drops.Item.DROP, List.of());
                 if (stack != null)
-                    items.add(new CompiledDrops.Item(item, stack, conditions));
+                    items.add(new CompiledDrops.Item(item, stack, conditions, rules));
             }
-            return new CompiledDrops(drops.replace(), items);
+            return new CompiledDrops(drops.replace(), drops.roll(), items);
         }
 
         @Nullable CompiledRule.Condition condition(ActionLine.InlineCondition inline, String path) {

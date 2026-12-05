@@ -3,6 +3,7 @@ package me.catalysmrl.catamines.gui;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.runtime.Mine;
@@ -70,6 +71,17 @@ public final class BlockListMenu extends PagedMenu<String> {
             return;
         }
         super.draw();
+        // This step's own number, read by the variant's steps-roll
+        Variant v = plugin.getMineRegistry().get(mine).map(Mine::definition).map(d -> d.variants().get(variant))
+                .orElseThrow();
+        Step step = step().orElseThrow();
+        MineMenus.Odds odds = MineMenus.Odds.of(v.stepsRoll(), MineMenus.Group.STEPS);
+        double total = v.steps().stream().mapToDouble(Step::chance).sum();
+        set(bar() + 1, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_STEP, odds, step.chance(), total),
+                type -> MineMenus.oddsButtonClick(this, player, mine, odds, step.chance(), type, 10, 100,
+                        chance -> editMine(mine, "set", "variant " + variant + " step " + (stepIndex + 1) + " chance "
+                                + MineMenus.number(chance), d -> RuleScope.withStep(d, variant, stepIndex,
+                                s -> s.withChance(chance)))));
         set(bar() + 8, Icons.item(Material.BOOK, Icons.BLOCKS_HELP, player,
                 MineMenus.number(blocks().orElseThrow().totalChance())), null);
     }
@@ -80,15 +92,17 @@ public final class BlockListMenu extends PagedMenu<String> {
         BlockEntry entry = blocks.entries().get(blocks.indexOf(block));
         double total = blocks.totalChance();
         List<Component> extras = new ArrayList<>();
-        if (!entry.drops().isEmpty())
-            extras.add(Message.GUI_BLOCK_HAS_DROPS.component(player));
         if (!entry.triggers().isEmpty())
             extras.add(Message.GUI_BLOCK_HAS_RULES.component(player));
         Component extra = extras.isEmpty() ? Component.empty()
                 : Component.join(JoinConfiguration.separator(Component.text(", ")), extras);
+        Drops drops = entry.drops();
+        Message dropsText = drops.items().isEmpty() ? Message.GUI_BLOCK_DROPS_VANILLA
+                : drops.replace() ? Message.GUI_BLOCK_DROPS_CUSTOM : Message.GUI_BLOCK_DROPS_BOTH;
         String shown = block.length() > 48 ? block.substring(0, 45) + "..." : block;
         return Icons.item(MineMenus.material(block), Icons.BLOCK, player, shown, MineMenus.number(entry.chance()),
-                MineMenus.number(total <= 0 ? 0 : Math.round(entry.chance() / total * 1000) / 10.0), extra);
+                MineMenus.number(total <= 0 ? 0 : Math.round(entry.chance() / total * 1000) / 10.0),
+                dropsText.component(player), extra);
     }
 
     @Override
@@ -113,6 +127,8 @@ public final class BlockListMenu extends PagedMenu<String> {
                                 setChance(block, typed);
                         }, block);
                 }
+                case SWAP_OFFHAND -> new TriggersMenu(plugin, player, this, mine,
+                        RuleScope.block(variant, stepIndex, block), Component.text(block)).open();
                 case DROP, CONTROL_DROP -> editBlocks("unset", "remove " + block, b -> b.without(block));
                 default -> {
                 }

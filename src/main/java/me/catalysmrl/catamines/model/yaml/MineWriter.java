@@ -185,11 +185,14 @@ public final class MineWriter {
         Drops drops = entry.drops();
         if (!drops.isEmpty()) {
             List<Object> items = drops.items().stream().map(MineWriter::dropItem).toList();
-            if (drops.replace()) {
+            if (drops.replace() && drops.roll().equals(RollMode.EACH)) {
                 map.put("drops", items);
             } else {
                 Map<String, Object> dropsMap = new LinkedHashMap<>();
-                dropsMap.put("replace", false);
+                if (!drops.replace())
+                    dropsMap.put("replace", false);
+                if (!drops.roll().equals(RollMode.EACH))
+                    dropsMap.put("roll", drops.roll().toString());
                 dropsMap.put("items", items);
                 map.put("drops", dropsMap);
             }
@@ -200,7 +203,7 @@ public final class MineWriter {
 
     private static Object dropItem(Drops.Item item) {
         boolean simple = item.min() == 1 && item.max() == 1 && item.chance() == Drops.Item.DEFAULT_CHANCE
-                && !item.fortune() && item.conditions().isEmpty();
+                && !item.fortune() && item.conditions().isEmpty() && item.triggers().isEmpty();
         if (simple)
             return item.item();
         Map<String, Object> map = new LinkedHashMap<>();
@@ -213,6 +216,7 @@ public final class MineWriter {
             map.put("fortune", true);
         if (!item.conditions().isEmpty())
             map.put("if", new ArrayList<>(item.conditions()));
+        triggers(map, item.triggers());
         return map;
     }
 

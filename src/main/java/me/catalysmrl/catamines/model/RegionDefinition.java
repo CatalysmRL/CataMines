@@ -82,6 +82,10 @@ public sealed interface RegionDefinition {
             Objects.requireNonNull(origin);
         }
 
+        public Schematic withRotate(int rotate) {
+            return new Schematic(world, file, origin, rotate);
+        }
+
         @Override
         public String type() {
             return "schematic";

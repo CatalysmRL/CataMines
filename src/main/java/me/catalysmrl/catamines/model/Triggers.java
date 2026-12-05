@@ -33,6 +33,16 @@ public record Triggers(Map<String, List<Rule>> rules) {
         return rules.isEmpty();
     }
 
+    /** With the rules of {@code trigger} replaced; an empty list removes the trigger. */
+    public Triggers with(String trigger, List<Rule> list) {
+        java.util.LinkedHashMap<String, List<Rule>> copy = new java.util.LinkedHashMap<>(rules);
+        if (list.isEmpty())
+            copy.remove(trigger);
+        else
+            copy.put(trigger, List.copyOf(list));
+        return new Triggers(copy);
+    }
+
     /**
      * Actions that run when the conditions hold. Lines are kept as written here and parsed by the rule engine.
      *
@@ -54,6 +64,26 @@ public record Triggers(Map<String, List<Rule>> rules) {
 
         public static Rule shorthand(String action) {
             return new Rule(null, List.of(), List.of(action), false, List.of(), true);
+        }
+
+        public Rule withMatch(@Nullable String match) {
+            return new Rule(match, conditions, actions, isFinal, at, shorthand);
+        }
+
+        public Rule withConditions(List<String> conditions) {
+            return new Rule(match, conditions, actions, isFinal, at, shorthand);
+        }
+
+        public Rule withActions(List<String> actions) {
+            return new Rule(match, conditions, actions, isFinal, at, shorthand);
+        }
+
+        public Rule withFinal(boolean isFinal) {
+            return new Rule(match, conditions, actions, isFinal, at, shorthand);
+        }
+
+        public Rule withAt(List<Duration> at) {
+            return new Rule(match, conditions, actions, isFinal, at, shorthand);
         }
     }
 }

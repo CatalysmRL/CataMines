@@ -53,23 +53,49 @@ public final class Icons {
     public static final Icon MINE_SUSPENDED = of("gui.mine.suspended", "problems", "mine");
 
     // ---- Composition ----
-    public static final Icon VARIANT = of("gui.variants.variant", "variant", "weight", "percent", "steps");
+    public static final Icon VARIANT = of("gui.variants.variant", "variant", "odds", "steps");
     public static final Icon VARIANT_ADD = of("gui.variants.add");
-    public static final Icon VARIANT_WEIGHT = of("gui.variant.weight", "weight", "percent");
-    public static final Icon STEP = of("gui.variant.step", "number", "region", "content", "replace", "chance");
+    public static final Icon ODDS_EDIT = of("gui.odds.edit", "what", "odds", "explain");
+    public static final Icon ODDS_FIXED = of("gui.odds.fixed", "what", "odds");
+    public static final Icon DROPS_ROLL = of("gui.drops.roll", "mode", "description");
+    public static final Icon RULE_DELETE = of("gui.rule.delete");
+    public static final Icon STEP = of("gui.variant.step", "number", "region", "content", "replace", "odds");
+    public static final Icon VARIANTS_ROLL = of("gui.variants.roll", "mode", "description");
+    public static final Icon STEPS_ROLL = of("gui.variant.roll", "mode", "description");
     public static final Icon STEP_ADD = of("gui.variant.add-step");
     public static final Icon STEP_TYPE_BLOCKS = of("gui.step-type.blocks");
     public static final Icon STEP_TYPE_PATTERN = of("gui.step-type.pattern");
     public static final Icon STEP_TYPE_SCHEMATIC = of("gui.step-type.schematic");
     public static final Icon REGION = of("gui.regions.region", "region", "type", "world");
     public static final Icon REGION_EDIT = of("gui.regions.edit", "region", "type", "world", "used-by");
+    public static final Icon REGION_SCHEMATIC = of("gui.regions.schematic", "region", "file", "world", "used-by",
+            "rotate");
     public static final Icon REGION_ADD = of("gui.regions.add");
     public static final Icon MINE_REGIONS = of("gui.mine.regions", "count");
-    public static final Icon BLOCK = of("gui.blocks.block", "block", "chance", "percent", "extras");
+    public static final Icon BLOCK = of("gui.blocks.block", "block", "chance", "percent", "drops", "extras");
     public static final Icon BLOCKS_HELP = of("gui.blocks.help", "total");
-    public static final Icon DROP = of("gui.drops.drop", "item", "amount", "chance", "fortune", "conditions");
+    public static final Icon DROP = of("gui.drops.drop", "item", "amount", "odds", "fortune", "conditions", "rules");
     public static final Icon DROPS_VANILLA = of("gui.drops.vanilla", "state");
     public static final Icon DROPS_HELP = of("gui.drops.help");
+
+    // ---- Rules ----
+    public static final Icon MINE_RULES = of("gui.mine.rules", "count");
+    public static final Icon VARIANT_RULES = of("gui.variant.rules", "count");
+    public static final Icon RULES_BREAK = of("gui.rules.break", "count");
+    public static final Icon RULES_RESET = of("gui.rules.reset", "count");
+    public static final Icon RULES_RESET_MINE = of("gui.rules.reset-mine", "count");
+    public static final Icon RULES_WARNING = of("gui.rules.warning", "count");
+    public static final Icon RULES_HELP = of("gui.rules.help");
+    public static final Icon RULE_ADD = of("gui.rules.add");
+    public static final Icon RULE = of("gui.rules.rule", "number", "actions", "conditions", "extras");
+    public static final Icon RULE_ACTIONS = of("gui.rule.actions", "count", "actions");
+    public static final Icon RULE_CONDITIONS = of("gui.rule.conditions", "count", "conditions");
+    public static final Icon RULE_AT = of("gui.rule.at", "times");
+    public static final Icon RULE_MATCH = of("gui.rule.match", "match");
+    public static final Icon RULE_FINAL = of("gui.rule.final", "state");
+    public static final Icon LINE = of("gui.lines.line", "number", "line");
+    public static final Icon ACTION_ADD = of("gui.lines.add-action");
+    public static final Icon CONDITION_ADD = of("gui.lines.add-condition");
 
     // ---- Settings ----
     public static final Icon SETTINGS_WARNINGS = of("gui.settings.warnings", "state", "source");

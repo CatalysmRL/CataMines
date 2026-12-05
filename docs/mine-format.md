@@ -146,11 +146,17 @@ as `blocks:`.
       if: [ "!enchant{e=silk_touch}" ]
     - item: diamond_ore
       if: [ "enchant{e=silk_touch}" ]
+    - item: "@legendary_key"
+      chance: 0.01
+      on-drop:                            # rules that run when it drops
+        - "sound{s=ui.toast.challenge_complete} @trigger"
+        - "title{t=\"<gold>Legendary key!\", s=\"\"} @trigger"
     - { item: emerald, chance: 5 }
 - block: stone
   chance: 65
   drops:                                  # a section can keep them
     replace: false                        # default true
+    roll: each                            # each (default) or weighted, see below
     items: [ { item: coal, chance: 10 } ]
 ```
 
@@ -158,9 +164,22 @@ as `blocks:`.
 |---|---|---|---|
 | `item` | item | required | Vanilla `/give` syntax: `diamond`, `diamond_sword[enchantments={sharpness:5}]`. A plain string works for `item` alone. |
 | `amount` | `N` or `N-M` | `1` | Random within the range. |
-| `chance` | 0-100 | `100` | Percent chance this item drops. Every item rolls on its own. |
+| `chance` | 0-100 | `100` | Percent chance this item drops (every item rolls on its own). With `roll: weighted` it is the weight. |
 | `fortune` | boolean | `false` | Fortune multiplies the amount like vanilla ores (1 to level + 1, Fortune III averages 2.2x). |
 | `if` | conditions | none | All must hold, e.g. `enchant{e=silk_touch}`, `tool{type=pickaxe}`, `permission{p=vip}`. |
+| `on-drop` | rules | none | Run when this item drops, after it was handed out (like `on-break`, `@trigger` is the player). `<drop.item>` and `<drop.amount>` say what dropped. No `match:`. |
+
+`roll` in the section form picks the items: `each` (default) rolls every item's `chance` on its own, so several
+or none can drop; `weighted` (or `weighted{count=N}`) drops exactly one (N) of the items whose `if` holds, with
+the chances as weights. A beacon that drops itself 90% of the time and an enchanted beacon otherwise:
+
+```yaml
+drops:
+  roll: weighted
+  items:
+    - { item: beacon, chance: 90 }
+    - { item: "@enchanted_beacon", chance: 10 }
+```
 
 ### Item library
 
@@ -254,7 +273,7 @@ The defaults are never copied into mine files, so changing them changes every mi
 ## Triggers
 
 A trigger is a key `on-<name>` whose value is a list of rules. It can sit on the mine, a variant, a step or a
-block entry (except where noted).
+block entry (except where noted). Drop items have their own `on-drop` (see "Drops").
 
 | Trigger | Fires when | `@trigger` is |
 |---|---|---|
@@ -342,7 +361,7 @@ action{arg=value,...} @targeter{arg=value} ?condition{arg=value} ?!negatedCondit
 Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
 `<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<mine.next-reset>` (`4:10`; `-short` and `-long` too; `-` without a
 timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`, `<block.x>`/`.y`/`.z`, the trigger's own
-(like `<warning.time>`, `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command` or `plugin`), and PlaceholderAPI `%...%` when installed (for the target's player).
+(like `<warning.time>`, `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command` or `plugin`; `<drop.item>`, `<drop.amount>` in `on-drop`), and PlaceholderAPI `%...%` when installed (for the target's player).
 
 When nobody triggered the event (`on-reset`), `@trigger` runs the action once without a player: console commands
 work, messages go nowhere. To message players on reset (or warn them), use `@playersNearMine` for everyone in or
@@ -474,7 +493,7 @@ Status: phases 1-5 are done and the old code is gone (commands, the GUI, `/cm re
 has Vault (`money`), the reset cause, the Bukkit events and the Skript integration (syntax and the `skript` action). v2 parity: settings, warnings, reset teleport, tool
 conditions, drops, item library, `mine-defaults`, the language system and message switches are done (phase 4b,
 see "Language system"). The GUI is built (mine list, mine menu, settings, regions, variants, steps,
-block lists, patterns, drops).
+block lists, patterns, drops and their conditions, roll modes, schematic rotation, rules at every level).
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.

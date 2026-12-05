@@ -37,6 +37,7 @@ public abstract class Menu implements InventoryHolder {
     protected final Player player;
     protected final @Nullable Menu parent;
     private final Map<Integer, Click> clicks = new HashMap<>();
+    private int lastShiftClickTick = -1;
     private Inventory inventory;
 
     protected Menu(CataMines plugin, Player player, @Nullable Menu parent) {
@@ -110,6 +111,14 @@ public abstract class Menu implements InventoryHolder {
         // Two fast left clicks arrive as LEFT, LEFT and then an extra DOUBLE_CLICK: skip that one
         if (click == null || type == ClickType.DOUBLE_CLICK)
             return;
+        // A fast shift double click also sends shift clicks for every slot holding the same item, in the same tick:
+        // only the first one counts
+        if (type == ClickType.SHIFT_LEFT || type == ClickType.SHIFT_RIGHT) {
+            int tick = Bukkit.getCurrentTick();
+            if (tick == lastShiftClickTick)
+                return;
+            lastShiftClickTick = tick;
+        }
         sound(Sound.UI_BUTTON_CLICK);
         click.run(type);
     }
@@ -197,6 +206,31 @@ public abstract class Menu implements InventoryHolder {
                 "/cm gui: " + mine + " " + what);
         refresh();
         return true;
+    }
+
+    /**
+     * Like {@link #editMine}, but first checks that the change brings no new problems (an unknown action, a typo
+     * in a condition, ...). If it does, they're shown and nothing is saved.
+     */
+    protected boolean editMineChecked(String mine, String permission, String what,
+            java.util.function.UnaryOperator<me.catalysmrl.catamines.model.MineDefinition> change) {
+        if (!allowed(permission, mine))
+            return false;
+        me.catalysmrl.catamines.runtime.Mine found = plugin.getMineRegistry().get(mine).orElse(null);
+        if (found == null)
+            return false;
+        me.catalysmrl.catamines.model.MineDefinition before = found.definition();
+        me.catalysmrl.catamines.model.MineDefinition after = change.apply(before);
+        java.util.List<String> problems = new java.util.ArrayList<>(plugin.getResetter().check(after));
+        problems.removeAll(plugin.getResetter().problems(found));
+        if (!problems.isEmpty()) {
+            Message.GUI_EDIT_INVALID.send(player);
+            problems.forEach(problem -> Message.GUI_EDIT_PROBLEM.send(player, problem));
+            sound(Sound.BLOCK_NOTE_BLOCK_BASS);
+            refresh();
+            return false;
+        }
+        return editMine(mine, permission, what, d -> d == before ? after : change.apply(d));
     }
 
     /** Asks in chat, then runs {@code answer} and opens this menu again (also on cancel). */

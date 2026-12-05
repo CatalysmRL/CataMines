@@ -5,6 +5,7 @@ import me.catalysmrl.catamines.api.ResetCause;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.MineSettings;
+import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
 import me.catalysmrl.catamines.rules.CompiledDrops;
 import me.catalysmrl.catamines.rules.CompiledRule;
 import me.catalysmrl.catamines.rules.RuleContext;
@@ -115,8 +116,8 @@ public final class MineListener implements Listener {
             event.setDropItems(false);
         RuleContext ctx = RuleDispatcher.blockContext(event, hit.mine(), hit.compiled(), hit.step().variant());
         int fortune = player.getInventory().getItemInMainHand().getEnchantmentLevel(Enchantment.FORTUNE);
-        List<ItemStack> items = drops.roll(ctx, fortune, ThreadLocalRandom.current());
-        if (items.isEmpty())
+        List<CompiledDrops.Rolled> rolled = drops.roll(ctx, fortune, ThreadLocalRandom.current());
+        if (rolled.isEmpty())
             return;
         boolean toInventory = hit.compiled().definition().settings().dropsTo() == MineSettings.DropsTo.INVENTORY;
         Material before = block.getType();
@@ -124,13 +125,20 @@ public final class MineListener implements Listener {
             if (block.getType() == before)
                 return; // another plugin cancelled the break after us
             Location at = block.getLocation().add(0.5, 0.5, 0.5);
-            for (ItemStack item : items) {
+            for (ItemStack item : rolled.stream().flatMap(r -> r.stacks().stream()).toList()) {
                 if (toInventory && player.isOnline()) {
                     player.getInventory().addItem(item).values()
                             .forEach(leftover -> block.getWorld().dropItemNaturally(at, leftover));
                 } else {
                     block.getWorld().dropItemNaturally(at, item);
                 }
+            }
+            // on-drop rules, once the items are out
+            for (CompiledDrops.Rolled drop : rolled) {
+                if (!drop.item().rules().isEmpty())
+                    RuleEvaluator.run(drop.item().rules(), ctx.withExtra(java.util.Map.of(
+                            "drop.item", drop.item().source().item(),
+                            "drop.amount", String.valueOf(drop.amount()))));
             }
         });
     }

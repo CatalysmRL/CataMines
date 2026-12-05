@@ -34,6 +34,13 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
         extra = Map.copyOf(extra);
     }
 
+    /** The same context with more trigger-specific placeholders. */
+    public RuleContext withExtra(Map<String, String> more) {
+        Map<String, String> merged = new java.util.HashMap<>(extra);
+        merged.putAll(more);
+        return new RuleContext(trigger, mine, compiled, variant, player, location, blockType, breakEvent, merged);
+    }
+
     /** The {@code @trigger} target: the player, or "nobody" at the event location. */
     public Target triggerTarget() {
         return new Target(player, player != null ? player.getLocation() : location);

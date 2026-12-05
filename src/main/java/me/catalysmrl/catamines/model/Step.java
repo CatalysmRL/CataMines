@@ -40,6 +40,10 @@ public record Step(String region, Content content, double chance, Replace replac
         return new Step(region, content, chance, replace, triggers);
     }
 
+    public Step withTriggers(Triggers triggers) {
+        return new Step(region, content, chance, replace, triggers);
+    }
+
     public Step withReplace(Replace replace) {
         return new Step(region, content, chance, replace, triggers);
     }

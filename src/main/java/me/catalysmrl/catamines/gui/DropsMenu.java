@@ -5,6 +5,7 @@ import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
+import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.runtime.Mine;
@@ -30,9 +31,11 @@ import java.util.stream.IntStream;
 /**
  * The custom drops of one block in a block list (v2's loot table). Click an item in your inventory to add it: plain
  * items are stored by id, anything with a name, lore, enchantments and so on is saved to the item library first, so
- * it survives Minecraft updates. Per drop: left click types the amount, right click the chance, shift click switches
- * Fortune, Q removes it. The lever switches whether the vanilla drops stay. Conditions ({@code if:}) are shown but
- * edited in the mine file. Needs {@code catamines.set} ({@code catamines.unset} to remove).
+ * it survives Minecraft updates. Per drop: left click types the chance, right click the amount, shift left click
+ * switches Fortune, shift right click edits its conditions ({@code if:}), F its rules ({@code on-drop}), Q removes
+ * it. The lever switches whether the vanilla drops stay, the comparator how items are picked (each on its own or by
+ * weight), the anvil the block's own weight.
+ * Needs {@code catamines.set} ({@code catamines.unset} to remove).
  */
 public final class DropsMenu extends PagedMenu<Integer> {
 
@@ -84,10 +87,28 @@ public final class DropsMenu extends PagedMenu<Integer> {
             return;
         }
         super.draw();
-        boolean replace = drops().replace();
-        set(bar() + 7, Icons.item(replace ? Material.LEVER : Material.REDSTONE_TORCH, Icons.DROPS_VANILLA, player,
+        Drops drops = drops();
+        // This block's own number: its weight among the step's blocks
+        double total = plugin.getMineRegistry().get(mine).map(Mine::definition)
+                .map(d -> RuleScope.step(d, variant, stepIndex))
+                .map(s -> s.content() instanceof Step.Blocks b ? b.totalChance() : 0.0).orElse(0.0);
+        double chance = entry().orElseThrow().chance();
+        set(bar() + 1, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_BLOCK, MineMenus.Odds.WEIGHT, chance, total),
+                type -> MineMenus.oddsButtonClick(this, player, mine, MineMenus.Odds.WEIGHT, chance, type, 1,
+                        Double.MAX_VALUE, weight -> editMine(mine, "set", "variant " + variant + " step "
+                                + (stepIndex + 1) + " " + block + " " + MineMenus.number(weight),
+                                d -> RuleScope.withEntry(d, variant, stepIndex, block, e -> e.withChance(weight)))));
+        boolean replace = drops.replace();
+        set(bar() + 2, Icons.item(replace ? Material.LEVER : Material.REDSTONE_TORCH, Icons.DROPS_VANILLA, player,
                 (replace ? Message.GUI_DROPS_REPLACED : Message.GUI_DROPS_KEPT).component(player)),
                 type -> editDrops("set", "vanilla drops", d -> d.withReplace(!d.replace())));
+        RollMode roll = drops.roll();
+        set(bar() + 7, Icons.item(Material.COMPARATOR, Icons.DROPS_ROLL, player, roll.toString(),
+                MineMenus.rollDescription(roll, MineMenus.Group.DROPS, player)), type -> {
+            RollMode next = MineMenus.nextRoll(roll, type, MineMenus.Group.DROPS, drops.items().size());
+            if (!next.equals(roll))
+                editDrops("set", "roll " + next, d -> d.withRoll(next));
+        });
         set(bar() + 8, Icons.item(Material.BOOK, Icons.DROPS_HELP, player), null);
     }
 
@@ -103,8 +124,12 @@ public final class DropsMenu extends PagedMenu<Integer> {
         String amount = drop.min() == drop.max() ? String.valueOf(drop.min()) : drop.min() + "-" + drop.max();
         Component conditions = drop.conditions().isEmpty() ? Message.GUI_DROP_NO_CONDITIONS.component(player)
                 : Component.text(String.join(", ", drop.conditions()));
-        ItemStack icon = Icons.item(item, Icons.DROP, player, name(item, drop), amount, MineMenus.number(drop.chance()),
-                (drop.fortune() ? Message.GUI_ON : Message.GUI_OFF).component(player), conditions);
+        Drops drops = drops();
+        double total = drops.items().stream().mapToDouble(Drops.Item::chance).sum();
+        Component odds = MineMenus.Odds.of(drops.roll(), MineMenus.Group.DROPS).text(drop.chance(), total, player);
+        ItemStack icon = Icons.item(item, Icons.DROP, player, name(item, drop), amount, odds,
+                (drop.fortune() ? Message.GUI_ON : Message.GUI_OFF).component(player), conditions,
+                MineMenus.ruleCount(drop.triggers()));
         icon.setAmount(Math.clamp(drop.max(), 1, icon.getMaxStackSize()));
         return icon;
     }
@@ -124,7 +149,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
             if (drop == null)
                 return;
             switch (type) {
-                case LEFT -> {
+                case RIGHT -> {
                     if (allowed("set", mine))
                         ask(Message.GUI_PROMPT_AMOUNT, answer -> {
                             Matcher m = AMOUNT.matcher(answer.trim());
@@ -136,17 +161,13 @@ public final class DropsMenu extends PagedMenu<Integer> {
                                 editItem(index, "amount " + answer, drop.withAmount(min, max));
                         });
                 }
-                case RIGHT -> {
-                    if (allowed("set", mine))
-                        ask(Message.GUI_PROMPT_DROP_CHANCE, answer -> {
-                            Double chance = MineMenus.parsePositive(answer);
-                            if (chance == null || chance > 100)
-                                Message.GUI_INVALID_NUMBER.send(player, answer);
-                            else
-                                editItem(index, "chance " + MineMenus.number(chance), drop.withChance(chance));
-                        });
-                }
-                case SHIFT_LEFT, SHIFT_RIGHT -> editItem(index, "fortune", drop.withFortune(!drop.fortune()));
+                case LEFT -> MineMenus.askOdds(this, mine, MineMenus.Odds.of(drops().roll(), MineMenus.Group.DROPS),
+                        100, chance -> editItem(index, "chance " + MineMenus.number(chance), drop.withChance(chance)));
+                case SHIFT_LEFT -> editItem(index, "fortune", drop.withFortune(!drop.fortune()));
+                case SHIFT_RIGHT -> conditions(index, drop);
+                case SWAP_OFFHAND -> new RuleListMenu(plugin, player, this, mine,
+                        RuleScope.drop(variant, stepIndex, block, index), Drops.Item.DROP,
+                        Component.text(drop.item())).open();
                 case DROP, CONTROL_DROP -> editDrops("unset", "remove " + drop.item(), d -> d.without(index));
                 default -> {
                 }
@@ -192,6 +213,22 @@ public final class DropsMenu extends PagedMenu<Integer> {
         }
         Message.GUI_DROP_SAVED.send(player, base + n);
         return ItemLibrary.PREFIX + base + n;
+    }
+
+    /** Opens the conditions ({@code if:}) of a drop: it only drops when all of them hold. */
+    private void conditions(int index, Drops.Item drop) {
+        LinesMenu.Kind kind = new LinesMenu.Kind(Message.GUI_TITLE_DROP_CONDITIONS.component(player, drop.item()),
+                Icons.CONDITION_ADD, Message.GUI_PROMPT_CONDITION, 0, null);
+        new LinesMenu(plugin, player, this, mine, kind,
+                "variant " + variant + " step " + (stepIndex + 1) + " " + block + " drop " + (index + 1) + " if",
+                d -> {
+                    BlockEntry e = RuleScope.entry(d, variant, stepIndex, block);
+                    return e == null || index >= e.drops().items().size() ? null
+                            : e.drops().items().get(index).conditions();
+                },
+                (d, lines) -> RuleScope.withEntry(d, variant, stepIndex, block, e -> index >= e.drops().items().size()
+                        ? e : e.withDrops(e.drops().withItem(index, e.drops().items().get(index).withConditions(lines)))))
+                .open();
     }
 
     private void editItem(int index, String what, Drops.Item item) {

@@ -4,6 +4,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
+import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
@@ -65,26 +66,24 @@ public final class VariantMenu extends PagedMenu<Integer> {
         super.draw();
         MineDefinition definition = definition().orElseThrow();
         Variant v = current().orElseThrow();
-        double total = definition.variants().values().stream().mapToDouble(Variant::weight).sum();
-        set(bar() + 7, Icons.item(Material.ANVIL, Icons.VARIANT_WEIGHT, player, MineMenus.number(v.weight()),
-                MineMenus.number(Math.round(v.weight() / total * 1000) / 10.0)), type -> {
-            switch (type) {
-                case LEFT -> {
-                    if (allowed("set", mine))
-                        ask(Message.GUI_PROMPT_WEIGHT, answer -> {
-                            Double weight = MineMenus.parsePositive(answer);
-                            if (weight == null)
-                                Message.GUI_INVALID_NUMBER.send(player, answer);
-                            else
-                                setWeight(weight);
-                        });
-                }
-                case SHIFT_LEFT -> setWeight(v.weight() + 1);
-                case SHIFT_RIGHT -> setWeight(Math.max(1, v.weight() - 1));
-                default -> {
-                }
-            }
+        RollMode roll = v.stepsRoll();
+        set(bar() + 7, Icons.item(Material.COMPARATOR, Icons.STEPS_ROLL, player, roll.toString(),
+                MineMenus.rollDescription(roll, MineMenus.Group.STEPS, player)), type -> {
+            RollMode next = MineMenus.nextRoll(roll, type, MineMenus.Group.STEPS, v.steps().size());
+            if (!next.equals(roll))
+                editMine(mine, "set", "variant " + variant + " steps-roll " + next, d -> {
+                    Variant changed = d.variants().get(variant);
+                    return changed == null ? d : d.withVariant(variant, changed.withStepsRoll(next));
+                });
         });
+        double total = definition.variants().values().stream().mapToDouble(Variant::weight).sum();
+        set(bar() + 2, Icons.item(Material.WRITABLE_BOOK, Icons.VARIANT_RULES, player, MineMenus.ruleCount(v.triggers())),
+                type -> new TriggersMenu(plugin, player, this, mine, RuleScope.variant(variant),
+                        Component.text(variant)).open());
+        MineMenus.Odds odds = MineMenus.Odds.of(definition.variantsRoll(), MineMenus.Group.VARIANTS);
+        set(bar() + 1, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_VARIANT, odds, v.weight(), total),
+                type -> MineMenus.oddsButtonClick(this, player, mine, odds, v.weight(), type, 1,
+                        Double.MAX_VALUE, this::setWeight));
         set(bar() + 8, Icons.item(Material.EMERALD, Icons.STEP_ADD, player), type -> {
             if (allowed("set", mine))
                 new RegionPickMenu(plugin, player, this, mine, this::pickContent).open();
@@ -150,8 +149,10 @@ public final class VariantMenu extends PagedMenu<Integer> {
         };
         Object replace = (step.replace() == Step.Replace.AIR ? Message.GUI_REPLACE_AIR : Message.GUI_REPLACE_ALL)
                 .component(player);
+        Variant v = current().orElseThrow();
+        double total = v.steps().stream().mapToDouble(Step::chance).sum();
         return Icons.item(MineMenus.icon(step), Icons.STEP, player, index + 1, step.region(), content, replace,
-                MineMenus.number(step.chance()));
+                MineMenus.Odds.of(v.stepsRoll(), MineMenus.Group.STEPS).text(step.chance(), total, player));
     }
 
     @Override
@@ -159,6 +160,10 @@ public final class VariantMenu extends PagedMenu<Integer> {
         return type -> {
             Step step = current().map(v -> index < v.steps().size() ? v.steps().get(index) : null).orElse(null);
             if (step == null)
+                return;
+            MineMenus.Odds odds = MineMenus.Odds.of(current().orElseThrow().stepsRoll(), MineMenus.Group.STEPS);
+            if (MineMenus.editOdds(this, player, mine, odds, step.chance(), type, 10, 100,
+                    c -> setChance(index, step, c)))
                 return;
             switch (type) {
                 case LEFT -> {
@@ -176,18 +181,8 @@ public final class VariantMenu extends PagedMenu<Integer> {
                     Step.Replace next = step.replace() == Step.Replace.AIR ? Step.Replace.ALL : Step.Replace.AIR;
                     editStep(index, "replace " + next.name().toLowerCase(), step.withReplace(next));
                 }
-                case SHIFT_LEFT -> setChance(index, step, step.chance() + 10);
-                case SHIFT_RIGHT -> setChance(index, step, step.chance() - 10);
-                case NUMBER_KEY -> {
-                    if (allowed("set", mine))
-                        ask(Message.GUI_PROMPT_STEP_CHANCE, answer -> {
-                            Double chance = MineMenus.parsePositive(answer.replace("%", "").trim());
-                            if (chance == null || chance > 100)
-                                Message.GUI_INVALID_NUMBER.send(player, answer);
-                            else
-                                setChance(index, step, chance);
-                        });
-                }
+                case SWAP_OFFHAND -> new TriggersMenu(plugin, player, this, mine, RuleScope.step(variant, index),
+                        Message.GUI_RULES_OF_STEP.component(player, variant, index + 1)).open();
                 case DROP, CONTROL_DROP -> editMine(mine, "unset", "variant " + variant + " delete step " + (index + 1),
                         d -> {
                             Variant changed = d.variants().get(variant);
@@ -200,10 +195,9 @@ public final class VariantMenu extends PagedMenu<Integer> {
         };
     }
 
-    /** Sets how often a step runs, between 1 and 100 percent. */
+    /** Sets a step's chance (its weight when steps roll weighted). */
     private void setChance(int index, Step step, double chance) {
-        double clamped = Math.clamp(chance, 1, 100);
-        editStep(index, "chance " + MineMenus.number(clamped), step.withChance(clamped));
+        editStep(index, "chance " + MineMenus.number(chance), step.withChance(chance));
     }
 
     private boolean editStep(int index, String what, Step step) {

@@ -54,6 +54,14 @@ public final class VariantListMenu extends PagedMenu<String> {
             return;
         }
         super.draw();
+        MineDefinition definition = definition().orElseThrow();
+        RollMode roll = definition.variantsRoll();
+        set(bar() + 7, Icons.item(Material.COMPARATOR, Icons.VARIANTS_ROLL, player, roll.toString(),
+                MineMenus.rollDescription(roll, MineMenus.Group.VARIANTS, player)), type -> {
+            RollMode next = MineMenus.nextRoll(roll, type, MineMenus.Group.VARIANTS, definition.variants().size());
+            if (!next.equals(roll))
+                editMine(mine, "set", "variants-roll " + next, d -> d.withVariantsRoll(next));
+        });
         set(bar() + 8, Icons.item(Material.EMERALD, Icons.VARIANT_ADD, player), type -> {
             if (allowed("set", mine))
                 askThen(Message.GUI_PROMPT_VARIANT_NAME, this::addVariant);
@@ -65,17 +73,24 @@ public final class VariantListMenu extends PagedMenu<String> {
         MineDefinition definition = definition().orElseThrow();
         Variant variant = definition.variants().get(name);
         double total = definition.variants().values().stream().mapToDouble(Variant::weight).sum();
-        return Icons.item(MineMenus.icon(variant), Icons.VARIANT, player, name, MineMenus.number(variant.weight()),
-                MineMenus.number(Math.round(variant.weight() / total * 1000) / 10.0), variant.steps().size());
+        MineMenus.Odds odds = MineMenus.Odds.of(definition.variantsRoll(), MineMenus.Group.VARIANTS);
+        return Icons.item(MineMenus.icon(variant), Icons.VARIANT, player, name,
+                odds.text(variant.weight(), total, player), variant.steps().size());
     }
 
     @Override
     protected @Nullable Click click(String name) {
         return type -> {
+            Variant current = definition().map(d -> d.variants().get(name)).orElse(null);
+            if (current == null)
+                return;
+            MineMenus.Odds odds = MineMenus.Odds.of(definition().orElseThrow().variantsRoll(),
+                    MineMenus.Group.VARIANTS);
+            if (MineMenus.editOdds(this, player, mine, odds, current.weight(), type, 1, Double.MAX_VALUE,
+                    w -> weight(name, w)))
+                return;
             switch (type) {
                 case LEFT, RIGHT -> new VariantMenu(plugin, player, this, mine, name).open();
-                case SHIFT_LEFT -> weight(name, 1);
-                case SHIFT_RIGHT -> weight(name, -1);
                 case DROP, CONTROL_DROP -> {
                     if (entries().size() > 1) {
                         editMine(mine, "unset", "delete variant " + name, d -> d.withoutVariant(name));
@@ -95,10 +110,10 @@ public final class VariantListMenu extends PagedMenu<String> {
         };
     }
 
-    private void weight(String name, double change) {
-        editMine(mine, "set", "variant " + name + " weight", d -> {
+    private void weight(String name, double weight) {
+        editMine(mine, "set", "variant " + name + " weight " + MineMenus.number(weight), d -> {
             Variant variant = d.variants().get(name);
-            return variant == null ? d : d.withVariant(name, variant.withWeight(Math.max(1, variant.weight() + change)));
+            return variant == null ? d : d.withVariant(name, variant.withWeight(weight));
         });
     }
 

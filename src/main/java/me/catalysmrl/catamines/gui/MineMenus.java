@@ -2,14 +2,19 @@ package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.inventory.ItemStack;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.OptionalLong;
 
@@ -91,6 +96,165 @@ final class MineMenus {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /** What is rolled: the roll modes offered and how they're described differ a bit. */
+    enum Group {
+        VARIANTS(List.of(RollMode.Kind.WEIGHTED, RollMode.Kind.EACH, RollMode.Kind.ALL, RollMode.Kind.CYCLE)),
+        // For steps, "each" works like "all" (every step rolls its own chance), so it isn't offered
+        STEPS(List.of(RollMode.Kind.ALL, RollMode.Kind.WEIGHTED, RollMode.Kind.CYCLE)),
+        // Drops roll on every break, without remembering anything, so there's no "cycle"
+        DROPS(List.of(RollMode.Kind.EACH, RollMode.Kind.WEIGHTED));
+
+        final List<RollMode.Kind> kinds;
+
+        Group(List<RollMode.Kind> kinds) {
+            this.kinds = kinds;
+        }
+    }
+
+    /** What a roll mode does for a group. */
+    static Component rollDescription(RollMode mode, Group group, Player viewer) {
+        return switch (group) {
+            case VARIANTS -> switch (mode.kind()) {
+                case WEIGHTED -> Message.GUI_ROLL_VARIANTS_WEIGHTED.component(viewer, mode.count());
+                case EACH -> Message.GUI_ROLL_VARIANTS_EACH.component(viewer);
+                case ALL -> Message.GUI_ROLL_VARIANTS_ALL.component(viewer);
+                case CYCLE -> Message.GUI_ROLL_VARIANTS_CYCLE.component(viewer);
+            };
+            case STEPS -> switch (mode.kind()) {
+                case WEIGHTED -> Message.GUI_ROLL_STEPS_WEIGHTED.component(viewer, mode.count());
+                case EACH, ALL -> Message.GUI_ROLL_STEPS_ALL.component(viewer);
+                case CYCLE -> Message.GUI_ROLL_STEPS_CYCLE.component(viewer);
+            };
+            case DROPS -> mode.kind() == RollMode.Kind.WEIGHTED
+                    ? Message.GUI_ROLL_DROPS_WEIGHTED.component(viewer, mode.count())
+                    : Message.GUI_ROLL_DROPS_EACH.component(viewer);
+        };
+    }
+
+    /**
+     * The roll mode after a click on its button: left/right click switches the mode, shift click changes how many
+     * {@code weighted} picks (at most {@code entries}).
+     */
+    static RollMode nextRoll(RollMode mode, ClickType type, Group group, int entries) {
+        RollMode.Kind kind = group.kinds.contains(mode.kind()) ? mode.kind() : group.kinds.getFirst();
+        return switch (type) {
+            case LEFT, RIGHT -> {
+                int index = group.kinds.indexOf(kind) + (type == ClickType.LEFT ? 1 : -1);
+                yield new RollMode(group.kinds.get(Math.floorMod(index, group.kinds.size())), 1);
+            }
+            case SHIFT_LEFT, SHIFT_RIGHT -> kind != RollMode.Kind.WEIGHTED ? mode : new RollMode(kind,
+                    Math.clamp(mode.count() + (type == ClickType.SHIFT_LEFT ? 1 : -1), 1, Math.max(1, entries)));
+            default -> mode;
+        };
+    }
+
+    /** What an entry's number (variant weight, step or drop chance) means under its group's roll mode. */
+    enum Odds {
+        /** Relative weight: higher is picked more often. */
+        WEIGHT,
+        /** Percent chance, rolled for the entry alone. */
+        CHANCE,
+        /** Not used: every entry runs. */
+        ALWAYS,
+        /** Not used: one entry after another. */
+        IN_TURN;
+
+        static Odds of(RollMode mode, Group group) {
+            return switch (mode.kind()) {
+                case WEIGHTED -> WEIGHT;
+                case EACH -> CHANCE;
+                case ALL -> group == Group.VARIANTS ? ALWAYS : CHANCE;
+                case CYCLE -> IN_TURN;
+            };
+        }
+
+        boolean used() {
+            return this == WEIGHT || this == CHANCE;
+        }
+
+        /** The number as players read it: "3 weight, 30% of picks", "25% of the time", "always". */
+        Component text(double value, double total, Player viewer) {
+            return switch (this) {
+                case WEIGHT -> Message.GUI_ODDS_WEIGHT.component(viewer, number(value),
+                        number(total <= 0 ? 0 : Math.round(value / total * 1000) / 10.0));
+                case CHANCE -> Message.GUI_ODDS_CHANCE.component(viewer, number(Math.min(value, 100)));
+                case ALWAYS -> Message.GUI_ODDS_ALWAYS.component(viewer);
+                case IN_TURN -> Message.GUI_ODDS_IN_TURN.component(viewer);
+            };
+        }
+    }
+
+    /**
+     * Shift clicks (+/- {@code step}) and number keys (type it) on an entry's number. Chances stay at most 100,
+     * numbers above 0 and at most {@code max} (100 for steps and drops, whose file values are percentages). When the
+     * roll mode doesn't use numbers, the player is told so.
+     *
+     * @return whether the click was one of those
+     */
+    static boolean editOdds(Menu menu, Player player, String mine, Odds odds, double value, ClickType type,
+            double step, double max, java.util.function.DoubleConsumer set) {
+        if (type != ClickType.SHIFT_LEFT && type != ClickType.SHIFT_RIGHT && type != ClickType.NUMBER_KEY)
+            return false;
+        if (!odds.used()) {
+            Message.GUI_ODDS_UNUSED.send(player);
+            return true;
+        }
+        if (type == ClickType.NUMBER_KEY) {
+            askOdds(menu, mine, odds, max, set);
+            return true;
+        }
+        double changed = value + (type == ClickType.SHIFT_LEFT ? step : -step);
+        changed = Math.min(changed, odds == Odds.CHANCE ? Math.min(max, 100) : max);
+        if (changed > 0 && changed != value)
+            set.accept(changed);
+        return true;
+    }
+
+    /** Asks for a weight or a percent chance, then sets it. */
+    static void askOdds(Menu menu, String mine, Odds odds, double max,
+            java.util.function.DoubleConsumer set) {
+        if (!menu.allowed("set", mine))
+            return;
+        menu.ask(odds == Odds.WEIGHT ? Message.GUI_PROMPT_WEIGHT : Message.GUI_PROMPT_PERCENT, answer -> {
+            Double typed = parsePositive(answer);
+            if (typed == null || typed > (odds == Odds.CHANCE ? Math.min(max, 100) : max))
+                Message.GUI_INVALID_NUMBER.send(menu.player, answer);
+            else
+                set.accept(typed);
+        });
+    }
+
+    /**
+     * The anvil of a menu: the number of the thing the menu shows (a variant, a step, a block), said the way its
+     * roll mode reads it.
+     */
+    static ItemStack oddsButton(Player viewer, Message what, Odds odds, double value, double total) {
+        Component text = odds.text(value, total, viewer);
+        if (!odds.used())
+            return Icons.item(Material.ANVIL, Icons.ODDS_FIXED, viewer, what.component(viewer), text);
+        return Icons.item(Material.ANVIL, Icons.ODDS_EDIT, viewer, what.component(viewer), text,
+                (odds == Odds.WEIGHT ? Message.GUI_ODDS_EXPLAIN_WEIGHT : Message.GUI_ODDS_EXPLAIN_CHANCE)
+                        .component(viewer));
+    }
+
+    /** A click on the anvil: left click types the number, shift click changes it by {@code step}. */
+    static void oddsButtonClick(Menu menu, Player player, String mine, Odds odds, double value, ClickType type,
+            double step, double max, java.util.function.DoubleConsumer set) {
+        if (type == ClickType.LEFT) {
+            if (odds.used())
+                askOdds(menu, mine, odds, max, set);
+            else
+                Message.GUI_ODDS_UNUSED.send(player);
+        } else {
+            editOdds(menu, player, mine, odds, value, type, step, max, set);
+        }
+    }
+
+    /** How many rules a level has, over all triggers. */
+    static int ruleCount(me.catalysmrl.catamines.model.Triggers triggers) {
+        return triggers.rules().values().stream().mapToInt(List::size).sum();
     }
 
     /** 5 → "5", 2.5 → "2.5". */

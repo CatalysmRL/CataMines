@@ -74,4 +74,12 @@ public record MineDefinition(
     public MineDefinition withSettings(MineSettings settings) {
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings);
     }
+
+    public MineDefinition withVariantsRoll(RollMode variantsRoll) {
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings);
+    }
+
+    public MineDefinition withTriggers(Triggers triggers) {
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings);
+    }
 }

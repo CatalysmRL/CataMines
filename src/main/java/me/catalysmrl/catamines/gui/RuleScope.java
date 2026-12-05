@@ -1,0 +1,127 @@
+package me.catalysmrl.catamines.gui;
+
+import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.Triggers;
+import me.catalysmrl.catamines.model.Variant;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.function.UnaryOperator;
+
+/**
+ * Where rules are kept: the mine, a variant, a step or a block entry of a {@code blocks:} step. Finds and replaces
+ * that level's triggers in a mine definition.
+ *
+ * @param step  index of the step in the variant (step and block levels)
+ * @param block the block entry (block and drop levels)
+ * @param drop  index of the drop in the block entry's drops (drop level)
+ */
+record RuleScope(Level level, @Nullable String variant, int step, @Nullable String block, int drop) {
+
+    enum Level { MINE, VARIANT, STEP, BLOCK, DROP }
+
+    static RuleScope mine() {
+        return new RuleScope(Level.MINE, null, -1, null, -1);
+    }
+
+    static RuleScope variant(String variant) {
+        return new RuleScope(Level.VARIANT, variant, -1, null, -1);
+    }
+
+    static RuleScope step(String variant, int step) {
+        return new RuleScope(Level.STEP, variant, step, null, -1);
+    }
+
+    static RuleScope block(String variant, int step, String block) {
+        return new RuleScope(Level.BLOCK, variant, step, block, -1);
+    }
+
+    static RuleScope drop(String variant, int step, String block, int drop) {
+        return new RuleScope(Level.DROP, variant, step, block, drop);
+    }
+
+    /** This level's triggers, or null if it doesn't exist (anymore). */
+    @Nullable Triggers get(MineDefinition mine) {
+        return switch (level) {
+            case MINE -> mine.triggers();
+            case VARIANT -> {
+                Variant v = mine.variants().get(variant);
+                yield v == null ? null : v.triggers();
+            }
+            case STEP -> {
+                Step s = step(mine, variant, step);
+                yield s == null ? null : s.triggers();
+            }
+            case BLOCK -> {
+                BlockEntry entry = entry(mine, variant, step, block);
+                yield entry == null ? null : entry.triggers();
+            }
+            case DROP -> {
+                BlockEntry entry = entry(mine, variant, step, block);
+                yield entry == null || drop >= entry.drops().items().size() ? null
+                        : entry.drops().items().get(drop).triggers();
+            }
+        };
+    }
+
+    /** {@code mine} with this level's triggers replaced (unchanged if the level doesn't exist anymore). */
+    MineDefinition set(MineDefinition mine, Triggers triggers) {
+        return switch (level) {
+            case MINE -> mine.withTriggers(triggers);
+            case VARIANT -> {
+                Variant v = mine.variants().get(variant);
+                yield v == null ? mine : mine.withVariant(variant, v.withTriggers(triggers));
+            }
+            case STEP -> withStep(mine, variant, step, s -> s.withTriggers(triggers));
+            case BLOCK -> withEntry(mine, variant, step, block, e -> e.withTriggers(triggers));
+            case DROP -> withEntry(mine, variant, step, block, e -> drop >= e.drops().items().size() ? e
+                    : e.withDrops(e.drops().withItem(drop, e.drops().items().get(drop).withTriggers(triggers))));
+        };
+    }
+
+    /** Whether {@code trigger} can have rules here ({@code warning} only on the mine). */
+    boolean allows(String trigger) {
+        return level == Level.MINE || !Triggers.MINE_ONLY.contains(trigger);
+    }
+
+    /** Where the rules are, for the undo history: "variant rare step 2". */
+    String describe() {
+        return switch (level) {
+            case MINE -> "rules";
+            case VARIANT -> "variant " + variant + " rules";
+            case STEP -> "variant " + variant + " step " + (step + 1) + " rules";
+            case BLOCK -> "variant " + variant + " step " + (step + 1) + " " + block + " rules";
+            case DROP -> "variant " + variant + " step " + (step + 1) + " " + block + " drop " + (drop + 1) + " rules";
+        };
+    }
+
+    static @Nullable Step step(MineDefinition mine, String variant, int step) {
+        Variant v = mine.variants().get(variant);
+        return v == null || step < 0 || step >= v.steps().size() ? null : v.steps().get(step);
+    }
+
+    static @Nullable BlockEntry entry(MineDefinition mine, String variant, int step, String block) {
+        if (!(step(mine, variant, step) instanceof Step s) || !(s.content() instanceof Step.Blocks blocks))
+            return null;
+        int index = blocks.indexOf(block);
+        return index < 0 ? null : blocks.entries().get(index);
+    }
+
+    static MineDefinition withStep(MineDefinition mine, String variant, int step, UnaryOperator<Step> change) {
+        Step s = step(mine, variant, step);
+        return s == null ? mine : mine.withVariant(variant, mine.variants().get(variant).withStep(step, change.apply(s)));
+    }
+
+    static MineDefinition withEntry(MineDefinition mine, String variant, int step, String block,
+            UnaryOperator<BlockEntry> change) {
+        return withStep(mine, variant, step, s -> {
+            if (!(s.content() instanceof Step.Blocks blocks) || blocks.indexOf(block) < 0)
+                return s;
+            java.util.List<BlockEntry> entries = new java.util.ArrayList<>(blocks.entries());
+            int index = blocks.indexOf(block);
+            entries.set(index, change.apply(entries.get(index)));
+            return s.withContent(new Step.Blocks(entries));
+        });
+    }
+}

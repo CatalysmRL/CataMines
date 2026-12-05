@@ -77,9 +77,11 @@ public final class RegionsMenu extends PagedMenu<String> {
         List<String> users = definition.variants().entrySet().stream()
                 .filter(e -> e.getValue().steps().stream().anyMatch(s -> s.region().equals(name)))
                 .map(java.util.Map.Entry::getKey).toList();
-        Material material = region instanceof RegionDefinition.Schematic ? Material.STRUCTURE_BLOCK : Material.MAP;
-        return Icons.item(material, Icons.REGION_EDIT, player, name, region.type(), region.world(),
-                users.isEmpty() ? "-" : String.join(", ", users));
+        String usedBy = users.isEmpty() ? "-" : String.join(", ", users);
+        if (region instanceof RegionDefinition.Schematic schematic)
+            return Icons.item(Material.STRUCTURE_BLOCK, Icons.REGION_SCHEMATIC, player, name, schematic.file(),
+                    region.world(), usedBy, schematic.rotate());
+        return Icons.item(Material.MAP, Icons.REGION_EDIT, player, name, region.type(), region.world(), usedBy);
     }
 
     @Override
@@ -87,8 +89,13 @@ public final class RegionsMenu extends PagedMenu<String> {
         return type -> {
             switch (type) {
                 case LEFT, RIGHT -> {
-                    if (allowed("redefine", mine))
-                        waitForSelection(Message.GUI_SELECT_REDEFINE, name, "redefine " + mine + ":" + name);
+                    boolean schematic = definition().map(d -> d.regions().get(name))
+                            .orElse(null) instanceof RegionDefinition.Schematic;
+                    if (schematic && type == org.bukkit.event.inventory.ClickType.RIGHT)
+                        rotate(name);
+                    else if (allowed("redefine", mine))
+                        waitForSelection(schematic ? Message.GUI_SELECT_MOVE_SCHEMATIC : Message.GUI_SELECT_REDEFINE,
+                                name, "redefine " + mine + ":" + name);
                 }
                 case DROP, CONTROL_DROP -> {
                     command("region", mine, "region remove " + mine + ":" + name);
@@ -98,6 +105,12 @@ public final class RegionsMenu extends PagedMenu<String> {
                 }
             }
         };
+    }
+
+    /** Turns a schematic region by 90 degrees (rotate: 0, 90, 180, 270). */
+    private void rotate(String name) {
+        editMine(mine, "redefine", "rotate " + name, d -> d.regions().get(name) instanceof RegionDefinition.Schematic s
+                ? d.withRegion(name, s.withRotate((s.rotate() + 90) % 360)) : d);
     }
 
     /**

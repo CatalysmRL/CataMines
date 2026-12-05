@@ -69,6 +69,8 @@ public final class MineMenu extends Menu {
         set(16, Icons.item(Material.TORCH, Icons.MINE_SETTINGS, player, onOff(effective.warnings()),
                 onOff(effective.resetMessage()), onOff(effective.actionbar())),
                 type -> new MineSettingsMenu(plugin, player, this, name).open());
+        set(36, Icons.item(Material.WRITABLE_BOOK, Icons.MINE_RULES, player, MineMenus.ruleCount(own.triggers())),
+                type -> new TriggersMenu(plugin, player, this, name, RuleScope.mine(), Component.text(name)).open());
 
         set(bar() - 1, Icons.item(Material.NAME_TAG, Icons.MINE_NAME, player, MineMenus.displayName(mine, player), name),
                 type -> {
