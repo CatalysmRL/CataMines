@@ -30,6 +30,7 @@ repositories {
     maven("https://maven.enginehub.org/repo/")
     maven("https://repo.extendedclip.com/releases/")
     maven("https://jitpack.io") { content { includeGroup("com.github.MilkBowl") } }
+    maven("https://repo.skriptlang.org/releases") { content { includeGroup("com.github.SkriptLang") } }
 }
 
 dependencies {
@@ -40,6 +41,7 @@ dependencies {
 
     compileOnly("me.clip:placeholderapi:2.12.3")
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") { isTransitive = false }
+    compileOnly("com.github.SkriptLang:Skript:2.17.2") { isTransitive = false }
 
     implementation("org.bstats:bstats-bukkit:3.2.1")
 

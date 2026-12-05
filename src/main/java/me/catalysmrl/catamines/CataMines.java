@@ -77,6 +77,18 @@ public final class CataMines extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter), this);
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
 
+        if (CompatibilityProvider.isSkriptEnabled()) {
+            boolean on;
+            try {
+                on = me.catalysmrl.catamines.skript.SkriptHook.enable(this);
+            } catch (LinkageError e) {
+                getLogger().warning("Skript support is off: this Skript version isn't supported: " + e);
+                on = false;
+            }
+            if (!on)
+                CompatibilityProvider.skriptFailed();
+        }
+
         cataCommand = new CataCommand(this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
                 event -> cataCommand.register(event.registrar()));

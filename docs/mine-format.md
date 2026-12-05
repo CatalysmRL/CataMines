@@ -361,6 +361,7 @@ around the mine, or `@playersInMine` for only those inside it.
 | Action | `drop` | `item`, `amount`; dropped at the block |
 | Action | `canceldrops` | none: no vanilla drops for this block |
 | Action | `money` | `amount` (alias `a`): `10`, `2.5`, a random amount in a range `5-20`, or negative to take money. Needs Vault and an economy plugin (like EssentialsX) |
+| Action | `skript` | `function` (alias `f`): calls a Skript function with the target player and the mine's name, then the values of `args` (comma-separated, e.g. `args="5, gold"`). Values are converted to the parameter types (player, text, number). Needs Skript 2.15 or newer |
 | Targeter | `@trigger` | the player that caused the event |
 | Targeter | `@playersInMine` | players inside any region of the mine (not players standing on top of it) |
 | Targeter | `@playersNearMine` (`@pnm`) | `d` (default 10): players inside the mine or within `d` blocks of any region's bounding box |
@@ -389,6 +390,21 @@ In `me.catalysmrl.catamines.api.event`, all on the main thread:
 | `CataMineBlockBreakEvent` | a player breaks a mine block, before `on-break` rules and custom drops; `getBreakEvent()` | skips the rules and drops (the block still breaks) |
 
 Other plugins reset a mine with `CataMines.getInstance().getResetter().reset(mine, ResetCause.PLUGIN)`.
+
+### Skript
+
+With Skript 2.15 or newer installed, CataMines adds this syntax. An unsupported Skript version only turns it off,
+with a line in the console.
+
+| Kind | Syntax |
+|---|---|
+| Event | `on mine reset [of %strings%]` (cancellable), `on mine reset complete [of %strings%]`, `on mine block break [in %strings%]` (cancellable: skips the rules and drops). `event-string` is the mine's name; the break event also has `event-player` and `event-block` |
+| Effect | `reset mine %strings%` (reset cause `plugin`) |
+| Expression | `reset cause` (in the reset events), `blocks left in mine %string%`, `total blocks in mine %string%`, `percent left in mine %string%`, `time until reset of mine %string%` (none without a timer), `all mines` |
+| Condition | `%locations% is in mine %string%`, `%locations% is not in mine %string%` |
+
+From a mine's rules, `skript{function=reward, args="5"}` calls for example
+`function reward(p: player, mine: text, n: number)`.
 
 ## Language system
 
@@ -455,7 +471,7 @@ the original. v2 mine files get a migrator once the v3 format is final.
 ## Build order
 
 Status: phases 1-5 are done and the old code is gone (commands, the GUI, `/cm region` and `/cm pattern`). Phase 6
-has Vault (`money`), the reset cause and the Bukkit events; the Skript addon is next. v2 parity: settings, warnings, reset teleport, tool
+has Vault (`money`), the reset cause, the Bukkit events and the Skript integration (syntax and the `skript` action). v2 parity: settings, warnings, reset teleport, tool
 conditions, drops, item library, `mine-defaults`, the language system and message switches are done (phase 4b,
 see "Language system"). The GUI is built (mine list, mine menu, settings, regions, variants, steps,
 block lists, patterns, drops).

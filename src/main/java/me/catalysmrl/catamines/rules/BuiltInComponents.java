@@ -5,6 +5,7 @@ import io.papermc.paper.registry.RegistryKey;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -216,6 +217,35 @@ public final class BuiltInComponents {
                             + "5-20, or negative to take money, got '" + amount + "'");
             }
         }, "money");
+
+        registry.registerAction(new RuleComponents.Action() {
+            private final Set<String> warned = new java.util.HashSet<>();
+
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                if (!CompatibilityProvider.isSkriptEnabled())
+                    return;
+                String function = args.text(ctx, target, "f", "function");
+                String extra = args.text(ctx, target, "args");
+                List<String> values = extra == null || extra.isBlank() ? List.of()
+                        : java.util.Arrays.stream(extra.split(",")).map(String::trim).toList();
+                if (!me.catalysmrl.catamines.skript.SkriptFunctions.call(function, target.player(),
+                        ctx.mine().name(), values) && warned.add(function))
+                    CataMines.getInstance().getLogger().warning("skript: there's no Skript function '" + function
+                            + "' (used by mine " + ctx.mine().name() + ")");
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("f", "function", "args"));
+                args.require("f", "function");
+                if (!CompatibilityProvider.isSkriptEnabled())
+                    throw new IllegalArgumentException("needs the Skript plugin (2.15 or newer)");
+                String function = args.raw("f", "function");
+                if (!function.contains("<") && !function.matches("[\\p{L}\\p{N}_]+"))
+                    throw new IllegalArgumentException("'" + function + "' isn't a function name");
+            }
+        }, "skript");
 
         // ---- Targeters ----
         registry.registerTargeter(new RuleComponents.Targeter() {
