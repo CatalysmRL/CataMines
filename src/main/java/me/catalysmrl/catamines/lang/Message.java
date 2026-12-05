@@ -134,6 +134,7 @@ public final class Message {
 
     public static final Message RESET_SUCCESS = of("command.reset.success", "mine");
     public static final Message RESET_ALREADY = of("command.reset.already-resetting", "mine");
+    public static final Message RESET_CANCELLED = of("command.reset.cancelled", "mine");
     public static final Message RESET_FAILED = of("command.reset.failed", "mine", "reason");
     public static final Message RESET_DESCRIPTION = of("command.reset.description");
     public static final Message RESET_USAGE = of("command.reset.usage");

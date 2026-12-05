@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.rules;
 
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.Vector3;
+import me.catalysmrl.catamines.api.ResetCause;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
 import me.catalysmrl.catamines.runtime.Mine;
@@ -49,12 +50,13 @@ public final class RuleDispatcher {
     }
 
     /** A reset with this plan just finished. */
-    public static void fireReset(Mine mine, CompiledMine compiled, ResetPlan plan) {
+    public static void fireReset(Mine mine, CompiledMine compiled, ResetPlan plan, ResetCause cause) {
         List<CompiledRule> rules = compiled.rules().forPlan(RESET, plan);
         if (rules.isEmpty())
             return;
         RuleContext ctx = new RuleContext(RESET, mine, compiled, plan.variants().isEmpty() ? null
-                : plan.variants().getFirst(), null, center(compiled, plan), null, null, Map.of());
+                : plan.variants().getFirst(), null, center(compiled, plan), null, null, Map.of(
+                "reset.cause", cause.name().toLowerCase(java.util.Locale.ROOT)));
         RuleEvaluator.run(rules, ctx);
     }
 

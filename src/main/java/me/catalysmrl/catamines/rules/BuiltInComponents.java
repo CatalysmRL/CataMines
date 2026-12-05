@@ -185,6 +185,38 @@ public final class BuiltInComponents {
             }
         }, "canceldrops");
 
+        registry.registerAction(new RuleComponents.Action() {
+            private boolean warned;
+
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                if (target.player() == null || !vault())
+                    return;
+                double[] range = Args.range(args.text(ctx, target, AMOUNT));
+                if (range == null)
+                    return;
+                double amount = range[0] + ThreadLocalRandom.current().nextDouble() * (range[1] - range[0]);
+                amount = Math.round(amount * 100) / 100.0;
+                if (amount != 0 && !VaultHook.pay(target.player(), amount) && !VaultHook.hasEconomy() && !warned) {
+                    warned = true;
+                    CataMines.getInstance().getLogger().warning("money: Vault has no economy plugin (like "
+                            + "EssentialsX) to pay with");
+                }
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of(AMOUNT));
+                args.require(AMOUNT);
+                if (!vault())
+                    throw new IllegalArgumentException("needs the Vault plugin and an economy plugin");
+                String amount = args.raw(AMOUNT);
+                if (!amount.contains("<") && !amount.contains("%") && Args.range(amount) == null)
+                    throw new IllegalArgumentException("'amount' must be a number like 10 or 2.5, a range like "
+                            + "5-20, or negative to take money, got '" + amount + "'");
+            }
+        }, "money");
+
         // ---- Targeters ----
         registry.registerTargeter(new RuleComponents.Targeter() {
             @Override
@@ -281,6 +313,32 @@ public final class BuiltInComponents {
                 args.requireNumber(0, 100, "c", "chance");
             }
         }, "chance");
+
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.Target target, Args args) {
+                String cause = ctx.extra().get("reset.cause");
+                if (cause == null)
+                    return false;
+                for (String wanted : args.text(ctx, target, "c", "cause").split(","))
+                    if (wanted.trim().equalsIgnoreCase(cause))
+                        return true;
+                return false;
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("c", "cause"));
+                args.require("c", "cause");
+                for (String cause : args.raw("c", "cause").split(",")) {
+                    String name = cause.trim().toUpperCase(Locale.ROOT);
+                    if (java.util.Arrays.stream(me.catalysmrl.catamines.api.ResetCause.values())
+                            .noneMatch(c -> c.name().equals(name)))
+                        throw new IllegalArgumentException("'" + cause.trim() + "' isn't a reset cause (timer, "
+                                + "remaining, command, plugin)");
+                }
+            }
+        }, "resetcause", "cause");
 
         registry.registerCondition(new RuleComponents.Condition() {
             @Override
@@ -429,6 +487,10 @@ public final class BuiltInComponents {
 
     private static boolean matches(ItemStack held, ItemStack wanted, boolean exact) {
         return exact ? held.isSimilar(wanted) : held.getType() == wanted.getType();
+    }
+
+    private static boolean vault() {
+        return Bukkit.getPluginManager().isPluginEnabled("Vault");
     }
 
     private static java.time.Duration ticks(double ticks) {

@@ -48,6 +48,21 @@ public final class Args {
         }
     }
 
+    private static final java.util.regex.Pattern RANGE =
+            java.util.regex.Pattern.compile("(-?\\d+(?:\\.\\d+)?)(?:\\s*-\\s*(-?\\d+(?:\\.\\d+)?))?");
+
+    /** {@code 10}, {@code 2.5}, {@code 5-20} or {@code -10} as {min, max}; null if it isn't one. */
+    public static double @Nullable [] range(@Nullable String value) {
+        if (value == null)
+            return null;
+        java.util.regex.Matcher m = RANGE.matcher(value.trim());
+        if (!m.matches())
+            return null;
+        double min = Double.parseDouble(m.group(1));
+        double max = m.group(2) == null ? min : Double.parseDouble(m.group(2));
+        return max < min ? null : new double[] { min, max };
+    }
+
     // ---- Validation, used when a mine is compiled ----
 
     /** @throws IllegalArgumentException if none of the names is given */

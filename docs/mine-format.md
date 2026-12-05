@@ -342,7 +342,7 @@ action{arg=value,...} @targeter{arg=value} ?condition{arg=value} ?!negatedCondit
 Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
 `<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<mine.next-reset>` (`4:10`; `-short` and `-long` too; `-` without a
 timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`, `<block.x>`/`.y`/`.z`, the trigger's own
-(like `<warning.time>`), and PlaceholderAPI `%...%` when installed (for the target's player).
+(like `<warning.time>`, `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command` or `plugin`), and PlaceholderAPI `%...%` when installed (for the target's player).
 
 When nobody triggered the event (`on-reset`), `@trigger` runs the action once without a player: console commands
 work, messages go nowhere. To message players on reset (or warn them), use `@playersNearMine` for everyone in or
@@ -360,12 +360,14 @@ around the mine, or `@playersInMine` for only those inside it.
 | Action | `give` | `item` (vanilla `/give` syntax, e.g. `diamond_sword[enchantments={sharpness:5}]`), `amount` |
 | Action | `drop` | `item`, `amount`; dropped at the block |
 | Action | `canceldrops` | none: no vanilla drops for this block |
+| Action | `money` | `amount` (alias `a`): `10`, `2.5`, a random amount in a range `5-20`, or negative to take money. Needs Vault and an economy plugin (like EssentialsX) |
 | Targeter | `@trigger` | the player that caused the event |
 | Targeter | `@playersInMine` | players inside any region of the mine (not players standing on top of it) |
 | Targeter | `@playersNearMine` (`@pnm`) | `d` (default 10): players inside the mine or within `d` blocks of any region's bounding box |
 | Targeter | `@playersInRadius` (`@pir`) | `r` (default 10), around the broken block, or the center of the reset area |
 | Condition | `permission` (`perm`) | `p` |
 | Condition | `chance` | `c` (0-100) |
+| Condition | `resetcause` (`cause`) | `c`: `timer`, `remaining`, `command` or `plugin`, several comma-separated in quotes. Only in `on-reset` |
 | Condition | `enchant` (`enchantment`) | `e` (e.g. `silk_touch`, `fortune`, datapack enchantments as `ns:id`), `min` (default 1), `max`: the tool in the main hand has it at that level |
 | Condition | `tool` | `t`/`type`: `pickaxe`, `axe`, `shovel`, `hoe`, `sword`, `hand` (empty hand), an item id (`shears`) or an item tag (`#minecraft:pickaxes`); several comma-separated in quotes (`type="pickaxe,shears"`) |
 | Condition | `holding` | `item` (vanilla syntax; without `[...]` only the type must match, with `[...]` the item must match exactly), `hand=main\|off\|any` (default main) |
@@ -373,8 +375,20 @@ around the mine, or `@playersInMine` for only those inside it.
 Examples: `break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}" ]` (v2's min-efficiency),
 `if: [ "enchant{e=silk_touch}" ]` / `if: [ "!enchant{e=silk_touch}" ]` for Silk Touch rewards.
 
-`money` (Vault) comes with phase 6. Other plugins can register actions, targeters and conditions through
-`CataMines#getRuleRegistry()` in their `onEnable`.
+Other plugins can register actions, targeters and conditions through `CataMines#getRuleRegistry()` in their
+`onEnable`.
+
+### Events for other plugins
+
+In `me.catalysmrl.catamines.api.event`, all on the main thread:
+
+| Event | When | Cancelling |
+|---|---|---|
+| `CataMineResetEvent` | before a reset; `getCause()` | skips the reset (a timer reset waits a full timer cycle) |
+| `CataMineResetCompleteEvent` | after the reset and its `on-reset` rules; `getVariants()`, `getBlocks()` | - |
+| `CataMineBlockBreakEvent` | a player breaks a mine block, before `on-break` rules and custom drops; `getBreakEvent()` | skips the rules and drops (the block still breaks) |
+
+Other plugins reset a mine with `CataMines.getInstance().getResetter().reset(mine, ResetCause.PLUGIN)`.
 
 ## Language system
 
@@ -440,18 +454,17 @@ the original. v2 mine files get a migrator once the v3 format is final.
 
 ## Build order
 
-Status: phases 1-3 and 5 are done and the old code is gone. Phase 4 is partly done (commands on the new core, no
-GUI and no commands for adding regions/variants yet). v2 parity: settings, warnings, reset teleport, tool
+Status: phases 1-5 are done and the old code is gone (commands, the GUI, `/cm region` and `/cm pattern`). Phase 6
+has Vault (`money`), the reset cause and the Bukkit events; the Skript addon is next. v2 parity: settings, warnings, reset teleport, tool
 conditions, drops, item library, `mine-defaults`, the language system and message switches are done (phase 4b,
 see "Language system"). The GUI is built (mine list, mine menu, settings, regions, variants, steps,
-block lists, patterns, drops); next: integrations.
+block lists, patterns, drops).
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.
 
-Open smaller items: plain WorldEdit fills large mines in one tick (spreading over ticks isn't built), a
-`<reset.cause>` placeholder and condition (timer / remaining / command), commands for adding regions, variants
-and steps (may be covered by the GUI), and v2 leftovers (`announceUpdate`, `default_properties.yml`, the
+Open smaller items: plain WorldEdit fills large mines in one tick (spreading over ticks isn't built), a command for adding variants and
+steps with blocks (covered by the GUI), and v2 leftovers (`announceUpdate`, `default_properties.yml`, the
 language list in `config.yml`, the README).
 
 1. **Model and file format.** Plain data classes for mines, regions, variants, steps, block entries and roll

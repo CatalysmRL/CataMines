@@ -65,6 +65,11 @@ public final class MineState {
         this.remainingBlocks = blocks;
     }
 
+    /** A reset was skipped (cancelled by another plugin): the timer starts over, the blocks stay as they are. */
+    public synchronized void skipReset(long time) {
+        this.lastReset = time;
+    }
+
     /** @return blocks left after the break */
     public synchronized long blockBroken() {
         if (remainingBlocks > 0)

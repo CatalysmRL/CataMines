@@ -29,6 +29,7 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://maven.enginehub.org/repo/")
     maven("https://repo.extendedclip.com/releases/")
+    maven("https://jitpack.io") { content { includeGroup("com.github.MilkBowl") } }
 }
 
 dependencies {
@@ -38,6 +39,7 @@ dependencies {
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:$worldEditVersion") { isTransitive = false }
 
     compileOnly("me.clip:placeholderapi:2.12.3")
+    compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") { isTransitive = false }
 
     implementation("org.bstats:bstats-bukkit:3.2.1")
 

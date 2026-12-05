@@ -1,5 +1,7 @@
 package me.catalysmrl.catamines.reset;
 
+import me.catalysmrl.catamines.api.event.CataMineBlockBreakEvent;
+import me.catalysmrl.catamines.api.ResetCause;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.MineSettings;
@@ -90,6 +92,9 @@ public final class MineListener implements Listener {
         Hit hit = find(event.getBlock());
         if (hit == null)
             return;
+        // Other plugins can skip the rules and drops of this break
+        if (!new CataMineBlockBreakEvent(event.getPlayer(), hit.mine(), hit.step().variant(), event).callEvent())
+            return;
         RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step());
         if (!event.isCancelled())
             customDrops(event, hit);
@@ -139,7 +144,7 @@ public final class MineListener implements Listener {
         mine.state().blockBroken();
         Double threshold = mine.definition().reset().remainingBelow();
         if (threshold != null && mine.state().remainingPercent() < threshold)
-            resetter.reset(mine).exceptionally(e -> null); // problems are logged by the resetter
+            resetter.reset(mine, ResetCause.REMAINING).exceptionally(e -> null); // problems are logged by the resetter
     }
 
     /**

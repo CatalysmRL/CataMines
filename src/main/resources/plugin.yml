@@ -6,7 +6,7 @@ authors: [ CatalysmRL (C4t4lysm) ]
 description: ${description}
 load: POSTWORLD
 depend: [ WorldEdit ]
-softdepend: [ PlaceholderAPI , Multiverse-Core ]
+softdepend: [ PlaceholderAPI , Multiverse-Core , Vault ]
 
 # Commands are registered with Brigadier in code (/catamines, aliases /cm, /cmine, /cmines).
 # Every command uses catamines.<command>. Mine commands also accept catamines.<command>.<mine>

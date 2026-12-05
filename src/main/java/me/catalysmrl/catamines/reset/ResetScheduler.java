@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.reset;
 
+import me.catalysmrl.catamines.api.ResetCause;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.runtime.Mine;
@@ -64,7 +65,7 @@ public final class ResetScheduler {
                 OptionalLong next = nextReset(mine, now);
                 if (next.isPresent() && now >= next.getAsLong()) {
                     lastSecondsLeft.remove(mine.name());
-                    resetter.reset(mine).exceptionally(e -> null); // problems are logged by the resetter
+                    resetter.reset(mine, ResetCause.TIMER).exceptionally(e -> null); // problems are logged by the resetter
                     changed = true; // show "resetting" right away
                 } else {
                     changed = warn(mine, now);

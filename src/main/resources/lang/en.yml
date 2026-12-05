@@ -146,6 +146,7 @@ command:
   reset:
     success: "<prefix> <aqua><mine> <gray>has been reset."
     already-resetting: "<prefix> <gray><mine> is already resetting."
+    cancelled: "<prefix> <gray>Another plugin stopped the reset of <aqua><mine><gray>."
     failed: "<prefix> <red><mine> can't be reset: <gray><reason>"
     description: "Resets a mine."
     usage: "/cm reset \\<mine>"

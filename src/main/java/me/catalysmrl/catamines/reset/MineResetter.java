@@ -13,6 +13,9 @@ import com.sk89q.worldedit.function.operation.Operation;
 import com.sk89q.worldedit.function.operation.Operations;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.session.ClipboardHolder;
+import me.catalysmrl.catamines.api.ResetCause;
+import me.catalysmrl.catamines.api.event.CataMineResetCompleteEvent;
+import me.catalysmrl.catamines.api.event.CataMineResetEvent;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
@@ -42,7 +45,7 @@ import java.util.logging.Level;
  */
 public final class MineResetter {
 
-    public enum Result { RESET, ALREADY_RESETTING }
+    public enum Result { RESET, ALREADY_RESETTING, CANCELLED }
 
     private final Plugin plugin;
     private final MineRegistry registry;
@@ -140,7 +143,7 @@ public final class MineResetter {
      * Starts a reset. Call on the main thread. The future completes on the main thread once the mine is filled;
      * it fails with {@link CompiledMine.CompileException} if the mine can't be compiled.
      */
-    public CompletableFuture<Result> reset(Mine mine) {
+    public CompletableFuture<Result> reset(Mine mine, ResetCause cause) {
         if (!mine.tryStartReset())
             return CompletableFuture.completedFuture(Result.ALREADY_RESETTING);
 
@@ -154,6 +157,17 @@ public final class MineResetter {
             return future;
         }
 
+        // Before rolling, so a cancelled reset doesn't move cycles along
+        if (!new CataMineResetEvent(mine, cause).callEvent()) {
+            if (cause == ResetCause.TIMER) {
+                // Wait for the next full timer cycle instead of asking again every tick
+                mine.state().skipReset(System.currentTimeMillis());
+                registry.saveState(mine);
+            }
+            mine.finishReset();
+            return CompletableFuture.completedFuture(Result.CANCELLED);
+        }
+
         // The reset counts from when it started, so the timer doesn't drift by however long filling takes
         long startedAt = System.currentTimeMillis();
         ResetPlan plan = mine.state().rollPlan(compiledMine.definition(), random);
@@ -165,7 +179,7 @@ public final class MineResetter {
             try {
                 long blocks = fill(steps);
                 Bukkit.getScheduler().runTask(plugin,
-                        () -> finish(mine, compiledMine, plan, steps, startedAt, blocks, future));
+                        () -> finish(mine, cause, compiledMine, plan, steps, startedAt, blocks, future));
             } catch (Throwable t) {
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     mine.finishReset();
@@ -182,7 +196,7 @@ public final class MineResetter {
         return future;
     }
 
-    private void finish(Mine mine, CompiledMine compiledMine, ResetPlan plan, List<CompiledMine.CompiledStep> steps,
+    private void finish(Mine mine, ResetCause cause, CompiledMine compiledMine, ResetPlan plan, List<CompiledMine.CompiledStep> steps,
             long startedAt, long blocks, CompletableFuture<Result> future) {
         mine.state().recordReset(plan, startedAt, blocks);
         registry.saveState(mine);
@@ -191,7 +205,8 @@ public final class MineResetter {
             // Before moving trapped players: rules targeting players in the mine must still find them
             if (MineSettings.on(compiledMine.definition().settings().resetMessage()))
                 Broadcasts.reset(mine, compiledMine);
-            RuleDispatcher.fireReset(mine, compiledMine, plan);
+            RuleDispatcher.fireReset(mine, compiledMine, plan, cause);
+            new CataMineResetCompleteEvent(mine, cause, plan.variants(), blocks).callEvent();
         } finally {
             moveTrappedPlayers(compiledMine, steps);
             future.complete(Result.RESET);
