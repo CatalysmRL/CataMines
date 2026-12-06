@@ -100,12 +100,14 @@ public final class BuiltInComponents {
         registry.registerAction(new RuleComponents.Action() {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
-                if (target.player() == null)
-                    return;
                 // String sound ids also work for resource pack sounds, unlike the Sound enum
-                target.player().playSound(target.player().getLocation(), args.text(ctx, target, "s", "sound"),
-                        (float) args.number(ctx, target, 1, "v", "volume"),
-                        (float) args.number(ctx, target, 1, "p", "pitch"));
+                String sound = args.text(ctx, target, "s", "sound");
+                float volume = (float) args.number(ctx, target, 1, "v", "volume");
+                float pitch = (float) args.number(ctx, target, 1, "p", "pitch");
+                if (target.player() != null)
+                    target.player().playSound(target.player().getLocation(), sound, volume, pitch);
+                else // a place (@origin, @ring, ...): everyone near it hears it
+                    target.location().getWorld().playSound(target.location(), sound, volume, pitch);
             }
 
             @Override
@@ -162,8 +164,9 @@ public final class BuiltInComponents {
         registry.registerAction(new RuleComponents.Action() {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
-                // Drops where the event happened (the broken block), not at the target
-                Location at = ctx.location().clone().add(0.5, 0.5, 0.5);
+                // For players: where the event happened (the broken block), not at the player. For places
+                // (@randomInMine, @ring, ...): there.
+                Location at = target.player() == null ? target.location() : EffectComponents.origin(ctx);
                 at.getWorld().dropItemNaturally(at, item(ctx, target, args));
             }
 
@@ -254,6 +257,7 @@ public final class BuiltInComponents {
         VariableComponents.register(registry);
         registry.registerAction(new RuleCallAction(), "rule", "call");
         registry.registerAction(new DelayAction(), me.catalysmrl.catamines.engine.rules.LineParser.DELAY, "wait");
+        EffectComponents.register(registry);
 
         // ---- Targeters ----
         registry.registerTargeter(new RuleComponents.Targeter() {

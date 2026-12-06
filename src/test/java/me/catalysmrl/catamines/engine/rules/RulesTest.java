@@ -169,4 +169,81 @@ class RulesTest {
             assertEquals(vip ? List.of("$1000") : List.of("$100"), log);
         }
     }
+
+    /** A rule with an else branch. */
+    record ElseRule(String name, boolean conditions, boolean isFinal) implements RuleEvaluator.Rule<List<String>> {
+        @Override
+        public boolean matches(List<String> log) {
+            return true;
+        }
+
+        @Override
+        public boolean conditionsHold(List<String> log) {
+            return conditions;
+        }
+
+        @Override
+        public void run(List<String> log) {
+            log.add(name);
+        }
+
+        @Override
+        public boolean runOtherwise(List<String> log) {
+            log.add(name + " else");
+            return true;
+        }
+    }
+
+    @Test
+    void runsElseWhenConditionsFail() {
+        List<String> log = new ArrayList<>();
+        int ran = RuleEvaluator.run(List.of(
+                new ElseRule("vip", false, false),
+                new ElseRule("member", true, false),
+                new ElseRule("final", false, true), // its else ran, so final stops the rest
+                rule("never")), log);
+        assertEquals(List.of("vip else", "member", "final else"), log);
+        assertEquals(3, ran);
+    }
+
+    // ---- Condition logic ----
+
+    private static String show(ConditionTree tree) {
+        return switch (tree) {
+            case ConditionTree.Leaf leaf -> (leaf.condition().negated() ? "!" : "") + leaf.condition().condition().name()
+                    + (leaf.condition().condition().name().equals(LineParser.COMPARE)
+                    ? "[" + leaf.condition().condition().args().get("v") + "]" : "");
+            case ConditionTree.Not not -> "not(" + show(not.part()) + ")";
+            case ConditionTree.All all -> "all(" + String.join(", ", all.parts().stream().map(RulesTest::show).toList()) + ")";
+            case ConditionTree.Any any -> "any(" + String.join(", ", any.parts().stream().map(RulesTest::show).toList()) + ")";
+        };
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiterString = " => ", quoteCharacter = '`', value = {
+            "permission{p=vip} => permission",
+            "permission{p=vip} || permission{p=mvp} => any(permission, permission)",
+            "a && b || c => any(all(a, b), c)",
+            "a && (b || !c) => all(a, any(b, !c))",
+            "!(a || b) => not(any(a, b))",
+            "(a) => a",
+            "<var.player.level> >= 10 || permission{p=vip} => any(compare[<var.player.level> >= 10], permission)",
+            "(<var.x> + 1) > 2 => compare[(<var.x> + 1) > 2]",
+            "!(<var.x> > 5) => not(compare[<var.x> > 5])",
+            "message{m=\"a || b\"} && b => all(message, b)",
+            "x{v='(a && b)'} => x",
+    })
+    void parsesConditionLogic(String line, String expected) throws Exception {
+        assertEquals(expected, show(LineParser.parseConditionTree(line)));
+    }
+
+    @Test
+    void reportsConditionLogicErrors() {
+        LineParser.ParseException e = assertThrows(LineParser.ParseException.class,
+                () -> LineParser.parseConditionTree("permission{p=vip} || "));
+        assertTrue(e.getMessage().startsWith("expected a condition"), e.getMessage());
+        e = assertThrows(LineParser.ParseException.class,
+                () -> LineParser.parseConditionTree("a || permission{p=vip"));
+        assertTrue(e.getMessage().contains("(at character 22)"), e.getMessage());
+    }
 }

@@ -105,6 +105,7 @@ public record Triggers(Map<String, List<Rule>> rules) {
      * @param match      WorldEdit mask the block must match
      * @param conditions all must hold
      * @param actions    MythicMobs-style action lines, in order
+     * @param elseActions run instead when the match holds but the conditions (or the cooldown) don't; may be empty
      * @param isFinal    stop evaluating further rules if this one ran
      * @param at         {@code on-warning} only: how long before the reset the rule runs
      * @param atPercent  {@code on-remaining} only: the percents of blocks left at which the rule runs
@@ -113,51 +114,57 @@ public record Triggers(Map<String, List<Rule>> rules) {
      *                   without a player, for the mine); null for none
      * @param shorthand  written as a single string in the file (kept when saving)
      */
-    public record Rule(@Nullable String match, List<String> conditions, List<String> actions, boolean isFinal,
+    public record Rule(@Nullable String match, List<String> conditions, List<String> actions,
+            List<String> elseActions, boolean isFinal,
             List<Duration> at, List<Double> atPercent, @Nullable Duration every, @Nullable Duration cooldown,
             boolean shorthand) {
 
         public Rule {
             conditions = List.copyOf(conditions);
             actions = List.copyOf(actions);
+            elseActions = List.copyOf(elseActions);
             at = List.copyOf(at);
             atPercent = List.copyOf(atPercent);
         }
 
         public static Rule shorthand(String action) {
-            return new Rule(null, List.of(), List.of(action), false, List.of(), List.of(), null, null, true);
+            return new Rule(null, List.of(), List.of(action), List.of(), false, List.of(), List.of(), null, null, true);
         }
 
         public Rule withMatch(@Nullable String match) {
-            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
 
         public Rule withConditions(List<String> conditions) {
-            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
 
         public Rule withActions(List<String> actions) {
-            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
+        }
+
+        public Rule withElseActions(List<String> elseActions) {
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
 
         public Rule withFinal(boolean isFinal) {
-            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
 
         public Rule withAt(List<Duration> at) {
-            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
 
         public Rule withAtPercent(List<Double> atPercent) {
-            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
 
         public Rule withEvery(@Nullable Duration every) {
-            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
 
         public Rule withCooldown(@Nullable Duration cooldown) {
-            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
     }
 }

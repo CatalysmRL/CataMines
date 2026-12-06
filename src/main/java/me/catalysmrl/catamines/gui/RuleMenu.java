@@ -74,6 +74,12 @@ public final class RuleMenu extends Menu {
                 type -> lines(new LinesMenu.Kind(Message.GUI_TITLE_RULE_CONDITIONS.component(player, trigger, index + 1),
                         Icons.CONDITION_ADD, Message.GUI_PROMPT_CONDITION, 0, null), "if",
                         Triggers.Rule::conditions, Triggers.Rule::withConditions));
+        Object otherwise = rule.elseActions().isEmpty() ? Message.GUI_RULE_NO_COOLDOWN.component(player)
+                : RuleListMenu.summary(rule.elseActions());
+        set(20, Icons.item(Material.BOOK, Icons.RULE_ELSE, player, rule.elseActions().size(), otherwise),
+                type -> lines(new LinesMenu.Kind(Message.GUI_TITLE_RULE_ELSE.component(player, trigger, index + 1),
+                        Icons.ACTION_ADD, Message.GUI_PROMPT_ACTION, 0, null), "else",
+                        Triggers.Rule::elseActions, Triggers.Rule::withElseActions));
 
         Triggers.Kind kind = Triggers.kind(trigger);
         Triggers.Timing timing = kind == null ? Triggers.Timing.NONE : kind.timing();

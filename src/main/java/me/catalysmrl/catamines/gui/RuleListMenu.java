@@ -156,6 +156,8 @@ public final class RuleListMenu extends PagedMenu<Integer> {
             extras.add(Message.GUI_RULE_HAS_EVERY.component(player, Durations.format(rule.every())));
         if (rule.cooldown() != null)
             extras.add(Message.GUI_RULE_HAS_COOLDOWN.component(player, Durations.format(rule.cooldown())));
+        if (!rule.elseActions().isEmpty())
+            extras.add(Message.GUI_RULE_HAS_ELSE.component(player, rule.elseActions().size()));
         if (rule.isFinal())
             extras.add(Message.GUI_RULE_HAS_FINAL.component(player));
         Component extra = Component.join(JoinConfiguration.separator(Component.text(", ")), extras);

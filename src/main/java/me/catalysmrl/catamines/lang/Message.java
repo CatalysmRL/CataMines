@@ -274,11 +274,13 @@ public final class Message {
     public static final Message GUI_TITLE_RULE = of("gui.rule.title", "where", "trigger", "number");
     public static final Message GUI_TITLE_RULE_ACTIONS = of("gui.rule.title-actions", "trigger", "number");
     public static final Message GUI_TITLE_RULE_CONDITIONS = of("gui.rule.title-conditions", "trigger", "number");
+    public static final Message GUI_TITLE_RULE_ELSE = of("gui.rule.title-else", "trigger", "number");
     public static final Message GUI_RULE_HAS_MATCH = of("gui.rules.has-match", "match");
     public static final Message GUI_RULE_HAS_AT = of("gui.rules.has-at", "times");
     public static final Message GUI_RULE_HAS_EVERY = of("gui.rules.has-every", "time");
     public static final Message GUI_RULE_HAS_COOLDOWN = of("gui.rules.has-cooldown", "time");
     public static final Message GUI_RULE_HAS_FINAL = of("gui.rules.has-final");
+    public static final Message GUI_RULE_HAS_ELSE = of("gui.rules.has-else", "count");
     public static final Message GUI_RULE_MATCH_ANY = of("gui.rule.match-any");
     public static final Message GUI_RULE_NO_COOLDOWN = of("gui.rule.no-cooldown");
     public static final Message GUI_RULE_LAST_ACTION = of("gui.rule.last-action");

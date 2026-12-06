@@ -8,6 +8,7 @@ import com.sk89q.worldedit.world.World;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.engine.rules.ActionLine;
+import me.catalysmrl.catamines.engine.rules.ConditionTree;
 import me.catalysmrl.catamines.engine.rules.LineParser;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
@@ -130,19 +131,7 @@ public final class CompiledRules {
     /** Compiles a list of condition lines, like {@code settings.break-requires}. */
     public static List<CompiledRule.Condition> compileConditions(List<String> lines, String path,
             RuleRegistry registry, Logger logger, List<String> problems) {
-        Compiler c = new Compiler(registry, logger, problems);
-        List<CompiledRule.Condition> conditions = new ArrayList<>();
-        for (int i = 0; i < lines.size(); i++) {
-            String linePath = path + "[" + i + "]";
-            try {
-                CompiledRule.Condition condition = c.condition(LineParser.parseCondition(lines.get(i)), linePath);
-                if (condition != null)
-                    conditions.add(condition);
-            } catch (LineParser.ParseException e) {
-                problems.add(linePath + ": " + e.getMessage());
-            }
-        }
-        return conditions;
+        return new Compiler(registry, logger, problems).conditionLines(lines, i -> path + "[" + i + "]");
     }
 
     public boolean has(String trigger) {
@@ -258,25 +247,77 @@ public final class CompiledRules {
                 }
             }
 
+            List<CompiledRule.Condition> conditions = conditionLines(rule.conditions(),
+                    i -> path + (rule.shorthand() ? "" : ".if[" + i + "]"));
+            List<CompiledRule.Line> lines = actionLines(rule.actions(),
+                    i -> rule.shorthand() ? path : path + ".do[" + i + "]");
+            List<CompiledRule.Line> elseLines = actionLines(rule.elseActions(), i -> path + ".else[" + i + "]");
+
+            if (problems.size() > before)
+                return null;
+            List<Long> at = rule.at().stream().map(java.time.Duration::toSeconds).toList();
+            long cooldown = rule.cooldown() == null ? 0 : rule.cooldown().toMillis();
+            long every = rule.every() == null ? 0 : Math.max(1, rule.every().toSeconds());
+            return new CompiledRule(path, mask, conditions, lines, elseLines, rule.isFinal(), at, rule.atPercent(),
+                    every, cooldown, logger);
+        }
+
+        /** Condition lines, each possibly with {@code ||}, {@code &&}, {@code !} and parentheses. */
+        List<CompiledRule.Condition> conditionLines(List<String> sources,
+                java.util.function.IntFunction<String> pathOf) {
             List<CompiledRule.Condition> conditions = new ArrayList<>();
-            for (int i = 0; i < rule.conditions().size(); i++) {
-                String conditionPath = path + (rule.shorthand() ? "" : ".if[" + i + "]");
+            for (int i = 0; i < sources.size(); i++) {
+                String conditionPath = pathOf.apply(i);
                 try {
-                    ActionLine.InlineCondition parsed = LineParser.parseCondition(rule.conditions().get(i));
-                    CompiledRule.Condition condition = condition(parsed, conditionPath);
+                    CompiledRule.Condition condition = tree(LineParser.parseConditionTree(sources.get(i)),
+                            conditionPath);
                     if (condition != null)
                         conditions.add(condition);
                 } catch (LineParser.ParseException e) {
                     problems.add(conditionPath + ": " + e.getMessage());
                 }
             }
+            return conditions;
+        }
 
+        private @Nullable CompiledRule.Condition tree(ConditionTree tree, String path) {
+            return switch (tree) {
+                case ConditionTree.Leaf leaf -> condition(leaf.condition(), path);
+                case ConditionTree.Not not -> {
+                    CompiledRule.Condition part = tree(not.part(), path);
+                    yield part == null ? null : new CompiledRule.Not(part);
+                }
+                case ConditionTree.All all -> {
+                    List<CompiledRule.Condition> parts = parts(all.parts(), path);
+                    yield parts == null ? null : new CompiledRule.All(parts);
+                }
+                case ConditionTree.Any any -> {
+                    List<CompiledRule.Condition> parts = parts(any.parts(), path);
+                    yield parts == null ? null : new CompiledRule.Any(parts);
+                }
+            };
+        }
+
+        /** Null if any part has a problem (each is reported). */
+        private @Nullable List<CompiledRule.Condition> parts(List<ConditionTree> trees, String path) {
+            List<CompiledRule.Condition> parts = new ArrayList<>();
+            boolean failed = false;
+            for (ConditionTree part : trees) {
+                CompiledRule.Condition condition = tree(part, path);
+                failed |= condition == null;
+                parts.add(condition);
+            }
+            return failed ? null : parts;
+        }
+
+        /** Action lines in order; {@code canceldrops} can't come after a {@code delay}. */
+        private List<CompiledRule.Line> actionLines(List<String> sources, java.util.function.IntFunction<String> pathOf) {
             List<CompiledRule.Line> lines = new ArrayList<>();
             boolean afterDelay = false;
             RuleComponents.Action cancelDrops = registry.action("canceldrops");
-            for (int i = 0; i < rule.actions().size(); i++) {
-                String linePath = rule.shorthand() ? path : path + ".do[" + i + "]";
-                String source = rule.actions().get(i);
+            for (int i = 0; i < sources.size(); i++) {
+                String linePath = pathOf.apply(i);
+                String source = sources.get(i);
                 try {
                     CompiledRule.Line line = line(source, LineParser.parseAction(source), linePath);
                     if (line != null) {
@@ -289,14 +330,7 @@ public final class CompiledRules {
                     problems.add(linePath + ": " + e.getMessage());
                 }
             }
-
-            if (problems.size() > before)
-                return null;
-            List<Long> at = rule.at().stream().map(java.time.Duration::toSeconds).toList();
-            long cooldown = rule.cooldown() == null ? 0 : rule.cooldown().toMillis();
-            long every = rule.every() == null ? 0 : Math.max(1, rule.every().toSeconds());
-            return new CompiledRule(path, mask, conditions, lines, rule.isFinal(), at, rule.atPercent(), every, cooldown,
-                    logger);
+            return lines;
         }
 
         private @Nullable CompiledRule.Line line(String source, ActionLine parsed, String path) {
@@ -348,18 +382,8 @@ public final class CompiledRules {
                 } catch (IllegalArgumentException e) {
                     problems.add(itemPath + ".item: '" + item.item() + "' isn't a valid item (" + e.getMessage() + ")");
                 }
-                List<CompiledRule.Condition> conditions = new ArrayList<>();
-                for (int k = 0; k < item.conditions().size(); k++) {
-                    String conditionPath = itemPath + ".if[" + k + "]";
-                    try {
-                        CompiledRule.Condition condition = condition(
-                                LineParser.parseCondition(item.conditions().get(k)), conditionPath);
-                        if (condition != null)
-                            conditions.add(condition);
-                    } catch (LineParser.ParseException e) {
-                        problems.add(conditionPath + ": " + e.getMessage());
-                    }
-                }
+                List<CompiledRule.Condition> conditions = conditionLines(item.conditions(),
+                        k -> itemPath + ".if[" + k + "]");
                 List<CompiledRule> rules = triggers(item.triggers(), itemPath, null)
                         .getOrDefault(Drops.Item.DROP, List.of());
                 if (stack != null)
@@ -376,7 +400,7 @@ public final class CompiledRules {
                 return null;
             }
             Args args = validated(new Args(inline.condition().args()), condition::validate, path, name);
-            return args == null ? null : new CompiledRule.Condition(condition, args, inline.negated());
+            return args == null ? null : new CompiledRule.Single(condition, args, inline.negated());
         }
 
         private @Nullable Args validated(Args args, java.util.function.Consumer<Args> validator, String path,

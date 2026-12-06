@@ -13,9 +13,44 @@ import java.util.logging.Logger;
 /** A rule ready to run: its mask, conditions and action lines resolved to components. */
 public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
 
-    public record Condition(RuleComponents.Condition condition, Args args, boolean negated) {
+    /** A condition, or several joined with and/or/not. */
+    public sealed interface Condition {
+        boolean test(RuleContext ctx, @Nullable RuleContext.Target target);
+    }
+
+    public record Single(RuleComponents.Condition condition, Args args, boolean negated) implements Condition {
+        @Override
         public boolean test(RuleContext ctx, @Nullable RuleContext.Target target) {
             return condition.test(ctx, target, args) != negated;
+        }
+    }
+
+    public record All(List<Condition> parts) implements Condition {
+        @Override
+        public boolean test(RuleContext ctx, @Nullable RuleContext.Target target) {
+            for (Condition part : parts) {
+                if (!part.test(ctx, target))
+                    return false;
+            }
+            return true;
+        }
+    }
+
+    public record Any(List<Condition> parts) implements Condition {
+        @Override
+        public boolean test(RuleContext ctx, @Nullable RuleContext.Target target) {
+            for (Condition part : parts) {
+                if (part.test(ctx, target))
+                    return true;
+            }
+            return false;
+        }
+    }
+
+    public record Not(Condition part) implements Condition {
+        @Override
+        public boolean test(RuleContext ctx, @Nullable RuleContext.Target target) {
+            return !part.test(ctx, target);
         }
     }
 
@@ -27,6 +62,7 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
     private final @Nullable Mask match;
     private final List<Condition> conditions;
     private final List<Line> lines;
+    private final List<Line> elseLines;
     private final boolean isFinal;
     private final List<Long> atSeconds;
     private final List<Double> atPercent;
@@ -35,7 +71,8 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
     private final Logger logger;
 
     /** @param id where the rule is in the mine file, for its cooldown */
-    CompiledRule(String id, @Nullable Mask match, List<Condition> conditions, List<Line> lines, boolean isFinal,
+    CompiledRule(String id, @Nullable Mask match, List<Condition> conditions, List<Line> lines, List<Line> elseLines,
+            boolean isFinal,
             List<Long> atSeconds, List<Double> atPercent, long everySeconds, long cooldownMillis, Logger logger) {
         this.atPercent = List.copyOf(atPercent);
         this.everySeconds = everySeconds;
@@ -44,6 +81,7 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
         this.match = match;
         this.conditions = List.copyOf(conditions);
         this.lines = List.copyOf(lines);
+        this.elseLines = List.copyOf(elseLines);
         this.isFinal = isFinal;
         this.atSeconds = List.copyOf(atSeconds);
         this.logger = logger;
@@ -92,11 +130,19 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
             long now = System.currentTimeMillis();
             ctx.mine().startCooldown(cooldownKey(ctx), now + cooldownMillis, now);
         }
-        runFrom(ctx, 0);
+        runFrom(ctx, lines, 0);
+    }
+
+    @Override
+    public boolean runOtherwise(RuleContext ctx) {
+        if (elseLines.isEmpty())
+            return false;
+        runFrom(ctx, elseLines, 0);
+        return true;
     }
 
     /** Runs the lines from {@code start}; a {@code delay} line schedules the rest. */
-    private void runFrom(RuleContext ctx, int start) {
+    private void runFrom(RuleContext ctx, List<Line> lines, int start) {
         for (int i = start; i < lines.size(); i++) {
             Line line = lines.get(i);
             if (line.action() instanceof DelayAction delay) {
@@ -111,7 +157,7 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
                     continue;
                 int next = i + 1;
                 RuleContext later = ctx.later();
-                CataMines.getInstance().getRuleTasks().later(later, ticks, () -> runFrom(later, next));
+                CataMines.getInstance().getRuleTasks().later(later, ticks, () -> runFrom(later, lines, next));
                 return;
             }
             try {

@@ -92,4 +92,25 @@ class TriggerKindsTest {
         assertEquals(Triggers.KNOWN, Triggers.kinds(Triggers.Level.MINE).stream().map(Triggers.Kind::name).toList());
         assertFalse(Triggers.kinds(Triggers.Level.VARIANT).stream().anyMatch(k -> k.name().equals("warning")));
     }
+
+    @Test
+    void readsAndWritesElse() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants:
+                  v:
+                    steps:
+                      - { fill: cube, blocks: [ { block: stone, chance: 1 } ] }
+                on-break:
+                  - if: [ "permission{p=vip} || <var.player.level> >= 10" ]
+                    do:
+                      - money{amount=10} @trigger
+                    else:
+                      - actionbar{m="<gray>VIPs get money here"} @trigger
+                """), "test");
+        Triggers.Rule rule = mine.triggers().get("break").getFirst();
+        assertEquals(List.of("actionbar{m=\"<gray>VIPs get money here\"} @trigger"), rule.elseActions());
+        String written = MineWriter.write(mine);
+        assertEquals(mine, MineReader.read(written, "test"), written);
+        assertTrue(written.contains("else:"), written);
+    }
 }

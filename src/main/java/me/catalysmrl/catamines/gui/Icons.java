@@ -95,6 +95,7 @@ public final class Icons {
     public static final Icon RULE = of("gui.rules.rule", "number", "actions", "conditions", "extras");
     public static final Icon RULE_ACTIONS = of("gui.rule.actions", "count", "actions");
     public static final Icon RULE_CONDITIONS = of("gui.rule.conditions", "count", "conditions");
+    public static final Icon RULE_ELSE = of("gui.rule.else", "count", "actions");
     public static final Icon RULE_AT = of("gui.rule.at", "times");
     public static final Icon RULE_AT_PERCENT = of("gui.rule.at-percent", "percents");
     public static final Icon RULE_EVERY = of("gui.rule.every", "time");

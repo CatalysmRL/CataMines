@@ -366,6 +366,7 @@ on-break:
 | `if` | list of conditions | All must hold for the rule to run. |
 | `do` | list of action lines | Run in order. |
 | `final` | boolean, default `false` | Stop evaluating further rules if this rule ran. |
+| `else` | list of action lines | Run instead of `do` when the match holds but the conditions (or the cooldown) don't. A `final` rule also stops the rest when its `else` ran. |
 | `cooldown` | duration (`30s`, `5m`) | After running, the rule doesn't run again for the same player until this much time passed (for triggers without a player, for the whole mine). Not kept over restarts. |
 | `at` | durations or percents | `on-warning`: how long before the reset (`[60s, 10s]`). `on-remaining`: percents of blocks left (`[50%, 0%]`). |
 | `every` | duration (`30s`, `5m`) | `on-timer` only: how often the rule runs. |
@@ -382,9 +383,12 @@ action{arg=value,...} @targeter{arg=value} ?condition{arg=value} ?!negatedCondit
   quote). Unquoted values may contain nested `{}`/`[]`, so item syntax works as is.
 - **Targeter:** who or where it applies to. Defaults to `@trigger`.
 - **Inline conditions:** `?cond` must hold, `?!cond` must not. Checked per target.
-- Rule-level `if:` entries are single conditions (`permission{p=vip}`, negated with a leading `!`), checked for the
+- Rule-level `if:` entries are conditions (`permission{p=vip}`, negated with a leading `!`), checked for the
   trigger. An entry that doesn't start with a name is a comparison (see "Variables and comparisons"):
-  `if: [ "<var.mine.player.blocks> % 100 == 0" ]`.
+  `if: [ "<var.mine.player.blocks> % 100 == 0" ]`. All entries must hold. Within one entry, conditions can be joined
+  with `||` (or) and `&&` (and), grouped with parentheses and negated with `!`; `&&` binds tighter than `||`:
+  `"permission{p=vip} || <var.player.level> >= 10"`, `"tool{t=pickaxe} && !(chance{c=50} || permission{p=x})"`.
+  The same works in `break-requires` and drop conditions.
 - Names and argument keys are case-insensitive. Unknown actions, targeters, conditions and arguments are reported
   when the mine loads (in the console and in `/cm info`), with the path to the line.
 
@@ -408,6 +412,22 @@ timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`, `<block.x
 When nobody triggered the event (`on-reset`), `@trigger` runs the action once without a player: console commands
 work, messages go nowhere. To message players on reset (or warn them), use `@playersNearMine` for everyone in or
 around the mine, or `@playersInMine` for only those inside it.
+
+Some targeters pick places instead of players (`@origin`, `@mineCenter`, `@randomInMine`, `@randomNear`, `@ring`).
+`particle`, `sound`, `drop`, `lightning` and console commands work there; actions for players (`message`, `give`,
+`money`, `potion`, `teleport`, `launch`, ...) skip places:
+
+```yaml
+on-break:
+  - if: [ "chance{c=1}" ]
+    do:
+      - particle{p=totem_of_undying, amount=40, spread=0.5} @origin
+      - sound{s=entity.player.levelup} @origin
+      - particle{p=dust, color=#ffd700, amount=5} @ring{r=2, amount=16}
+      - potion{effect=haste, duration=30s, level=2} @trigger
+    else:
+      - particle{p=smoke, amount=3} @origin
+```
 
 ### Variables and comparisons
 
@@ -536,10 +556,10 @@ on-warning:
 | Action | `message` (`msg`) | `m` (aliases `msg`, `message`, `text`) |
 | Action | `actionbar` | `m` |
 | Action | `title` | `t` (title) and/or `s` (subtitle), `in`/`stay`/`out` in ticks (default 10/40/10) |
-| Action | `sound` | `s` (sound id like `block.note_block.pling`, resource pack sounds work), `v` volume, `p` pitch (0.5-2) |
+| Action | `sound` | `s` (sound id like `block.note_block.pling`, resource pack sounds work), `v` volume, `p` pitch (0.5-2); for a place it plays there for everyone nearby |
 | Action | `command` (`cmd`) | `c` (aliases `cmd`, `command`), `as=console\|player` (default console) |
 | Action | `give` | `item` (vanilla `/give` syntax, e.g. `diamond_sword[enchantments={sharpness:5}]`), `amount` |
-| Action | `drop` | `item`, `amount`; dropped at the block |
+| Action | `drop` | `item`, `amount`; dropped at the block, or at the place for place targeters |
 | Action | `canceldrops` | none: no vanilla drops for this block |
 | Action | `money` | `amount` (alias `a`): `10`, `2.5`, a random amount in a range `5-20`, or negative to take money. Needs Vault and an economy plugin (like EssentialsX) |
 | Action | `skript` | `function` (alias `f`): calls a Skript function with the target player and the mine's name, then the values of `args` (comma-separated, e.g. `args="5, gold"`). Values are converted to the parameter types (player, text, number). Needs Skript 2.15 or newer |
@@ -548,10 +568,20 @@ on-warning:
 | Action | `delvar` | `var`; `all=true` removes a `player.`/`mine.player.` variable for every player |
 | Action | `rule` (`call`) | `r`: a rule of `rules.yml`, plus its parameters (see "Rule library"); `repeat` (1-1000) and `every` (a time) run it several times |
 | Action | `delay` (`wait`) | `t`: ticks or a time like `2s`; the lines after it run that much later. Short form: `delay 20` |
+| Action | `particle` | `p` (particle id like `flame`, `happy_villager`, `dust`), `amount` (default 10), `spread` (default 0.3), `speed`; `color=#ff8800` and `size` for `dust` (`to=` for `dust_color_transition`), `block=` for block particles (default: the broken block), `item=` for `item`. At the target: a player's body, or the place |
+| Action | `potion` | `effect` (like `speed`, `haste`, `night_vision`), `duration` (ticks or a time, default 10s), `level` (default 1), `particles=false`; `remove=true` takes the effect away |
+| Action | `teleport` (`tp`) | `to=origin` (where the event happened), `to=center` (the mine's middle), `to=out` (out of the mine like after a reset), or `x`, `y`, `z` (`~` and `~5` are relative to the player), `world`, `yaw`, `pitch` |
+| Action | `launch` (`velocity`) | `x`, `y`, `z` (added to the player's speed, -10 to 10), `forward` (where they look), `away` (away from the origin) |
+| Action | `lightning` | at the target; only the effect unless `damage=true` |
 | Targeter | `@trigger` | the player that caused the event |
 | Targeter | `@playersInMine` | players inside any region of the mine (not players standing on top of it) |
 | Targeter | `@playersNearMine` (`@pnm`) | `d` (default 10): players inside the mine or within `d` blocks of any region's bounding box |
 | Targeter | `@playersInRadius` (`@pir`) | `r` (default 10), around the broken block, or the center of the reset area |
+| Targeter | `@origin` (`@block`) | the place where the event happened: the middle of the broken or placed block, the player for `on-enter`/`on-leave`, the mine's middle for the rest |
+| Targeter | `@mineCenter` (`@center`) | the middle of the mine (of the area the last reset filled) |
+| Targeter | `@randomInMine` (`@rim`) | `amount` (default 1, max 200): random blocks in the mine; `air=true` only picks mined-out (air) blocks |
+| Targeter | `@randomNear` (`@rnear`) | `amount` (default 1), `r` (default 5): random places within `r` blocks of the origin |
+| Targeter | `@ring` | `amount` (default 12), `r` (default 3): places in a flat circle around the origin |
 | Condition | `permission` (`perm`) | `p` |
 | Condition | `chance` | `c` (0-100) |
 | Condition | `resetcause` (`cause`) | `c`: `timer`, `remaining`, `command` or `plugin`, several comma-separated in quotes. Only in `on-reset` |
@@ -667,7 +697,8 @@ Without FAWE, resets are spread over ticks (`reset-ms-per-tick` in config.yml, 1
 step; schematic pastes in one go). The chunks of the next sections are loaded in the background and held until
 the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes, variables, comparisons,
 rule cooldowns, the rule library, delays and repeats, and the triggers `on-place`, `on-enter`, `on-leave`,
-`on-remaining` and `on-timer` (phase 7) are done.
+`on-remaining` and `on-timer`, condition logic (`||`, `&&`, `!`, parentheses) with `else:`, place targeters and effect
+actions (phase 7) are done.
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.

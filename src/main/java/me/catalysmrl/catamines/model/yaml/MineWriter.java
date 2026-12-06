@@ -227,6 +227,7 @@ public final class MineWriter {
 
     private static Object rule(Triggers.Rule rule) {
         if (rule.shorthand() && rule.match() == null && rule.conditions().isEmpty() && rule.actions().size() == 1
+                && rule.elseActions().isEmpty()
                 && !rule.isFinal() && rule.at().isEmpty() && rule.atPercent().isEmpty() && rule.every() == null
                 && rule.cooldown() == null)
             return rule.actions().getFirst();
@@ -242,6 +243,8 @@ public final class MineWriter {
         if (!rule.conditions().isEmpty())
             map.put("if", new ArrayList<>(rule.conditions()));
         map.put("do", new ArrayList<>(rule.actions()));
+        if (!rule.elseActions().isEmpty())
+            map.put("else", new ArrayList<>(rule.elseActions()));
         if (rule.isFinal())
             map.put("final", true);
         if (rule.cooldown() != null)

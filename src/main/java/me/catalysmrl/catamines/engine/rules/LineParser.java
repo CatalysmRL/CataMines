@@ -43,6 +43,109 @@ public final class LineParser {
         public String getMessage() {
             return super.getMessage() + " (at character " + (position + 1) + ")";
         }
+
+        /** The same error in a longer line, where this part starts at {@code offset}. */
+        ParseException shifted(int offset) {
+            return new ParseException(super.getMessage(), position + offset);
+        }
+    }
+
+    /**
+     * A rule-level condition line with logic: conditions joined with {@code ||} (or) and {@code &&} (and),
+     * {@code !} (not) and parentheses. {@code &&} binds tighter than {@code ||}. Each part is a condition or a
+     * comparison, like in {@link #parseCondition}.
+     */
+    public static ConditionTree parseConditionTree(String line) throws ParseException {
+        return tree(line, 0);
+    }
+
+    private static ConditionTree tree(String text, int offset) throws ParseException {
+        for (String op : new String[] { "||", "&&" }) {
+            List<Integer> cuts = topLevel(text, op);
+            if (cuts.isEmpty())
+                continue;
+            List<ConditionTree> parts = new ArrayList<>();
+            int start = 0;
+            for (int cut : cuts) {
+                parts.add(tree(text.substring(start, cut), offset + start));
+                start = cut + op.length();
+            }
+            parts.add(tree(text.substring(start), offset + start));
+            return op.equals("||") ? new ConditionTree.Any(parts) : new ConditionTree.All(parts);
+        }
+        int lead = 0;
+        while (lead < text.length() && Character.isWhitespace(text.charAt(lead)))
+            lead++;
+        String t = text.strip();
+        if (t.isEmpty())
+            throw new ParseException("expected a condition", offset + lead);
+        if (t.startsWith("!")) {
+            int bang = 1;
+            while (bang < t.length() && Character.isWhitespace(t.charAt(bang)))
+                bang++;
+            String rest = t.substring(bang);
+            if (wrapped(rest))
+                return new ConditionTree.Not(tree(rest, offset + lead + bang));
+        }
+        if (wrapped(t))
+            return tree(t.substring(1, t.length() - 1), offset + lead + 1);
+        try {
+            return new ConditionTree.Leaf(parseCondition(t));
+        } catch (ParseException e) {
+            throw e.shifted(offset + lead);
+        }
+    }
+
+    /** Positions of {@code op} outside quotes, braces and parentheses. */
+    private static List<Integer> topLevel(String text, String op) {
+        List<Integer> cuts = new ArrayList<>();
+        int depth = 0;
+        char quote = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (quote != 0) {
+                if (c == '\\')
+                    i++;
+                else if (c == quote)
+                    quote = 0;
+            } else if (c == '"' || c == '\'') {
+                quote = c;
+            } else if (c == '(' || c == '{' || c == '[') {
+                depth++;
+            } else if (c == ')' || c == '}' || c == ']') {
+                depth--;
+            } else if (depth == 0 && text.startsWith(op, i)) {
+                cuts.add(i);
+                i += op.length() - 1;
+            }
+        }
+        return cuts;
+    }
+
+    /** Whether the whole text is one {@code ( ... )}. */
+    private static boolean wrapped(String t) {
+        if (!t.startsWith("(") || !t.endsWith(")"))
+            return false;
+        int depth = 0;
+        char quote = 0;
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (quote != 0) {
+                if (c == '\\')
+                    i++;
+                else if (c == quote)
+                    quote = 0;
+            } else if (c == '"' || c == '\'') {
+                quote = c;
+            } else if (c == '(' || c == '{' || c == '[') {
+                depth++;
+            } else if (c == ')' || c == '}' || c == ']') {
+                depth--;
+                if (depth == 0 && i < t.length() - 1)
+                    return false; // closed before the end: (a) || (b) or (<a> + 1) > 2
+            }
+        }
+        return depth == 0;
     }
 
     private final String input;

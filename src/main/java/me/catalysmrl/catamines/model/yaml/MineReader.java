@@ -48,7 +48,7 @@ public final class MineReader {
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
     private static final Set<String> DROP_KEYS = Set.of("item", "amount", "chance", "fortune", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
-    private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "final", "at", "every", "cooldown");
+    private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "else", "final", "at", "every", "cooldown");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining-below");
     private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
             "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text", "actionbar-text",
@@ -175,6 +175,7 @@ public final class MineReader {
         // <param.x> must be declared, so typos show up here
         List<String> lines = new ArrayList<>(rule.conditions());
         lines.addAll(rule.actions());
+        lines.addAll(rule.elseActions());
         for (String line : lines) {
             java.util.regex.Matcher used = PARAM_USE.matcher(line);
             while (used.find()) {
@@ -704,6 +705,7 @@ public final class MineReader {
             actions = lines(map.get("do"), path + ".do");
         if (actions != null && actions.isEmpty())
             problem(path + ".do", "needs at least one action");
+        List<String> elseActions = map.containsKey("else") ? lines(map.get("else"), path + ".else") : List.of();
         Boolean isFinal = bool(map, "final", path, false);
         Duration cooldown = null;
         if (map.containsKey("cooldown")) {
@@ -714,9 +716,11 @@ public final class MineReader {
                 problem(path + ".cooldown", "must be one duration like 30s or 5m");
         }
 
-        if (conditions == null || actions == null || isFinal == null || at == null || atPercent == null)
+        if (conditions == null || actions == null || elseActions == null || isFinal == null || at == null
+                || atPercent == null)
             return null;
-        return new Triggers.Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, false);
+        return new Triggers.Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown,
+                false);
     }
 
     /** A percent or a list of them, 0-99: {@code 50%} or {@code [50%, 10, 0%]}. Highest first. */

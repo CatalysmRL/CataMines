@@ -129,7 +129,7 @@ public final class RuleDispatcher {
     }
 
     /** Center of the first region the plan filled (or of the mine's first region). */
-    private static Location center(CompiledMine compiled, ResetPlan plan) {
+    static Location center(CompiledMine compiled, ResetPlan plan) {
         CompiledMine.CompiledRegion region = plan.steps().stream()
                 .map(compiled::step)
                 .flatMap(Optional::stream)

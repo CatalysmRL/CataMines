@@ -711,6 +711,7 @@ gui:
     has-every: "every <time>"
     has-cooldown: "every <time> at most"
     has-final: "final"
+    has-else: "else <count> action(s)"
     break:
       name: "<gold>On break"
       lore:
@@ -813,6 +814,7 @@ gui:
     title: "<dark_gray><where>: on <trigger>, rule <number>"
     title-actions: "<dark_gray>On <trigger>, rule <number>: do"
     title-conditions: "<dark_gray>On <trigger>, rule <number>: only if"
+    title-else: "<dark_gray>On <trigger>, rule <number>: else"
     match-any: "any block"
     no-cooldown: "none"
     last-action: "<prefix> <red>A rule needs an action. Delete the whole rule instead."
@@ -830,6 +832,15 @@ gui:
       lore:
         - "<white><conditions>"
         - "<gray>All must hold for the rule to run."
+        - "<gray>Join with <white>|| <gray>(or) and <white>&& <gray>(and)."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    else:
+      name: "<gold>Else: <yellow><count>"
+      lore:
+        - "<white><actions>"
+        - "<gray>Run instead when the conditions"
+        - "<gray>(or the cooldown) stop the rule."
         - ""
         - "<yellow>Click <gray>to edit"
     match:
