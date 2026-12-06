@@ -153,6 +153,38 @@ public final class ItemLibrary {
         return Bukkit.getItemFactory().createItemStack(trimmed);
     }
 
+    /**
+     * An item as a CataMines 2 mine file saved it: Bukkit's item map, either the old form ({@code type},
+     * {@code amount}, {@code meta}) or Paper's newer one ({@code DataVersion}, {@code id}, {@code count},
+     * {@code components}).
+     */
+    public static me.catalysmrl.catamines.model.yaml.V2Migrator.Item fromBukkitMap(Map<?, ?> serialized) {
+        // CataMines 2 saved the map without the class marker Bukkit needs to read it back as an item
+        Map<Object, Object> marked = new java.util.LinkedHashMap<>();
+        marked.put("==", "org.bukkit.inventory.ItemStack");
+        serialized.forEach((key, value) -> {
+            if (!"==".equals(key))
+                marked.put(key, value);
+        });
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            // Let Bukkit read it the way it was written, nested item meta included
+            yaml.loadFromString(new org.yaml.snakeyaml.Yaml().dump(Map.of("item", marked)));
+        } catch (InvalidConfigurationException e) {
+            throw new IllegalArgumentException("unreadable item");
+        }
+        ItemStack item;
+        try {
+            item = yaml.getItemStack("item");
+        } catch (RuntimeException e) {
+            item = null;
+        }
+        if (item == null || item.getType().isAir())
+            throw new IllegalArgumentException("unknown item "
+                    + (serialized.get("type") != null ? serialized.get("type") : serialized.get("id")));
+        return new me.catalysmrl.catamines.model.yaml.V2Migrator.Item(toGiveSyntax(item), item.getAmount());
+    }
+
     /** The item in vanilla {@code /give} syntax: {@code diamond_sword[enchantments={sharpness:5}]}. */
     public static String toGiveSyntax(ItemStack item) {
         String id = item.getType().getKey().asMinimalString();

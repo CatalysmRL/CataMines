@@ -689,7 +689,30 @@ language and uses all its placeholders.
 ## Migrations
 
 Each file has `format-version`. On load, older files are upgraded step by step by migrators, after backing up
-the original. v2 mine files get a migrator once the v3 format is final.
+the original.
+
+Mine files of CataMines 2 (a `Mine:` section) are converted when the mines load (on startup, or `/cm reload <mine>`
+for a file put there later). The original is kept in `mines/v2-backup/`. A name with characters that aren't allowed
+anymore (spaces) gets `_` instead. What carries over:
+
+| CataMines 2 | Now |
+|---|---|
+| region | cuboid region `main` |
+| composition | variant `main` with one `blocks:` step; the chances are the weights. Blocks with chance 0 are left out |
+| replace mode | `replace: air` on the step |
+| loot table | `drops:` of the block, with chance, amount and fortune. "Add loot table" keeps the vanilla drops |
+| reset mode, delay, percentage | `reset.timer` and/or `reset.remaining-below` (0% becomes 0.1%) |
+| stopped | no `reset:` (the mine only resets by command) |
+| teleport players, reset location | `settings.reset-teleport: top` or `location` with `reset-teleport-location` |
+| warn, warn seconds, warn distance | `warnings`, `reset-message`, `warning-times`, `broadcast-distance` |
+| warn global | a very large `broadcast-distance` (all players in the mine's world) |
+| hotbar | `actionbar` |
+| own messages | `warning-text`, `reset-text`, `actionbar-text`; `%mine%`, `%cm%`, `%seconds%`, `/n` and the like become `<mine>`, `<prefix>`, `<time>`, `<newline>`; "default" uses the language file |
+| minimum Efficiency level | `break-requires: enchant{e=efficiency, min=N}` |
+
+The mine's own teleport location isn't taken over (`/cm teleport` goes to the top of the mine). Anything that
+doesn't carry over exactly is listed in the console for that mine. The old `config.yml` and language files aren't
+converted.
 
 ## Build order
 
@@ -704,7 +727,7 @@ step; schematic pastes in one go). The chunks of the next sections are loaded in
 the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes, variables, comparisons,
 rule cooldowns, the rule library, delays and repeats, and the triggers `on-place`, `on-enter`, `on-leave`,
 `on-remaining` and `on-timer`, condition logic (`||`, `&&`, `!`, parentheses) with `else:`, place targeters and effect
-actions, and placed-block tracking (phase 7) are done.
+actions, and placed-block tracking (phase 7) are done, and so is the v2 migrator (phase 8).
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.

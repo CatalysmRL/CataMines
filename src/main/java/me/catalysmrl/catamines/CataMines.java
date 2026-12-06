@@ -59,6 +59,7 @@ public final class CataMines extends JavaPlugin {
 
         mineRegistry = new MineRegistry(getDataFolder().toPath().resolve("mines"),
                 getDataFolder().toPath().resolve("data"), getLogger());
+        mineRegistry.setV2Items(ItemLibrary::fromBukkitMap);
         try {
             MineRegistry.LoadResult result = mineRegistry.loadAll();
             getLogger().info("Loaded " + result.loaded() + " mines"

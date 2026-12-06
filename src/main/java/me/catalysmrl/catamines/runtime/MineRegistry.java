@@ -4,6 +4,7 @@ import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.yaml.MineFormatException;
 import me.catalysmrl.catamines.model.yaml.MineReader;
 import me.catalysmrl.catamines.model.yaml.MineWriter;
+import me.catalysmrl.catamines.model.yaml.V2Migrator;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -19,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
@@ -35,6 +37,7 @@ public final class MineRegistry {
     private final Map<String, Mine> mines = new ConcurrentHashMap<>();
     private final Map<String, MineFormatException> broken = new ConcurrentHashMap<>();
     private @Nullable Variables variables;
+    private Function<Map<?, ?>, V2Migrator.Item> v2Items = V2Migrator::plainItem;
 
     public MineRegistry(Path minesDir, Path stateDir, Logger logger) {
         this.minesDir = minesDir;
@@ -45,6 +48,11 @@ public final class MineRegistry {
     /** Variables that move along when a mine is renamed and go away when it's deleted. */
     public void setVariables(@Nullable Variables variables) {
         this.variables = variables;
+    }
+
+    /** Converts the items of CataMines 2 loot tables when old mine files are converted. */
+    public void setV2Items(Function<Map<?, ?>, V2Migrator.Item> v2Items) {
+        this.v2Items = v2Items;
     }
 
     /** Mine files that couldn't be loaded, by file name. */
@@ -103,6 +111,11 @@ public final class MineRegistry {
     private boolean load(String name) {
         Path file = mineFile(name);
         try {
+            String text = Files.readString(file, StandardCharsets.UTF_8);
+            if (V2Migrator.isV2(text)) {
+                name = migrateV2(name, text);
+                file = mineFile(name);
+            }
             MineDefinition definition = MineReader.read(Files.readString(file, StandardCharsets.UTF_8), name);
             broken.remove(name);
             Mine existing = mines.get(name);
@@ -124,6 +137,28 @@ public final class MineRegistry {
             logger.log(Level.WARNING, "Could not read " + file, e);
         }
         return false;
+    }
+
+    /**
+     * Converts a CataMines 2 mine file: the original goes to {@code mines/v2-backup/}, the converted mine takes its
+     * place (under a valid name). @return the mine's name
+     */
+    private String migrateV2(String name, String text) throws MineFormatException, IOException {
+        String newName = name.replaceAll("[^A-Za-z0-9_-]", "_");
+        if (!newName.equals(name) && Files.exists(mineFile(newName)))
+            throw new MineFormatException(name + ".yml", List.of("is a CataMines 2 mine, but its new name "
+                    + newName + " is taken. Rename one of the files"));
+        V2Migrator.Result result = V2Migrator.migrate(text, newName, v2Items);
+        Path backupDir = minesDir.resolve("v2-backup");
+        Files.createDirectories(backupDir);
+        Files.copy(mineFile(name), backupDir.resolve(name + ".yml"), StandardCopyOption.REPLACE_EXISTING);
+        writeDefinition(result.definition());
+        if (!newName.equals(name))
+            Files.delete(mineFile(name));
+        logger.info("Converted CataMines 2 mine " + name + (newName.equals(name) ? "" : " (now " + newName + ")")
+                + "; the old file is in mines/v2-backup.");
+        result.notes().forEach(note -> logger.warning("Mine " + newName + ": " + note));
+        return newName;
     }
 
     private void markBroken(String name, MineFormatException e) {
