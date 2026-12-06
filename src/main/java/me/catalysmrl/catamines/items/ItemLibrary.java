@@ -156,9 +156,33 @@ public final class ItemLibrary {
     /**
      * An item as a CataMines 2 mine file saved it: Bukkit's item map, either the old form ({@code type},
      * {@code amount}, {@code meta}) or Paper's newer one ({@code DataVersion}, {@code id}, {@code count},
-     * {@code components}).
+     * {@code components}). A plain item stays plain ({@code diamond}); one with a name, lore, enchantments and the
+     * like is saved here under {@code name} and referenced as {@code @name}, so Minecraft updates it with the server.
      */
-    public static me.catalysmrl.catamines.model.yaml.V2Migrator.Item fromBukkitMap(Map<?, ?> serialized) {
+    public me.catalysmrl.catamines.model.yaml.V2Migrator.Item importV2(Map<?, ?> serialized, String name) {
+        ItemStack item = fromBukkitMap(serialized);
+        String give = toGiveSyntax(item);
+        if (give.equals(item.getType().getKey().asMinimalString()))
+            return new me.catalysmrl.catamines.model.yaml.V2Migrator.Item(give, item.getAmount());
+        // The same item may already be there (the mine was converted before); otherwise find a free name
+        String free = name;
+        for (int n = 2; entries.containsKey(free); n++) {
+            Entry existing = entries.get(free);
+            if (existing.stored() != null && existing.stored().isSimilar(item))
+                break;
+            free = name + "-" + n;
+        }
+        try {
+            if (!entries.containsKey(free))
+                save(free, item);
+        } catch (IOException e) {
+            logger.warning("Could not save item " + free + " to items.yml: " + e.getMessage());
+            return new me.catalysmrl.catamines.model.yaml.V2Migrator.Item(give, item.getAmount());
+        }
+        return new me.catalysmrl.catamines.model.yaml.V2Migrator.Item(PREFIX + free, item.getAmount());
+    }
+
+    private static ItemStack fromBukkitMap(Map<?, ?> serialized) {
         // CataMines 2 saved the map without the class marker Bukkit needs to read it back as an item
         Map<Object, Object> marked = new java.util.LinkedHashMap<>();
         marked.put("==", "org.bukkit.inventory.ItemStack");
@@ -182,7 +206,7 @@ public final class ItemLibrary {
         if (item == null || item.getType().isAir())
             throw new IllegalArgumentException("unknown item "
                     + (serialized.get("type") != null ? serialized.get("type") : serialized.get("id")));
-        return new me.catalysmrl.catamines.model.yaml.V2Migrator.Item(toGiveSyntax(item), item.getAmount());
+        return item;
     }
 
     /** The item in vanilla {@code /give} syntax: {@code diamond_sword[enchantments={sharpness:5}]}. */

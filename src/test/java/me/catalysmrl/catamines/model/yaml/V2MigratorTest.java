@@ -181,7 +181,7 @@ class V2MigratorTest {
 
     @Test
     void itemsThatCantBeConvertedAreLeftOut() throws MineFormatException {
-        V2Migrator.Result result = V2Migrator.migrate(V2, "gold", stack -> {
+        V2Migrator.Result result = V2Migrator.migrate(V2, "gold", (stack, itemName) -> {
             throw new IllegalArgumentException("unknown item");
         });
         Step step = result.definition().variants().get("main").steps().getFirst();
@@ -189,6 +189,19 @@ class V2MigratorTest {
         assertTrue(gold.items().isEmpty());
         assertTrue(gold.replace(), "CataMines 2 still replaced the vanilla drops");
         assertTrue(result.notes().stream().anyMatch(n -> n.contains("unknown item")));
+    }
+
+    @Test
+    void itemsGetANameForTheLibrary() throws MineFormatException {
+        List<String> names = new java.util.ArrayList<>();
+        V2Migrator.Result result = V2Migrator.migrate(V2, "Gold Mine", (stack, name) -> {
+            names.add(name);
+            return new V2Migrator.Item("@" + name, 2);
+        });
+        assertEquals(List.of("gold_mine_gold_ore_1"), names);
+        Step step = result.definition().variants().get("main").steps().getFirst();
+        Drops gold = ((Step.Blocks) step.content()).entries().get(1).drops();
+        assertEquals("@gold_mine_gold_ore_1", gold.items().getFirst().item());
     }
 
     @Test

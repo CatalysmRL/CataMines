@@ -21,7 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 
 /**
  * Converts a mine file of CataMines 2 (a {@code Mine:} section saved by Bukkit) into a mine of the current format.
@@ -70,10 +70,10 @@ public final class V2Migrator {
 
     /**
      * @param name  the new mine's name
-     * @param items converts a saved Bukkit item (its map) into an {@link Item}; throws IllegalArgumentException if it
-     *              can't
+     * @param items converts a saved Bukkit item (its map) into an {@link Item}, given a name for it if it's kept
+     *              somewhere ({@code <mine>_<block>_<n>}); throws IllegalArgumentException if it can't
      */
-    public static Result migrate(String yaml, String name, Function<Map<?, ?>, Item> items)
+    public static Result migrate(String yaml, String name, BiFunction<Map<?, ?>, String, Item> items)
             throws MineFormatException {
         Map<?, ?> mine = root(yaml);
         if (mine == null)
@@ -100,7 +100,7 @@ public final class V2Migrator {
                     notes.add("left out " + id + ": its chance was 0");
                     continue;
                 }
-                Drops drops = drops(block, id, items, notes);
+                Drops drops = drops(block, id, name, items, notes);
                 BlockEntry existing = blocks.get(id);
                 blocks.put(id, existing == null ? new BlockEntry(id, chance, Triggers.NONE, drops)
                         : existing.withChance(existing.chance() + chance));
@@ -173,7 +173,8 @@ public final class V2Migrator {
                 (int) Math.floor(z.doubleValue()) };
     }
 
-    private static Drops drops(Map<?, ?> block, String id, Function<Map<?, ?>, Item> items, List<String> notes) {
+    private static Drops drops(Map<?, ?> block, String id, String mineName,
+            BiFunction<Map<?, ?>, String, Item> items, List<String> notes) {
         if (!(block.get("lootTable") instanceof List<?> loot) || loot.isEmpty())
             return Drops.NONE;
         List<Drops.Item> converted = new ArrayList<>();
@@ -185,7 +186,9 @@ public final class V2Migrator {
                 continue;
             Item item;
             try {
-                item = items.apply(stack);
+                String itemName = (mineName + "_" + id + "_" + (converted.size() + 1)).toLowerCase()
+                        .replaceAll("[^a-z0-9_-]", "_");
+                item = items.apply(stack, itemName);
             } catch (RuntimeException e) {
                 notes.add("left out a drop of " + id + ": " + e.getMessage());
                 continue;
@@ -296,7 +299,7 @@ public final class V2Migrator {
     }
 
     /** For tests and servers without the item: the item's type, lower case, and its amount. */
-    public static Item plainItem(Map<?, ?> stack) {
+    public static Item plainItem(Map<?, ?> stack, String name) {
         Object type = stack.get("type") != null ? stack.get("type") : stack.get("id");
         if (type == null)
             throw new IllegalArgumentException("unknown item");

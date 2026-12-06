@@ -57,9 +57,12 @@ public final class CataMines extends JavaPlugin {
         CompatibilityProvider.checkCompatibility();
         new Lang(this).load();
 
+        // Before the mines: converted CataMines 2 mines save their custom items in it
+        itemLibrary = new ItemLibrary(new File(getDataFolder(), "items.yml"), getLogger());
+        itemLibrary.load();
         mineRegistry = new MineRegistry(getDataFolder().toPath().resolve("mines"),
                 getDataFolder().toPath().resolve("data"), getLogger());
-        mineRegistry.setV2Items(ItemLibrary::fromBukkitMap);
+        mineRegistry.setV2Items(itemLibrary::importV2);
         try {
             MineRegistry.LoadResult result = mineRegistry.loadAll();
             getLogger().info("Loaded " + result.loaded() + " mines"
@@ -78,8 +81,6 @@ public final class CataMines extends JavaPlugin {
         // Rules change variables often (every block): save them every minute instead
         getServer().getScheduler().runTaskTimerAsynchronously(this, this::saveVariables, 1200, 1200);
 
-        itemLibrary = new ItemLibrary(new File(getDataFolder(), "items.yml"), getLogger());
-        itemLibrary.load();
         BuiltInComponents.register(ruleRegistry);
         if (!new File(getDataFolder(), "rules.yml").exists())
             saveResource("rules.yml", false);

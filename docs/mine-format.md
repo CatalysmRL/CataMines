@@ -700,7 +700,7 @@ anymore (spaces) gets `_` instead. What carries over:
 | region | cuboid region `main` |
 | composition | variant `main` with one `blocks:` step; the chances are the weights. Blocks with chance 0 are left out |
 | replace mode | `replace: air` on the step |
-| loot table | `drops:` of the block, with chance, amount and fortune. "Add loot table" keeps the vanilla drops |
+| loot table | `drops:` of the block, with chance, amount and fortune. "Add loot table" keeps the vanilla drops. Items with a name, lore, enchantments and the like are saved in the item library (`items.yml`) as `@<mine>_<block>_<n>`, so they keep working after Minecraft updates |
 | reset mode, delay, percentage | `reset.timer` and/or `reset.remaining-below` (0% becomes 0.1%) |
 | stopped | no `reset:` (the mine only resets by command) |
 | teleport players, reset location | `settings.reset-teleport: top` or `location` with `reset-teleport-location` |

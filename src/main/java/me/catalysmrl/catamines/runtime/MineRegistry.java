@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
@@ -37,7 +37,7 @@ public final class MineRegistry {
     private final Map<String, Mine> mines = new ConcurrentHashMap<>();
     private final Map<String, MineFormatException> broken = new ConcurrentHashMap<>();
     private @Nullable Variables variables;
-    private Function<Map<?, ?>, V2Migrator.Item> v2Items = V2Migrator::plainItem;
+    private BiFunction<Map<?, ?>, String, V2Migrator.Item> v2Items = V2Migrator::plainItem;
 
     public MineRegistry(Path minesDir, Path stateDir, Logger logger) {
         this.minesDir = minesDir;
@@ -51,7 +51,7 @@ public final class MineRegistry {
     }
 
     /** Converts the items of CataMines 2 loot tables when old mine files are converted. */
-    public void setV2Items(Function<Map<?, ?>, V2Migrator.Item> v2Items) {
+    public void setV2Items(BiFunction<Map<?, ?>, String, V2Migrator.Item> v2Items) {
         this.v2Items = v2Items;
     }
 
