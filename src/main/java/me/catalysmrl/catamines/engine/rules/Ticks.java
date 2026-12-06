@@ -1,0 +1,26 @@
+package me.catalysmrl.catamines.engine.rules;
+
+import java.util.Locale;
+import java.util.OptionalLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Times for {@code delay} and {@code every}: {@code 20} or {@code 20t} (ticks), {@code 1.5s}, {@code 2m}. */
+public final class Ticks {
+
+    private static final Pattern TIME = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*(t|ticks?|s|sec|seconds?|m|min|minutes?)?");
+
+    private Ticks() {
+    }
+
+    /** @return the time in ticks (rounded), or empty if it isn't a time */
+    public static OptionalLong parse(String text) {
+        Matcher m = TIME.matcher(text.trim().toLowerCase(Locale.ROOT));
+        if (!m.matches())
+            return OptionalLong.empty();
+        double amount = Double.parseDouble(m.group(1));
+        String unit = m.group(2) == null ? "t" : m.group(2);
+        double factor = unit.startsWith("t") ? 1 : unit.startsWith("s") ? 20 : 1200;
+        return OptionalLong.of(Math.round(amount * factor));
+    }
+}

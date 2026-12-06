@@ -71,6 +71,8 @@ public final class ResetScheduler {
                     changed = warn(mine, now);
                 }
             }
+            if (ticks % 20 == 0)
+                timer(mine, ticks / 20);
             Long lastBar = lastActionbar.get(mine.name());
             if (changed || lastBar == null || ticks - lastBar >= ACTIONBAR_REFRESH_TICKS) {
                 lastActionbar.put(mine.name(), ticks);
@@ -112,6 +114,13 @@ public final class ResetScheduler {
             }
         }
         return true;
+    }
+
+    /** {@code on-timer} rules, once a second. */
+    private void timer(Mine mine, long second) {
+        CompiledMine compiled = compiled(mine);
+        if (compiled != null && compiled.rules().has(RuleDispatcher.TIMER))
+            RuleDispatcher.fireTimer(mine, compiled, second);
     }
 
     private void showActionbar(Mine mine) {

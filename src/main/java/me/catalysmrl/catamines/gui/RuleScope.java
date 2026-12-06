@@ -80,9 +80,22 @@ record RuleScope(Level level, @Nullable String variant, int step, @Nullable Stri
         };
     }
 
-    /** Whether {@code trigger} can have rules here ({@code warning} only on the mine). */
+    /** Whether {@code trigger} can have rules here (like {@code warning} only on the mine). */
     boolean allows(String trigger) {
-        return level == Level.MINE || !Triggers.MINE_ONLY.contains(trigger);
+        Triggers.Kind kind = Triggers.kind(trigger);
+        Triggers.Level own = triggerLevel();
+        return kind != null && own != null && kind.levels().contains(own);
+    }
+
+    /** This level as the model knows it; null for drops (they only have {@code on-drop}). */
+    @Nullable Triggers.Level triggerLevel() {
+        return switch (level) {
+            case MINE -> Triggers.Level.MINE;
+            case VARIANT -> Triggers.Level.VARIANT;
+            case STEP -> Triggers.Level.STEP;
+            case BLOCK -> Triggers.Level.BLOCK;
+            case DROP -> null;
+        };
     }
 
     /** Where the rules are, for the undo history: "variant rare step 2". */

@@ -13,11 +13,67 @@ import java.util.Map;
  */
 public record Triggers(Map<String, List<Rule>> rules) {
 
-    /** Triggers that exist. Unknown {@code on-*} keys are errors, so typos like {@code on-brake} are caught. */
-    public static final List<String> KNOWN = List.of("break", "reset", "warning");
+    /** Where rules are attached. */
+    public enum Level {
+        MINE, VARIANT, STEP, BLOCK;
 
-    /** Triggers that only make sense on the mine itself (before a reset, no variant has been rolled yet). */
-    public static final List<String> MINE_ONLY = List.of("warning");
+        @Override
+        public String toString() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    /** What a trigger's rules need besides {@code do}. */
+    public enum Timing {
+        /** Nothing. */
+        NONE,
+        /** {@code at: [60s, 10s]}: how long before the reset. */
+        BEFORE_RESET,
+        /** {@code at: [50%, 0%]}: when the blocks left drop to these percents. */
+        PERCENT,
+        /** {@code every: 30s}. */
+        EVERY
+    }
+
+    /**
+     * A trigger: its name ({@code on-<name>}), the levels it can be used on and what its rules need.
+     *
+     * @param block whether it's about a block (so {@code match:} works)
+     */
+    public record Kind(String name, java.util.Set<Level> levels, Timing timing, boolean block) {
+    }
+
+    private static final java.util.Set<Level> ALL_LEVELS = java.util.EnumSet.allOf(Level.class);
+    /** Mine-wide events: variant rules run while that variant is the mine's current one. */
+    private static final java.util.Set<Level> MINE_AND_VARIANT = java.util.EnumSet.of(Level.MINE, Level.VARIANT);
+
+    /** Every trigger, in the order menus show them. */
+    public static final List<Kind> KINDS = List.of(
+            new Kind("break", ALL_LEVELS, Timing.NONE, true),
+            new Kind("place", MINE_AND_VARIANT, Timing.NONE, true),
+            new Kind("enter", MINE_AND_VARIANT, Timing.NONE, false),
+            new Kind("leave", MINE_AND_VARIANT, Timing.NONE, false),
+            new Kind("remaining", MINE_AND_VARIANT, Timing.PERCENT, false),
+            new Kind("timer", MINE_AND_VARIANT, Timing.EVERY, false),
+            // Before a reset no variant has been rolled yet, so warnings are the mine's own
+            new Kind("warning", java.util.EnumSet.of(Level.MINE), Timing.BEFORE_RESET, false),
+            new Kind("reset", ALL_LEVELS, Timing.NONE, false));
+
+    /** Triggers that exist. Unknown {@code on-*} keys are errors, so typos like {@code on-brake} are caught. */
+    public static final List<String> KNOWN = KINDS.stream().map(Kind::name).toList();
+
+    public static @Nullable Kind kind(String name) {
+        for (Kind kind : KINDS) {
+            if (kind.name().equals(name))
+                return kind;
+        }
+        return null;
+    }
+
+    /** The triggers that can be used on {@code level}. */
+    public static List<Kind> kinds(Level level) {
+        return KINDS.stream().filter(kind -> kind.levels().contains(level)).toList();
+    }
 
     public static final Triggers NONE = new Triggers(Map.of());
 
@@ -51,45 +107,57 @@ public record Triggers(Map<String, List<Rule>> rules) {
      * @param actions    MythicMobs-style action lines, in order
      * @param isFinal    stop evaluating further rules if this one ran
      * @param at         {@code on-warning} only: how long before the reset the rule runs
+     * @param atPercent  {@code on-remaining} only: the percents of blocks left at which the rule runs
+     * @param every      {@code on-timer} only: how often the rule runs; null elsewhere
      * @param cooldown   after running, the rule waits this long before it runs again (per player; for triggers
      *                   without a player, for the mine); null for none
      * @param shorthand  written as a single string in the file (kept when saving)
      */
     public record Rule(@Nullable String match, List<String> conditions, List<String> actions, boolean isFinal,
-            List<Duration> at, @Nullable Duration cooldown, boolean shorthand) {
+            List<Duration> at, List<Double> atPercent, @Nullable Duration every, @Nullable Duration cooldown,
+            boolean shorthand) {
 
         public Rule {
             conditions = List.copyOf(conditions);
             actions = List.copyOf(actions);
             at = List.copyOf(at);
+            atPercent = List.copyOf(atPercent);
         }
 
         public static Rule shorthand(String action) {
-            return new Rule(null, List.of(), List.of(action), false, List.of(), null, true);
+            return new Rule(null, List.of(), List.of(action), false, List.of(), List.of(), null, null, true);
         }
 
         public Rule withMatch(@Nullable String match) {
-            return new Rule(match, conditions, actions, isFinal, at, cooldown, shorthand);
+            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
 
         public Rule withConditions(List<String> conditions) {
-            return new Rule(match, conditions, actions, isFinal, at, cooldown, shorthand);
+            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
 
         public Rule withActions(List<String> actions) {
-            return new Rule(match, conditions, actions, isFinal, at, cooldown, shorthand);
+            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
 
         public Rule withFinal(boolean isFinal) {
-            return new Rule(match, conditions, actions, isFinal, at, cooldown, shorthand);
+            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
 
         public Rule withAt(List<Duration> at) {
-            return new Rule(match, conditions, actions, isFinal, at, cooldown, shorthand);
+            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
+        }
+
+        public Rule withAtPercent(List<Double> atPercent) {
+            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
+        }
+
+        public Rule withEvery(@Nullable Duration every) {
+            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
 
         public Rule withCooldown(@Nullable Duration cooldown) {
-            return new Rule(match, conditions, actions, isFinal, at, cooldown, shorthand);
+            return new Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, shorthand);
         }
     }
 }

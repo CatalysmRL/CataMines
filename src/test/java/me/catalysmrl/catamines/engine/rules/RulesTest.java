@@ -40,6 +40,32 @@ class RulesTest {
     }
 
     @Test
+    void readsDelayLines() throws Exception {
+        ActionLine delay = LineParser.parseAction("delay 20");
+        assertEquals(new ActionLine.Component(LineParser.DELAY, Map.of("t", "20")), delay.action());
+        assertNull(delay.targeter());
+        assertEquals("1.5s", LineParser.parseAction("  WAIT 1.5s ").action().args().get("t"));
+        assertEquals("<param.time>", LineParser.parseAction("delay <param.time>").action().args().get("t"));
+        // The usual form still works
+        ActionLine braces = LineParser.parseAction("delay{t=2s}");
+        assertEquals("delay", braces.action().name());
+        assertEquals("2s", braces.action().args().get("t"));
+        assertEquals("waiting", LineParser.parseAction("waiting{}").action().name());
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "20, 20", "20t, 20", "5 ticks, 5", "1s, 20", "1.5s, 30", "0.25 seconds, 5", "2m, 2400" })
+    void readsTimes(String time, long ticks) {
+        assertEquals(ticks, Ticks.parse(time).orElseThrow());
+    }
+
+    @Test
+    void rejectsOtherTimes() {
+        for (String time : List.of("", "abc", "-5", "1h", "5 s s", "1ms"))
+            assertTrue(Ticks.parse(time).isEmpty(), time);
+    }
+
+    @Test
     void parsesShortForms() throws Exception {
         ActionLine bare = LineParser.parseAction("canceldrops");
         assertEquals(new ActionLine.Component("canceldrops", Map.of()), bare.action());

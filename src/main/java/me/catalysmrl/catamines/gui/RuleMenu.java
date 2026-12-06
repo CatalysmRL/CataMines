@@ -20,7 +20,8 @@ import java.util.function.UnaryOperator;
 
 /**
  * One rule: its actions ({@code do}), conditions ({@code if}), the blocks it's for ({@code match}, not on block
- * entries), when it runs ({@code at}, warnings only) and whether it stops the rules after it ({@code final}).
+ * entries), when it runs ({@code at} for warnings and blocks left, {@code every} for timers) and whether it stops
+ * the rules after it ({@code final}).
  */
 public final class RuleMenu extends Menu {
 
@@ -74,7 +75,9 @@ public final class RuleMenu extends Menu {
                         Icons.CONDITION_ADD, Message.GUI_PROMPT_CONDITION, 0, null), "if",
                         Triggers.Rule::conditions, Triggers.Rule::withConditions));
 
-        if (trigger.equals("warning")) {
+        Triggers.Kind kind = Triggers.kind(trigger);
+        Triggers.Timing timing = kind == null ? Triggers.Timing.NONE : kind.timing();
+        if (timing == Triggers.Timing.BEFORE_RESET) {
             set(14, Icons.item(Material.CLOCK, Icons.RULE_AT, player, RuleListMenu.times(rule.at())), type -> {
                 if (allowed("set", mine))
                     ask(Message.GUI_PROMPT_RULE_AT, answer -> {
@@ -85,7 +88,32 @@ public final class RuleMenu extends Menu {
                             edit("at " + answer, r -> r.withAt(at));
                     });
             });
-        } else if (scope.level() != RuleScope.Level.BLOCK && scope.level() != RuleScope.Level.DROP) {
+        } else if (timing == Triggers.Timing.PERCENT) {
+            set(14, Icons.item(Material.HOPPER, Icons.RULE_AT_PERCENT, player,
+                    RuleListMenu.percents(rule.atPercent())), type -> {
+                if (allowed("set", mine))
+                    ask(Message.GUI_PROMPT_RULE_PERCENT, answer -> {
+                        List<Double> percents = RuleListMenu.parsePercents(answer);
+                        if (percents == null)
+                            Message.GUI_INVALID_PERCENTS.send(player, answer);
+                        else
+                            edit("at " + answer, r -> r.withAtPercent(percents));
+                    });
+            });
+        } else if (timing == Triggers.Timing.EVERY) {
+            Object every = rule.every() == null ? "-" : Durations.format(rule.every());
+            set(14, Icons.item(Material.DAYLIGHT_DETECTOR, Icons.RULE_EVERY, player, every), type -> {
+                if (allowed("set", mine))
+                    ask(Message.GUI_PROMPT_RULE_EVERY, answer -> {
+                        Duration parsed = RuleListMenu.parseTime(answer);
+                        if (parsed == null)
+                            Message.GUI_INVALID_COOLDOWN.send(player, answer);
+                        else
+                            edit("every " + answer, r -> r.withEvery(parsed));
+                    });
+            });
+        } else if (kind != null && kind.block() && scope.level() != RuleScope.Level.BLOCK
+                && scope.level() != RuleScope.Level.DROP) {
             Object match = rule.match() == null ? Message.GUI_RULE_MATCH_ANY.component(player) : rule.match();
             set(14, Icons.item(Material.SPYGLASS, Icons.RULE_MATCH, player, match), type -> {
                 switch (type) {
@@ -100,7 +128,7 @@ public final class RuleMenu extends Menu {
             });
         }
 
-        if (!trigger.equals("warning")) {
+        if (timing != Triggers.Timing.BEFORE_RESET) {
             Object cooldown = rule.cooldown() == null ? Message.GUI_RULE_NO_COOLDOWN.component(player)
                     : Durations.format(rule.cooldown());
             set(22, Icons.item(Material.CLOCK, Icons.RULE_COOLDOWN, player, cooldown), type -> {
@@ -108,13 +136,11 @@ public final class RuleMenu extends Menu {
                     case LEFT -> {
                         if (allowed("set", mine))
                             ask(Message.GUI_PROMPT_RULE_COOLDOWN, answer -> {
-                                String time = answer.trim().chars().allMatch(Character::isDigit) ? answer.trim() + "s"
-                                        : answer.trim();
-                                Duration parsed = Durations.parse(time).filter(d -> !d.isZero()).orElse(null);
+                                Duration parsed = RuleListMenu.parseTime(answer);
                                 if (parsed == null)
                                     Message.GUI_INVALID_COOLDOWN.send(player, answer);
                                 else
-                                    edit("cooldown " + time, r -> r.withCooldown(parsed));
+                                    edit("cooldown " + answer.trim(), r -> r.withCooldown(parsed));
                             });
                     }
                     case RIGHT -> edit("no cooldown", r -> r.withCooldown(null));

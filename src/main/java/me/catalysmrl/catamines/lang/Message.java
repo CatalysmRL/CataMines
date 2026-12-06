@@ -263,6 +263,9 @@ public final class Message {
     public static final Message GUI_PROMPT_CONDITION = of("gui.input.condition");
     public static final Message GUI_PROMPT_ACTION = of("gui.input.action");
     public static final Message GUI_PROMPT_RULE_AT = of("gui.input.rule-at");
+    public static final Message GUI_PROMPT_RULE_PERCENT = of("gui.input.rule-percent");
+    public static final Message GUI_INVALID_PERCENTS = of("gui.input.invalid-percents", "input");
+    public static final Message GUI_PROMPT_RULE_EVERY = of("gui.input.rule-every");
     public static final Message GUI_PROMPT_RULE_COOLDOWN = of("gui.input.rule-cooldown");
     public static final Message GUI_INVALID_COOLDOWN = of("gui.input.invalid-cooldown", "input");
     public static final Message GUI_PROMPT_MATCH = of("gui.input.match");
@@ -273,6 +276,7 @@ public final class Message {
     public static final Message GUI_TITLE_RULE_CONDITIONS = of("gui.rule.title-conditions", "trigger", "number");
     public static final Message GUI_RULE_HAS_MATCH = of("gui.rules.has-match", "match");
     public static final Message GUI_RULE_HAS_AT = of("gui.rules.has-at", "times");
+    public static final Message GUI_RULE_HAS_EVERY = of("gui.rules.has-every", "time");
     public static final Message GUI_RULE_HAS_COOLDOWN = of("gui.rules.has-cooldown", "time");
     public static final Message GUI_RULE_HAS_FINAL = of("gui.rules.has-final");
     public static final Message GUI_RULE_MATCH_ANY = of("gui.rule.match-any");

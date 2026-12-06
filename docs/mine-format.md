@@ -272,14 +272,41 @@ The defaults are never copied into mine files, so changing them changes every mi
 
 ## Triggers
 
-A trigger is a key `on-<name>` whose value is a list of rules. It can sit on the mine, a variant, a step or a
-block entry (except where noted). Drop items have their own `on-drop` (see "Drops").
+A trigger is a key `on-<name>` whose value is a list of rules. The "Levels" column says where it can be used. On a
+variant, mine-wide triggers only run while that variant is the mine's current one (picked by the last reset). Drop
+items have their own `on-drop` (see "Drops").
 
-| Trigger | Fires when | `@trigger` is |
-|---|---|---|
-| `on-break` | A player breaks a block in the mine. | the player |
-| `on-reset` | The mine has been reset (before players stuck in the new blocks are moved out). | nobody |
-| `on-warning` | The timer is about to reset the mine. Mine level only; every rule needs `at:`. | nobody |
+| Trigger | Fires when | `@trigger` is | Levels |
+|---|---|---|---|
+| `on-break` | A player breaks a block in the mine. | the player | all |
+| `on-place` | A player places a block in the mine (if protection allows it). | the player | mine, variant |
+| `on-enter` | A player walks, teleports, respawns or logs in into the mine's regions. | the player | mine, variant |
+| `on-leave` | A player walks or teleports out of them (also when a reset moves them out). Logging out doesn't count. | the player | mine, variant |
+| `on-remaining` | The blocks left drop to a percent in `at:` (`[50%, 10%, 0%]`; `0%` is empty). Each percent fires once until the next reset. | the player whose break did it | mine, variant |
+| `on-timer` | Every `every:` (`30s`, `5m`), whether players are around or not. | nobody | mine, variant |
+| `on-warning` | The timer is about to reset the mine. Every rule needs `at:`. | nobody | mine |
+| `on-reset` | The mine has been reset (before players stuck in the new blocks are moved out). | nobody | all |
+
+`match:` only works in `on-break` and `on-place`. `<mine.players>` counts the players inside the mine, so a timer
+that should only run while someone is mining can use `if: [ "<mine.players> > 0" ]`:
+
+```yaml
+on-enter:
+  - title{t="<aqua><mine.display-name>", s="<gray><mine.remaining-percent>% left"} @trigger
+on-remaining:
+  - at: [ 50%, 10% ]
+    do:
+      - message{m="<gold><mine.display-name> <gray>is down to <mine.remaining-percent>%"} @playersNearMine
+  - at: 0%
+    do:
+      - message{m="<gold><trigger.name> <gray>mined the last block!"} @playersNearMine
+      - money{amount=250} @trigger
+on-timer:
+  - every: 1m
+    if: [ "<mine.players> > 0" ]
+    do:
+      - money{amount=5} @playersInMine
+```
 
 ### Warnings
 
@@ -297,8 +324,6 @@ on-warning:
 Each rule runs once per countdown at each of its `at` times (a lag spike that skips seconds doesn't skip warnings).
 Only timer resets are warned about; `remaining-below` resets can't be predicted. Extra placeholders:
 `<warning.time>` (`1:30`, also `-short` `1m30s` and `-long` `1 minute 30 seconds`) and `<warning.seconds>`.
-
-More triggers (`on-empty`, `on-enter`, ...) use the same rule format.
 
 ### Which rules run on a break
 
@@ -337,11 +362,13 @@ on-break:
 
 | Key | | |
 |---|---|---|
-| `match` | WorldEdit mask | Only blocks matching it. Not needed on block entries. |
+| `match` | WorldEdit mask | Only blocks matching it (`on-break` and `on-place`). Not needed on block entries. |
 | `if` | list of conditions | All must hold for the rule to run. |
 | `do` | list of action lines | Run in order. |
 | `final` | boolean, default `false` | Stop evaluating further rules if this rule ran. |
 | `cooldown` | duration (`30s`, `5m`) | After running, the rule doesn't run again for the same player until this much time passed (for triggers without a player, for the whole mine). Not kept over restarts. |
+| `at` | durations or percents | `on-warning`: how long before the reset (`[60s, 10s]`). `on-remaining`: percents of blocks left (`[50%, 0%]`). |
+| `every` | duration (`30s`, `5m`) | `on-timer` only: how often the rule runs. |
 
 ### Action lines
 
@@ -374,7 +401,7 @@ Wrap a line in `'...'` if it contains `: ` or ` #`, starts with `!`, `@`, `&` or
 list. Inside a line, values can be quoted with `"` or `'`. CataMines writes lines this way when it saves a file.
 
 Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
-`<var.scope.name>` (a variable, `0` if not set), `<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<mine.next-reset>` (`4:10`; `-short` and `-long` too; `-` without a
+`<var.scope.name>` (a variable, `0` if not set), `<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<mine.players>` (players inside the mine), `<mine.next-reset>` (`4:10`; `-short` and `-long` too; `-` without a
 timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`, `<block.x>`/`.y`/`.z`, the trigger's own
 (like `<warning.time>`, `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command` or `plugin`; `<drop.item>`, `<drop.amount>` in `on-drop`), and PlaceholderAPI `%...%` when installed (for the target's player).
 
@@ -464,6 +491,44 @@ on-break:
 - Unknown rule names, unknown or missing parameters and `<param.x>` without a parameter `x` are reported when the
   mines load. `/cm reload` reloads `rules.yml`.
 
+### Delays and sequences
+
+A `delay` line pauses the rule: the lines after it run that much later. The time is in ticks (20 ticks = 1 second)
+like in MythicMobs, or with a unit: `delay 20`, `delay 1.5s`, `delay 1m` (`wait` works too):
+
+```yaml
+on-break:
+  - if: [ "chance{c=0.5}" ]
+    do:
+      - title{t="<gold>Jackpot!"} @trigger
+      - delay 1s
+      - sound{s=entity.firework_rocket.launch} @trigger
+      - delay 10
+      - money{amount=500} @trigger
+```
+
+To run a rule of `rules.yml` several times, give the call `repeat` and, to space the runs out, `every`. Inside the
+rule, `<repeat.number>` counts the runs (from 1) and `<repeat.total>` is how many there are:
+
+```yaml
+# rules.yml
+countdown:
+  - title{t="<red>Resetting soon", s="<gray><repeat.number>/<repeat.total>"} @playersNearMine
+  - sound{s=block.note_block.pling} @playersNearMine
+
+# a mine
+on-warning:
+  - at: [ 5s ]
+    do:
+      - rule{r=countdown, repeat=5, every=1s}
+```
+
+- Lines after a delay see the mine and players as they are then: `<mine.remaining>` has changed, and targeters look
+  again (`@playersNearMine` finds whoever is near the mine by then). The block placeholders keep the broken block.
+- What's waiting is dropped if the player who triggered the rule leaves, the mine is deleted or `/cm reload` runs.
+- `canceldrops` can't come after a delay, and a delay line has no `@targeter` or `?conditions`.
+- A rule with a `cooldown` checks it for every run, so `repeat` on such a rule only runs it once.
+
 ### Built-in components
 
 | Kind | Name | Args |
@@ -481,7 +546,8 @@ on-break:
 | Action | `setvar` | `var`, `value`: math is worked out (`value="<var.mine.x> * 2"`, quoted because of the spaces), anything else is stored as text (`value=<trigger.name>`) |
 | Action | `addvar` | `var`, `amount` (default 1, negative to subtract, math works). A variable that isn't a number counts as 0 |
 | Action | `delvar` | `var`; `all=true` removes a `player.`/`mine.player.` variable for every player |
-| Action | `rule` (`call`) | `r`: a rule of `rules.yml`, plus its parameters (see "Rule library") |
+| Action | `rule` (`call`) | `r`: a rule of `rules.yml`, plus its parameters (see "Rule library"); `repeat` (1-1000) and `every` (a time) run it several times |
+| Action | `delay` (`wait`) | `t`: ticks or a time like `2s`; the lines after it run that much later. Short form: `delay 20` |
 | Targeter | `@trigger` | the player that caused the event |
 | Targeter | `@playersInMine` | players inside any region of the mine (not players standing on top of it) |
 | Targeter | `@playersNearMine` (`@pnm`) | `d` (default 10): players inside the mine or within `d` blocks of any region's bounding box |
@@ -600,7 +666,8 @@ block lists, patterns, drops and their conditions, roll modes, schematic rotatio
 Without FAWE, resets are spread over ticks (`reset-ms-per-tick` in config.yml, 16x16x16 sections, step after
 step; schematic pastes in one go). The chunks of the next sections are loaded in the background and held until
 the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes, variables, comparisons,
-rule cooldowns and the rule library (phase 7) are done.
+rule cooldowns, the rule library, delays and repeats, and the triggers `on-place`, `on-enter`, `on-leave`,
+`on-remaining` and `on-timer` (phase 7) are done.
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.

@@ -149,8 +149,8 @@ class SettingsAndWarningsTest {
                   - { do: [ "message{m=hi}" ] }
                   - { at: [ soon ], do: [ "message{m=hi}" ] }
                 """));
-        assertProblem(problems, "variants.v.on-warning: only works on the mine itself");
-        assertProblem(problems, "variants.v.steps[0].on-break[0].at: only works in on-warning");
+        assertProblem(problems, "variants.v.on-warning: doesn't work on a variant, only on a mine");
+        assertProblem(problems, "variants.v.steps[0].on-break[0].at: only works in on-warning and on-remaining");
         assertProblem(problems, "on-warning[0]: warning rules need 'at:'");
         assertProblem(problems, "on-warning[1].at: is required for warnings");
         assertProblem(problems, "on-warning[2].at[0]: 'soon' isn't a duration");

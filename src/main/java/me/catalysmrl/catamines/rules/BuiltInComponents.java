@@ -253,6 +253,7 @@ public final class BuiltInComponents {
 
         VariableComponents.register(registry);
         registry.registerAction(new RuleCallAction(), "rule", "call");
+        registry.registerAction(new DelayAction(), me.catalysmrl.catamines.engine.rules.LineParser.DELAY, "wait");
 
         // ---- Targeters ----
         registry.registerTargeter(new RuleComponents.Targeter() {

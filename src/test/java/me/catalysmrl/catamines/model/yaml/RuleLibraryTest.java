@@ -72,7 +72,7 @@ class RuleLibraryTest {
         assertProblem(problems, "Bad Name: rule names may only use a-z, 0-9, _ and -");
         assertProblem(problems, "typo: uses <param.amont> but has no parameter 'amont' (amount)");
         assertProblem(problems, "masked.match: only works in mine files");
-        assertProblem(problems, "reserved.params.r: is taken by the rule name");
+        assertProblem(problems, "reserved.params.r: is taken by rule{...} itself");
         assertProblem(problems, "warned.at: only works in on-warning");
     }
 }

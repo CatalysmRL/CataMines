@@ -295,6 +295,9 @@ gui:
     action: "<prefix> <gray>The action line? For example <aqua>message{m=\"Nice find!\"} @trigger <gray>or <aqua>money{amount=50} @trigger<gray>."
     condition: "<prefix> <gray>The condition? For example <aqua>permission{p=mines.vip} <gray>or <aqua>holding{item=diamond_pickaxe}<gray>."
     rule-at: "<prefix> <gray>How long before the reset should it run? For example <aqua>60s, 10s<gray>."
+    rule-percent: "<prefix> <gray>At how many percent of blocks left should it run? For example <aqua>50, 10, 0<gray>."
+    invalid-percents: "<prefix> <gold><input> <red>aren't percents from 0 to 99. Use e.g. 50, 10, 0."
+    rule-every: "<prefix> <gray>How often should it run? For example <aqua>30s<gray> or <aqua>5m<gray>."
     rule-cooldown: "<prefix> <gray>How long should the rule wait before it runs again for the same player? For example <aqua>30s<gray> or <aqua>5m<gray>."
     invalid-cooldown: "<prefix> <gold><input> <red>isn't a time. Use e.g. 30s or 5m."
     match: "<prefix> <gray>Which blocks is it for? A WorldEdit mask, for example <aqua>diamond_ore <gray>or <aqua>#existing<gray>."
@@ -705,6 +708,7 @@ gui:
     of-step: "<variant> » step <number>"
     has-match: "for <match>"
     has-at: "at <times>"
+    has-every: "every <time>"
     has-cooldown: "every <time> at most"
     has-final: "final"
     break:
@@ -712,6 +716,50 @@ gui:
       lore:
         - "<gray><count> rule(s)"
         - "<gray>Run when a player breaks a block here."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    place:
+      name: "<gold>On place"
+      lore:
+        - "<gray><count> rule(s)"
+        - "<gray>Run when a player places a block"
+        - "<gray>in the mine (if that's allowed)."
+        - "<dark_gray>On a variant: while it's the current one."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    enter:
+      name: "<gold>On enter"
+      lore:
+        - "<gray><count> rule(s)"
+        - "<gray>Run when a player walks or"
+        - "<gray>teleports into the mine."
+        - "<dark_gray>On a variant: while it's the current one."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    leave:
+      name: "<gold>On leave"
+      lore:
+        - "<gray><count> rule(s)"
+        - "<gray>Run when a player walks or"
+        - "<gray>teleports out of the mine."
+        - "<dark_gray>On a variant: while it's the current one."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    remaining:
+      name: "<gold>On blocks left"
+      lore:
+        - "<gray><count> rule(s)"
+        - "<gray>Run when the blocks left drop to"
+        - "<gray>set percents, like 50% or 0% (empty)."
+        - "<dark_gray>On a variant: while it's the current one."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    timer:
+      name: "<gold>On timer"
+      lore:
+        - "<gray><count> rule(s)"
+        - "<gray>Run over and over, like every 30s."
+        - "<dark_gray>On a variant: while it's the current one."
         - ""
         - "<yellow>Click <gray>to edit"
     reset:
@@ -797,6 +845,19 @@ gui:
         - "<gray>How long before the reset."
         - ""
         - "<yellow>Click <gray>to type times"
+    at-percent:
+      name: "<gold>Runs at: <yellow><percents>"
+      lore:
+        - "<gray>When the blocks left drop to these"
+        - "<gray>percents. 0% is when the mine is empty."
+        - ""
+        - "<yellow>Click <gray>to type percents"
+    every:
+      name: "<gold>Runs every: <yellow><time>"
+      lore:
+        - "<gray>How often the rule runs."
+        - ""
+        - "<yellow>Click <gray>to type a time"
     cooldown:
       name: "<gold>Cooldown: <yellow><time>"
       lore:

@@ -69,6 +69,7 @@ public class ReloadCommand extends SubCommand {
             plugin.getLogger().log(Level.SEVERE, "Could not reload mines", e);
             throw fail(sender, Message.COMMAND_ERROR, "reload");
         }
+        plugin.getRuleTasks().cancelAll(); // delayed lines of the old rules
         plugin.getRuleLibrary().compileAll();
         plugin.getResetter().clearCache();
         plugin.getResetter().warmUp(registry().all());

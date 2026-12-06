@@ -27,6 +27,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
@@ -42,7 +43,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * <ol>
  *   <li>HIGH: {@code settings.break-requires}, cancels the break if not met</li>
  *   <li>HIGHEST: {@code on-break} rules, then the block entry's {@code drops:}</li>
- *   <li>MONITOR: counts blocks left, resets below {@code reset.remaining-below}</li>
+ *   <li>MONITOR: counts blocks left, runs {@code on-remaining} rules, resets below {@code reset.remaining-below}</li>
  *   <li>drops: {@code settings.drops-to: inventory}</li>
  * </ol>
  * Only blocks inside regions filled by the last reset count. Blocks placed or removed by other means (explosions,
@@ -149,7 +150,10 @@ public final class MineListener implements Listener {
         if (hit == null)
             return;
         Mine mine = hit.mine();
+        double before = mine.state().remainingPercent();
         mine.state().blockBroken();
+        if (hit.compiled().rules().has(RuleDispatcher.REMAINING))
+            RuleDispatcher.fireRemaining(event, mine, hit.compiled(), before, mine.state().remainingPercent());
         Double threshold = mine.definition().reset().remainingBelow();
         if (threshold != null && mine.state().remainingPercent() < threshold)
             resetter.reset(mine, ResetCause.REMAINING).exceptionally(e -> null); // problems are logged by the resetter
@@ -198,6 +202,24 @@ public final class MineListener implements Listener {
                 return new Hit(mine, compiled, step);
         }
         return null;
+    }
+
+    /** {@code on-place}: after protection plugins allowed it. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        Location location = event.getBlockPlaced().getLocation();
+        for (Mine mine : registry.all()) {
+            CompiledMine compiled;
+            try {
+                compiled = resetter.compile(mine);
+            } catch (CompiledMine.CompileException e) {
+                continue;
+            }
+            if (compiled.rules().has(RuleDispatcher.PLACE) && compiled.contains(location)) {
+                RuleDispatcher.firePlace(event, mine, compiled);
+                return;
+            }
+        }
     }
 
     /** A mine in a world that loads late (e.g. Multiverse) couldn't compile before; let it try again. */

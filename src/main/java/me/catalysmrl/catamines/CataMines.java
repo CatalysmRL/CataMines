@@ -39,6 +39,7 @@ public final class CataMines extends JavaPlugin {
     private MineRegistry mineRegistry;
     private ItemLibrary itemLibrary;
     private me.catalysmrl.catamines.rules.RuleLibrary ruleLibrary;
+    private final me.catalysmrl.catamines.rules.RuleTasks ruleTasks = new me.catalysmrl.catamines.rules.RuleTasks(this);
     private MineResetter resetter;
     private me.catalysmrl.catamines.runtime.Variables variables;
     private Metrics metrics;
@@ -96,6 +97,8 @@ public final class CataMines extends JavaPlugin {
         resetScheduler = new ResetScheduler(this, mineRegistry, resetter);
         resetScheduler.start();
         getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter), this);
+        getServer().getPluginManager().registerEvents(
+                new me.catalysmrl.catamines.reset.PresenceListener(mineRegistry, resetter), this);
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
 
         if (CompatibilityProvider.isSkriptEnabled()) {
@@ -192,6 +195,10 @@ public final class CataMines extends JavaPlugin {
     /** The named rules of rules.yml. */
     public me.catalysmrl.catamines.rules.RuleLibrary getRuleLibrary() {
         return ruleLibrary;
+    }
+
+    public me.catalysmrl.catamines.rules.RuleTasks getRuleTasks() {
+        return ruleTasks;
     }
 
     public MineResetter getResetter() {

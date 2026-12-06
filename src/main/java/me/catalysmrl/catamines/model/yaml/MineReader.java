@@ -48,7 +48,7 @@ public final class MineReader {
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
     private static final Set<String> DROP_KEYS = Set.of("item", "amount", "chance", "fortune", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
-    private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "final", "at", "cooldown");
+    private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "final", "at", "every", "cooldown");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining-below");
     private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
             "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text", "actionbar-text",
@@ -157,8 +157,8 @@ public final class MineReader {
             for (String param : params.keySet()) {
                 if (!LIBRARY_NAME.matcher(param).matches())
                     problem(name + ".params." + param, "parameter names may only use a-z, 0-9, _ and -");
-                else if (param.equals("r") || param.equals("rule"))
-                    problem(name + ".params." + param, "is taken by the rule name");
+                else if (List.of("r", "rule", "repeat", "every").contains(param))
+                    problem(name + ".params." + param, "is taken by rule{...} itself");
             }
             Map<Object, Object> rest = new LinkedHashMap<>(m);
             rest.remove("params");
@@ -196,7 +196,7 @@ public final class MineReader {
         if (map == null)
             return null;
         checkKeys(map, path, Set.of("settings"), true);
-        Triggers triggers = triggers(map, path, true);
+        Triggers triggers = triggers(map, path, Triggers.Level.MINE);
         MineSettings settings = map.containsKey("settings") ? settings(map.get("settings"), path + ".settings")
                 : MineSettings.NONE;
         return settings == null ? null : new MineDefaults(settings, triggers);
@@ -230,7 +230,7 @@ public final class MineReader {
                 (value, path) -> variant(value, path, regions));
         RollMode variantsRoll = rollMode(map, "variants-roll", "", RollMode.WEIGHTED);
         ResetConditions reset = map.containsKey("reset") ? reset(map.get("reset"), "reset") : ResetConditions.NONE;
-        Triggers triggers = triggers(map, "", true);
+        Triggers triggers = triggers(map, "", Triggers.Level.MINE);
         MineSettings settings = map.containsKey("settings") ? settings(map.get("settings"), "settings")
                 : MineSettings.NONE;
 
@@ -432,7 +432,7 @@ public final class MineReader {
         List<Step> steps = list(map, "steps", path, (v, p) -> step(v, p, regions));
         // May be empty: such a variant places nothing (e.g. a reset that leaves the mine as it is)
         RollMode stepsRoll = rollMode(map, "steps-roll", path, RollMode.ALL);
-        Triggers triggers = triggers(map, path, false);
+        Triggers triggers = triggers(map, path, Triggers.Level.VARIANT);
 
         return weight == null || steps == null ? null : new Variant(weight, steps, stepsRoll, triggers);
     }
@@ -482,7 +482,7 @@ public final class MineReader {
         if (replace == Step.Replace.AIR && content instanceof Step.Schematic)
             problem(path + ".replace", "schematic steps always paste the whole schematic");
 
-        Triggers triggers = triggers(map, path, false);
+        Triggers triggers = triggers(map, path, Triggers.Level.STEP);
         if (regionName == null || chance == null || content == null || replace == null)
             return null;
         return new Step(regionName, content, chance, replace, triggers);
@@ -499,7 +499,7 @@ public final class MineReader {
         Double chance = number(map, "chance", path, null);
         if (chance != null && chance <= 0)
             problem(path + ".chance", "must be greater than 0");
-        Triggers triggers = triggers(map, path, false);
+        Triggers triggers = triggers(map, path, Triggers.Level.BLOCK);
         Drops drops = map.containsKey("drops") ? drops(map.get("drops"), path + ".drops") : Drops.NONE;
         return block == null || chance == null || drops == null ? null
                 : new BlockEntry(block, chance, triggers, drops);
@@ -616,18 +616,20 @@ public final class MineReader {
 
     // ---- Triggers and rules ----
 
-    /** @param mineLevel whether these are the mine's own triggers (some triggers exist only there) */
-    private Triggers triggers(Map<String, Object> map, String path, boolean mineLevel) {
+    /** @param level what these triggers belong to (some triggers only work on some levels) */
+    private Triggers triggers(Map<String, Object> map, String path, Triggers.Level level) {
         Map<String, List<Triggers.Rule>> rules = new LinkedHashMap<>();
         for (Map.Entry<String, Object> entry : map.entrySet()) {
             if (!entry.getKey().startsWith("on-"))
                 continue;
             String trigger = entry.getKey().substring(3);
-            if (!Triggers.KNOWN.contains(trigger))
+            Triggers.Kind kind = Triggers.kind(trigger);
+            if (kind == null)
                 continue; // reported by checkKeys
             String triggerPath = join(path, entry.getKey());
-            if (!mineLevel && Triggers.MINE_ONLY.contains(trigger)) {
-                problem(triggerPath, "only works on the mine itself, not on variants, steps or blocks");
+            if (!kind.levels().contains(level)) {
+                problem(triggerPath, "doesn't work on a " + level + ", only on a "
+                        + String.join(" or ", kind.levels().stream().map(String::valueOf).toList()));
                 continue;
             }
             List<Triggers.Rule> list = list(entry.getValue(), triggerPath, (v, p) -> rule(v, p, trigger));
@@ -638,17 +640,22 @@ public final class MineReader {
     }
 
     private @Nullable Triggers.Rule rule(Object value, String path, String trigger) {
-        boolean warning = trigger.equals("warning");
+        Triggers.Kind kind = Triggers.kind(trigger);
+        Triggers.Timing timing = kind == null ? Triggers.Timing.NONE : kind.timing();
         if (value instanceof String line) {
             if (line.isBlank()) {
                 problem(path, "is empty");
                 return null;
             }
-            if (warning) {
-                problem(path, "warning rules need 'at:' (when to warn) and 'do:'");
-                return null;
+            switch (timing) {
+                case BEFORE_RESET -> problem(path, "warning rules need 'at:' (when to warn) and 'do:'");
+                case PERCENT -> problem(path, "remaining rules need 'at:' (like [50%, 10%]) and 'do:'");
+                case EVERY -> problem(path, "timer rules need 'every:' (like 30s) and 'do:'");
+                case NONE -> {
+                    return Triggers.Rule.shorthand(line);
+                }
             }
-            return Triggers.Rule.shorthand(line);
+            return null;
         }
         Map<String, Object> map = map(value, path);
         if (map == null)
@@ -656,16 +663,39 @@ public final class MineReader {
         checkKeys(map, path, RULE_KEYS, false);
 
         List<Duration> at = List.of();
-        if (warning) {
+        List<Double> atPercent = List.of();
+        if (timing == Triggers.Timing.BEFORE_RESET || timing == Triggers.Timing.PERCENT) {
+            boolean percent = timing == Triggers.Timing.PERCENT;
             if (!map.containsKey("at"))
-                problem(path + ".at", "is required for warnings (like [60s, 10s, 5s])");
+                problem(path + ".at", percent ? "is required (percents of blocks left, like [50%, 10%, 0%])"
+                        : "is required for warnings (like [60s, 10s, 5s])");
+            else if (percent)
+                atPercent = percents(map.get("at"), path + ".at");
             else
                 at = durations(map.get("at"), path + ".at");
         } else if (map.containsKey("at")) {
-            problem(path + ".at", "only works in on-warning");
+            problem(path + ".at", "only works in on-warning and on-remaining");
+        }
+        Duration every = null;
+        if (timing == Triggers.Timing.EVERY) {
+            if (!map.containsKey("every")) {
+                problem(path + ".every", "is required (how often, like 30s or 5m)");
+            } else {
+                List<Duration> parsed = durations(map.get("every"), path + ".every");
+                if (parsed != null && parsed.size() == 1)
+                    every = parsed.getFirst();
+                else if (parsed != null)
+                    problem(path + ".every", "must be one duration like 30s or 5m");
+            }
+        } else if (map.containsKey("every")) {
+            problem(path + ".every", "only works in on-timer");
         }
 
         String match = map.containsKey("match") ? string(map, "match", path, null) : null;
+        if (match != null && kind != null && !kind.block()) {
+            problem(path + ".match", "only works in on-break and on-place");
+            match = null;
+        }
         List<String> conditions = map.containsKey("if") ? lines(map.get("if"), path + ".if") : List.of();
         List<String> actions = null;
         if (!map.containsKey("do"))
@@ -684,9 +714,28 @@ public final class MineReader {
                 problem(path + ".cooldown", "must be one duration like 30s or 5m");
         }
 
-        if (conditions == null || actions == null || isFinal == null || at == null)
+        if (conditions == null || actions == null || isFinal == null || at == null || atPercent == null)
             return null;
-        return new Triggers.Rule(match, conditions, actions, isFinal, at, cooldown, false);
+        return new Triggers.Rule(match, conditions, actions, isFinal, at, atPercent, every, cooldown, false);
+    }
+
+    /** A percent or a list of them, 0-99: {@code 50%} or {@code [50%, 10, 0%]}. Highest first. */
+    private @Nullable List<Double> percents(Object value, String path) {
+        List<?> raw = value instanceof List<?> l ? l : List.of(value);
+        java.util.TreeSet<Double> result = new java.util.TreeSet<>(java.util.Comparator.reverseOrder());
+        for (int i = 0; i < raw.size(); i++) {
+            Object entry = raw.get(i);
+            String entryPath = value instanceof List<?> ? path + "[" + i + "]" : path;
+            Double parsed = entry instanceof Number n ? Double.valueOf(n.doubleValue()) : parsePercent(String.valueOf(entry));
+            if (parsed == null || parsed < 0 || parsed >= 100) {
+                problem(entryPath, "'" + entry + "' isn't a percent from 0% to 99%");
+                return null;
+            }
+            result.add(parsed);
+        }
+        if (result.isEmpty())
+            problem(path, "needs at least one percent");
+        return List.copyOf(result);
     }
 
     /** A duration or a list of them: {@code 10s} or {@code [60s, 10s]}; plain numbers are seconds. */

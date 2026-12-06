@@ -19,10 +19,14 @@ import java.util.Map;
  */
 public final class LineParser {
 
-    /** A syntax error with the position (0-based) in the line where it was found. */
     /** The condition a bare comparison line becomes. */
     public static final String COMPARE = "compare";
+    /** The action of {@code delay 20} / {@code wait 2s} lines, with the time as {@code t}. */
+    public static final String DELAY = "delay";
+    private static final java.util.regex.Pattern DELAY_SHORT =
+            java.util.regex.Pattern.compile("\\s*(?i:delay|wait)\\s+([^{\\s].*)", java.util.regex.Pattern.DOTALL);
 
+    /** A syntax error with the position (0-based) in the line where it was found. */
     public static class ParseException extends Exception {
         private final int position;
 
@@ -50,6 +54,9 @@ public final class LineParser {
 
     /** An action line: {@code action{...} @targeter{...} ?condition{...}}. */
     public static ActionLine parseAction(String line) throws ParseException {
+        java.util.regex.Matcher delay = DELAY_SHORT.matcher(line);
+        if (delay.matches()) // delay 20, wait 2s
+            return new ActionLine(new ActionLine.Component(DELAY, Map.of("t", delay.group(1).trim())), null, List.of());
         LineParser p = new LineParser(line);
         p.skipSpaces();
         ActionLine.Component action = p.component("action");

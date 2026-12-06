@@ -5,6 +5,7 @@ import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.yaml.Durations;
+import me.catalysmrl.catamines.model.yaml.MineWriter;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
@@ -22,7 +23,8 @@ import java.util.stream.IntStream;
 
 /**
  * The rules of one trigger at one level, in the order they run. Click opens a rule, shift click moves it up or
- * down, Q deletes it. The emerald adds a rule from its first action line (warnings also ask when to run).
+ * down, Q deletes it. The emerald adds a rule from its first action line (warnings, blocks-left and timer rules
+ * also ask when to run).
  */
 public final class RuleListMenu extends PagedMenu<Integer> {
 
@@ -73,26 +75,71 @@ public final class RuleListMenu extends PagedMenu<Integer> {
     }
 
     private void addRule(String action) {
-        if (!trigger.equals("warning")) {
-            editRules(this, mine, scope, trigger, "add", rules -> {
-                rules.add(Triggers.Rule.shorthand(action));
-                return rules;
-            });
-            reopenLater();
-            return;
-        }
-        // Warning rules also need their times
-        ask(Message.GUI_PROMPT_RULE_AT, answer -> {
-            List<Duration> at = MineSettingsMenu.parseTimes(answer);
-            if (at == null || at.isEmpty()) {
-                Message.GUI_INVALID_TIMES.send(player, answer);
-                return;
+        Triggers.Kind kind = Triggers.kind(trigger);
+        Triggers.Rule rule = Triggers.Rule.shorthand(action);
+        switch (kind == null ? Triggers.Timing.NONE : kind.timing()) {
+            case NONE -> {
+                add(rule);
+                reopenLater();
             }
-            editRules(this, mine, scope, trigger, "add", rules -> {
-                rules.add(new Triggers.Rule(null, List.of(), List.of(action), false, at, null, false));
-                return rules;
+            // These rules also need to know when to run
+            case BEFORE_RESET -> ask(Message.GUI_PROMPT_RULE_AT, answer -> {
+                List<Duration> at = MineSettingsMenu.parseTimes(answer);
+                if (at == null || at.isEmpty())
+                    Message.GUI_INVALID_TIMES.send(player, answer);
+                else
+                    add(rule.withAt(at));
             });
+            case PERCENT -> ask(Message.GUI_PROMPT_RULE_PERCENT, answer -> {
+                List<Double> percents = parsePercents(answer);
+                if (percents == null)
+                    Message.GUI_INVALID_PERCENTS.send(player, answer);
+                else
+                    add(rule.withAtPercent(percents));
+            });
+            case EVERY -> ask(Message.GUI_PROMPT_RULE_EVERY, answer -> {
+                Duration every = parseTime(answer);
+                if (every == null)
+                    Message.GUI_INVALID_COOLDOWN.send(player, answer);
+                else
+                    add(rule.withEvery(every));
+            });
+        }
+    }
+
+    private void add(Triggers.Rule rule) {
+        editRules(this, mine, scope, trigger, "add", rules -> {
+            rules.add(rule);
+            return rules;
         });
+    }
+
+    /** {@code 50, 10%, 0}: percents from 0 to 99, highest first; null if any isn't one. */
+    static @Nullable List<Double> parsePercents(String answer) {
+        java.util.TreeSet<Double> percents = new java.util.TreeSet<>(java.util.Comparator.reverseOrder());
+        for (String part : answer.split("[,\\s]+")) {
+            if (part.isBlank())
+                continue;
+            try {
+                double p = Double.parseDouble(part.endsWith("%") ? part.substring(0, part.length() - 1) : part);
+                if (p < 0 || p >= 100)
+                    return null;
+                percents.add(p);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return percents.isEmpty() ? null : List.copyOf(percents);
+    }
+
+    /** {@code 30s}, {@code 5m}, or a plain number of seconds; null if it isn't a time above 0. */
+    static @Nullable Duration parseTime(String answer) {
+        String time = answer.trim().chars().allMatch(Character::isDigit) ? answer.trim() + "s" : answer.trim();
+        return Durations.parse(time).filter(d -> !d.isZero()).orElse(null);
+    }
+
+    static String percents(List<Double> percents) {
+        return String.join(", ", percents.stream().map(MineWriter::percent).toList());
     }
 
     @Override
@@ -103,6 +150,10 @@ public final class RuleListMenu extends PagedMenu<Integer> {
             extras.add(Message.GUI_RULE_HAS_MATCH.component(player, rule.match()));
         if (!rule.at().isEmpty())
             extras.add(Message.GUI_RULE_HAS_AT.component(player, times(rule.at())));
+        if (!rule.atPercent().isEmpty())
+            extras.add(Message.GUI_RULE_HAS_AT.component(player, percents(rule.atPercent())));
+        if (rule.every() != null)
+            extras.add(Message.GUI_RULE_HAS_EVERY.component(player, Durations.format(rule.every())));
         if (rule.cooldown() != null)
             extras.add(Message.GUI_RULE_HAS_COOLDOWN.component(player, Durations.format(rule.cooldown())));
         if (rule.isFinal())

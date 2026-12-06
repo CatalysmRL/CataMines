@@ -227,11 +227,16 @@ public final class MineWriter {
 
     private static Object rule(Triggers.Rule rule) {
         if (rule.shorthand() && rule.match() == null && rule.conditions().isEmpty() && rule.actions().size() == 1
-                && !rule.isFinal() && rule.at().isEmpty() && rule.cooldown() == null)
+                && !rule.isFinal() && rule.at().isEmpty() && rule.atPercent().isEmpty() && rule.every() == null
+                && rule.cooldown() == null)
             return rule.actions().getFirst();
         Map<String, Object> map = new LinkedHashMap<>();
         if (!rule.at().isEmpty())
             map.put("at", rule.at().stream().map(Durations::format).toList());
+        if (!rule.atPercent().isEmpty())
+            map.put("at", rule.atPercent().stream().map(MineWriter::percent).toList());
+        if (rule.every() != null)
+            map.put("every", Durations.format(rule.every()));
         if (rule.match() != null)
             map.put("match", rule.match());
         if (!rule.conditions().isEmpty())
@@ -246,6 +251,11 @@ public final class MineWriter {
 
     private static List<Integer> vec(Vec3 v) {
         return List.of(v.x(), v.y(), v.z());
+    }
+
+    /** {@code 50%}, {@code 12.5%}. */
+    public static String percent(double value) {
+        return (value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value)) + "%";
     }
 
     /** Whole numbers without ".0". */

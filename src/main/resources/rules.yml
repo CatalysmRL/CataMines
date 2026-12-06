@@ -3,6 +3,8 @@
 # In the called rule, @trigger is the player it was called for, and <param.name> is a parameter.
 # "params" lists the parameters: a list of names (all needed), or name: default (~ means needed).
 # "if", "do" and "cooldown" work like in mine files. Reload with /cm reload.
+# Add repeat=5, every=1s to the call to run a rule 5 times, a second apart (<repeat.number> counts the runs).
+# A "delay 20" (ticks) or "delay 2s" line makes the lines after it wait.
 #
 # Example. In a mine: rule{r=jackpot, amount=500} @trigger
 #

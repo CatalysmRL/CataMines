@@ -1,0 +1,95 @@
+package me.catalysmrl.catamines.model.yaml;
+
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.Triggers;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
+
+import static me.catalysmrl.catamines.model.yaml.MineReaderTest.assertProblem;
+import static me.catalysmrl.catamines.model.yaml.MineReaderTest.mine;
+import static me.catalysmrl.catamines.model.yaml.MineReaderTest.problems;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** {@code on-place}, {@code on-enter}, {@code on-leave}, {@code on-remaining} and {@code on-timer}. */
+class TriggerKindsTest {
+
+    @Test
+    void readsAndWritesTheNewTriggers() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants:
+                  v:
+                    on-enter:
+                      - message{m="This variant is active"}
+                    steps:
+                      - { fill: cube, blocks: [ { block: stone, chance: 1 } ] }
+                on-place:
+                  - match: glass
+                    do: [ "message{m=placed}" ]
+                on-enter: [ "message{m=hi}" ]
+                on-leave: [ "message{m=bye}" ]
+                on-remaining:
+                  - at: [ 10%, 50, 0% ]
+                    do: [ "message{m=<mine.remaining-percent>} @playersNearMine" ]
+                on-timer:
+                  - every: 30s
+                    if: [ "<mine.players> > 0" ]
+                    do: [ "money{amount=1} @playersInMine" ]
+                """), "test");
+
+        Triggers.Rule remaining = mine.triggers().get("remaining").getFirst();
+        assertEquals(List.of(50.0, 10.0, 0.0), remaining.atPercent()); // highest first
+        assertTrue(remaining.at().isEmpty());
+        assertEquals(Duration.ofSeconds(30), mine.triggers().get("timer").getFirst().every());
+        assertEquals("glass", mine.triggers().get("place").getFirst().match());
+        assertEquals(1, mine.variants().get("v").triggers().get("enter").size());
+
+        String written = MineWriter.write(mine);
+        assertEquals(mine, MineReader.read(written, "test"), written);
+        assertTrue(written.contains("- 50%"), written);
+        assertTrue(written.contains("every: 30s"), written);
+    }
+
+    @Test
+    void reportsProblems() {
+        List<String> problems = problems(mine("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        pattern: stone
+                        on-enter: [ "message{m=hi}" ]
+                        on-timer:
+                          - { every: 10s, do: [ "message{m=hi}" ] }
+                on-remaining:
+                  - message{m=hi}
+                  - { at: [ 100% ], do: [ "message{m=hi}" ] }
+                  - { at: [ half ], do: [ "message{m=hi}" ] }
+                on-timer:
+                  - { do: [ "message{m=hi}" ] }
+                  - { every: [ 10s, 20s ], do: [ "message{m=hi}" ] }
+                on-enter:
+                  - { match: stone, do: [ "message{m=hi}" ] }
+                on-break:
+                  - { every: 10s, do: [ "message{m=hi}" ] }
+                """));
+        assertProblem(problems, "variants.v.steps[0].on-enter: doesn't work on a step, only on a mine or variant");
+        assertProblem(problems, "variants.v.steps[0].on-timer: doesn't work on a step");
+        assertProblem(problems, "on-remaining[0]: remaining rules need 'at:'");
+        assertProblem(problems, "on-remaining[1].at[0]: '100%' isn't a percent from 0% to 99%");
+        assertProblem(problems, "on-remaining[2].at[0]: 'half' isn't a percent");
+        assertProblem(problems, "on-timer[0].every: is required");
+        assertProblem(problems, "on-timer[1].every: must be one duration");
+        assertProblem(problems, "on-enter[0].match: only works in on-break and on-place");
+        assertProblem(problems, "on-break[0].every: only works in on-timer");
+    }
+
+    @Test
+    void knowsWhichTriggersWorkWhere() {
+        assertEquals(List.of("break", "reset"), Triggers.kinds(Triggers.Level.BLOCK).stream()
+                .map(Triggers.Kind::name).toList());
+        assertEquals(Triggers.KNOWN, Triggers.kinds(Triggers.Level.MINE).stream().map(Triggers.Kind::name).toList());
+        assertFalse(Triggers.kinds(Triggers.Level.VARIANT).stream().anyMatch(k -> k.name().equals("warning")));
+    }
+}

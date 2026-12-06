@@ -42,6 +42,12 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
         return new RuleContext(trigger, mine, compiled, variant, player, location, blockType, breakEvent, merged);
     }
 
+    /** The same context once the event is over (after a delay), so nothing changes the finished event. */
+    public RuleContext later() {
+        return breakEvent == null ? this
+                : new RuleContext(trigger, mine, compiled, variant, player, location, blockType, null, extra);
+    }
+
     /** The {@code @trigger} target: the player, or "nobody" at the event location. */
     public Target triggerTarget() {
         return new Target(player, player != null ? player.getLocation() : location);
@@ -66,6 +72,8 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
             case "mine.remaining" -> String.valueOf(mine.state().remainingBlocks());
             case "mine.total" -> String.valueOf(mine.state().totalBlocks());
             case "mine.remaining-percent" -> String.valueOf(Math.round(mine.state().remainingPercent()));
+            case "mine.players" -> String.valueOf(org.bukkit.Bukkit.getOnlinePlayers().stream()
+                    .filter(p -> compiled.contains(p.getLocation())).count());
             case "variant.name" -> variant;
             case "block.type" -> blockType == null ? null : blockType.substring(blockType.indexOf(':') + 1)
                     .toLowerCase(Locale.ROOT);

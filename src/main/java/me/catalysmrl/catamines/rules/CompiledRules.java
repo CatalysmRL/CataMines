@@ -53,6 +53,8 @@ public final class CompiledRules {
     private final Map<ResetPlan.StepRef, List<EntryRules>> entries;
     /** Block type ids each {@code blocks:} step places. Pattern and schematic steps aren't listed. */
     private final Map<ResetPlan.StepRef, Set<String>> blockTypes;
+    /** Triggers with at least one rule somewhere in the mine. */
+    private final Set<String> present;
 
     private CompiledRules(Map<String, List<CompiledRule>> mine, Map<String, Map<String, List<CompiledRule>>> variants,
             Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps,
@@ -62,6 +64,11 @@ public final class CompiledRules {
         this.steps = steps;
         this.entries = entries;
         this.blockTypes = blockTypes;
+        Set<String> present = new HashSet<>(mine.keySet());
+        variants.values().forEach(m -> present.addAll(m.keySet()));
+        steps.values().forEach(m -> present.addAll(m.keySet()));
+        entries.values().forEach(list -> list.forEach(e -> present.addAll(e.rules().keySet())));
+        this.present = Set.copyOf(present);
     }
 
     /**
@@ -139,10 +146,7 @@ public final class CompiledRules {
     }
 
     public boolean has(String trigger) {
-        return mine.containsKey(trigger)
-                || variants.values().stream().anyMatch(m -> m.containsKey(trigger))
-                || steps.values().stream().anyMatch(m -> m.containsKey(trigger))
-                || entries.values().stream().flatMap(List::stream).anyMatch(e -> e.rules().containsKey(trigger));
+        return present.contains(trigger);
     }
 
     /**
@@ -268,13 +272,19 @@ public final class CompiledRules {
             }
 
             List<CompiledRule.Line> lines = new ArrayList<>();
+            boolean afterDelay = false;
+            RuleComponents.Action cancelDrops = registry.action("canceldrops");
             for (int i = 0; i < rule.actions().size(); i++) {
                 String linePath = rule.shorthand() ? path : path + ".do[" + i + "]";
                 String source = rule.actions().get(i);
                 try {
                     CompiledRule.Line line = line(source, LineParser.parseAction(source), linePath);
-                    if (line != null)
+                    if (line != null) {
+                        if (afterDelay && line.action() == cancelDrops)
+                            problems.add(linePath + ": canceldrops can't come after a delay (the drops are out by then)");
+                        afterDelay |= line.action() instanceof DelayAction;
                         lines.add(line);
+                    }
                 } catch (LineParser.ParseException e) {
                     problems.add(linePath + ": " + e.getMessage());
                 }
@@ -284,7 +294,9 @@ public final class CompiledRules {
                 return null;
             List<Long> at = rule.at().stream().map(java.time.Duration::toSeconds).toList();
             long cooldown = rule.cooldown() == null ? 0 : rule.cooldown().toMillis();
-            return new CompiledRule(path, mask, conditions, lines, rule.isFinal(), at, cooldown, logger);
+            long every = rule.every() == null ? 0 : Math.max(1, rule.every().toSeconds());
+            return new CompiledRule(path, mask, conditions, lines, rule.isFinal(), at, rule.atPercent(), every, cooldown,
+                    logger);
         }
 
         private @Nullable CompiledRule.Line line(String source, ActionLine parsed, String path) {
@@ -292,6 +304,10 @@ public final class CompiledRules {
             if (action == null) {
                 problems.add(path + ": unknown action '" + parsed.action().name() + "' ("
                         + String.join(", ", registry.actionNames()) + ")");
+                return null;
+            }
+            if (action instanceof DelayAction && (parsed.targeter() != null || !parsed.conditions().isEmpty())) {
+                problems.add(path + ": a delay takes no @targeter or ?conditions, it only waits");
                 return null;
             }
             Args actionArgs = validated(new Args(parsed.action().args()), action::validate, path, parsed.action().name());

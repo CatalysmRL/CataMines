@@ -2,8 +2,10 @@ package me.catalysmrl.catamines.rules;
 
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
+import me.catalysmrl.catamines.engine.rules.Ticks;
 import me.catalysmrl.catamines.model.LibraryRule;
 import org.bukkit.Location;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
@@ -13,11 +15,14 @@ import java.util.Set;
 /**
  * {@code rule{r=name, param=value}}: runs a rule of {@code rules.yml} for each target. In the called rule,
  * {@code @trigger} is that target and {@code <param.x>} its parameters. Its {@code if:} and {@code cooldown} apply
- * as usual.
+ * as usual. {@code repeat=5, every=1s} runs it several times, {@code <repeat.number>} counting up.
  */
 final class RuleCallAction implements RuleComponents.Action {
 
     private static final String[] NAME = { "r", "rule" };
+    private static final String[] REPEAT = { "repeat" };
+    private static final String[] EVERY = { "every" };
+    private static final int MAX_REPEAT = 1000;
     /** Rules calling rules calling rules...: stop somewhere (a rule calling itself would never end). */
     private static final int MAX_DEPTH = 16;
 
@@ -42,22 +47,43 @@ final class RuleCallAction implements RuleComponents.Action {
         }
 
         Map<String, String> extra = new HashMap<>(ctx.extra());
-        extra.keySet().removeIf(key -> key.startsWith("param.")); // only this rule's parameters
+        extra.keySet().removeIf(key -> key.startsWith("param.") || key.startsWith("repeat.")); // only this call's
         definition.params().forEach((param, fallback) -> {
             // Filled in now, for the caller's target: rule{r=x, finder=<trigger.name>} keeps the finder's name
             String value = args.has(param) ? args.text(ctx, target, param)
                     : fallback == null ? "" : ctx.resolve(fallback, target);
             extra.put("param." + param, value);
         });
+        int times = args.has(REPEAT) ? (int) Math.max(1, Math.min(MAX_REPEAT,
+                Math.round(args.number(ctx, target, 1, REPEAT)))) : 1;
+        long every = args.has(EVERY) ? ticks(args.text(ctx, target, EVERY)) : 0;
+        extra.put("repeat.total", String.valueOf(times));
+
         Location location = target.player() != null ? ctx.location() : target.location();
         RuleContext called = new RuleContext(ctx.trigger(), ctx.mine(), ctx.compiled(), ctx.variant(),
                 target.player(), location, ctx.blockType(), ctx.breakEvent(), extra);
+        for (int i = 1; i <= times; i++) {
+            RuleContext run = called.withExtra(Map.of("repeat.number", String.valueOf(i)));
+            if (i == 1 || every <= 0) {
+                runNow(rule, run);
+            } else {
+                RuleContext later = run.later();
+                CataMines.getInstance().getRuleTasks().later(later, every * (i - 1), () -> runNow(rule, later));
+            }
+        }
+    }
+
+    private void runNow(CompiledRule rule, RuleContext called) {
         depth++;
         try {
             RuleEvaluator.run(List.of(rule), called);
         } finally {
             depth--;
         }
+    }
+
+    private static long ticks(@Nullable String time) {
+        return time == null ? 0 : Ticks.parse(time).orElse(0);
     }
 
     @Override
@@ -73,7 +99,17 @@ final class RuleCallAction implements RuleComponents.Action {
         }
         Set<String> allowed = new java.util.HashSet<>(definition.params().keySet());
         allowed.addAll(List.of(NAME));
+        allowed.addAll(List.of(REPEAT));
+        allowed.addAll(List.of(EVERY));
         args.allowOnly(allowed);
+        args.requireNumber(1, MAX_REPEAT, REPEAT);
+        String every = args.raw(EVERY);
+        if (every != null) {
+            if (!args.has(REPEAT))
+                throw new IllegalArgumentException("'every' needs 'repeat'");
+            if (!every.contains("<") && !every.contains("%") && Ticks.parse(every).orElse(0) <= 0)
+                throw new IllegalArgumentException("'every' must be a time, like 20 (ticks), 2s or 1m");
+        }
         definition.params().forEach((param, fallback) -> {
             if (fallback == null && !args.has(param))
                 throw new IllegalArgumentException("rule '" + name + "' needs '" + param + "'");

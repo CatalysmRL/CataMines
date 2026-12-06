@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.rules;
 
 import com.sk89q.worldedit.function.mask.Mask;
 import com.sk89q.worldedit.math.BlockVector3;
+import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,12 +29,16 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
     private final List<Line> lines;
     private final boolean isFinal;
     private final List<Long> atSeconds;
+    private final List<Double> atPercent;
+    private final long everySeconds;
     private final long cooldownMillis;
     private final Logger logger;
 
     /** @param id where the rule is in the mine file, for its cooldown */
     CompiledRule(String id, @Nullable Mask match, List<Condition> conditions, List<Line> lines, boolean isFinal,
-            List<Long> atSeconds, long cooldownMillis, Logger logger) {
+            List<Long> atSeconds, List<Double> atPercent, long everySeconds, long cooldownMillis, Logger logger) {
+        this.atPercent = List.copyOf(atPercent);
+        this.everySeconds = everySeconds;
         this.id = id;
         this.cooldownMillis = cooldownMillis;
         this.match = match;
@@ -47,6 +52,16 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
     /** {@code on-warning} only: seconds before the reset at which this rule fires. */
     public List<Long> atSeconds() {
         return atSeconds;
+    }
+
+    /** {@code on-remaining} only: percents of blocks left at which this rule fires, highest first. */
+    public List<Double> atPercent() {
+        return atPercent;
+    }
+
+    /** {@code on-timer} only: how often this rule fires, in seconds. */
+    public long everySeconds() {
+        return everySeconds;
     }
 
     @Override
@@ -77,7 +92,28 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
             long now = System.currentTimeMillis();
             ctx.mine().startCooldown(cooldownKey(ctx), now + cooldownMillis, now);
         }
-        for (Line line : lines) {
+        runFrom(ctx, 0);
+    }
+
+    /** Runs the lines from {@code start}; a {@code delay} line schedules the rest. */
+    private void runFrom(RuleContext ctx, int start) {
+        for (int i = start; i < lines.size(); i++) {
+            Line line = lines.get(i);
+            if (line.action() instanceof DelayAction delay) {
+                long ticks;
+                try {
+                    ticks = delay.ticks(ctx, line.actionArgs());
+                } catch (RuntimeException e) {
+                    logger.log(Level.WARNING, "Rule line failed in mine " + ctx.mine().name() + ": " + line.source(), e);
+                    return;
+                }
+                if (ticks <= 0 || i + 1 == lines.size())
+                    continue;
+                int next = i + 1;
+                RuleContext later = ctx.later();
+                CataMines.getInstance().getRuleTasks().later(later, ticks, () -> runFrom(later, next));
+                return;
+            }
             try {
                 for (RuleContext.Target target : line.targeter().targets(ctx, line.targeterArgs())) {
                     boolean allowed = true;

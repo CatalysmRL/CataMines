@@ -24,6 +24,11 @@ public final class RuleDispatcher {
     public static final String BREAK = "break";
     public static final String RESET = "reset";
     public static final String WARNING = "warning";
+    public static final String PLACE = "place";
+    public static final String ENTER = "enter";
+    public static final String LEAVE = "leave";
+    public static final String REMAINING = "remaining";
+    public static final String TIMER = "timer";
 
     private RuleDispatcher() {
     }
@@ -69,6 +74,58 @@ public final class RuleDispatcher {
                 null, null, Map.of(
                         "warning.seconds", String.valueOf(seconds)));
         RuleEvaluator.run(rules, ctx);
+    }
+
+    /** A player placed a block inside the mine. */
+    public static void firePlace(org.bukkit.event.block.BlockPlaceEvent event, Mine mine, CompiledMine compiled) {
+        ResetPlan plan = mine.currentPlan();
+        List<CompiledRule> rules = compiled.rules().forPlan(PLACE, plan);
+        if (rules.isEmpty())
+            return;
+        Block block = event.getBlockPlaced();
+        RuleEvaluator.run(rules, new RuleContext(PLACE, mine, compiled, firstVariant(plan), event.getPlayer(),
+                block.getLocation(), BukkitAdapter.asBlockType(block.getType()).id(), null, Map.of()));
+    }
+
+    /** {@code on-enter} or {@code on-leave}: a player walked or teleported into or out of the mine. */
+    public static void firePresence(String trigger, Mine mine, CompiledMine compiled, Player player, Location at) {
+        ResetPlan plan = mine.currentPlan();
+        List<CompiledRule> rules = compiled.rules().forPlan(trigger, plan);
+        if (!rules.isEmpty())
+            RuleEvaluator.run(rules, new RuleContext(trigger, mine, compiled, firstVariant(plan), player,
+                    at, null, null, Map.of()));
+    }
+
+    /**
+     * A break took the blocks left from {@code before} to {@code after} percent: runs the {@code on-remaining}
+     * rules with a percent in between.
+     */
+    public static void fireRemaining(BlockBreakEvent event, Mine mine, CompiledMine compiled, double before,
+            double after) {
+        ResetPlan plan = mine.currentPlan();
+        List<CompiledRule> rules = compiled.rules().forPlan(REMAINING, plan).stream()
+                .filter(rule -> rule.atPercent().stream().anyMatch(p -> before > p && after <= p))
+                .toList();
+        if (rules.isEmpty())
+            return;
+        Block block = event.getBlock();
+        RuleEvaluator.run(rules, new RuleContext(REMAINING, mine, compiled, firstVariant(plan), event.getPlayer(),
+                block.getLocation(), null, null, Map.of()));
+    }
+
+    /** {@code second} seconds since the server started: runs the {@code on-timer} rules due now. */
+    public static void fireTimer(Mine mine, CompiledMine compiled, long second) {
+        ResetPlan plan = mine.currentPlan();
+        List<CompiledRule> rules = compiled.rules().forPlan(TIMER, plan).stream()
+                .filter(rule -> second % rule.everySeconds() == 0)
+                .toList();
+        if (!rules.isEmpty())
+            RuleEvaluator.run(rules, new RuleContext(TIMER, mine, compiled, firstVariant(plan), null,
+                    center(compiled, plan), null, null, Map.of()));
+    }
+
+    private static @Nullable String firstVariant(ResetPlan plan) {
+        return plan.variants().isEmpty() ? null : plan.variants().getFirst();
     }
 
     /** Center of the first region the plan filled (or of the mine's first region). */
