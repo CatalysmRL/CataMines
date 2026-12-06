@@ -116,6 +116,34 @@ public final class DropsMenu extends PagedMenu<Integer> {
                             + " match-by " + next.name().toLowerCase(java.util.Locale.ROOT),
                             d -> RuleScope.withEntry(d, variant, stepIndex, block, e -> e.withMatchBy(next)));
                 });
+        BlockEntry current = entry().orElseThrow();
+        set(bar() + 4, Icons.item(Material.IRON_PICKAXE, Icons.DROPS_HARDNESS, player,
+                MineMenus.number(current.hardness())), type -> {
+                    if (type.isRightClick()) {
+                        editEntry("hardness 1", e -> e.withHardness(BlockEntry.DEFAULT_HARDNESS));
+                    } else if (allowed("set", mine)) {
+                        ask(Message.GUI_PROMPT_HARDNESS, answer -> {
+                            Double typed = MineMenus.parsePositive(answer);
+                            if (typed == null || typed < 0.01 || typed > 1000)
+                                Message.GUI_INVALID_NUMBER.send(player, answer);
+                            else
+                                editEntry("hardness " + MineMenus.number(typed), e -> e.withHardness(typed));
+                        });
+                    }
+                });
+        set(bar() + 5, Icons.item(Material.ANVIL, Icons.DROPS_HITS, player, String.valueOf(current.hits())), type -> {
+            if (type.isRightClick()) {
+                editEntry("hits 1", e -> e.withHits(BlockEntry.DEFAULT_HITS));
+            } else if (allowed("set", mine)) {
+                ask(Message.GUI_PROMPT_HITS, answer -> {
+                    Double typed = MineMenus.parsePositive(answer);
+                    if (typed == null || typed != Math.floor(typed) || typed > 10000)
+                        Message.GUI_INVALID_NUMBER.send(player, answer);
+                    else
+                        editEntry("hits " + typed.intValue(), e -> e.withHits(typed.intValue()));
+                });
+            }
+        });
         RollMode roll = drops.roll();
         set(bar() + 7, Icons.item(Material.COMPARATOR, Icons.DROPS_ROLL, player, roll.toString(),
                 MineMenus.rollDescription(roll, MineMenus.Group.DROPS, player)), type -> {
@@ -243,6 +271,11 @@ public final class DropsMenu extends PagedMenu<Integer> {
                 (d, lines) -> RuleScope.withEntry(d, variant, stepIndex, block, e -> index >= e.drops().items().size()
                         ? e : e.withDrops(e.drops().withItem(index, e.drops().items().get(index).withConditions(lines)))))
                 .open();
+    }
+
+    private void editEntry(String what, UnaryOperator<BlockEntry> change) {
+        editMine(mine, "set", "variant " + variant + " step " + (stepIndex + 1) + " " + block + " " + what,
+                d -> RuleScope.withEntry(d, variant, stepIndex, block, change));
     }
 
     private void editItem(int index, String what, Drops.Item item) {

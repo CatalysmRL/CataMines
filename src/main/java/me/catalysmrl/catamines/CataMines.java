@@ -38,6 +38,7 @@ public final class CataMines extends JavaPlugin {
     private final RuleRegistry ruleRegistry = new RuleRegistry();
     private MineRegistry mineRegistry;
     private ItemLibrary itemLibrary;
+    private me.catalysmrl.catamines.reset.BlockHealth blockHealth;
     private me.catalysmrl.catamines.rules.RuleLibrary ruleLibrary;
     private final me.catalysmrl.catamines.rules.RuleTasks ruleTasks = new me.catalysmrl.catamines.rules.RuleTasks(this);
     private MineResetter resetter;
@@ -98,7 +99,8 @@ public final class CataMines extends JavaPlugin {
         });
         resetScheduler = new ResetScheduler(this, mineRegistry, resetter);
         resetScheduler.start();
-        getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter), this);
+        blockHealth = new me.catalysmrl.catamines.reset.BlockHealth(this);
+        getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter, blockHealth), this);
         getServer().getPluginManager().registerEvents(
                 new me.catalysmrl.catamines.reset.PresenceListener(mineRegistry, resetter), this);
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
@@ -127,6 +129,8 @@ public final class CataMines extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (blockHealth != null)
+            blockHealth.clear();
         if (resetScheduler != null)
             resetScheduler.stop();
         if (resetter != null)
@@ -188,6 +192,10 @@ public final class CataMines extends JavaPlugin {
             getLogger().log(Level.WARNING, "Could not read config.yml", e);
             return List.of("config.yml: can't read file: " + e.getMessage());
         }
+    }
+
+    public me.catalysmrl.catamines.reset.BlockHealth getBlockHealth() {
+        return blockHealth;
     }
 
     public ItemLibrary getItemLibrary() {

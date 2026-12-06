@@ -44,15 +44,15 @@ public final class MineReader {
             "variants", "variants-roll", "reset", "settings");
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "steps", "steps-roll");
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "replace");
-    private static final Set<String> BLOCK_KEYS = Set.of("block", "chance", "drops", "match-by");
+    private static final Set<String> BLOCK_KEYS = Set.of("block", "chance", "drops", "match-by", "hardness", "hits");
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
     private static final Set<String> DROP_KEYS = Set.of("item", "amount", "chance", "fortune", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
     private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "else", "final", "at", "every", "cooldown");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining-below");
     private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
-            "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text", "actionbar-text",
-            "actionbar", "break-requires", "break-denied");
+            "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text", "countdown",
+            "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied", "hit-display", "hit-text");
 
     private final List<String> problems = new ArrayList<>();
 
@@ -268,10 +268,22 @@ public final class MineReader {
 
         Boolean warnings = optionalBool(map, "warnings", path);
         Boolean resetMessage = optionalBool(map, "reset-message", path);
-        Boolean actionbar = optionalBool(map, "actionbar", path);
-        if (map.get("actionbar") instanceof Map<?, ?>)
-            problem(path + ".actionbar", "is now true or false; the text goes in actionbar-text and the distance in "
-                    + "broadcast-distance");
+        MineSettings.Countdown countdown = null;
+        if (map.containsKey("countdown")) {
+            countdown = choice(map, "countdown", path, MineSettings.Countdown.class, null);
+            failed |= countdown == null;
+        }
+        // Older files: actionbar: true/false
+        if (map.get("actionbar") instanceof Map<?, ?>) {
+            problem(path + ".actionbar", "is now countdown: actionbar; the text goes in countdown-text and the "
+                    + "distance in broadcast-distance");
+        } else if (map.containsKey("actionbar")) {
+            if (map.containsKey("countdown"))
+                problem(path + ".actionbar", "is the old name of countdown; keep only countdown");
+            Boolean on = optionalBool(map, "actionbar", path);
+            if (on != null && countdown == null)
+                countdown = on ? MineSettings.Countdown.ACTIONBAR : MineSettings.Countdown.NONE;
+        }
         List<Duration> warningTimes = null;
         if (map.containsKey("warning-times")) {
             warningTimes = durations(map.get("warning-times"), path + ".warning-times");
@@ -286,7 +298,13 @@ public final class MineReader {
         }
         String warningText = map.containsKey("warning-text") ? string(map, "warning-text", path, null) : null;
         String resetText = map.containsKey("reset-text") ? string(map, "reset-text", path, null) : null;
-        String actionbarText = map.containsKey("actionbar-text") ? string(map, "actionbar-text", path, null) : null;
+        String countdownText = map.containsKey("countdown-text") ? string(map, "countdown-text", path, null) : null;
+        if (map.containsKey("actionbar-text")) {
+            if (map.containsKey("countdown-text"))
+                problem(path + ".actionbar-text", "is the old name of countdown-text; keep only countdown-text");
+            else
+                countdownText = string(map, "actionbar-text", path, null);
+        }
 
         List<String> breakRequires = null;
         if (map.containsKey("break-requires")) {
@@ -295,11 +313,17 @@ public final class MineReader {
             failed |= breakRequires == null;
         }
         String breakDenied = map.containsKey("break-denied") ? string(map, "break-denied", path, null) : null;
+        MineSettings.HitDisplay hitDisplay = null;
+        if (map.containsKey("hit-display")) {
+            hitDisplay = choice(map, "hit-display", path, MineSettings.HitDisplay.class, null);
+            failed |= hitDisplay == null;
+        }
+        String hitText = map.containsKey("hit-text") ? string(map, "hit-text", path, null) : null;
 
         if (failed || problemCount() > before)
             return null;
         return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
-                resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+                resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText, hitDisplay, hitText);
     }
 
     /** null if not set; reports values that aren't true/false. */
@@ -503,8 +527,20 @@ public final class MineReader {
         Triggers triggers = triggers(map, path, Triggers.Level.BLOCK);
         Drops drops = map.containsKey("drops") ? drops(map.get("drops"), path + ".drops") : Drops.NONE;
         BlockEntry.MatchBy matchBy = choice(map, "match-by", path, BlockEntry.MatchBy.class, BlockEntry.MatchBy.TYPE);
-        return block == null || chance == null || drops == null || matchBy == null ? null
-                : new BlockEntry(block, chance, triggers, drops, matchBy);
+        Double hardness = number(map, "hardness", path, BlockEntry.DEFAULT_HARDNESS);
+        if (hardness != null && (hardness < 0.01 || hardness > 1000)) {
+            problem(path + ".hardness", "must be between 0.01 and 1000 (1 = normal, 2 = twice as long)");
+            hardness = null;
+        }
+        Integer hits = integer(map, "hits", path, BlockEntry.DEFAULT_HITS);
+        if (hits != null && (hits < 1 || hits > 10000)) {
+            problem(path + ".hits", "must be between 1 and 10000");
+            hits = null;
+        }
+        if (hits != null && hits == 1 && !triggers.get("hit").isEmpty())
+            problem(path + ".on-hit", "only runs for blocks with hits: 2 or more (the last hit is on-break)");
+        return block == null || chance == null || drops == null || matchBy == null || hardness == null || hits == null
+                ? null : new BlockEntry(block, chance, triggers, drops, matchBy, hardness, hits);
     }
 
     /**

@@ -6,26 +6,40 @@ import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.SortedSet;
+import java.util.UUID;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Time-based work on the main thread, checked every tick: timer resets, {@code on-warning} rules and the
- * {@code settings.actionbar} timer. Warnings and the action bar update on the same tick, the moment the seconds left
- * change, so all countdowns stay in step.
+ * {@code settings.countdown} (action bar or boss bar). Warnings and the countdown update on the same tick, the moment
+ * the seconds left change, so all countdowns stay in step.
  */
 public final class ResetScheduler {
 
-    /** How often the action bar is resent while the seconds left don't change (it fades after a few seconds). */
-    private static final long ACTIONBAR_REFRESH_TICKS = 20L;
+    /**
+     * How often the countdown is resent while the seconds left don't change (the action bar fades after a few
+     * seconds; the boss bar also picks up players who came close or left).
+     */
+    private static final long COUNTDOWN_REFRESH_TICKS = 20L;
+    /** How often a boss bar countdown moves in between, so it empties smoothly. */
+    private static final long BOSSBAR_MOVE_TICKS = 2L;
 
     private final Plugin plugin;
     private final MineRegistry registry;
@@ -34,8 +48,10 @@ public final class ResetScheduler {
     private final Map<String, Long> firstSeen = new ConcurrentHashMap<>();
     /** Seconds left at the previous tick, per mine, to notice when a warning time is passed. */
     private final Map<String, Long> lastSecondsLeft = new ConcurrentHashMap<>();
-    /** The tick each mine's action bar was last sent. */
-    private final Map<String, Long> lastActionbar = new ConcurrentHashMap<>();
+    /** The tick each mine's countdown was last sent. */
+    private final Map<String, Long> lastCountdown = new ConcurrentHashMap<>();
+    /** Boss bar countdowns per mine, by the player who sees them. */
+    private final Map<String, Map<UUID, BossBar>> bossBars = new HashMap<>();
     private BukkitTask task;
     private long ticks;
 
@@ -54,6 +70,8 @@ public final class ResetScheduler {
         if (task != null)
             task.cancel();
         task = null;
+        for (String mine : List.copyOf(bossBars.keySet()))
+            hideBossBars(mine);
     }
 
     private void tick() {
@@ -73,10 +91,19 @@ public final class ResetScheduler {
             }
             if (ticks % 20 == 0)
                 timer(mine, ticks / 20);
-            Long lastBar = lastActionbar.get(mine.name());
-            if (changed || lastBar == null || ticks - lastBar >= ACTIONBAR_REFRESH_TICKS) {
-                lastActionbar.put(mine.name(), ticks);
-                showActionbar(mine);
+            Long lastBar = lastCountdown.get(mine.name());
+            if (changed || lastBar == null || ticks - lastBar >= COUNTDOWN_REFRESH_TICKS) {
+                lastCountdown.put(mine.name(), ticks);
+                showCountdown(mine);
+            } else if (ticks % BOSSBAR_MOVE_TICKS == 0) {
+                moveBossBars(mine, now);
+            }
+        }
+        // Deleted or renamed mines
+        if (ticks % 20 == 0) {
+            for (String name : List.copyOf(bossBars.keySet())) {
+                if (registry.get(name).isEmpty())
+                    hideBossBars(name);
             }
         }
     }
@@ -123,17 +150,72 @@ public final class ResetScheduler {
             RuleDispatcher.fireTimer(mine, compiled, second);
     }
 
-    private void showActionbar(Mine mine) {
+    private void showCountdown(Mine mine) {
         CompiledMine compiled = compiled(mine);
-        if (compiled == null)
-            return;
+        long now = System.currentTimeMillis();
+        OptionalLong left = secondsUntilReset(mine, now);
         // A reset countdown, so only for mines with a timer
-        if (!MineSettings.on(compiled.definition().settings().actionbar())
-                || compiled.definition().reset().timer() == null)
+        MineSettings.Countdown mode = compiled == null || left.isEmpty() ? null
+                : compiled.definition().settings().countdown();
+        if (mode != MineSettings.Countdown.BOSSBAR)
+            hideBossBars(mine.name());
+        if (mode == MineSettings.Countdown.ACTIONBAR) {
+            Broadcasts.forPlayersNear(compiled, player -> player.sendActionBar(
+                    Broadcasts.countdown(mine, compiled, player, left.getAsLong())));
+        } else if (mode == MineSettings.Countdown.BOSSBAR) {
+            float progress = progress(mine, now, left.getAsLong());
+            Map<UUID, BossBar> bars = bossBars.computeIfAbsent(mine.name(), k -> new HashMap<>());
+            Set<UUID> near = new HashSet<>();
+            Broadcasts.forPlayersNear(compiled, player -> {
+                near.add(player.getUniqueId());
+                Component text = Broadcasts.countdown(mine, compiled, player, left.getAsLong());
+                BossBar bar = bars.computeIfAbsent(player.getUniqueId(),
+                        k -> BossBar.bossBar(text, progress, BossBar.Color.GREEN, BossBar.Overlay.PROGRESS));
+                bar.name(text);
+                bar.progress(progress);
+                player.showBossBar(bar); // nothing happens if they see it already; shows it again after a rejoin
+            });
+            for (Iterator<Map.Entry<UUID, BossBar>> it = bars.entrySet().iterator(); it.hasNext(); ) {
+                Map.Entry<UUID, BossBar> entry = it.next();
+                if (!near.contains(entry.getKey())) {
+                    hide(entry.getKey(), entry.getValue());
+                    it.remove();
+                }
+            }
+        }
+    }
+
+    /** Moves a mine's boss bars between two full updates. */
+    private void moveBossBars(Mine mine, long now) {
+        Map<UUID, BossBar> bars = bossBars.get(mine.name());
+        if (bars == null || bars.isEmpty())
             return;
-        OptionalLong left = secondsUntilReset(mine, System.currentTimeMillis());
-        if (left.isPresent())
-            Broadcasts.actionbar(mine, compiled, left.getAsLong());
+        OptionalLong left = secondsUntilReset(mine, now);
+        if (left.isEmpty())
+            return;
+        float progress = progress(mine, now, left.getAsLong());
+        bars.values().forEach(bar -> bar.progress(progress));
+    }
+
+    /** How full the boss bar is: 1 right after a reset, 0 when the next one is due. */
+    private float progress(Mine mine, long now, long secondsLeft) {
+        Duration timer = mine.definition().reset().timer();
+        OptionalLong next = nextReset(mine, now);
+        if (secondsLeft == 0 || timer == null || timer.isZero() || next.isEmpty())
+            return 0;
+        return Math.clamp((next.getAsLong() - now) / (float) timer.toMillis(), 0f, 1f);
+    }
+
+    private void hideBossBars(String mine) {
+        Map<UUID, BossBar> bars = bossBars.remove(mine);
+        if (bars != null)
+            bars.forEach(ResetScheduler::hide);
+    }
+
+    private static void hide(UUID viewer, BossBar bar) {
+        Player player = Bukkit.getPlayer(viewer);
+        if (player != null)
+            player.hideBossBar(bar);
     }
 
     private CompiledMine compiled(Mine mine) {

@@ -25,6 +25,7 @@ public final class TriggersMenu extends Menu {
 
     private static final Map<String, Look> LOOKS = Map.of(
             "break", new Look(Material.IRON_PICKAXE, Icons.RULES_BREAK),
+            "hit", new Look(Material.ANVIL, Icons.RULES_HIT),
             "place", new Look(Material.BRICKS, Icons.RULES_PLACE),
             "enter", new Look(Material.OAK_DOOR, Icons.RULES_ENTER),
             "leave", new Look(Material.IRON_DOOR, Icons.RULES_LEAVE),
@@ -34,7 +35,7 @@ public final class TriggersMenu extends Menu {
             "reset", new Look(Material.CLOCK, Icons.RULES_RESET));
 
     /** Triggers caused by a player; the rest are mine events. */
-    private static final Set<String> PLAYER_TRIGGERS = Set.of("break", "place", "enter", "leave");
+    private static final Set<String> PLAYER_TRIGGERS = Set.of("break", "hit", "place", "enter", "leave");
 
     private final String mine;
     private final RuleScope scope;

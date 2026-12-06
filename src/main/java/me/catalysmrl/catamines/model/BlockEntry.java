@@ -8,9 +8,15 @@ import java.util.Objects;
  * @param block   WorldEdit block input incl. states and NBT, kept exactly as written
  * @param chance  relative weight within the step
  * @param drops   custom drops when the block is broken
- * @param matchBy how a broken block is recognized as this entry
+ * @param matchBy  how a broken block is recognized as this entry
+ * @param hardness how long one hit takes compared to normal: 2 = twice as long, 0.5 = half
+ * @param hits     how many times the block must be mined before it breaks
  */
-public record BlockEntry(String block, double chance, Triggers triggers, Drops drops, MatchBy matchBy) {
+public record BlockEntry(String block, double chance, Triggers triggers, Drops drops, MatchBy matchBy,
+        double hardness, int hits) {
+
+    public static final double DEFAULT_HARDNESS = 1;
+    public static final int DEFAULT_HITS = 1;
 
     /** How a broken block is recognized as an entry (for its rules, drops and the blocks-left count). */
     public enum MatchBy {
@@ -29,6 +35,10 @@ public record BlockEntry(String block, double chance, Triggers triggers, Drops d
         Objects.requireNonNull(matchBy);
     }
 
+    public BlockEntry(String block, double chance, Triggers triggers, Drops drops, MatchBy matchBy) {
+        this(block, chance, triggers, drops, matchBy, DEFAULT_HARDNESS, DEFAULT_HITS);
+    }
+
     public BlockEntry(String block, double chance, Triggers triggers, Drops drops) {
         this(block, chance, triggers, drops, MatchBy.TYPE);
     }
@@ -38,18 +48,26 @@ public record BlockEntry(String block, double chance, Triggers triggers, Drops d
     }
 
     public BlockEntry withChance(double chance) {
-        return new BlockEntry(block, chance, triggers, drops, matchBy);
+        return new BlockEntry(block, chance, triggers, drops, matchBy, hardness, hits);
     }
 
     public BlockEntry withDrops(Drops drops) {
-        return new BlockEntry(block, chance, triggers, drops, matchBy);
+        return new BlockEntry(block, chance, triggers, drops, matchBy, hardness, hits);
     }
 
     public BlockEntry withTriggers(Triggers triggers) {
-        return new BlockEntry(block, chance, triggers, drops, matchBy);
+        return new BlockEntry(block, chance, triggers, drops, matchBy, hardness, hits);
     }
 
     public BlockEntry withMatchBy(MatchBy matchBy) {
-        return new BlockEntry(block, chance, triggers, drops, matchBy);
+        return new BlockEntry(block, chance, triggers, drops, matchBy, hardness, hits);
+    }
+
+    public BlockEntry withHardness(double hardness) {
+        return new BlockEntry(block, chance, triggers, drops, matchBy, hardness, hits);
+    }
+
+    public BlockEntry withHits(int hits) {
+        return new BlockEntry(block, chance, triggers, drops, matchBy, hardness, hits);
     }
 }

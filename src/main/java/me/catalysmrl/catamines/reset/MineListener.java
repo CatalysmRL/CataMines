@@ -29,9 +29,13 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDamageAbortEvent;
+import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
@@ -62,11 +66,14 @@ public final class MineListener implements Listener {
     private final Plugin plugin;
     private final MineRegistry registry;
     private final MineResetter resetter;
+    private final BlockHealth blockHealth;
 
-    public MineListener(Plugin plugin, MineRegistry registry, MineResetter resetter) {
+    public MineListener(Plugin plugin, MineRegistry registry, MineResetter resetter, BlockHealth blockHealth) {
         this.plugin = plugin;
         this.registry = registry;
         this.resetter = resetter;
+        this.blockHealth = blockHealth;
+        plugin.getServer().getScheduler().runTaskTimer(plugin, this::lookAround, 1, 1);
     }
 
     /** A block of a mine together with the step that placed it and its block entry (if the step has a block list). */
@@ -84,21 +91,124 @@ public final class MineListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void checkRequirements(BlockBreakEvent event) {
         Hit hit = find(event);
-        if (hit == null || hit.compiled().breakRequires().isEmpty())
+        if (hit == null)
             return;
         Player player = event.getPlayer();
-        if (player.hasPermission(BYPASS_REQUIREMENTS))
-            return;
-        RuleContext ctx = RuleDispatcher.blockContext(event, hit.mine(), hit.compiled(), hit.step().variant());
-        for (CompiledRule.Condition condition : hit.compiled().breakRequires()) {
-            if (!condition.test(ctx, ctx.triggerTarget())) {
-                event.setCancelled(true);
-                String denied = hit.compiled().definition().settings().activeBreakDenied();
-                if (denied != null)
-                    player.sendMessage(Lang.get().parse(ctx.resolve(denied, ctx.triggerTarget()), player));
-                return;
+        if (!hit.compiled().breakRequires().isEmpty() && !player.hasPermission(BYPASS_REQUIREMENTS)) {
+            RuleContext ctx = RuleDispatcher.blockContext(event, hit.mine(), hit.compiled(), hit.step().variant());
+            for (CompiledRule.Condition condition : hit.compiled().breakRequires()) {
+                if (!condition.test(ctx, ctx.triggerTarget())) {
+                    event.setCancelled(true);
+                    String denied = hit.compiled().definition().settings().activeBreakDenied();
+                    if (denied != null)
+                        player.sendMessage(Lang.get().parse(ctx.resolve(denied, ctx.triggerTarget()), player));
+                    return;
+                }
             }
         }
+        countHit(event, hit);
+    }
+
+    /**
+     * {@code hits:} every hit but the last is a cancelled break: no rules but {@code on-hit}, no drops, the block
+     * stays (cracked) and the tool still wears down. Creative mode breaks blocks right away.
+     */
+    private void countHit(BlockBreakEvent event, Hit hit) {
+        CompiledRules.Entry entry = hit.entry();
+        Player player = event.getPlayer();
+        if (entry == null || entry.hits() <= 1 || player.getGameMode() == GameMode.CREATIVE)
+            return;
+        Block block = event.getBlock();
+        int hits = blockHealth.hit(hit.mine(), block, BukkitAdapter.asBlockType(block.getType()).id(), entry.hits());
+        if (hits >= entry.hits()) {
+            blockHealth.broken(player);
+            return; // this one breaks it
+        }
+        event.setCancelled(true);
+        player.damageItemStack(org.bukkit.inventory.EquipmentSlot.HAND, 1);
+        RuleDispatcher.fireHit(event, hit.mine(), hit.compiled(), hit.step(), entry, hits, entry.hits());
+        blockHealth.show(player, block, entry.hits() - hits, entry.hits(), hit.compiled().definition().settings());
+    }
+
+    /**
+     * {@code hardness:} a player starts digging a block. Their break speed is usually already scaled for it (they
+     * looked at it first, see {@link #lookAround}), so a tool that is still fast enough breaks it at once.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDig(BlockDamageEvent event) {
+        Player player = event.getPlayer();
+        if (player.getGameMode() == GameMode.CREATIVE)
+            return;
+        Block block = event.getBlock();
+        Hit hit = find(block.getLocation(), BlockMatcher.Seen.of(block));
+        double hardness = hit == null || hit.entry() == null ? 1 : hit.entry().hardness();
+        blockHealth.setHardness(player, hardness);
+        if (hit != null)
+            blockHealth.startedDigging(player, block);
+    }
+
+    @EventHandler
+    public void onDigAbort(BlockDamageAbortEvent event) {
+        blockHealth.stoppedDigging(event.getPlayer(), event.getBlock());
+    }
+
+    /** The block each player looked at last, so the hardness is only looked up when it changes. */
+    private final Map<java.util.UUID, Block> lookedAt = new java.util.HashMap<>();
+    private final Map<java.util.UUID, Material> lookedAtType = new java.util.HashMap<>();
+
+    /**
+     * Every tick: sets each player's break speed for the hardness of the mine block they look at, before they start
+     * digging, so tools that would break it at once still take the right time.
+     */
+    private void lookAround() {
+        if (!anyHardness()) {
+            if (!lookedAt.isEmpty()) {
+                lookedAt.keySet().stream().map(Bukkit::getPlayer).filter(java.util.Objects::nonNull)
+                        .forEach(blockHealth::clearHardness);
+                lookedAt.clear();
+                lookedAtType.clear();
+            }
+            return;
+        }
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            GameMode mode = player.getGameMode();
+            if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR)
+                continue;
+            org.bukkit.attribute.AttributeInstance range = player.getAttribute(
+                    org.bukkit.attribute.Attribute.BLOCK_INTERACTION_RANGE);
+            Block target = player.getTargetBlockExact((int) Math.ceil(range == null ? 4.5 : range.getValue()));
+            java.util.UUID id = player.getUniqueId();
+            if (java.util.Objects.equals(target, lookedAt.get(id))
+                    && (target == null || target.getType() == lookedAtType.get(id)))
+                continue;
+            lookedAt.put(id, target);
+            lookedAtType.put(id, target == null ? null : target.getType());
+            Hit hit = target == null ? null : find(target.getLocation(), BlockMatcher.Seen.of(target));
+            blockHealth.setHardness(player, hit == null || hit.entry() == null ? 1 : hit.entry().hardness());
+        }
+    }
+
+    private boolean anyHardness() {
+        for (Mine mine : registry.all()) {
+            try {
+                if (resetter.compile(mine).rules().hasHardness())
+                    return true;
+            } catch (CompiledMine.CompileException ignored) {
+            }
+        }
+        return false;
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        blockHealth.clearHardness(event.getPlayer());
+        lookedAt.remove(event.getPlayer().getUniqueId());
+        lookedAtType.remove(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        blockHealth.clearHardness(event.getPlayer()); // in case the server stopped while they were digging
     }
 
     /** HIGHEST: after protection plugins decided, but early enough that rules can still change drops. */

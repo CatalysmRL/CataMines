@@ -33,10 +33,10 @@ class SettingsAndWarningsTest {
                   warnings: true
                   warning-times: [2m, 30s]
                   reset-message: false
-                  actionbar: true
+                  countdown: bossbar
                   broadcast-distance: 15
                   warning-text: "<mine> in <time>"
-                  actionbar-text: "&bresets in <mine.next-reset>"
+                  countdown-text: "&bresets in <mine.next-reset>"
                   break-requires: [ "permission{p=mines.use}", "enchant{e=efficiency, min=3}" ]
                   break-denied: "&cYour tool is too weak!"
                 """), "test");
@@ -48,11 +48,11 @@ class SettingsAndWarningsTest {
         assertEquals(true, s.warnings());
         assertEquals(List.of(java.time.Duration.ofMinutes(2), java.time.Duration.ofSeconds(30)), s.warningTimes());
         assertEquals(false, s.resetMessage());
-        assertEquals(true, s.actionbar());
+        assertEquals(MineSettings.Countdown.BOSSBAR, s.countdown());
         assertEquals(15.0, s.broadcastDistance());
         assertEquals("<mine> in <time>", s.warningText());
         assertNull(s.resetText());
-        assertEquals("&bresets in <mine.next-reset>", s.actionbarText());
+        assertEquals("&bresets in <mine.next-reset>", s.countdownText());
         assertEquals(List.of("permission{p=mines.use}", "enchant{e=efficiency, min=3}"), s.breakRequires());
         assertEquals("&cYour tool is too weak!", s.breakDenied());
     }
@@ -62,7 +62,7 @@ class SettingsAndWarningsTest {
         MineDefinition mine = MineReader.read(mine(VARIANT + """
                 settings:
                   reset-teleport: none
-                  actionbar: true
+                  countdown: actionbar
                   warning-times: [1m, 5s]
                   reset-text: "hi"
                 """), "test");
@@ -89,11 +89,36 @@ class SettingsAndWarningsTest {
                   autopickup: true
                 """));
         assertProblem(problems, "settings.drops-to: 'chest' isn't one of ground, inventory");
-        assertProblem(problems, "settings.actionbar: is now true or false");
+        assertProblem(problems, "settings.actionbar: is now countdown: actionbar");
         assertProblem(problems, "settings.warnings: must be true or false");
         assertProblem(problems, "settings.warning-times[0]: 'soon' isn't a duration");
         assertProblem(problems, "settings.broadcast-distance: must be 0 or more");
         assertProblem(problems, "settings.autopickup: unknown key");
+    }
+
+    @Test
+    void readsTheOldActionbarKeys() throws Exception {
+        MineDefinition mine = MineReader.read(mine(VARIANT + """
+                settings:
+                  actionbar: true
+                  actionbar-text: "<time>"
+                """), "test");
+        assertEquals(MineSettings.Countdown.ACTIONBAR, mine.settings().countdown());
+        assertEquals("<time>", mine.settings().countdownText());
+        String written = MineWriter.write(mine);
+        assertTrue(written.contains("countdown: actionbar"), written);
+        assertTrue(written.contains("countdown-text:"), written);
+        assertFalse(written.contains("actionbar:"), written);
+
+        List<String> problems = problems(mine(VARIANT + """
+                settings:
+                  countdown: bossbar
+                  actionbar: true
+                  countdown-text: a
+                  actionbar-text: b
+                """));
+        assertProblem(problems, "settings.actionbar: is the old name of countdown");
+        assertProblem(problems, "settings.actionbar-text: is the old name of countdown-text");
     }
 
     @Test

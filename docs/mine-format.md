@@ -134,6 +134,26 @@ as `blocks:`.
 | `on-<trigger>` | rules | none | Only fire for this block **as placed by this step**. |
 | `drops` | list or section | none | Custom drops, see below. |
 | `match-by` | `type`, `states`, `nbt` | `type` | Which broken blocks count as this entry (for its rules, drops and the blocks left), see below. |
+| `hardness` | number 0.01-1000 | `1` | How long one hit takes compared to normal: `2` twice as long, `0.5` half. Efficiency, Haste and the tool still count. |
+| `hits` | whole number 1-10000 | `1` | How many times the block must be mined before it breaks, see below. |
+
+**Hardness and hits.** With `hardness`, a player digging the block breaks it slower or faster (the game itself shows
+it, with the normal cracks). With `hits: 5`, mining the block four times only cracks it more; the fifth time it
+breaks. Every hit but the last runs `on-hit` rules (`<hit.number>`, `<hit.left>`, `<hit.total>`) and wears the tool
+down; only the last hit runs `on-break`, gives drops and counts for the blocks left. Everyone near sees the cracks; the
+player hitting it also sees the hits left (`hit-display` in the settings). The damage stays until the block breaks or
+the mine resets, not over restarts. In creative mode blocks break right away. Both work together: `hardness: 2` with
+`hits: 5` is five slow hits.
+
+```yaml
+- block: player_head{profile:{name:"Ruby"}}
+  match-by: nbt
+  chance: 1
+  hardness: 2
+  hits: 5
+  on-hit:
+    - sound{s=block.anvil.land, volume=0.3}
+```
 
 **`match-by`.** By default a broken block is this entry if it has the same type: redstone ore that lit up when it was
 hit is still the `redstone_ore` entry, a log is still the log whatever way it faces. Two entries with the same type
@@ -271,7 +291,7 @@ settings:
   warnings: true                       # chat countdown before a timer reset
   warning-times: [60s, 20s, 5s]
   reset-message: true                  # a message after each reset
-  actionbar: true                      # countdown in the action bar (mines with a timer)
+  countdown: bossbar                   # actionbar | bossbar | none (mines with a timer)
   broadcast-distance: 10
   warning-text: "<aqua><mine> <gray>resets in <green><time>"   # optional, see "Language system"
   break-requires: [ "permission{p=mines.use}" ]
@@ -286,9 +306,11 @@ settings:
 | `warnings` | `false` | Chat countdown at each of `warning-times` before a timer reset. |
 | `warning-times` | 60s, 20s, 5s | When the warnings come. |
 | `reset-message` | `false` | A message after each reset (any cause). |
-| `actionbar` | `false` | A countdown in the action bar, every second, for mines with a reset timer. |
+| `countdown` | `none` | A countdown to the next reset for mines with a reset timer: `actionbar` (above the hotbar), `bossbar` (a boss bar that empties as the reset gets closer) or `none`. Older files with `actionbar: true/false` still load. |
 | `broadcast-distance` | `5` | These three go to players inside the mine or within this many blocks of it. |
-| `warning-text`, `reset-text`, `actionbar-text` | language file | Own texts instead of the language file's `mine.*` texts (the same for every player). `<mine>` is the display name, `<time>`/`<time-short>`/`<time-long>` the time left (see "Times"); rule placeholders like `<mine.next-reset>` work too. |
+| `warning-text`, `reset-text`, `countdown-text` | language file | Own texts instead of the language file's `mine.*` texts (the same for every player). `<mine>` is the display name, `<time>`/`<time-short>`/`<time-long>` the time left (see "Times"); rule placeholders like `<mine.next-reset>` work too. |
+| `hit-display` | `text` | How the hits left of a block with `hits` are shown to the player hitting it: `text` (floating at the block, only they see it), `bossbar`, `actionbar` or `none` (only the cracks). |
+| `hit-text` | language file | Own text for that display instead of `mine.hit`. `<hp>` is the hits left, `<max-hp>` all hits, `<bar>` a bar of them. |
 | `break-requires` | none | Conditions (rule syntax) that must all hold to break a mine block, checked after protection plugins. Bypass: `catamines.bypass.requirements` (not in `catamines.*`). |
 | `break-denied` | none | Message when `break-requires` denies a break. |
 
@@ -299,9 +321,9 @@ All settings are optional. What a mine doesn't set comes from `mine-defaults`, t
 `config.yml` has a `mine-defaults` section with `settings:` and mine-level triggers (`on-reset`, `on-warning`,
 `on-break`), written like in a mine file. They apply to every mine that doesn't set them itself:
 
-- settings key by key: a mine with only `drops-to: inventory` still gets the default action bar;
+- settings key by key: a mine with only `drops-to: inventory` still gets the default countdown;
 - triggers per trigger: a mine with its own `on-reset` doesn't get the default one. `on-warning: []` turns the
-  default warnings off for a mine, `actionbar: off` the default action bar.
+  default warnings off for a mine, `countdown: none` the default countdown.
 
 The defaults are never copied into mine files, so changing them changes every mine that uses them.
 `/cm reload` re-reads them; with problems, the previous defaults stay in use and the problems are listed.
@@ -315,6 +337,7 @@ items have their own `on-drop` (see "Drops").
 | Trigger | Fires when | `@trigger` is | Levels |
 |---|---|---|---|
 | `on-break` | A player breaks a block in the mine. | the player | all |
+| `on-hit` | A player mines a block with `hits` and it doesn't break yet. | the player | all |
 | `on-place` | A player places a block in the mine (if protection allows it). | the player | mine, variant |
 | `on-enter` | A player walks, teleports, respawns or logs in into the mine's regions. | the player | mine, variant |
 | `on-leave` | A player walks or teleports out of them (also when a reset moves them out). Logging out doesn't count. | the player | mine, variant |
@@ -449,7 +472,7 @@ list. Inside a line, values can be quoted with `"` or `'`. CataMines writes line
 Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
 `<var.scope.name>` (a variable, `0` if not set), `<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<mine.players>` (players inside the mine), `<mine.next-reset>` (`4:10`; `-short` and `-long` too; `-` without a
 timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`, `<block.x>`/`.y`/`.z`, the trigger's own
-(like `<warning.time>`, `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command` or `plugin`; `<drop.item>`, `<drop.amount>` in `on-drop`), and PlaceholderAPI `%...%` when installed (for the target's player).
+(like `<warning.time>`, `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command` or `plugin`; `<drop.item>`, `<drop.amount>` in `on-drop`; `<hit.number>`, `<hit.left>`, `<hit.total>` in `on-hit`), and PlaceholderAPI `%...%` when installed (for the target's player).
 
 When nobody triggered the event (`on-reset`), `@trigger` runs the action once without a player: console commands
 work, messages go nowhere. To message players on reset (or warn them), use `@playersNearMine` for everyone in or
@@ -690,9 +713,9 @@ translated for each target player.
 **Mine messages, four layers.** The built-in mine messages (warning, reset message, action bar) are switched on
 with settings (below) and their text is found in this order:
 
-1. the mine's own `settings` (`warning-text`, `reset-text`, `actionbar-text`), for that mine only
+1. the mine's own `settings` (`warning-text`, `reset-text`, `countdown-text`), for that mine only
 2. `mine-defaults.settings` in `config.yml`, for all mines, the same text for every player
-3. the language file (`mine.warning`, `mine.reset`, `mine.actionbar`), translated per player
+3. the language file (`mine.warning`, `mine.reset`, `mine.countdown`), translated per player
 4. the bundled English text
 
 So changing one message for everyone is a single line in `mine-defaults`; translating it means editing the
@@ -705,9 +728,9 @@ settings:
   warnings: false              # chat countdown before a reset
   warning-times: [60s, 20s, 5s]
   reset-message: false         # "<mine> has been reset!"
-  actionbar: false             # countdown in the action bar
+  countdown: none              # actionbar, bossbar or none
   broadcast-distance: 10       # players within this many blocks of the mine see them
-  # warning-text, reset-text, actionbar-text: optional texts (layer 1/2 above)
+  # warning-text, reset-text, countdown-text: optional texts (layer 1/2 above)
 ```
 
 One switch in `mine-defaults` turns a message on for every mine, the same switch in a mine's `settings` for one
@@ -742,8 +765,8 @@ anymore (spaces) gets `_` instead. What carries over:
 | teleport players, reset location | `settings.reset-teleport: top` or `location` with `reset-teleport-location` |
 | warn, warn seconds, warn distance | `warnings`, `reset-message`, `warning-times`, `broadcast-distance` |
 | warn global | a very large `broadcast-distance` (all players in the mine's world) |
-| hotbar | `actionbar` |
-| own messages | `warning-text`, `reset-text`, `actionbar-text`; `%mine%`, `%cm%`, `%seconds%`, `/n` and the like become `<mine>`, `<prefix>`, `<time>`, `<newline>`; "default" uses the language file |
+| hotbar | `countdown: actionbar` |
+| own messages | `warning-text`, `reset-text`, `countdown-text`; `%mine%`, `%cm%`, `%seconds%`, `/n` and the like become `<mine>`, `<prefix>`, `<time>`, `<newline>`; "default" uses the language file |
 | minimum Efficiency level | `break-requires: enchant{e=efficiency, min=N}` |
 
 The mine's own teleport location isn't taken over (`/cm teleport` goes to the top of the mine). Anything that
@@ -763,7 +786,7 @@ step; schematic pastes in one go). The chunks of the next sections are loaded in
 the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes, variables, comparisons,
 rule cooldowns, the rule library, delays and repeats, and the triggers `on-place`, `on-enter`, `on-leave`,
 `on-remaining` and `on-timer`, condition logic (`||`, `&&`, `!`, parentheses) with `else:`, place targeters and effect
-actions, and placed-block tracking (phase 7) are done, and so is the v2 migrator (phase 8). Block entries have `match-by` (type, states or nbt).
+actions, and placed-block tracking (phase 7) are done, and so is the v2 migrator (phase 8). Block entries have `match-by` (type, states or nbt), `hardness` and `hits` (with `on-hit` and `hit-display`).
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.

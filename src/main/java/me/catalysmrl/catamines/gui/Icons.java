@@ -44,7 +44,7 @@ public final class Icons {
     public static final Icon MINE_TIMER = of("gui.mine.timer", "timer");
     public static final Icon MINE_REMAINING = of("gui.mine.remaining-below", "remaining");
     public static final Icon MINE_RESET_CONDITIONS = of("gui.mine.reset-conditions", "timer", "remaining");
-    public static final Icon MINE_SETTINGS = of("gui.mine.settings", "warnings", "reset-message", "actionbar");
+    public static final Icon MINE_SETTINGS = of("gui.mine.settings", "warnings", "reset-message", "countdown");
     public static final Icon MINE_NAME = of("gui.mine.name", "display-name", "mine");
     public static final Icon MINE_RESET = of("gui.mine.reset");
     public static final Icon MINE_TELEPORT = of("gui.mine.teleport");
@@ -77,12 +77,15 @@ public final class Icons {
     public static final Icon DROP = of("gui.drops.drop", "item", "amount", "odds", "fortune", "conditions", "rules");
     public static final Icon DROPS_VANILLA = of("gui.drops.vanilla", "state");
     public static final Icon DROPS_MATCH_BY = of("gui.drops.match-by", "mode", "description");
+    public static final Icon DROPS_HARDNESS = of("gui.drops.hardness", "hardness");
+    public static final Icon DROPS_HITS = of("gui.drops.hits", "hits");
     public static final Icon DROPS_HELP = of("gui.drops.help");
 
     // ---- Rules ----
     public static final Icon MINE_RULES = of("gui.mine.rules", "count");
     public static final Icon VARIANT_RULES = of("gui.variant.rules", "count");
     public static final Icon RULES_BREAK = of("gui.rules.break", "count");
+    public static final Icon RULES_HIT = of("gui.rules.hit", "count");
     public static final Icon RULES_RESET = of("gui.rules.reset", "count");
     public static final Icon RULES_RESET_MINE = of("gui.rules.reset-mine", "count");
     public static final Icon RULES_WARNING = of("gui.rules.warning", "count");
@@ -111,10 +114,11 @@ public final class Icons {
     public static final Icon SETTINGS_WARNINGS = of("gui.settings.warnings", "state", "source");
     public static final Icon SETTINGS_WARNING_TIMES = of("gui.settings.warning-times", "times", "source");
     public static final Icon SETTINGS_RESET_MESSAGE = of("gui.settings.reset-message", "state", "source");
-    public static final Icon SETTINGS_ACTIONBAR = of("gui.settings.actionbar", "state", "source");
+    public static final Icon SETTINGS_COUNTDOWN = of("gui.settings.countdown", "mode", "source");
     public static final Icon SETTINGS_DISTANCE = of("gui.settings.broadcast-distance", "distance", "source");
     public static final Icon SETTINGS_TELEPORT = of("gui.settings.reset-teleport", "mode", "source");
     public static final Icon SETTINGS_DROPS_TO = of("gui.settings.drops-to", "mode", "source");
+    public static final Icon SETTINGS_HIT_DISPLAY = of("gui.settings.hit-display", "mode", "source");
 
     // ---- Confirm ----
     public static final Icon CONFIRM_DELETE = of("gui.confirm.delete", "mine");

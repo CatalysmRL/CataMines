@@ -38,7 +38,8 @@ public final class CompiledRules {
     /**
      * A block entry of a {@code blocks:} step: how broken blocks are recognized as it, its rules and drops.
      */
-    public record Entry(BlockMatcher matcher, Map<String, List<CompiledRule>> rules, @Nullable CompiledDrops drops) {
+    public record Entry(BlockMatcher matcher, Map<String, List<CompiledRule>> rules, @Nullable CompiledDrops drops,
+            double hardness, int hits) {
     }
 
     private final Map<String, List<CompiledRule>> mine;
@@ -51,6 +52,8 @@ public final class CompiledRules {
     private final Map<ResetPlan.StepRef, List<Entry>> entries;
     /** Triggers with at least one rule somewhere in the mine. */
     private final Set<String> present;
+    /** Whether an entry has a hardness other than 1. */
+    private final boolean hasHardness;
 
     private CompiledRules(Map<String, List<CompiledRule>> mine, Map<String, Map<String, List<CompiledRule>>> variants,
             Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps,
@@ -64,6 +67,12 @@ public final class CompiledRules {
         steps.values().forEach(m -> present.addAll(m.keySet()));
         entries.values().forEach(list -> list.forEach(e -> present.addAll(e.rules().keySet())));
         this.present = Set.copyOf(present);
+        this.hasHardness = entries.values().stream().flatMap(List::stream).anyMatch(e -> e.hardness() != 1);
+    }
+
+    /** Whether a block entry of this mine has a {@code hardness} other than 1. */
+    public boolean hasHardness() {
+        return hasHardness;
     }
 
     /** The entry of {@code step} that a broken block is, or null if it's none of them (or a pattern/schematic step). */
@@ -187,7 +196,7 @@ public final class CompiledRules {
                                 + "write the states that tell them apart, or merge them");
                 }
                 list.add(new Entry(matcher, c.triggers(entry.triggers(), entryPath, null),
-                        c.drops(entry.drops(), entryPath + ".drops")));
+                        c.drops(entry.drops(), entryPath + ".drops"), entry.hardness(), entry.hits()));
             }
             // Most specific first: nbt, states, type, and within those the entries that name more states and NBT.
             // The sort is stable, so file order decides the rest.

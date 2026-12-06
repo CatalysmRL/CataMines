@@ -141,13 +141,13 @@ class V2MigratorTest {
         assertEquals(new MineSettings.Position("world", 15.5, 71, 0.5, 90, 10), settings.resetTeleportLocation());
         assertEquals(true, settings.warnings());
         assertEquals(true, settings.resetMessage());
-        assertEquals(true, settings.actionbar());
+        assertEquals(MineSettings.Countdown.ACTIONBAR, settings.countdown());
         assertEquals(10.0, settings.broadcastDistance());
         assertEquals(List.of(Duration.ofSeconds(60), Duration.ofSeconds(20), Duration.ofSeconds(5)),
                 settings.warningTimes());
         assertEquals("<prefix> &b<mine> &7resets in <time-long>!<newline>Get out!", settings.warningText());
         assertNull(settings.resetText(), "default = the language file's text");
-        assertNull(settings.actionbarText());
+        assertNull(settings.countdownText());
         assertEquals(List.of("enchant{e=efficiency, min=3}"), settings.breakRequires());
 
         assertTrue(result.notes().stream().anyMatch(n -> n.contains("dirt")));

@@ -24,9 +24,13 @@ mine-defaults:
     warnings: false              # chat countdown before a timer reset, at warning-times
     warning-times: [60s, 20s, 5s]
     reset-message: false         # a message after each reset
-    actionbar: false             # countdown in the action bar (mines with a timer)
+    countdown: none              # time until the reset (mines with a timer): actionbar, bossbar or none
     broadcast-distance: 5
     # To use the same text for every player instead of the language files, set it here:
     # warning-text: "<aqua><mine> <gray>resets in <green><time>"   (<time> 7:45, <time-short> 7m45s, <time-long> 7 minutes 45 seconds)
     # reset-text: "<aqua><mine> <gray>has been reset!"
-    # actionbar-text: "<green><time>"
+    # countdown-text: "<green><time>"
+    # Blocks that take more than one hit (hits: in a block list) show the hits left to the player hitting them:
+    # text (floating at the block), bossbar, actionbar or none (only the cracks).
+    hit-display: text
+    # hit-text: "<bar> <gray><hp>/<max-hp>"

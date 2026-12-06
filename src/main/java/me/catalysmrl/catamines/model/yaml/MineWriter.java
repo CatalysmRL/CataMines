@@ -99,12 +99,16 @@ public final class MineWriter {
         if (settings.warningTimes() != null)
             map.put("warning-times", settings.warningTimes().stream().map(Durations::format).toList());
         putIfSet(map, "reset-message", settings.resetMessage());
-        putIfSet(map, "actionbar", settings.actionbar());
+        if (settings.countdown() != null)
+            map.put("countdown", choice(settings.countdown()));
         if (settings.broadcastDistance() != null)
             map.put("broadcast-distance", number(settings.broadcastDistance()));
         putIfSet(map, "warning-text", settings.warningText());
         putIfSet(map, "reset-text", settings.resetText());
-        putIfSet(map, "actionbar-text", settings.actionbarText());
+        putIfSet(map, "countdown-text", settings.countdownText());
+        if (settings.hitDisplay() != null)
+            map.put("hit-display", choice(settings.hitDisplay()));
+        putIfSet(map, "hit-text", settings.hitText());
         if (settings.breakRequires() != null)
             map.put("break-requires", new ArrayList<>(settings.breakRequires()));
         if (settings.breakDenied() != null)
@@ -184,6 +188,10 @@ public final class MineWriter {
         map.put("chance", number(entry.chance()));
         if (entry.matchBy() != BlockEntry.MatchBy.TYPE)
             map.put("match-by", choice(entry.matchBy()));
+        if (entry.hardness() != BlockEntry.DEFAULT_HARDNESS)
+            map.put("hardness", number(entry.hardness()));
+        if (entry.hits() != BlockEntry.DEFAULT_HITS)
+            map.put("hits", entry.hits());
         Drops drops = entry.drops();
         if (!drops.isEmpty()) {
             List<Object> items = drops.items().stream().map(MineWriter::dropItem).toList();

@@ -202,6 +202,13 @@ public final class Message {
     public static final Message GUI_TELEPORT_LOCATION = of("gui.value.teleport-location", "location");
     public static final Message GUI_DROPS_GROUND = of("gui.value.drops-ground");
     public static final Message GUI_DROPS_INVENTORY = of("gui.value.drops-inventory");
+    public static final Message GUI_HIT_DISPLAY_TEXT = of("gui.value.hit-display-text");
+    public static final Message GUI_HIT_DISPLAY_BOSSBAR = of("gui.value.hit-display-bossbar");
+    public static final Message GUI_HIT_DISPLAY_ACTIONBAR = of("gui.value.hit-display-actionbar");
+    public static final Message GUI_HIT_DISPLAY_NONE = of("gui.value.hit-display-none");
+    public static final Message GUI_COUNTDOWN_ACTIONBAR = of("gui.value.countdown-actionbar");
+    public static final Message GUI_COUNTDOWN_BOSSBAR = of("gui.value.countdown-bossbar");
+    public static final Message GUI_COUNTDOWN_NONE = of("gui.value.countdown-none");
     public static final Message GUI_INPUT_HINT = of("gui.input.hint", "cancel");
     public static final Message GUI_INPUT_CANCELLED = of("gui.input.cancelled");
     public static final Message GUI_INPUT_TIMEOUT = of("gui.input.timeout");
@@ -242,6 +249,8 @@ public final class Message {
     public static final Message GUI_BLOCK_DROPS_BOTH = of("gui.blocks.drops-both");
     public static final Message GUI_BLOCK_HAS_RULES = of("gui.blocks.has-rules");
     public static final Message GUI_BLOCK_MATCHED_BY = of("gui.blocks.matched-by", "mode");
+    public static final Message GUI_BLOCK_HITS = of("gui.blocks.hits", "hits");
+    public static final Message GUI_BLOCK_HARDNESS = of("gui.blocks.hardness", "hardness");
     public static final Message GUI_NOT_A_BLOCK = of("gui.blocks.not-a-block");
     public static final Message GUI_TITLE_DROPS = of("gui.drops.title", "block");
     public static final Message GUI_DROPS_REPLACED = of("gui.drops.replaced");
@@ -252,6 +261,8 @@ public final class Message {
     public static final Message GUI_DROP_NO_CONDITIONS = of("gui.drops.no-conditions");
     public static final Message GUI_DROP_SAVED = of("gui.drops.saved", "name");
     public static final Message GUI_PROMPT_AMOUNT = of("gui.input.amount");
+    public static final Message GUI_PROMPT_HARDNESS = of("gui.input.hardness");
+    public static final Message GUI_PROMPT_HITS = of("gui.input.hits");
     public static final Message GUI_INVALID_AMOUNT = of("gui.input.invalid-amount", "input");
     public static final Message GUI_ROLL_VARIANTS_WEIGHTED = of("gui.roll.variants-weighted", "count");
     public static final Message GUI_ROLL_VARIANTS_EACH = of("gui.roll.variants-each");
@@ -305,11 +316,12 @@ public final class Message {
     public static final Message GUI_DESCRIPTION = of("command.gui.description");
     public static final Message GUI_USAGE = of("command.gui.usage");
 
-    // ---- Mine messages (settings: warnings, reset-message, actionbar) ----
+    // ---- Mine messages (settings: warnings, reset-message, countdown) ----
     // <mine> and the times (Lang.time: <time>, <time-short>, <time-long>) are passed as optional TagResolvers
     public static final Message MINE_WARNING = of("mine.warning");
     public static final Message MINE_RESET = of("mine.reset");
-    public static final Message MINE_ACTIONBAR = of("mine.actionbar");
+    public static final Message MINE_COUNTDOWN = of("mine.countdown");
+    public static final Message MINE_HIT = of("mine.hit");
 
     private final String key;
     private final List<String> placeholders;

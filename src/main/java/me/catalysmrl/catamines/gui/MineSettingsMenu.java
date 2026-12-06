@@ -74,8 +74,12 @@ public final class MineSettingsMenu extends Menu {
                 }, this::reopenLater);
             }
         });
-        set(14, toggle(Material.OAK_SIGN, Icons.SETTINGS_ACTIONBAR, effective.actionbar(), own.actionbar()),
-                type -> edit("actionbar", s -> s.withActionbar(flip(type, effective.actionbar()))));
+        MineSettings.Countdown countdown = effective.countdown() == null ? MineSettings.Countdown.NONE
+                : effective.countdown();
+        set(14, Icons.glow(Icons.item(countdown == MineSettings.Countdown.BOSSBAR ? Material.DRAGON_HEAD
+                : Material.OAK_SIGN, Icons.SETTINGS_COUNTDOWN, player, countdown(player, countdown),
+                source(own.countdown())), countdown != MineSettings.Countdown.NONE), type -> edit("countdown", s -> s.withCountdown(type.isRightClick() ? null
+                : MineSettings.Countdown.values()[(countdown.ordinal() + 1) % MineSettings.Countdown.values().length])));
         set(16, toggle(Material.PAPER, Icons.SETTINGS_RESET_MESSAGE, effective.resetMessage(), own.resetMessage()),
                 type -> edit("reset-message", s -> s.withResetMessage(flip(type, effective.resetMessage()))));
 
@@ -125,12 +129,35 @@ public final class MineSettingsMenu extends Menu {
                 (inventory ? Message.GUI_DROPS_INVENTORY : Message.GUI_DROPS_GROUND).component(player),
                 source(own.dropsTo())), type -> edit("drops-to", s -> s.withDropsTo(type.isRightClick() ? null
                 : inventory ? MineSettings.DropsTo.GROUND : MineSettings.DropsTo.INVENTORY)));
+        MineSettings.HitDisplay display = effective.hitDisplay() == null ? MineSettings.HitDisplay.TEXT
+                : effective.hitDisplay();
+        set(34, Icons.item(switch (display) {
+                    case BOSSBAR -> Material.DRAGON_HEAD;
+                    case ACTIONBAR -> Material.OAK_SIGN;
+                    default -> Material.NAME_TAG;
+                }, Icons.SETTINGS_HIT_DISPLAY, player, (switch (display) {
+                    case TEXT -> Message.GUI_HIT_DISPLAY_TEXT;
+                    case BOSSBAR -> Message.GUI_HIT_DISPLAY_BOSSBAR;
+                    case ACTIONBAR -> Message.GUI_HIT_DISPLAY_ACTIONBAR;
+                    case NONE -> Message.GUI_HIT_DISPLAY_NONE;
+                }).component(player), source(own.hitDisplay())), type -> edit("hit-display", s -> s.withHitDisplay(
+                        type.isRightClick() ? null : MineSettings.HitDisplay.values()[(display.ordinal() + 1)
+                                % MineSettings.HitDisplay.values().length])));
     }
 
     private ItemStack toggle(Material material, Icons.Icon icon, @Nullable Boolean value, @Nullable Boolean own) {
         boolean on = MineSettings.on(value);
         return Icons.glow(Icons.item(material, icon, player,
                 (on ? Message.GUI_ON : Message.GUI_OFF).component(player), source(own)), on);
+    }
+
+    /** How the countdown is shown, as menu text (also used by the mine menu). */
+    static Component countdown(Player viewer, @Nullable MineSettings.Countdown mode) {
+        return (switch (mode == null ? MineSettings.Countdown.NONE : mode) {
+            case ACTIONBAR -> Message.GUI_COUNTDOWN_ACTIONBAR;
+            case BOSSBAR -> Message.GUI_COUNTDOWN_BOSSBAR;
+            case NONE -> Message.GUI_COUNTDOWN_NONE;
+        }).component(viewer);
     }
 
     /** Changes the mine's own settings, saves them and records undo. */

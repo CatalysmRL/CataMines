@@ -18,17 +18,40 @@ import java.util.Objects;
  * @param warnings              chat countdown before a timer reset
  * @param warningTimes          how long before the reset the countdown messages come
  * @param resetMessage          a message after each reset
- * @param actionbar             a reset countdown in the action bar (only for mines with a timer)
+ * @param countdown             a countdown to the next reset, in the action bar or a boss bar (only for mines with
+ *                              a timer)
  * @param broadcastDistance     players inside the mine or within this many blocks get these messages
  * @param warningText           own text for the warnings instead of the language file's
  * @param resetText             own text for the reset message instead of the language file's
- * @param actionbarText         own text for the action bar instead of the language file's
+ * @param countdownText         own text for the countdown instead of the language file's
+ * @param hitDisplay            how the hits left of a block with {@code hits:} are shown to the player hitting it
+ * @param hitText               own text for that display instead of the language file's
  */
 public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Position resetTeleportLocation,
         @Nullable DropsTo dropsTo, @Nullable List<String> breakRequires, @Nullable String breakDenied,
         @Nullable Boolean warnings, @Nullable List<Duration> warningTimes, @Nullable Boolean resetMessage,
-        @Nullable Boolean actionbar, @Nullable Double broadcastDistance, @Nullable String warningText,
-        @Nullable String resetText, @Nullable String actionbarText) {
+        @Nullable Countdown countdown, @Nullable Double broadcastDistance, @Nullable String warningText,
+        @Nullable String resetText, @Nullable String countdownText, @Nullable HitDisplay hitDisplay,
+        @Nullable String hitText) {
+
+    public enum HitDisplay {
+        /** Floating text at the block, only for the player hitting it. */
+        TEXT,
+        /** A boss bar for the player hitting it. */
+        BOSSBAR,
+        /** The action bar of the player hitting it. */
+        ACTIONBAR,
+        /** Only the cracks. */
+        NONE
+    }
+
+    public enum Countdown {
+        /** Above the hotbar. */
+        ACTIONBAR,
+        /** A boss bar that empties as the reset gets closer. */
+        BOSSBAR,
+        NONE
+    }
 
     public enum ResetTeleport {
         /** On top of the region they're stuck in. */
@@ -53,7 +76,7 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
 
     /** Nothing set: everything comes from {@code mine-defaults} or the built-in defaults. */
     public static final MineSettings NONE = new MineSettings(null, null, null, null, null, null, null, null, null,
-            null, null, null, null);
+            null, null, null, null, null, null);
 
     /**
      * What applies when neither the mine nor {@code mine-defaults} set something. Messages are off, so a new mine
@@ -61,7 +84,7 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
      */
     public static final MineSettings BUILT_IN = new MineSettings(ResetTeleport.TOP, null, DropsTo.GROUND, List.of(),
             "", false, List.of(Duration.ofSeconds(60), Duration.ofSeconds(20), Duration.ofSeconds(5)),
-            false, false, 5.0, null, null, null);
+            false, Countdown.NONE, 5.0, null, null, null, HitDisplay.TEXT, null);
 
     public MineSettings {
         breakRequires = breakRequires == null ? null : List.copyOf(breakRequires);
@@ -79,48 +102,63 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
                 or(warnings, fallback.warnings),
                 or(warningTimes, fallback.warningTimes),
                 or(resetMessage, fallback.resetMessage),
-                or(actionbar, fallback.actionbar),
+                or(countdown, fallback.countdown),
                 or(broadcastDistance, fallback.broadcastDistance),
                 or(warningText, fallback.warningText),
                 or(resetText, fallback.resetText),
-                or(actionbarText, fallback.actionbarText));
+                or(countdownText, fallback.countdownText),
+                or(hitDisplay, fallback.hitDisplay),
+                or(hitText, fallback.hitText));
     }
 
     // ---- Copies with one setting changed (null = not set here, use mine-defaults) ----
 
     public MineSettings withResetTeleport(@Nullable ResetTeleport mode, @Nullable Position location) {
         return new MineSettings(mode, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
-                resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+                resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
+                hitDisplay, hitText);
     }
 
     public MineSettings withDropsTo(@Nullable DropsTo dropsTo) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
-                warningTimes, resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+                warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
+                hitDisplay, hitText);
     }
 
     public MineSettings withWarnings(@Nullable Boolean warnings) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
-                warningTimes, resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+                warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
+                hitDisplay, hitText);
     }
 
     public MineSettings withWarningTimes(@Nullable List<Duration> warningTimes) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
-                warningTimes, resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+                warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
+                hitDisplay, hitText);
     }
 
     public MineSettings withResetMessage(@Nullable Boolean resetMessage) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
-                warningTimes, resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+                warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
+                hitDisplay, hitText);
     }
 
-    public MineSettings withActionbar(@Nullable Boolean actionbar) {
+    public MineSettings withCountdown(@Nullable Countdown countdown) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
-                warningTimes, resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+                warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
+                hitDisplay, hitText);
     }
 
     public MineSettings withBroadcastDistance(@Nullable Double broadcastDistance) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
-                warningTimes, resetMessage, actionbar, broadcastDistance, warningText, resetText, actionbarText);
+                warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
+                hitDisplay, hitText);
+    }
+
+    public MineSettings withHitDisplay(@Nullable HitDisplay hitDisplay) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+                warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
+                hitDisplay, hitText);
     }
 
     private static <T> @Nullable T or(@Nullable T value, @Nullable T fallback) {

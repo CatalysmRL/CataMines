@@ -235,12 +235,14 @@ time:
       other: "<n> seconds"
 
 # Messages a mine sends to players near it. Switch them on in config.yml (mine-defaults) or in a mine's settings:
-# warnings, reset-message, actionbar. <mine> is the mine's display name; <time>, <time-short> and <time-long> the
-# time until the reset.
+# warnings, reset-message, countdown (action bar or boss bar). <mine> is the mine's display name; <time>,
+# <time-short> and <time-long> the time until the reset. hit: the hits a block with hits: has left, shown to the
+# player hitting it (hit-display in a mine's settings); <hp> is the hits left, <max-hp> all hits, <bar> a bar of them.
 mine:
   warning: "<prefix> <aqua><mine> <gray>resets in <green><time><gray>!"
   reset: "<prefix> <aqua><mine> <gray>has been reset!"
-  actionbar: "<green><time>"
+  countdown: "<green><time>"
+  hit: "<bar> <gray><hp>/<max-hp>"
 
 # The mine menus (/cm gui). Items have a name and an optional lore (a list of lines).
 gui:
@@ -272,6 +274,13 @@ gui:
     teleport-location: "to <location>"
     drops-ground: "on the ground"
     drops-inventory: "into the inventory"
+    hit-display-text: "floating text"
+    hit-display-bossbar: "boss bar"
+    hit-display-actionbar: "action bar"
+    hit-display-none: "only cracks"
+    countdown-actionbar: "<green>action bar"
+    countdown-bossbar: "<green>boss bar"
+    countdown-none: "<red>off"
 
   input:
     hint: "<gray>Type it in chat, or type <red>cancel <gray>or click <cancel><gray>."
@@ -286,6 +295,8 @@ gui:
     variant-name: "<prefix> <gray>The new variant's name? Letters, numbers, - and _ only."
     region-name: "<prefix> <gray>The new region's name? Letters, numbers, - and _ only."
     amount: "<prefix> <gray>How many drop? For example <aqua>2 <gray>or <aqua>1-3<gray>."
+    hardness: "<prefix> <gray>How long should one hit take? <aqua>1 <gray>is normal, <aqua>2 <gray>twice as long, <aqua>0.5 <gray>half."
+    hits: "<prefix> <gray>How many hits until it breaks? For example <aqua>5<gray>."
     invalid-amount: "<prefix> <gold><input> <red>isn't an amount. Use e.g. 2 or 1-3."
     pattern: "<prefix> <gray>The WorldEdit pattern? Anything //set takes, for example <aqua>##ores <gray>or <aqua>50%stone,50%andesite<gray>."
     weight: "<prefix> <gray>The weight? Higher is picked more often, for example <aqua>90 <gray>and <aqua>10<gray>."
@@ -372,7 +383,7 @@ gui:
       lore:
         - "<gray>Warnings: <warnings>"
         - "<gray>Reset message: <reset-message>"
-        - "<gray>Action bar: <actionbar>"
+        - "<gray>Countdown: <countdown>"
         - ""
         - "<yellow>Click to change"
     rules:
@@ -433,10 +444,11 @@ gui:
         - ""
         - "<yellow>Left click <gray>to type times"
         - "<yellow>Right click <gray>for the default"
-    actionbar:
-      name: "<gold>Action bar countdown: <state>"
+    countdown:
+      name: "<gold>Countdown: <mode>"
       lore:
-        - "<gray>Time until the reset above the hotbar."
+        - "<gray>Time until the reset, above the hotbar"
+        - "<gray>or as a boss bar that empties."
         - "<source>"
         - ""
         - "<yellow>Left click <gray>to switch"
@@ -469,6 +481,14 @@ gui:
       name: "<gold>Drops go: <yellow><mode>"
       lore:
         - "<gray>Where blocks mined here drop."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to switch"
+        - "<yellow>Right click <gray>for the default"
+    hit-display:
+      name: "<gold>Hits left shown as: <yellow><mode>"
+      lore:
+        - "<gray>For blocks that take more than one hit."
         - "<source>"
         - ""
         - "<yellow>Left click <gray>to switch"
@@ -638,6 +658,8 @@ gui:
     drops-both: "vanilla + custom"
     has-rules: "rules"
     matched-by: "recognized by <mode>"
+    hits: "<hits> hits"
+    hardness: "hardness <hardness>"
     not-a-block: "<prefix> <red>Only blocks can go in a block list."
     block:
       name: "<aqua><block>"
@@ -698,6 +720,23 @@ gui:
         - "<gray>normally would."
         - ""
         - "<yellow>Click <gray>to switch"
+    hardness:
+      name: "<gold>Hardness: <yellow><hardness>"
+      lore:
+        - "<gray>How long one hit takes: 1 is normal,"
+        - "<gray>2 twice as long, 0.5 half."
+        - ""
+        - "<yellow>Click <gray>to type it"
+        - "<yellow>Right click <gray>for normal"
+    hits:
+      name: "<gold>Hits: <yellow><hits>"
+      lore:
+        - "<gray>How many times it must be mined before"
+        - "<gray>it breaks. Every hit but the last runs"
+        - "<gray>on-hit; the last one on-break."
+        - ""
+        - "<yellow>Click <gray>to type it"
+        - "<yellow>Right click <gray>for 1"
     match-by:
       name: "<gold>Recognized by: <yellow><mode>"
       lore:
@@ -730,6 +769,15 @@ gui:
       lore:
         - "<gray><count> rule(s)"
         - "<gray>Run when a player breaks a block here."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    hit:
+      name: "<gold>On hit"
+      lore:
+        - "<gray><count> rule(s)"
+        - "<gray>Run on every hit but the last on a block"
+        - "<gray>that needs more than one (hits)."
+        - "<dark_gray>Placeholders: \\<hit.number>, \\<hit.left>, \\<hit.total>"
         - ""
         - "<yellow>Click <gray>to edit"
     place:

@@ -255,8 +255,9 @@ public final class V2Migrator {
             breakRequires = List.of("enchant{e=efficiency, min=" + efficiency + "}");
 
         return new MineSettings(teleport, location, null, breakRequires, null, messages,
-                messages ? times : null, messages, actionbar, distance,
-                warningText, resetText, actionbarText);
+                messages ? times : null, messages,
+                actionbar ? MineSettings.Countdown.ACTIONBAR : MineSettings.Countdown.NONE, distance,
+                warningText, resetText, actionbarText, null, null);
     }
 
     private static MineSettings.@Nullable Position position(Object raw) {

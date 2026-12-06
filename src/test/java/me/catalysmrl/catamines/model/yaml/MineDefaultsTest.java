@@ -26,8 +26,8 @@ class MineDefaultsTest {
             mine-defaults:
               settings:
                 drops-to: inventory
-                actionbar: true
-                actionbar-text: "default bar"
+                countdown: bossbar
+                countdown-text: "default bar"
               on-reset: [ "message{m=default reset}" ]
               on-warning:
                 - at: [10s]
@@ -47,8 +47,8 @@ class MineDefaultsTest {
         MineSettings s = effective.settings();
         assertEquals(MineSettings.ResetTeleport.NONE, s.resetTeleport()); // the mine's own
         assertEquals(MineSettings.DropsTo.INVENTORY, s.dropsTo()); // from mine-defaults
-        assertEquals(true, s.actionbar());
-        assertEquals("default bar", s.actionbarText());
+        assertEquals(MineSettings.Countdown.BOSSBAR, s.countdown());
+        assertEquals("default bar", s.countdownText());
         assertEquals(false, s.warnings()); // built-in: off
         assertEquals(5.0, s.broadcastDistance());
         assertEquals(List.of(), s.breakRequires()); // built-in
@@ -58,7 +58,7 @@ class MineDefaultsTest {
 
         // The mine itself is unchanged, so saving it doesn't copy the defaults into its file
         assertEquals(new MineSettings(MineSettings.ResetTeleport.NONE, null, null, null, null, null, null, null, null, null,
-                null, null, null), own.settings());
+                null, null, null, null, null), own.settings());
         assertFalse(MineWriter.write(own).contains("default"));
     }
 
@@ -72,7 +72,7 @@ class MineDefaultsTest {
                 """), "test");
 
         MineDefinition effective = defaults.applyTo(mine);
-        assertEquals(false, effective.settings().actionbar());
+        assertEquals(MineSettings.Countdown.NONE, effective.settings().countdown()); // old "actionbar: off"
         assertTrue(effective.triggers().get("warning").isEmpty());
         assertEquals(1, effective.triggers().get("reset").size());
 
@@ -111,7 +111,7 @@ class MineDefaultsTest {
             assertTrue(defaults.triggers().isEmpty());
             assertEquals(false, defaults.settings().warnings());
             assertEquals(false, defaults.settings().resetMessage());
-            assertEquals(false, defaults.settings().actionbar());
+            assertEquals(MineSettings.Countdown.NONE, defaults.settings().countdown());
         }
     }
 }

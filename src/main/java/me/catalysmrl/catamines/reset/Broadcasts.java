@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Consumer;
 
 /**
- * The built-in mine messages switched on in {@code settings}: warnings, reset message, action bar. Sent to players
+ * The built-in mine messages switched on in {@code settings}: warnings, reset message, countdown. Sent to players
  * inside the mine or within {@code broadcast-distance}. The text is the mine's or {@code mine-defaults}' own
  * ({@code warning-text}, ...) if set, else the language file's in each player's language. Main thread only.
  */
@@ -37,13 +37,13 @@ final class Broadcasts {
                 text(own, Message.MINE_RESET, mine, compiled, player, "reset", 0)));
     }
 
-    static void actionbar(Mine mine, CompiledMine compiled, long secondsLeft) {
-        String own = compiled.definition().settings().actionbarText();
-        forPlayersNear(compiled, player -> player.sendActionBar(
-                text(own, Message.MINE_ACTIONBAR, mine, compiled, player, "actionbar", secondsLeft)));
+    /** The countdown text (action bar or boss bar) for one player. */
+    static Component countdown(Mine mine, CompiledMine compiled, Player player, long secondsLeft) {
+        return text(compiled.definition().settings().countdownText(), Message.MINE_COUNTDOWN, mine, compiled, player,
+                "countdown", secondsLeft);
     }
 
-    private static void forPlayersNear(CompiledMine compiled, Consumer<Player> action) {
+    static void forPlayersNear(CompiledMine compiled, Consumer<Player> action) {
         Double distance = compiled.definition().settings().broadcastDistance();
         double d = distance == null ? 0 : distance;
         for (Player player : Bukkit.getOnlinePlayers()) {

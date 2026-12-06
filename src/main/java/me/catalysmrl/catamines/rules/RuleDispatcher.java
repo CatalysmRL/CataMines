@@ -29,6 +29,7 @@ public final class RuleDispatcher {
     public static final String LEAVE = "leave";
     public static final String REMAINING = "remaining";
     public static final String TIMER = "timer";
+    public static final String HIT = "hit";
 
     private RuleDispatcher() {
     }
@@ -53,6 +54,20 @@ public final class RuleDispatcher {
         List<CompiledRule> rules = compiled.rules().forBlock(BREAK, step, entry);
         if (!rules.isEmpty())
             RuleEvaluator.run(rules, ctx);
+    }
+
+    /** A hit on a block with {@code hits:} that didn't break it yet: {@code hits} so far of {@code maxHits}. */
+    public static void fireHit(BlockBreakEvent event, Mine mine, CompiledMine compiled, ResetPlan.StepRef step,
+            CompiledRules.Entry entry, int hits, int maxHits) {
+        List<CompiledRule> rules = compiled.rules().forBlock(HIT, step, entry);
+        if (rules.isEmpty())
+            return;
+        Block block = event.getBlock();
+        RuleEvaluator.run(rules, new RuleContext(HIT, mine, compiled, step.variant(), event.getPlayer(),
+                block.getLocation(), BukkitAdapter.asBlockType(block.getType()).id(), event, Map.of(
+                        "hit.number", String.valueOf(hits),
+                        "hit.left", String.valueOf(maxHits - hits),
+                        "hit.total", String.valueOf(maxHits))));
     }
 
     /** A reset with this plan just finished. */

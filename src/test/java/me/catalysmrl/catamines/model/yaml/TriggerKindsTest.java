@@ -87,7 +87,7 @@ class TriggerKindsTest {
 
     @Test
     void knowsWhichTriggersWorkWhere() {
-        assertEquals(List.of("break", "reset"), Triggers.kinds(Triggers.Level.BLOCK).stream()
+        assertEquals(List.of("break", "hit", "reset"), Triggers.kinds(Triggers.Level.BLOCK).stream()
                 .map(Triggers.Kind::name).toList());
         assertEquals(Triggers.KNOWN, Triggers.kinds(Triggers.Level.MINE).stream().map(Triggers.Kind::name).toList());
         assertFalse(Triggers.kinds(Triggers.Level.VARIANT).stream().anyMatch(k -> k.name().equals("warning")));
