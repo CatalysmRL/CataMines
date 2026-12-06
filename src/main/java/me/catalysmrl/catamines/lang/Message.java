@@ -241,10 +241,14 @@ public final class Message {
     public static final Message GUI_BLOCK_DROPS_CUSTOM = of("gui.blocks.drops-custom");
     public static final Message GUI_BLOCK_DROPS_BOTH = of("gui.blocks.drops-both");
     public static final Message GUI_BLOCK_HAS_RULES = of("gui.blocks.has-rules");
+    public static final Message GUI_BLOCK_MATCHED_BY = of("gui.blocks.matched-by", "mode");
     public static final Message GUI_NOT_A_BLOCK = of("gui.blocks.not-a-block");
     public static final Message GUI_TITLE_DROPS = of("gui.drops.title", "block");
     public static final Message GUI_DROPS_REPLACED = of("gui.drops.replaced");
     public static final Message GUI_DROPS_KEPT = of("gui.drops.kept");
+    public static final Message GUI_MATCH_TYPE = of("gui.drops.match-type");
+    public static final Message GUI_MATCH_STATES = of("gui.drops.match-states");
+    public static final Message GUI_MATCH_NBT = of("gui.drops.match-nbt");
     public static final Message GUI_DROP_NO_CONDITIONS = of("gui.drops.no-conditions");
     public static final Message GUI_DROP_SAVED = of("gui.drops.saved", "name");
     public static final Message GUI_PROMPT_AMOUNT = of("gui.input.amount");

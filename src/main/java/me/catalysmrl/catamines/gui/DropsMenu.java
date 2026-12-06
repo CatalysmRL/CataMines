@@ -102,6 +102,20 @@ public final class DropsMenu extends PagedMenu<Integer> {
         set(bar() + 2, Icons.item(replace ? Material.LEVER : Material.REDSTONE_TORCH, Icons.DROPS_VANILLA, player,
                 (replace ? Message.GUI_DROPS_REPLACED : Message.GUI_DROPS_KEPT).component(player)),
                 type -> editDrops("set", "vanilla drops", d -> d.withReplace(!d.replace())));
+        BlockEntry.MatchBy matchBy = entry().orElseThrow().matchBy();
+        set(bar() + 3, Icons.item(Material.SPYGLASS, Icons.DROPS_MATCH_BY, player,
+                matchBy.name().toLowerCase(java.util.Locale.ROOT), switch (matchBy) {
+                    case TYPE -> Message.GUI_MATCH_TYPE.component(player);
+                    case STATES -> Message.GUI_MATCH_STATES.component(player);
+                    case NBT -> Message.GUI_MATCH_NBT.component(player);
+                }), type -> {
+                    BlockEntry.MatchBy[] modes = BlockEntry.MatchBy.values();
+                    int step = type.isRightClick() ? modes.length - 1 : 1;
+                    BlockEntry.MatchBy next = modes[(matchBy.ordinal() + step) % modes.length];
+                    editMine(mine, "set", "variant " + variant + " step " + (stepIndex + 1) + " " + block
+                            + " match-by " + next.name().toLowerCase(java.util.Locale.ROOT),
+                            d -> RuleScope.withEntry(d, variant, stepIndex, block, e -> e.withMatchBy(next)));
+                });
         RollMode roll = drops.roll();
         set(bar() + 7, Icons.item(Material.COMPARATOR, Icons.DROPS_ROLL, player, roll.toString(),
                 MineMenus.rollDescription(roll, MineMenus.Group.DROPS, player)), type -> {

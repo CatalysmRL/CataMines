@@ -205,6 +205,36 @@ class V2MigratorTest {
     }
 
     @Test
+    void sameTypeTwiceIsToldApartByStates() throws MineFormatException {
+        String twice = V2.replace("block: minecraft:dirt\n    chance: 0.0", "block: minecraft:stone[foo=bar]\n    chance: 5.0");
+        Step step = V2Migrator.migrate(twice, "a", V2Migrator::plainItem).definition().variants().get("main")
+                .steps().getFirst();
+        List<BlockEntry> blocks = ((Step.Blocks) step.content()).entries();
+        assertEquals(BlockEntry.MatchBy.STATES, blocks.get(0).matchBy());
+        assertEquals(BlockEntry.MatchBy.TYPE, blocks.get(1).matchBy(), "gold_ore is there once");
+        assertEquals(BlockEntry.MatchBy.STATES, blocks.get(2).matchBy());
+    }
+
+    @Test
+    void readsAndWritesMatchBy() throws MineFormatException {
+        MineDefinition mine = V2Migrator.migrate(V2, "gold", V2Migrator::plainItem).definition();
+        Step step = mine.variants().get("main").steps().getFirst();
+        Step.Blocks blocks = (Step.Blocks) step.content();
+        List<BlockEntry> changed = List.of(blocks.entries().get(0).withMatchBy(BlockEntry.MatchBy.NBT),
+                blocks.entries().get(1));
+        MineDefinition edited = mine.withVariant("main", mine.variants().get("main")
+                .withStep(0, step.withContent(new Step.Blocks(changed))));
+        String yaml = MineWriter.write(edited);
+        assertTrue(yaml.contains("match-by: nbt"));
+        assertEquals(1, yaml.split("match-by", -1).length - 1, "type is the default and isn't written");
+        assertEquals(edited, MineReader.read(yaml, "gold"));
+
+        MineFormatException e = assertThrows(MineFormatException.class,
+                () -> MineReader.read(yaml.replace("match-by: nbt", "match-by: exact"), "gold"));
+        assertTrue(e.getProblems().getFirst().contains("isn't one of type, states, nbt"), e.getProblems().toString());
+    }
+
+    @Test
     void aMineWithoutRegionCantBeConverted() {
         String noRegion = "Mine:\n  name: x\n  composition: []\n";
         MineFormatException e = assertThrows(MineFormatException.class,

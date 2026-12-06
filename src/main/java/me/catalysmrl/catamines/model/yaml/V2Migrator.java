@@ -108,8 +108,13 @@ public final class V2Migrator {
         }
         if (blocks.isEmpty())
             notes.add("it had no blocks; add some with /cm set " + name + " <block> <chance>");
+        // CataMines 2 told blocks apart by their states: keep that where a block type is in the list more than once
+        Map<String, Long> perType = blocks.keySet().stream().collect(java.util.stream.Collectors.groupingBy(
+                V2Migrator::typeOf, java.util.stream.Collectors.counting()));
+        List<BlockEntry> entries = blocks.values().stream().map(entry -> perType.get(typeOf(entry.block())) > 1
+                ? entry.withMatchBy(BlockEntry.MatchBy.STATES) : entry).toList();
         Step.Replace replace = bool(mine.get("replaceMode")) ? Step.Replace.AIR : Step.Replace.ALL;
-        Step step = new Step(MAIN, new Step.Blocks(new ArrayList<>(blocks.values())), Step.DEFAULT_CHANCE, replace,
+        Step step = new Step(MAIN, new Step.Blocks(entries), Step.DEFAULT_CHANCE, replace,
                 Triggers.NONE);
         Variant variant = new Variant(Variant.DEFAULT_WEIGHT, List.of(step), RollMode.ALL, Triggers.NONE);
 
@@ -288,6 +293,11 @@ public final class V2Migrator {
         if (remainingBelow != null)
             parts.add("below " + MineWriter.percent(remainingBelow) + " blocks left");
         return String.join(", ", parts);
+    }
+
+    private static String typeOf(String block) {
+        int states = block.indexOf('[');
+        return states < 0 ? block : block.substring(0, states);
     }
 
     private static boolean bool(Object value) {

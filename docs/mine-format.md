@@ -133,6 +133,42 @@ as `blocks:`.
 | `chance` | number > 0 | required | Relative weight within the step. |
 | `on-<trigger>` | rules | none | Only fire for this block **as placed by this step**. |
 | `drops` | list or section | none | Custom drops, see below. |
+| `match-by` | `type`, `states`, `nbt` | `type` | Which broken blocks count as this entry (for its rules, drops and the blocks left), see below. |
+
+**`match-by`.** By default a broken block is this entry if it has the same type: redstone ore that lit up when it was
+hit is still the `redstone_ore` entry, a log is still the log whatever way it faces. Two entries with the same type
+in one step can't be told apart that way, so that's an error if one of them has rules or drops.
+
+- `states`: the type and the block states written in `block` must match; states not written there don't matter.
+  `note_block[instrument=basedrum,note=5]` is that note block whether it's powered or not.
+- `nbt`: like `states`, and the NBT written in `block` must be on the block. More NBT may be there (the game adds
+  some). Lists only need the written elements somewhere in them. For heads with skins:
+  `player_head{profile:{name:"Ruby"}}`.
+
+The most specific entry wins: `nbt` entries are checked first, then `states`, then `type`. Among those, entries that
+name more states (and NBT) come first, then file order decides. So `oak_stairs[waterlogged=true]` is checked before
+a plain `oak_stairs` with `match-by: states`, and a plain `note_block` entry catches all note blocks that none of the
+`states` entries matched.
+
+Blocks of plugins like ItemsAdder, Oraxen or Nexo are vanilla block states with their own texture (mostly note
+blocks, mushroom blocks or tripwire). Write the state the plugin uses for the block (F3 shows it) and set
+`match-by: states`: WorldEdit places it, the plugin gives it its texture, hardness and drops, and CataMines tells
+the blocks apart for rules and drops. Furniture (entities) can't be placed in a mine.
+
+```yaml
+blocks:
+  - block: redstone_ore            # lit or not
+    chance: 60
+    drops:
+      - item: redstone
+        amount: 4-6
+  - block: note_block[instrument=basedrum,note=5,powered=false]
+    match-by: states               # a custom ore of a resource pack plugin
+    chance: 5
+  - block: player_head{profile:{name:"Ruby"}}
+    match-by: nbt
+    chance: 1
+```
 
 ### Drops
 
@@ -328,14 +364,14 @@ Only timer resets are warned about; `remaining-below` resets can't be predicted.
 ### Which rules run on a break
 
 When a block breaks, CataMines finds the step it came from: the last step of the last reset whose region
-contains the block and that could have placed its type (a `blocks:` step lists the type; `pattern:` steps
-could place anything). With `replace: air`, blocks can be left over from an earlier step or an earlier
+contains the block and that could have placed it (one of the entries of a `blocks:` step matches it, see
+`match-by`; `pattern:` steps could place anything). With `replace: air`, blocks can be left over from an earlier step or an earlier
 reset, so if no step of the last reset fits, the other steps of its variants are checked, then the other
 variants in file order. A diamond block a jackpot left behind keeps its jackpot rewards after a normal
 reset. If nothing fits, the step that filled the spot last is used. Rules are then evaluated from most to
 least specific:
 
-1. the block entry (for `blocks:` steps)
+1. the block entry it matches (for `blocks:` steps)
 2. the step
 3. the variant
 4. the mine
@@ -698,7 +734,7 @@ anymore (spaces) gets `_` instead. What carries over:
 | CataMines 2 | Now |
 |---|---|
 | region | cuboid region `main` |
-| composition | variant `main` with one `blocks:` step; the chances are the weights. Blocks with chance 0 are left out |
+| composition | variant `main` with one `blocks:` step; the chances are the weights. Blocks with chance 0 are left out. A block type that is in the list more than once gets `match-by: states` on those entries |
 | replace mode | `replace: air` on the step |
 | loot table | `drops:` of the block, with chance, amount and fortune. "Add loot table" keeps the vanilla drops. Items with a name, lore, enchantments and the like are saved in the item library (`items.yml`) as `@<mine>_<block>_<n>`, so they keep working after Minecraft updates |
 | reset mode, delay, percentage | `reset.timer` and/or `reset.remaining-below` (0% becomes 0.1%) |
@@ -727,7 +763,7 @@ step; schematic pastes in one go). The chunks of the next sections are loaded in
 the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes, variables, comparisons,
 rule cooldowns, the rule library, delays and repeats, and the triggers `on-place`, `on-enter`, `on-leave`,
 `on-remaining` and `on-timer`, condition logic (`||`, `&&`, `!`, parentheses) with `else:`, place targeters and effect
-actions, and placed-block tracking (phase 7) are done, and so is the v2 migrator (phase 8).
+actions, and placed-block tracking (phase 7) are done, and so is the v2 migrator (phase 8). Block entries have `match-by` (type, states or nbt).
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.

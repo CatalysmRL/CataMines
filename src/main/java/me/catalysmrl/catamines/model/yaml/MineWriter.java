@@ -182,6 +182,8 @@ public final class MineWriter {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("block", entry.block());
         map.put("chance", number(entry.chance()));
+        if (entry.matchBy() != BlockEntry.MatchBy.TYPE)
+            map.put("match-by", choice(entry.matchBy()));
         Drops drops = entry.drops();
         if (!drops.isEmpty()) {
             List<Object> items = drops.items().stream().map(MineWriter::dropItem).toList();

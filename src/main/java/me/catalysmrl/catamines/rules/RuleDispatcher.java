@@ -46,10 +46,11 @@ public final class RuleDispatcher {
         return new RuleContext(trigger, mine, compiled, null, player, player.getLocation(), null, null, Map.of());
     }
 
-    /** A player broke a block that {@code step} placed. */
-    public static void fireBreak(BlockBreakEvent event, Mine mine, CompiledMine compiled, ResetPlan.StepRef step) {
+    /** A player broke a block that {@code step} placed; {@code entry} is its block entry, if it's one. */
+    public static void fireBreak(BlockBreakEvent event, Mine mine, CompiledMine compiled, ResetPlan.StepRef step,
+            @Nullable CompiledRules.Entry entry) {
         RuleContext ctx = blockContext(event, mine, compiled, step.variant());
-        List<CompiledRule> rules = compiled.rules().forBlock(BREAK, step, ctx.blockType());
+        List<CompiledRule> rules = compiled.rules().forBlock(BREAK, step, entry);
         if (!rules.isEmpty())
             RuleEvaluator.run(rules, ctx);
     }

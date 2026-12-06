@@ -44,7 +44,7 @@ public final class MineReader {
             "variants", "variants-roll", "reset", "settings");
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "steps", "steps-roll");
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "replace");
-    private static final Set<String> BLOCK_KEYS = Set.of("block", "chance", "drops");
+    private static final Set<String> BLOCK_KEYS = Set.of("block", "chance", "drops", "match-by");
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
     private static final Set<String> DROP_KEYS = Set.of("item", "amount", "chance", "fortune", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
@@ -502,8 +502,9 @@ public final class MineReader {
             problem(path + ".chance", "must be greater than 0");
         Triggers triggers = triggers(map, path, Triggers.Level.BLOCK);
         Drops drops = map.containsKey("drops") ? drops(map.get("drops"), path + ".drops") : Drops.NONE;
-        return block == null || chance == null || drops == null ? null
-                : new BlockEntry(block, chance, triggers, drops);
+        BlockEntry.MatchBy matchBy = choice(map, "match-by", path, BlockEntry.MatchBy.class, BlockEntry.MatchBy.TYPE);
+        return block == null || chance == null || drops == null || matchBy == null ? null
+                : new BlockEntry(block, chance, triggers, drops, matchBy);
     }
 
     /**

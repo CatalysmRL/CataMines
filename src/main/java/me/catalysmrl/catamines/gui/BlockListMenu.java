@@ -94,6 +94,9 @@ public final class BlockListMenu extends PagedMenu<String> {
         List<Component> extras = new ArrayList<>();
         if (!entry.triggers().isEmpty())
             extras.add(Message.GUI_BLOCK_HAS_RULES.component(player));
+        if (entry.matchBy() != BlockEntry.MatchBy.TYPE)
+            extras.add(Message.GUI_BLOCK_MATCHED_BY.component(player,
+                    entry.matchBy().name().toLowerCase(java.util.Locale.ROOT)));
         Component extra = extras.isEmpty() ? Component.empty()
                 : Component.join(JoinConfiguration.separator(Component.text(", ")), extras);
         Drops drops = entry.drops();

@@ -14,6 +14,8 @@ import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
 import me.catalysmrl.catamines.runtime.MineState;
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.rules.CompiledRules;
+import me.catalysmrl.catamines.worldedit.BlockMatcher;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -67,14 +69,21 @@ public final class MineListener implements Listener {
         this.resetter = resetter;
     }
 
-    /** A block of a mine together with the step that placed it. */
-    private record Hit(Mine mine, CompiledMine compiled, ResetPlan.StepRef step) {
+    /** A block of a mine together with the step that placed it and its block entry (if the step has a block list). */
+    private record Hit(Mine mine, CompiledMine compiled, ResetPlan.StepRef step, @Nullable CompiledRules.Entry entry) {
     }
+
+    /** The break being handled and its hit: the same break is looked at in several event priorities. */
+    private @Nullable BlockBreakEvent cachedEvent;
+    private @Nullable Hit cachedHit;
+    /** The last counted break, for the drop event that follows it (the block is gone by then). */
+    private @Nullable Location lastBrokenAt;
+    private @Nullable Hit lastBrokenHit;
 
     /** HIGH: after protection plugins, before rules, so a denied break never pays out. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void checkRequirements(BlockBreakEvent event) {
-        Hit hit = find(event.getBlock());
+        Hit hit = find(event);
         if (hit == null || hit.compiled().breakRequires().isEmpty())
             return;
         Player player = event.getPlayer();
@@ -95,13 +104,13 @@ public final class MineListener implements Listener {
     /** HIGHEST: after protection plugins decided, but early enough that rules can still change drops. */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void runRules(BlockBreakEvent event) {
-        Hit hit = find(event.getBlock());
+        Hit hit = find(event);
         if (hit == null)
             return;
         // Other plugins can skip the rules and drops of this break
         if (!new CataMineBlockBreakEvent(event.getPlayer(), hit.mine(), hit.step().variant(), event).callEvent())
             return;
-        RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step());
+        RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step(), hit.entry());
         if (!event.isCancelled())
             customDrops(event, hit);
     }
@@ -112,8 +121,7 @@ public final class MineListener implements Listener {
      */
     private void customDrops(BlockBreakEvent event, Hit hit) {
         Block block = event.getBlock();
-        String blockType = BukkitAdapter.asBlockType(block.getType()).id();
-        CompiledDrops drops = hit.compiled().rules().drops(hit.step(), blockType);
+        CompiledDrops drops = hit.entry() == null ? null : hit.entry().drops();
         Player player = event.getPlayer();
         if (drops == null || player.getGameMode() == GameMode.CREATIVE)
             return;
@@ -152,7 +160,9 @@ public final class MineListener implements Listener {
     public void countBlocks(BlockBreakEvent event) {
         if (forgetPlaced(event.getBlock()))
             return;
-        Hit hit = find(event.getBlock());
+        Hit hit = find(event);
+        lastBrokenAt = event.getBlock().getLocation();
+        lastBrokenHit = hit;
         if (hit == null)
             return;
         Mine mine = hit.mine();
@@ -172,7 +182,9 @@ public final class MineListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void moveDrops(BlockDropItemEvent event) {
         // The block is already gone here; its state from before the break has the type
-        Hit hit = find(event.getBlock().getLocation(), event.getBlockState().getType());
+        Location location = event.getBlock().getLocation();
+        Hit hit = location.equals(lastBrokenAt) ? lastBrokenHit
+                : find(location, BlockMatcher.Seen.of(event.getBlockState()));
         if (hit == null || hit.compiled().definition().settings().dropsTo() != MineSettings.DropsTo.INVENTORY)
             return;
         Player player = event.getPlayer();
@@ -186,8 +198,12 @@ public final class MineListener implements Listener {
         }
     }
 
-    private @Nullable Hit find(Block block) {
-        return find(block.getLocation(), block.getType());
+    private @Nullable Hit find(BlockBreakEvent event) {
+        if (event != cachedEvent) {
+            cachedEvent = event;
+            cachedHit = find(event.getBlock().getLocation(), BlockMatcher.Seen.of(event.getBlock()));
+        }
+        return cachedHit;
     }
 
     /** If a player placed this block in a mine, forgets it and returns true. */
@@ -202,9 +218,9 @@ public final class MineListener implements Listener {
         return false;
     }
 
-    /** The mine a block belongs to and the step it came from ({@link ResetPlan#sourceOf}). */
-    private @Nullable Hit find(Location location, Material type) {
-        String blockType = BukkitAdapter.asBlockType(type).id();
+    /** The mine a block belongs to, the step it came from ({@link ResetPlan#sourceOf}) and its block entry. */
+    private @Nullable Hit find(Location location, BlockMatcher.Seen block) {
+        String blockType = block.type();
         for (Mine mine : registry.all()) {
             CompiledMine compiled;
             try {
@@ -217,9 +233,9 @@ public final class MineListener implements Listener {
             ResetPlan.StepRef step = mine.currentPlan().sourceOf(compiled.definition(), region -> {
                 CompiledMine.CompiledRegion r = compiled.regions().get(region);
                 return r != null && r.contains(location);
-            }, ref -> compiled.rules().couldPlace(ref, blockType)).orElse(null);
+            }, ref -> compiled.rules().couldPlace(ref, block)).orElse(null);
             if (step != null)
-                return new Hit(mine, compiled, step);
+                return new Hit(mine, compiled, step, compiled.rules().entry(step, block));
         }
         return null;
     }

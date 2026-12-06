@@ -17,7 +17,7 @@ import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
-import me.catalysmrl.catamines.worldedit.BaseBlockParser;
+import me.catalysmrl.catamines.worldedit.BlockMatcher;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,36 +35,30 @@ import java.util.logging.Logger;
  */
 public final class CompiledRules {
 
-    /** Rules of one block entry, matched by the broken block's type id ({@code minecraft:beacon}). */
-    private record EntryRules(String blockType, Map<String, List<CompiledRule>> rules, @Nullable CompiledDrops drops) {
-    }
-
-    /** Custom drops of the block entry of {@code step} matching the broken block's type, if it has any. */
-    public @Nullable CompiledDrops drops(ResetPlan.StepRef step, String blockType) {
-        for (EntryRules entry : entries.getOrDefault(step, List.of())) {
-            if (entry.blockType().equals(blockType))
-                return entry.drops();
-        }
-        return null;
+    /**
+     * A block entry of a {@code blocks:} step: how broken blocks are recognized as it, its rules and drops.
+     */
+    public record Entry(BlockMatcher matcher, Map<String, List<CompiledRule>> rules, @Nullable CompiledDrops drops) {
     }
 
     private final Map<String, List<CompiledRule>> mine;
     private final Map<String, Map<String, List<CompiledRule>>> variants;
     private final Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps;
-    private final Map<ResetPlan.StepRef, List<EntryRules>> entries;
-    /** Block type ids each {@code blocks:} step places. Pattern and schematic steps aren't listed. */
-    private final Map<ResetPlan.StepRef, Set<String>> blockTypes;
+    /**
+     * The entries of each {@code blocks:} step, the most specific first ({@code nbt}, {@code states}, {@code type}),
+     * else in file order. Pattern and schematic steps aren't listed.
+     */
+    private final Map<ResetPlan.StepRef, List<Entry>> entries;
     /** Triggers with at least one rule somewhere in the mine. */
     private final Set<String> present;
 
     private CompiledRules(Map<String, List<CompiledRule>> mine, Map<String, Map<String, List<CompiledRule>>> variants,
             Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps,
-            Map<ResetPlan.StepRef, List<EntryRules>> entries, Map<ResetPlan.StepRef, Set<String>> blockTypes) {
+            Map<ResetPlan.StepRef, List<Entry>> entries) {
         this.mine = mine;
         this.variants = variants;
         this.steps = steps;
         this.entries = entries;
-        this.blockTypes = blockTypes;
         Set<String> present = new HashSet<>(mine.keySet());
         variants.values().forEach(m -> present.addAll(m.keySet()));
         steps.values().forEach(m -> present.addAll(m.keySet()));
@@ -72,24 +66,25 @@ public final class CompiledRules {
         this.present = Set.copyOf(present);
     }
 
-    /**
-     * Whether {@code step} could have placed a block of this type ({@code minecraft:glass}). Pattern and schematic
-     * steps always could.
-     */
-    public boolean couldPlace(ResetPlan.StepRef step, String blockType) {
-        Set<String> types = blockTypes.get(step);
-        return types == null || types.contains(blockType);
+    /** The entry of {@code step} that a broken block is, or null if it's none of them (or a pattern/schematic step). */
+    public @Nullable Entry entry(ResetPlan.StepRef step, BlockMatcher.Seen block) {
+        for (Entry entry : entries.getOrDefault(step, List.of())) {
+            if (entry.matcher().matches(block))
+                return entry;
+        }
+        return null;
     }
 
-    /** Rules for a broken block placed by {@code step}, most specific first. */
-    public List<CompiledRule> forBlock(String trigger, ResetPlan.StepRef step, String blockType) {
+    /** Whether {@code step} could have placed this block. Pattern and schematic steps always could. */
+    public boolean couldPlace(ResetPlan.StepRef step, BlockMatcher.Seen block) {
+        return !entries.containsKey(step) || entry(step, block) != null;
+    }
+
+    /** Rules for a broken block placed by {@code step} ({@code entry} if it's one of its entries), most specific first. */
+    public List<CompiledRule> forBlock(String trigger, ResetPlan.StepRef step, @Nullable Entry entry) {
         List<CompiledRule> rules = new ArrayList<>();
-        for (EntryRules entry : entries.getOrDefault(step, List.of())) {
-            if (entry.blockType().equals(blockType)) {
-                rules.addAll(entry.rules().getOrDefault(trigger, List.of()));
-                break;
-            }
-        }
+        if (entry != null)
+            rules.addAll(entry.rules().getOrDefault(trigger, List.of()));
         rules.addAll(steps.getOrDefault(step, Map.of()).getOrDefault(trigger, List.of()));
         rules.addAll(variants.getOrDefault(step.variant(), Map.of()).getOrDefault(trigger, List.of()));
         rules.addAll(mine.getOrDefault(trigger, List.of()));
@@ -149,22 +144,20 @@ public final class CompiledRules {
         Map<String, List<CompiledRule>> mine = c.triggers(definition.triggers(), "", defaultWorld);
         Map<String, Map<String, List<CompiledRule>>> variants = new HashMap<>();
         Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps = new HashMap<>();
-        Map<ResetPlan.StepRef, List<EntryRules>> entries = new HashMap<>();
-        Map<ResetPlan.StepRef, Set<String>> blockTypes = new HashMap<>();
+        Map<ResetPlan.StepRef, List<Entry>> entries = new HashMap<>();
 
         definition.variants().forEach((variantName, variant) -> {
             String variantPath = "variants." + variantName;
             putIfAny(variants, variantName, c.triggers(variant.triggers(), variantPath, defaultWorld));
-            compileSteps(c, variantName, variant, variantPath, worldOfRegion, defaultWorld, steps, entries,
-                    blockTypes);
+            compileSteps(c, variantName, variant, variantPath, worldOfRegion, defaultWorld, steps, entries);
         });
-        return new CompiledRules(mine, variants, steps, entries, blockTypes);
+        return new CompiledRules(mine, variants, steps, entries);
     }
 
     private static void compileSteps(Compiler c, String variantName, Variant variant, String variantPath,
             Function<String, @Nullable World> worldOfRegion, @Nullable World defaultWorld,
             Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps,
-            Map<ResetPlan.StepRef, List<EntryRules>> entries, Map<ResetPlan.StepRef, Set<String>> blockTypes) {
+            Map<ResetPlan.StepRef, List<Entry>> entries) {
         for (int i = 0; i < variant.steps().size(); i++) {
             Step step = variant.steps().get(i);
             ResetPlan.StepRef ref = new ResetPlan.StepRef(variantName, i);
@@ -174,32 +167,42 @@ public final class CompiledRules {
 
             if (!(step.content() instanceof Step.Blocks blocks))
                 continue;
-            List<EntryRules> list = new ArrayList<>();
-            Set<String> types = new HashSet<>();
+            List<Entry> list = new ArrayList<>();
+            Map<String, Integer> typeEntries = new HashMap<>(); // type -> first entry with match-by: type
             for (int b = 0; b < blocks.entries().size(); b++) {
                 BlockEntry entry = blocks.entries().get(b);
-                String type = blockType(entry.block());
-                if (type == null)
-                    continue; // the invalid block itself is reported by CompiledMine
-                types.add(type);
-                if (entry.triggers().isEmpty() && entry.drops().isEmpty())
-                    continue;
                 String entryPath = stepPath + ".blocks[" + b + "]";
-                list.add(new EntryRules(type, c.triggers(entry.triggers(), entryPath, null),
+                BlockMatcher matcher;
+                try {
+                    matcher = BlockMatcher.of(entry);
+                } catch (InputParseException | IllegalArgumentException e) {
+                    continue; // the invalid block itself is reported by CompiledMine
+                }
+                if (matcher.mode() == BlockEntry.MatchBy.TYPE) {
+                    Integer first = typeEntries.putIfAbsent(matcher.type(), b);
+                    if (first != null && (hasRulesOrDrops(entry) || hasRulesOrDrops(blocks.entries().get(first))))
+                        c.problems().add(entryPath + ": " + shortType(matcher.type()) + " is already in this step (blocks["
+                                + first + "]), so a broken " + shortType(matcher.type())
+                                + " can't tell which one's rules and drops apply. Set match-by: states on both and "
+                                + "write the states that tell them apart, or merge them");
+                }
+                list.add(new Entry(matcher, c.triggers(entry.triggers(), entryPath, null),
                         c.drops(entry.drops(), entryPath + ".drops")));
             }
-            if (!list.isEmpty())
-                entries.put(ref, list);
-            blockTypes.put(ref, Set.copyOf(types));
+            // Most specific first: nbt, states, type, and within those the entries that name more states and NBT.
+            // The sort is stable, so file order decides the rest.
+            list.sort(java.util.Comparator.<Entry>comparingInt(e -> -e.matcher().mode().ordinal())
+                    .thenComparingInt(e -> -e.matcher().specificity()));
+            entries.put(ref, List.copyOf(list));
         }
     }
 
-    private static @Nullable String blockType(String block) {
-        try {
-            return BaseBlockParser.parse(block).getBlockType().id();
-        } catch (InputParseException | IllegalArgumentException e) {
-            return null;
-        }
+    private static boolean hasRulesOrDrops(BlockEntry entry) {
+        return !entry.triggers().isEmpty() || !entry.drops().isEmpty();
+    }
+
+    private static String shortType(String type) {
+        return type.startsWith("minecraft:") ? type.substring("minecraft:".length()) : type;
     }
 
     private static <K> void putIfAny(Map<K, Map<String, List<CompiledRule>>> map, K key,

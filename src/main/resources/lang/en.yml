@@ -637,6 +637,7 @@ gui:
     drops-custom: "custom"
     drops-both: "vanilla + custom"
     has-rules: "rules"
+    matched-by: "recognized by <mode>"
     not-a-block: "<prefix> <red>Only blocks can go in a block list."
     block:
       name: "<aqua><block>"
@@ -662,6 +663,9 @@ gui:
     title: "<dark_gray>Drops of <block>"
     replaced: "<red>replaced by these"
     kept: "<green>kept, these drop too"
+    match-type: "Its type only (lit redstone ore still counts)"
+    match-states: "Its type and the states written in it"
+    match-nbt: "Its states and the NBT written in it (head skins)"
     no-conditions: "none"
     conditions-title: "<dark_gray>Only drops <item> if"
     saved: "<prefix> <gray>Saved the item to the library as <aqua>@<name><gray>."
@@ -694,6 +698,15 @@ gui:
         - "<gray>normally would."
         - ""
         - "<yellow>Click <gray>to switch"
+    match-by:
+      name: "<gold>Recognized by: <yellow><mode>"
+      lore:
+        - "<gray><description>"
+        - ""
+        - "<gray>Which broken blocks count as this one"
+        - "<gray>for its drops, rules and the blocks left."
+        - ""
+        - "<yellow>Left/right click <gray>to switch"
     help:
       name: "<gold>Adding drops"
       lore:
