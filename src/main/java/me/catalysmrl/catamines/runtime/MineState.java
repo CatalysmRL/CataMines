@@ -63,6 +63,43 @@ public final class MineState {
         this.lastReset = time;
         this.totalBlocks = blocks;
         this.remainingBlocks = blocks;
+        this.placed.clear(); // the reset filled over them
+    }
+
+    // ---- Blocks players placed ----
+
+    /** A block position. */
+    public record Pos(String world, int x, int y, int z) {
+    }
+
+    /** At most this many placed blocks are remembered per mine; more are treated like mine blocks. */
+    public static final int MAX_PLACED = 100_000;
+
+    /** Blocks players placed in the mine since the last reset, with their type id ({@code minecraft:stone}). */
+    private final Map<Pos, String> placed = new HashMap<>();
+
+    /** Remembers a block a player placed. */
+    public synchronized void placed(Pos pos, String type) {
+        if (placed.size() < MAX_PLACED || placed.containsKey(pos))
+            placed.put(pos, type);
+    }
+
+    /** Whether a player placed this block (and it's still the type they placed). */
+    public synchronized boolean isPlaced(Pos pos, String type) {
+        return type.equals(placed.get(pos));
+    }
+
+    /** Forgets a placed block (it was broken). */
+    public synchronized void unplaced(Pos pos) {
+        placed.remove(pos);
+    }
+
+    synchronized Map<Pos, String> placedBlocks() {
+        return placed;
+    }
+
+    public synchronized int placedCount() {
+        return placed.size();
     }
 
     /** A reset was skipped (cancelled by another plugin): the timer starts over, the blocks stay as they are. */
@@ -78,7 +115,9 @@ public final class MineState {
     }
 
     synchronized void load(Map<String, Integer> cycles, ResetPlan lastPlan, long lastReset, long totalBlocks,
-            long remainingBlocks) {
+            long remainingBlocks, Map<Pos, String> placed) {
+        this.placed.clear();
+        this.placed.putAll(placed);
         this.cycles.clear();
         this.cycles.putAll(cycles);
         this.lastPlan = lastPlan;

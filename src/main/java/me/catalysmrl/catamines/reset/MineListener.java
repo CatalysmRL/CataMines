@@ -12,6 +12,7 @@ import me.catalysmrl.catamines.rules.RuleContext;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
+import me.catalysmrl.catamines.runtime.MineState;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Bukkit;
@@ -27,6 +28,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
+import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.inventory.ItemStack;
@@ -46,8 +48,10 @@ import java.util.concurrent.ThreadLocalRandom;
  *   <li>MONITOR: counts blocks left, runs {@code on-remaining} rules, resets below {@code reset.remaining-below}</li>
  *   <li>drops: {@code settings.drops-to: inventory}</li>
  * </ol>
- * Only blocks inside regions filled by the last reset count. Blocks placed or removed by other means (explosions,
- * pistons, WorldEdit, players placing blocks) aren't told apart; the count is corrected on the next reset.
+ * Only blocks inside regions filled by the last reset count. Blocks players place in a mine are remembered until the
+ * next reset ({@code track-placed-blocks}) and aren't mine blocks when broken: no requirements, rules or custom drops,
+ * and they don't count for blocks left. Blocks changed by other means (explosions, pistons, falling sand, WorldEdit)
+ * aren't told apart; the count is corrected on the next reset.
  */
 public final class MineListener implements Listener {
 
@@ -146,6 +150,8 @@ public final class MineListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void countBlocks(BlockBreakEvent event) {
+        if (forgetPlaced(event.getBlock()))
+            return;
         Hit hit = find(event.getBlock());
         if (hit == null)
             return;
@@ -184,6 +190,18 @@ public final class MineListener implements Listener {
         return find(block.getLocation(), block.getType());
     }
 
+    /** If a player placed this block in a mine, forgets it and returns true. */
+    private boolean forgetPlaced(Block block) {
+        String blockType = BukkitAdapter.asBlockType(block.getType()).id();
+        for (Mine mine : registry.all()) {
+            if (isPlaced(mine, block.getLocation(), blockType)) {
+                mine.state().unplaced(pos(block.getLocation()));
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The mine a block belongs to and the step it came from ({@link ResetPlan#sourceOf}). */
     private @Nullable Hit find(Location location, Material type) {
         String blockType = BukkitAdapter.asBlockType(type).id();
@@ -194,6 +212,8 @@ public final class MineListener implements Listener {
             } catch (CompiledMine.CompileException e) {
                 continue;
             }
+            if (isPlaced(mine, location, blockType))
+                return null; // a player put it there
             ResetPlan.StepRef step = mine.currentPlan().sourceOf(compiled.definition(), region -> {
                 CompiledMine.CompiledRegion r = compiled.regions().get(region);
                 return r != null && r.contains(location);
@@ -208,6 +228,7 @@ public final class MineListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         Location location = event.getBlockPlaced().getLocation();
+        boolean track = plugin.getConfig().getBoolean("track-placed-blocks", true);
         for (Mine mine : registry.all()) {
             CompiledMine compiled;
             try {
@@ -215,11 +236,35 @@ public final class MineListener implements Listener {
             } catch (CompiledMine.CompileException e) {
                 continue;
             }
-            if (compiled.rules().has(RuleDispatcher.PLACE) && compiled.contains(location)) {
-                RuleDispatcher.firePlace(event, mine, compiled);
-                return;
+            if (!compiled.contains(location))
+                continue;
+            if (track) {
+                // Doors, beds and the like place more than one block
+                List<Block> blocks = event instanceof BlockMultiPlaceEvent multi
+                        ? multi.getReplacedBlockStates().stream().map(state -> state.getBlock()).toList()
+                        : List.of(event.getBlockPlaced());
+                for (Block block : blocks) {
+                    if (!block.getType().isAir())
+                        mine.state().placed(pos(block.getLocation()), BukkitAdapter.asBlockType(block.getType()).id());
+                }
             }
+            if (compiled.rules().has(RuleDispatcher.PLACE))
+                RuleDispatcher.firePlace(event, mine, compiled);
+            return;
         }
+    }
+
+    private static MineState.Pos pos(Location location) {
+        return new MineState.Pos(location.getWorld().getName(), location.getBlockX(), location.getBlockY(),
+                location.getBlockZ());
+    }
+
+    /**
+     * Whether a player placed this block in {@code mine} (and it wasn't changed since). Such blocks aren't mine
+     * blocks: no requirements, rules or custom drops, and they don't count for blocks left.
+     */
+    private static boolean isPlaced(Mine mine, Location location, String blockType) {
+        return mine.state().isPlaced(pos(location), blockType);
     }
 
     /** A mine in a world that loads late (e.g. Multiverse) couldn't compile before; let it try again. */

@@ -342,6 +342,12 @@ least specific:
 
 Rules run in order. A rule with `final: true` that runs stops all further rules for that event.
 
+Blocks players placed in the mine aren't mine blocks: breaking one (while it's still the block they placed) runs no
+rules, checks no `break-requires`, gives no custom drops and doesn't lower the blocks left. Vanilla drops stay. So
+placing and breaking a block over and over doesn't farm rewards. Placed blocks are remembered until the next reset,
+also over restarts; `track-placed-blocks: false` in `config.yml` turns this off. Blocks moved by pistons, falling
+sand or explosions aren't followed.
+
 ### Rules
 
 A rule is either a single line (shorthand) or an object:
@@ -698,7 +704,7 @@ step; schematic pastes in one go). The chunks of the next sections are loaded in
 the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes, variables, comparisons,
 rule cooldowns, the rule library, delays and repeats, and the triggers `on-place`, `on-enter`, `on-leave`,
 `on-remaining` and `on-timer`, condition logic (`||`, `&&`, `!`, parentheses) with `else:`, place targeters and effect
-actions (phase 7) are done.
+actions, and placed-block tracking (phase 7) are done.
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.
@@ -721,6 +727,6 @@ steps with blocks (covered by the GUI) and an `icon:` override for mines and var
 6. **Integrations.** Vault, PlaceholderAPI, Bukkit events (`CataMineBlockBreakEvent`, `CataMineResetEvent`),
    then the optional Skript addon and `skript{function=...}` action.
 7. **Extras.** Roll modes for drops (e.g. exactly one item of a list), more triggers, the block health
-   mechanic. Low priority: track blocks players place inside a mine until the next reset and ignore
-   them for rules and the blocks-left count (otherwise place-and-break can farm rewards).
+   mechanic, tracking blocks players place inside a mine until the next reset (ignored for rules and the
+   blocks-left count, so place-and-break can't farm rewards).
 8. **v2 migrator.**

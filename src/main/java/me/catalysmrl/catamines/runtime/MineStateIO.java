@@ -33,6 +33,14 @@ final class MineStateIO {
             map.put("last-plan", plan);
             if (!state.cycles().isEmpty())
                 map.put("cycles", new LinkedHashMap<>(state.cycles()));
+            if (!state.placedBlocks().isEmpty()) {
+                // world: [ "x y z type", ... ]
+                Map<String, List<String>> byWorld = new java.util.TreeMap<>();
+                state.placedBlocks().forEach((pos, type) -> byWorld.computeIfAbsent(pos.world(), w -> new ArrayList<>())
+                        .add(pos.x() + " " + pos.y() + " " + pos.z() + " " + type));
+                byWorld.values().forEach(java.util.Collections::sort);
+                map.put("placed-blocks", byWorld);
+            }
         }
         DumperOptions options = new DumperOptions();
         options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
@@ -70,8 +78,25 @@ final class MineStateIO {
                     cycles.put(String.valueOf(key), n.intValue());
             });
         }
+        Map<MineState.Pos, String> placed = new HashMap<>();
+        if (map.get("placed-blocks") instanceof Map<?, ?> worlds) {
+            worlds.forEach((world, blocks) -> {
+                if (!(blocks instanceof List<?> list))
+                    return;
+                for (Object entry : list) {
+                    String[] parts = String.valueOf(entry).trim().split(" ");
+                    if (parts.length != 4 || placed.size() >= MineState.MAX_PLACED)
+                        continue;
+                    try {
+                        placed.put(new MineState.Pos(String.valueOf(world), Integer.parseInt(parts[0]),
+                                Integer.parseInt(parts[1]), Integer.parseInt(parts[2])), parts[3]);
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            });
+        }
         state.load(cycles, new ResetPlan(steps), number(map.get("last-reset")), number(map.get("total-blocks")),
-                number(map.get("remaining-blocks")));
+                number(map.get("remaining-blocks")), placed);
     }
 
     private static long number(Object value) {

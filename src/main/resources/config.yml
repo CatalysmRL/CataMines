@@ -8,6 +8,11 @@ language: en
 # higher resets big mines faster.
 reset-ms-per-tick: 10
 
+# Blocks players place inside a mine give nothing when they're broken again: no rewards, rules or custom drops,
+# and they don't count as mined. Without this, placing and breaking a block over and over could farm rewards.
+# Forgotten at the next reset.
+track-placed-blocks: true
+
 # Settings for every mine, written like in a mine file. A mine's own settings override these.
 mine-defaults:
   settings:
