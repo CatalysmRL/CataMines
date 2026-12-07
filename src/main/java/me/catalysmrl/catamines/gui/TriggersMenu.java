@@ -56,7 +56,7 @@ public final class TriggersMenu extends Menu {
 
     @Override
     protected int rows() {
-        return 4;
+        return 5;
     }
 
     @Override

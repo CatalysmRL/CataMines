@@ -49,7 +49,7 @@ public final class RuleMenu extends Menu {
 
     @Override
     protected int rows() {
-        return 4;
+        return 5;
     }
 
     private @Nullable Triggers.Rule rule(MineDefinition definition) {

@@ -9,16 +9,20 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * A menu listing entries in the first five rows, with previous/next page buttons next to close.
+ * A menu listing entries in the first five rows (or {@link #perPage()}), with previous/next page buttons next to
+ * close.
  */
 public abstract class PagedMenu<T> extends Menu {
-
-    private static final int PER_PAGE = 45;
 
     private int page;
 
     protected PagedMenu(CataMines plugin, Player player, @Nullable Menu parent) {
         super(plugin, player, parent);
+    }
+
+    /** How many entries fit on a page; fewer leaves rows above the navigation bar for other buttons. */
+    protected int perPage() {
+        return 45;
     }
 
     /** The entries, in order; read on every redraw. */
@@ -31,10 +35,10 @@ public abstract class PagedMenu<T> extends Menu {
     @Override
     protected void draw() {
         List<T> entries = entries();
-        int pages = Math.max(1, (entries.size() + PER_PAGE - 1) / PER_PAGE);
+        int pages = Math.max(1, (entries.size() + perPage() - 1) / perPage());
         page = Math.min(page, pages - 1);
-        int start = page * PER_PAGE;
-        for (int i = 0; i < PER_PAGE && start + i < entries.size(); i++) {
+        int start = page * perPage();
+        for (int i = 0; i < perPage() && start + i < entries.size(); i++) {
             T entry = entries.get(start + i);
             set(i, icon(entry), click(entry));
         }

@@ -64,6 +64,11 @@ public abstract class Menu implements InventoryHolder {
         return size() - 9;
     }
 
+    /** First slot that gets filler glass where empty: the navigation bar, or earlier for a button row above it. */
+    protected int fillerStart() {
+        return bar();
+    }
+
     /** Whether the menu is redrawn every second while open (live countdowns). */
     protected boolean live() {
         return false;
@@ -87,10 +92,10 @@ public abstract class Menu implements InventoryHolder {
             set(bar() + 4, Icons.item(Material.BARRIER, Icons.CLOSE, player), type -> player.closeInventory());
         }
         draw();
-        // Glass only along the navigation bar
+        // Glass only along the navigation bar (and button rows right above it)
         if (rows() > 1) {
             ItemStack filler = Icons.filler();
-            for (int slot = bar(); slot < size(); slot++) {
+            for (int slot = fillerStart(); slot < size(); slot++) {
                 if (inventory.getItem(slot) == null)
                     inventory.setItem(slot, filler);
             }

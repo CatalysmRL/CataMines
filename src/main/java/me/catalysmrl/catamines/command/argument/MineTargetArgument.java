@@ -128,7 +128,9 @@ public final class MineTargetArgument implements CustomArgumentType<CommandTarge
 
         String prefix = input.substring(0, input.lastIndexOf(':') + 1);
         String partial = parts[parts.length - 1].toLowerCase(Locale.ROOT);
-        boolean offerWildcard = wildcards && (parts.length > 1 || sender.hasPermission(SubCommand.ADMIN_PERMISSION));
+        // Only before typing: once a name is started, * no longer matches it (and would stay selected)
+        boolean offerWildcard = wildcards && WILDCARD.startsWith(partial)
+                && (parts.length > 1 || sender.hasPermission(SubCommand.ADMIN_PERMISSION));
 
         Set<String> candidates = new TreeSet<>();
         if (parts.length == 1) {

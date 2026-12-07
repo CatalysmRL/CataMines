@@ -32,7 +32,7 @@ public final class ResetConditionsMenu extends Menu {
 
     @Override
     protected int rows() {
-        return 3;
+        return 4;
     }
 
     @Override

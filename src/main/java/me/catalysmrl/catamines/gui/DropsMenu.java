@@ -75,6 +75,17 @@ public final class DropsMenu extends PagedMenu<Integer> {
         return entry().map(BlockEntry::drops).orElse(Drops.NONE);
     }
 
+    /** Four rows of drops; the row below holds the block's own buttons. */
+    @Override
+    protected int perPage() {
+        return 36;
+    }
+
+    @Override
+    protected int fillerStart() {
+        return bar() - 9;
+    }
+
     @Override
     protected List<Integer> entries() {
         return IntStream.range(0, drops().items().size()).boxed().toList();
@@ -93,17 +104,17 @@ public final class DropsMenu extends PagedMenu<Integer> {
                 .map(d -> RuleScope.step(d, variant, stepIndex))
                 .map(s -> s.content() instanceof Step.Blocks b ? b.totalChance() : 0.0).orElse(0.0);
         double chance = entry().orElseThrow().chance();
-        set(bar() + 1, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_BLOCK, MineMenus.Odds.WEIGHT, chance, total),
+        set(bar() - 8, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_BLOCK, MineMenus.Odds.WEIGHT, chance, total),
                 type -> MineMenus.oddsButtonClick(this, player, mine, MineMenus.Odds.WEIGHT, chance, type, 1,
                         Double.MAX_VALUE, weight -> editMine(mine, "set", "variant " + variant + " step "
                                 + (stepIndex + 1) + " " + block + " " + MineMenus.number(weight),
                                 d -> RuleScope.withEntry(d, variant, stepIndex, block, e -> e.withChance(weight)))));
         boolean replace = drops.replace();
-        set(bar() + 2, Icons.item(replace ? Material.LEVER : Material.REDSTONE_TORCH, Icons.DROPS_VANILLA, player,
+        set(bar() + 6, Icons.item(replace ? Material.LEVER : Material.REDSTONE_TORCH, Icons.DROPS_VANILLA, player,
                 (replace ? Message.GUI_DROPS_REPLACED : Message.GUI_DROPS_KEPT).component(player)),
                 type -> editDrops("set", "vanilla drops", d -> d.withReplace(!d.replace())));
         BlockEntry.MatchBy matchBy = entry().orElseThrow().matchBy();
-        set(bar() + 3, Icons.item(Material.SPYGLASS, Icons.DROPS_MATCH_BY, player,
+        set(bar() - 6, Icons.item(Material.SPYGLASS, Icons.DROPS_MATCH_BY, player,
                 matchBy.name().toLowerCase(java.util.Locale.ROOT), switch (matchBy) {
                     case TYPE -> Message.GUI_MATCH_TYPE.component(player);
                     case STATES -> Message.GUI_MATCH_STATES.component(player);
@@ -117,7 +128,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
                             d -> RuleScope.withEntry(d, variant, stepIndex, block, e -> e.withMatchBy(next)));
                 });
         BlockEntry current = entry().orElseThrow();
-        set(bar() + 4, Icons.item(Material.IRON_PICKAXE, Icons.DROPS_HARDNESS, player,
+        set(bar() - 4, Icons.item(Material.IRON_PICKAXE, Icons.DROPS_HARDNESS, player,
                 MineMenus.number(current.hardness())), type -> {
                     if (type.isRightClick()) {
                         editEntry("hardness 1", e -> e.withHardness(BlockEntry.DEFAULT_HARDNESS));
@@ -131,7 +142,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
                         });
                     }
                 });
-        set(bar() + 5, Icons.item(Material.ANVIL, Icons.DROPS_HITS, player, String.valueOf(current.hits())), type -> {
+        set(bar() - 2, Icons.item(Material.MACE, Icons.DROPS_HITS, player, String.valueOf(current.hits())), type -> {
             if (type.isRightClick()) {
                 editEntry("hits 1", e -> e.withHits(BlockEntry.DEFAULT_HITS));
             } else if (allowed("set", mine)) {
