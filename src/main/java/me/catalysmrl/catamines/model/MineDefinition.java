@@ -1,5 +1,7 @@
 package me.catalysmrl.catamines.model;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Map;
 import java.util.Objects;
 
@@ -9,6 +11,8 @@ import java.util.Objects;
  *
  * @param regions  named shapes, in file order
  * @param variants named reset outcomes, in file order
+ * @param icon     the item shown for it in the menus (/give syntax or @library-item), or null for one picked from
+ *                 its blocks
  */
 public record MineDefinition(
         String name,
@@ -18,7 +22,8 @@ public record MineDefinition(
         RollMode variantsRoll,
         ResetConditions reset,
         Triggers triggers,
-        MineSettings settings) {
+        MineSettings settings,
+        @Nullable String icon) {
 
     public static final int FORMAT_VERSION = 1;
 
@@ -33,53 +38,64 @@ public record MineDefinition(
         Objects.requireNonNull(settings);
     }
 
+    /** Without an own icon: the menus pick one from the blocks. */
+    public MineDefinition(String name, String displayName, Map<String, RegionDefinition> regions,
+            Map<String, Variant> variants, RollMode variantsRoll, ResetConditions reset, Triggers triggers,
+            MineSettings settings) {
+        this(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, null);
+    }
+
+    public MineDefinition withIcon(@Nullable String icon) {
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon);
+    }
+
     public MineDefinition withName(String name) {
-        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings);
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon);
     }
 
     public MineDefinition withDisplayName(String displayName) {
-        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings);
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon);
     }
 
     /** Adds or replaces a region (keeping its position in the file). */
     public MineDefinition withRegion(String regionName, RegionDefinition region) {
         java.util.LinkedHashMap<String, RegionDefinition> copy = new java.util.LinkedHashMap<>(regions);
         copy.put(regionName, region);
-        return new MineDefinition(name, displayName, copy, variants, variantsRoll, reset, triggers, settings);
+        return new MineDefinition(name, displayName, copy, variants, variantsRoll, reset, triggers, settings, icon);
     }
 
     /** Adds or replaces a variant (keeping its position in the file). */
     public MineDefinition withVariant(String variantName, Variant variant) {
         java.util.LinkedHashMap<String, Variant> copy = new java.util.LinkedHashMap<>(variants);
         copy.put(variantName, variant);
-        return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings);
+        return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon);
     }
 
     public MineDefinition withoutRegion(String regionName) {
         java.util.LinkedHashMap<String, RegionDefinition> copy = new java.util.LinkedHashMap<>(regions);
         copy.remove(regionName);
-        return new MineDefinition(name, displayName, copy, variants, variantsRoll, reset, triggers, settings);
+        return new MineDefinition(name, displayName, copy, variants, variantsRoll, reset, triggers, settings, icon);
     }
 
     public MineDefinition withoutVariant(String variantName) {
         java.util.LinkedHashMap<String, Variant> copy = new java.util.LinkedHashMap<>(variants);
         copy.remove(variantName);
-        return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings);
+        return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon);
     }
 
     public MineDefinition withReset(ResetConditions reset) {
-        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings);
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon);
     }
 
     public MineDefinition withSettings(MineSettings settings) {
-        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings);
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon);
     }
 
     public MineDefinition withVariantsRoll(RollMode variantsRoll) {
-        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings);
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon);
     }
 
     public MineDefinition withTriggers(Triggers triggers) {
-        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings);
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon);
     }
 }

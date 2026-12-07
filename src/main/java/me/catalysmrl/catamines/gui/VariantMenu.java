@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
@@ -14,6 +15,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,7 +27,8 @@ import java.util.stream.IntStream;
 /**
  * A variant's steps, in the order they run. Left click edits a step's blocks or pattern, right click switches between
  * refilling everything and only air, shift click or a number key changes how often it runs, Q deletes it. The emerald
- * adds a step (pick its region, then blocks, a pattern or the schematic), the anvil sets the weight.
+ * adds a step (pick its region, then blocks, a pattern or the schematic), the anvil sets the weight. Clicking an item
+ * in your inventory makes it the variant's icon.
  */
 public final class VariantMenu extends PagedMenu<Integer> {
 
@@ -84,9 +87,27 @@ public final class VariantMenu extends PagedMenu<Integer> {
         set(bar() + 1, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_VARIANT, odds, v.weight(), total),
                 type -> MineMenus.oddsButtonClick(this, player, mine, odds, v.weight(), type, 1,
                         Double.MAX_VALUE, this::setWeight));
+        set(bar() + 6, Icons.item(MineMenus.iconItem(v), Icons.VARIANT_ICON, player,
+                (v.icon() != null ? Message.GUI_ICON_OWN : Message.GUI_ICON_AUTO).component(player)), type -> {
+            if (type.isRightClick() && v.icon() != null)
+                setIcon(null);
+        });
         set(bar() + 8, Icons.item(Material.EMERALD, Icons.STEP_ADD, player), type -> {
             if (allowed("set", mine))
                 new RegionPickMenu(plugin, player, this, mine, this::pickContent).open();
+        });
+    }
+
+    /** An item clicked in the player's inventory becomes the variant's icon. */
+    @Override
+    protected boolean ownItemClicked(ItemStack item, ClickType type) {
+        return setIcon(ItemLibrary.toGiveSyntax(item));
+    }
+
+    private boolean setIcon(@Nullable String icon) {
+        return editMine(mine, "settings", "variant " + variant + " icon " + (icon == null ? "default" : icon), d -> {
+            Variant changed = d.variants().get(variant);
+            return changed == null ? d : d.withVariant(variant, changed.withIcon(icon));
         });
     }
 
@@ -151,7 +172,7 @@ public final class VariantMenu extends PagedMenu<Integer> {
                 .component(player);
         Variant v = current().orElseThrow();
         double total = v.steps().stream().mapToDouble(Step::chance).sum();
-        return Icons.item(MineMenus.icon(step), Icons.STEP, player, index + 1, step.region(), content, replace,
+        return Icons.item(MineMenus.iconItem(step), Icons.STEP, player, index + 1, step.region(), content, replace,
                 MineMenus.Odds.of(v.stepsRoll(), MineMenus.Group.STEPS).text(step.chance(), total, player));
     }
 

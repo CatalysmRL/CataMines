@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
@@ -13,6 +14,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -21,7 +24,8 @@ import java.util.function.Consumer;
 
 /**
  * One mine: blocks, regions, reset conditions (timer and blocks left) and settings in the second row; reset, teleport
- * and delete below; the name above the mine's status in the corner. Actions run the matching command for the player.
+ * and delete below; rules, the icon (click an item in your inventory to change it) and the name in the row above
+ * the bar, with the mine's status in the corner. Actions run the matching command for the player.
  */
 public final class MineMenu extends Menu {
 
@@ -87,6 +91,12 @@ public final class MineMenu extends Menu {
                     }
                 });
 
+        set(40, Icons.item(MineMenus.icon(own), Icons.MINE_ICON, player,
+                (own.icon() != null ? Message.GUI_ICON_OWN : Message.GUI_ICON_AUTO).component(player)), type -> {
+            if (type.isRightClick() && own.icon() != null)
+                editMine(name, "settings", "icon default", d -> d.withIcon(null));
+        });
+
         set(29, Icons.item(Material.REDSTONE, Icons.MINE_RESET, player), type -> {
             if (command("reset", name, "reset " + name))
                 Bukkit.getScheduler().runTaskLater(plugin, this::refresh, 5L);
@@ -119,6 +129,13 @@ public final class MineMenu extends Menu {
                         mine.state().totalBlocks(), Math.round(mine.state().remainingPercent()),
                         MineMenus.nextReset(plugin, mine), lastText)
                 : Icons.item(Material.GRAY_DYE, Icons.MINE_SUSPENDED, player, problems.size(), name), null);
+    }
+
+    /** An item clicked in the player's inventory becomes the mine's icon. */
+    @Override
+    protected boolean ownItemClicked(ItemStack item, ClickType type) {
+        String icon = ItemLibrary.toGiveSyntax(item);
+        return editMine(name, "settings", "icon " + icon, d -> d.withIcon(icon));
     }
 
     private Component onOff(@Nullable Boolean value) {

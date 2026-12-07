@@ -74,7 +74,7 @@ public final class VariantListMenu extends PagedMenu<String> {
         Variant variant = definition.variants().get(name);
         double total = definition.variants().values().stream().mapToDouble(Variant::weight).sum();
         MineMenus.Odds odds = MineMenus.Odds.of(definition.variantsRoll(), MineMenus.Group.VARIANTS);
-        return Icons.item(MineMenus.icon(variant), Icons.VARIANT, player, name,
+        return Icons.item(MineMenus.iconItem(variant), Icons.VARIANT, player, name,
                 odds.text(variant.weight(), total, player), variant.steps().size());
     }
 

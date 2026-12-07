@@ -269,6 +269,8 @@ gui:
     disabled: "<red>off"
     source-mine: "<dark_gray>(set for this mine)"
     source-defaults: "<dark_gray>(default from config.yml)"
+    icon-own: "<dark_gray>(chosen)"
+    icon-auto: "<dark_gray>(picked from the blocks)"
     teleport-top: "on top of the mine"
     teleport-none: "stay where they are"
     teleport-location: "to <location>"
@@ -394,6 +396,14 @@ gui:
         - "<gray>resets and before resets."
         - ""
         - "<yellow>Click <gray>to edit"
+    icon:
+      name: "<gold>Icon"
+      lore:
+        - "<gray>Shows this mine in the menus."
+        - "<source>"
+        - ""
+        - "<yellow>Click an item in your inventory <gray>to use it"
+        - "<yellow>Right click <gray>for the picked icon"
     name:
       name: "<gold>Name: <reset><display-name>"
       lore:
@@ -549,6 +559,14 @@ gui:
         - ""
         - "<yellow>Left/right click <gray>to switch"
         - "<yellow>Shift left/right click <gray>more / fewer (weighted)"
+    icon:
+      name: "<gold>Icon"
+      lore:
+        - "<gray>Shows this variant in the menus."
+        - "<source>"
+        - ""
+        - "<yellow>Click an item in your inventory <gray>to use it"
+        - "<yellow>Right click <gray>for the picked icon"
     rules:
       name: "<gold>Rules of this variant"
       lore:

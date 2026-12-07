@@ -31,6 +31,7 @@ public record MineDefaults(MineSettings settings, Triggers triggers) {
         rules.putAll(mine.triggers().rules());
         rules.values().removeIf(List::isEmpty);
         return new MineDefinition(mine.name(), mine.displayName(), mine.regions(), mine.variants(),
-                mine.variantsRoll(), mine.reset(), rules.isEmpty() ? Triggers.NONE : new Triggers(rules), settings);
+                mine.variantsRoll(), mine.reset(), rules.isEmpty() ? Triggers.NONE : new Triggers(rules), settings,
+                mine.icon());
     }
 }

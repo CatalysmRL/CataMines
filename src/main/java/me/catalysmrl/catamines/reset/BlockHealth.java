@@ -12,6 +12,8 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
+import org.bukkit.SoundCategory;
+import org.bukkit.SoundGroup;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -61,6 +63,22 @@ public final class BlockHealth {
     /** The hardness each player's break speed is scaled for right now (missing = normal). */
     private final Map<UUID, Double> hardness = new HashMap<>();
 
+    /** Ticks the game waits after a break before digging on. */
+    private static final int DIG_DELAY = 5;
+    /** Far enough for any reach; only used to check the player still looks at the block. */
+    private static final int DIG_RANGE = 16;
+    /** Players digging on at a block after a hit that didn't break it. */
+    private final Map<UUID, Digging> afterHit = new HashMap<>();
+
+    private static final class Digging {
+        final Block block;
+        int swings;
+
+        Digging(Block block) {
+            this.block = block;
+        }
+    }
+
     /** A floating text or boss bar and the task that hides it. */
     private static final class Shown {
         @Nullable TextDisplay text;
@@ -109,6 +127,7 @@ public final class BlockHealth {
     /** Normal break speed again (they left, or the server stopped while they were digging). */
     public void clearHardness(Player player) {
         hardness.remove(player.getUniqueId());
+        afterHit.remove(player.getUniqueId());
         AttributeInstance speed = player.getAttribute(Attribute.BLOCK_BREAK_SPEED);
         if (speed != null)
             speed.removeModifier(hardnessKey);
@@ -116,14 +135,43 @@ public final class BlockHealth {
 
     // ---- Digging ----
 
+    /**
+     * A hit that didn't break the block. The game doesn't play the digging sound when the player keeps digging the
+     * same block after it, so {@link #swung} plays it for them until they start over, stop or look away.
+     */
+    public void hitWithoutBreaking(Player player, Block block) {
+        afterHit.put(player.getUniqueId(), new Digging(block));
+    }
+
+    /** A player swung their arm (every tick while digging): the digging sound after a hit, like the game's. */
+    public void swung(Player player) {
+        Digging digging = afterHit.get(player.getUniqueId());
+        if (digging == null)
+            return;
+        Block block = digging.block;
+        if (damageAt(pos(block)) == null || !block.equals(player.getTargetBlockExact(DIG_RANGE))) {
+            afterHit.remove(player.getUniqueId());
+            return;
+        }
+        digging.swings++;
+        // The game waits a few ticks after a break before digging on, then plays the sound every 4 ticks
+        if (digging.swings > DIG_DELAY && (digging.swings - DIG_DELAY - 1) % 4 == 0) {
+            SoundGroup sounds = block.getBlockData().getSoundGroup();
+            player.playSound(block.getLocation().add(0.5, 0.5, 0.5), sounds.getHitSound(), SoundCategory.BLOCKS,
+                    (sounds.getVolume() + 1) / 8, sounds.getPitch() * 0.5f);
+        }
+    }
+
     /** A player started digging: they see their own cracks, not the hit cracks on top of them. */
     public void startedDigging(Player player, Block block) {
+        afterHit.remove(player.getUniqueId());
         if (damageAt(pos(block)) != null)
             player.sendBlockDamage(block.getLocation(), 0, source(pos(block)));
     }
 
     /** A player stopped digging without breaking: the hit cracks show again. */
     public void stoppedDigging(Player player, Block block) {
+        afterHit.remove(player.getUniqueId());
         Damage damage = damageAt(pos(block));
         if (damage != null)
             player.sendBlockDamage(block.getLocation(), damage.hits() / (float) damage.maxHits(), source(pos(block)));
@@ -131,6 +179,7 @@ public final class BlockHealth {
 
     /** The block was broken by its last hit: the boss bar goes away right away. */
     public void broken(Player player) {
+        afterHit.remove(player.getUniqueId());
         Shown shown = bars.remove(player.getUniqueId());
         if (shown != null)
             shown.remove();

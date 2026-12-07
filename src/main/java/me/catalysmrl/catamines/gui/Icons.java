@@ -46,6 +46,7 @@ public final class Icons {
     public static final Icon MINE_RESET_CONDITIONS = of("gui.mine.reset-conditions", "timer", "remaining");
     public static final Icon MINE_SETTINGS = of("gui.mine.settings", "warnings", "reset-message", "countdown");
     public static final Icon MINE_NAME = of("gui.mine.name", "display-name", "mine");
+    public static final Icon MINE_ICON = of("gui.mine.icon", "source");
     public static final Icon MINE_RESET = of("gui.mine.reset");
     public static final Icon MINE_TELEPORT = of("gui.mine.teleport");
     public static final Icon MINE_DELETE = of("gui.mine.delete", "mine");
@@ -84,6 +85,7 @@ public final class Icons {
     // ---- Rules ----
     public static final Icon MINE_RULES = of("gui.mine.rules", "count");
     public static final Icon VARIANT_RULES = of("gui.variant.rules", "count");
+    public static final Icon VARIANT_ICON = of("gui.variant.icon", "source");
     public static final Icon RULES_BREAK = of("gui.rules.break", "count");
     public static final Icon RULES_HIT = of("gui.rules.hit", "count");
     public static final Icon RULES_RESET = of("gui.rules.reset", "count");

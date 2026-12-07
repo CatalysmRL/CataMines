@@ -47,6 +47,8 @@ public final class MineWriter {
         map.put("name", mine.name());
         if (!mine.displayName().equals(mine.name()))
             map.put("display-name", mine.displayName());
+        if (mine.icon() != null)
+            map.put("icon", mine.icon());
 
         Map<String, Object> regions = new LinkedHashMap<>();
         mine.regions().forEach((name, region) -> regions.put(name, region(region)));
@@ -158,6 +160,8 @@ public final class MineWriter {
     private static Map<String, Object> variant(Variant variant) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("weight", number(variant.weight()));
+        if (variant.icon() != null)
+            map.put("icon", variant.icon());
         if (!variant.stepsRoll().equals(RollMode.ALL))
             map.put("steps-roll", variant.stepsRoll().toString());
         map.put("steps", variant.steps().stream().map(MineWriter::step).toList());

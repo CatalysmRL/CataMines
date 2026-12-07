@@ -27,13 +27,82 @@ final class MineMenus {
     /** Icon of something with nothing in it yet: click to fill it. */
     static final Material EMPTY = Material.BOOK;
 
-    /** A mine's icon: the icon of the variant that's picked most often (empty: a book). */
-    static Material icon(MineDefinition mine) {
+    /**
+     * A mine's icon: its own {@code icon:}, else the icon of the variant that's picked most often (empty: a book).
+     */
+    static ItemStack icon(MineDefinition mine) {
+        ItemStack own = own(mine.icon());
+        if (own != null)
+            return own;
         return mine.variants().values().stream()
-                .filter(variant -> icon(variant) != EMPTY)
+                .filter(variant -> variant.icon() != null || icon(variant) != EMPTY)
                 .max(java.util.Comparator.comparingDouble(Variant::weight))
-                .map(MineMenus::icon)
-                .orElse(EMPTY);
+                .map(MineMenus::iconItem)
+                .orElse(new ItemStack(EMPTY));
+    }
+
+    /** A variant's icon: its own {@code icon:}, else the icon of its last step that isn't empty. */
+    static ItemStack iconItem(Variant variant) {
+        ItemStack own = own(variant.icon());
+        if (own != null)
+            return own;
+        for (int i = variant.steps().size() - 1; i >= 0; i--) {
+            if (icon(variant.steps().get(i)) != EMPTY)
+                return iconItem(variant.steps().get(i));
+        }
+        return new ItemStack(EMPTY);
+    }
+
+    /** A step's icon as an item: like {@link #icon(Step)}, with the skin of a player head. */
+    static ItemStack iconItem(Step step) {
+        if (step.content() instanceof Step.Blocks blocks) {
+            return blocks.entries().stream()
+                    .filter(entry -> material(entry.block()) != Material.STONE || isStone(entry.block()))
+                    .min(java.util.Comparator.comparingDouble(me.catalysmrl.catamines.model.BlockEntry::chance))
+                    .map(entry -> item(entry.block()))
+                    .orElseGet(() -> new ItemStack(icon(step)));
+        }
+        return new ItemStack(icon(step));
+    }
+
+    /** Items for block strings, so live menus don't parse the same heads every second. */
+    private static final java.util.Map<String, ItemStack> ITEMS = new java.util.HashMap<>();
+
+    /** The item for a block string, like {@link #material}, with the skin if it's a player head. */
+    static ItemStack item(String block) {
+        Material material = material(block);
+        if (material != Material.PLAYER_HEAD)
+            return new ItemStack(material);
+        if (ITEMS.size() > 256)
+            ITEMS.clear();
+        return ITEMS.computeIfAbsent(block, MineMenus::head).clone();
+    }
+
+    private static ItemStack head(String block) {
+        try {
+            org.enginehub.linbus.tree.LinCompoundTag nbt =
+                    me.catalysmrl.catamines.worldedit.BaseBlockParser.parse(block).getNbt();
+            org.enginehub.linbus.tree.LinTag<?> profile = nbt == null ? null : nbt.value().get("profile");
+            if (profile != null) {
+                return org.bukkit.Bukkit.getItemFactory().createItemStack("player_head[profile="
+                        + org.enginehub.linbus.format.snbt.LinStringIO.writeToString(profile) + "]");
+            }
+        } catch (Exception e) {
+            // Not a head the item can show: the plain head below
+        }
+        return new ItemStack(Material.PLAYER_HEAD);
+    }
+
+    /** An own {@code icon:} as an item, or null if there's none or it doesn't work (an item since removed). */
+    private static @org.jetbrains.annotations.Nullable ItemStack own(@org.jetbrains.annotations.Nullable String icon) {
+        if (icon == null)
+            return null;
+        try {
+            ItemStack item = CataMines.getInstance().getItemLibrary().create(icon);
+            return item.getType().isAir() ? null : item;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /**
@@ -73,6 +142,8 @@ final class MineMenus {
     static Material material(String block) {
         String id = block.split("[\\[{|]", 2)[0].trim().toLowerCase(Locale.ROOT);
         Material material = Material.matchMaterial(id);
+        if (material != null && material.isBlock() && !material.isItem() && !material.isAir())
+            material = material.createBlockData().getPlacementMaterial(); // wall heads, wall signs, ...
         return material != null && material.isItem() && !material.isAir() ? material : Material.STONE;
     }
 

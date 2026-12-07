@@ -71,6 +71,7 @@ on-reset:
 | `format-version` | int | required | Used by migrations. |
 | `name` | string | file name | `[A-Za-z0-9_-]+`, unique. |
 | `display-name` | string | `name` | `&` colors. |
+| `icon` | item | picked | The item shown for the mine in the menus, in `/give` syntax (`diamond_pickaxe`, `player_head[profile={...}]`) or a library item (`@name`). Without it, the icon of the variant picked most often. In the mine menu, click an item in your inventory to use it. |
 | `regions` | map name → region | required | |
 | `variants` | map name → variant | required | Rolled with `variants-roll`. |
 | `variants-roll` | roll mode | `weighted` | See [Roll modes](#roll-modes). |
@@ -107,6 +108,7 @@ variant fills yet gets a new step), or in the GUI.
 | Key | Type | Default | |
 |---|---|---|---|
 | `weight` | number > 0 | `1` | Relative: `90`/`10` and `9`/`1` are the same odds. |
+| `icon` | item | picked | The item shown for the variant in the menus, like the mine's `icon`. Without it, the rarest block of its last step. |
 | `steps` | list of steps | required | May be empty (`steps: []`): the variant places nothing. |
 | `steps-roll` | roll mode | `all` | `all` runs every step in order, each with its own `chance`. |
 | `on-<trigger>` | rules | none | Variant-level triggers. |
@@ -786,13 +788,13 @@ step; schematic pastes in one go). The chunks of the next sections are loaded in
 the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes, variables, comparisons,
 rule cooldowns, the rule library, delays and repeats, and the triggers `on-place`, `on-enter`, `on-leave`,
 `on-remaining` and `on-timer`, condition logic (`||`, `&&`, `!`, parentheses) with `else:`, place targeters and effect
-actions, and placed-block tracking (phase 7) are done, and so is the v2 migrator (phase 8). Block entries have `match-by` (type, states or nbt), `hardness` and `hits` (with `on-hit` and `hit-display`).
+actions, and placed-block tracking (phase 7) are done, and so is the v2 migrator (phase 8). Block entries have `match-by` (type, states or nbt), `hardness` and `hits` (with `on-hit` and `hit-display`). Mines and variants can set their menu `icon`.
 
 Polish before release (collected along the way): config and language file comments only explain usage, nothing
 about how the plugin works inside; review all default texts and their wording.
 
 Open smaller items: a command for adding variants and
-steps with blocks (covered by the GUI) and an `icon:` override for mines and variants in the GUI.
+steps with blocks (covered by the GUI).
 
 1. **Model and file format.** Plain data classes for mines, regions, variants, steps, block entries and roll
    modes; load/save this format with clear errors (file, path, reason). No WorldEdit in the model, so it can be

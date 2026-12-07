@@ -125,6 +125,7 @@ public final class MineListener implements Listener {
             return; // this one breaks it
         }
         event.setCancelled(true);
+        blockHealth.hitWithoutBreaking(player, block);
         player.damageItemStack(org.bukkit.inventory.EquipmentSlot.HAND, 1);
         RuleDispatcher.fireHit(event, hit.mine(), hit.compiled(), hit.step(), entry, hits, entry.hits());
         blockHealth.show(player, block, entry.hits() - hits, entry.hits(), hit.compiled().definition().settings());
@@ -150,6 +151,13 @@ public final class MineListener implements Listener {
     @EventHandler
     public void onDigAbort(BlockDamageAbortEvent event) {
         blockHealth.stoppedDigging(event.getPlayer(), event.getBlock());
+    }
+
+    /** The arm swings every tick while digging: the digging sound after a hit (see {@link BlockHealth#swung}). */
+    @EventHandler(ignoreCancelled = true)
+    public void onSwing(org.bukkit.event.player.PlayerAnimationEvent event) {
+        if (event.getAnimationType() == org.bukkit.event.player.PlayerAnimationType.ARM_SWING)
+            blockHealth.swung(event.getPlayer());
     }
 
     /** The block each player looked at last, so the hardness is only looked up when it changes. */

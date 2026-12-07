@@ -197,6 +197,8 @@ public final class Message {
     public static final Message GUI_OFF = of("gui.value.disabled");
     public static final Message GUI_SOURCE_MINE = of("gui.value.source-mine");
     public static final Message GUI_SOURCE_DEFAULTS = of("gui.value.source-defaults");
+    public static final Message GUI_ICON_OWN = of("gui.value.icon-own");
+    public static final Message GUI_ICON_AUTO = of("gui.value.icon-auto");
     public static final Message GUI_TELEPORT_TOP = of("gui.value.teleport-top");
     public static final Message GUI_TELEPORT_NONE = of("gui.value.teleport-none");
     public static final Message GUI_TELEPORT_LOCATION = of("gui.value.teleport-location", "location");

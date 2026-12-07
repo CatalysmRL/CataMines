@@ -40,9 +40,9 @@ public final class MineReader {
 
     public static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-]+");
 
-    private static final Set<String> MINE_KEYS = Set.of("format-version", "name", "display-name", "regions",
+    private static final Set<String> MINE_KEYS = Set.of("format-version", "name", "display-name", "icon", "regions",
             "variants", "variants-roll", "reset", "settings");
-    private static final Set<String> VARIANT_KEYS = Set.of("weight", "steps", "steps-roll");
+    private static final Set<String> VARIANT_KEYS = Set.of("weight", "icon", "steps", "steps-roll");
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "replace");
     private static final Set<String> BLOCK_KEYS = Set.of("block", "chance", "drops", "match-by", "hardness", "hits");
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
@@ -51,8 +51,9 @@ public final class MineReader {
     private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "else", "final", "at", "every", "cooldown");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining-below");
     private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
-            "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text", "countdown",
-            "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied", "hit-display", "hit-text");
+            "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text",
+            "countdown", "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied",
+            "hit-display", "hit-text");
 
     private final List<String> problems = new ArrayList<>();
 
@@ -225,6 +226,7 @@ public final class MineReader {
         if (name != null && fileName != null && !name.equals(fileName))
             problem("name", "'" + name + "' doesn't match the file name '" + fileName + ".yml'");
         String displayName = string(map, "display-name", "", name);
+        String icon = icon(map, "");
 
         Map<String, RegionDefinition> regions = namedMap(map, "regions", "", this::region);
         Map<String, Variant> variants = namedMap(map, "variants", "",
@@ -238,7 +240,8 @@ public final class MineReader {
         if (name == null || displayName == null || regions == null || variants == null || reset == null
                 || settings == null)
             return null;
-        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings);
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings,
+                icon);
     }
 
     // ---- Settings ----
@@ -459,7 +462,24 @@ public final class MineReader {
         RollMode stepsRoll = rollMode(map, "steps-roll", path, RollMode.ALL);
         Triggers triggers = triggers(map, path, Triggers.Level.VARIANT);
 
-        return weight == null || steps == null ? null : new Variant(weight, steps, stepsRoll, triggers);
+        String icon = icon(map, path);
+
+        return weight == null || steps == null ? null : new Variant(weight, steps, stepsRoll, triggers, icon);
+    }
+
+    /**
+     * {@code icon:} an item in /give syntax or {@code @library-item}. The menus check it and fall back to the
+     * automatic icon if it doesn't work.
+     */
+    private @Nullable String icon(Map<String, Object> map, String path) {
+        if (!map.containsKey("icon"))
+            return null;
+        String icon = string(map, "icon", path, null);
+        if (icon != null && icon.isBlank()) {
+            problem(join(path, "icon"), "is empty; leave it out for the automatic icon");
+            return null;
+        }
+        return icon == null ? null : icon.trim();
     }
 
     private @Nullable Step step(Object value, String path, @Nullable Map<String, RegionDefinition> regions) {
