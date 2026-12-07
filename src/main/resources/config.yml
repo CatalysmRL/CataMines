@@ -1,37 +1,27 @@
-# Language of the messages: a file in plugins/CataMines/lang/ (en, or one you added like de),
-# or "auto" to use each player's game language when there's a file for it.
-# Messages and the prefix are edited in the language files.
+# CataMines settings. Wiki: https://catalysmrl.github.io/CataMines/
+
+# en, a file you added to lang/ (like de), or auto (each player's game language)
 language: en
 
-# Only without FastAsyncWorldEdit: resets fill the mine a bit every tick instead of all at once, so big mines
-# don't freeze the server. How many milliseconds of each tick (50 ms) resets may use. Lower is smoother,
-# higher resets big mines faster.
+# Without FastAsyncWorldEdit: milliseconds per tick (of 50) resets may use. Lower = smoother, higher = faster.
 reset-ms-per-tick: 10
 
-# Blocks players place inside a mine give nothing when they're broken again: no rewards, rules or custom drops,
-# and they don't count as mined. Without this, placing and breaking a block over and over could farm rewards.
-# Forgotten at the next reset.
+# true: blocks players place in a mine give no rewards, rules or drops when broken. false: they count like mine blocks.
 track-placed-blocks: true
 
-# Settings for every mine, written like in a mine file. A mine's own settings override these.
+# Defaults for every mine (settings, and rules like on-reset). A mine's own settings override them.
 mine-defaults:
   settings:
-    reset-teleport: top
-    drops-to: ground
-    # Messages for players inside a mine or within broadcast-distance blocks of it. Off by default;
-    # switch one on here for every mine (true, or actionbar/bossbar for the countdown), or in a mine's own
-    # settings for that mine only.
-    # The texts are in the language files (lang/en.yml, "mine:" section).
-    warnings: false              # chat countdown before a timer reset, at warning-times
+    reset-teleport: top            # top, location or none
+    drops-to: ground               # ground or inventory
+    warnings: false                # true or false: chat warnings before a timer reset
     warning-times: [60s, 20s, 5s]
-    reset-message: false         # a message after each reset
-    countdown: none              # time until the reset (mines with a timer): actionbar, bossbar or none
-    broadcast-distance: 5
-    # To use the same text for every player instead of the language files, set it here:
-    # warning-text: "<aqua><mine> <gray>resets in <green><time>"   (<time> 7:45, <time-short> 7m45s, <time-long> 7 minutes 45 seconds)
+    reset-message: false           # true or false: a message after each reset
+    countdown: none                # none, actionbar or bossbar
+    broadcast-distance: 5          # messages reach players this many blocks around the mine
+    hit-display: text              # text, bossbar, actionbar or none: hits left on blocks with hits:
+    # Own texts instead of the language files (<mine>, <time>, <time-short>, <time-long>):
+    # warning-text: "<aqua><mine> <gray>resets in <green><time>"
     # reset-text: "<aqua><mine> <gray>has been reset!"
     # countdown-text: "<green><time>"
-    # Blocks that take more than one hit (hits: in a block list) show the hits left to the player hitting them:
-    # text (floating at the block), bossbar, actionbar or none (only the cracks).
-    hit-display: text
     # hit-text: "<bar> <gray><hp>/<max-hp>"
