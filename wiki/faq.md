@@ -22,10 +22,10 @@ big mines.
 They're moved on top of the mine by default. If you set `reset-teleport: none`, they stay where they are. With
 `location`, they go to `reset-teleport-location`. See [Settings](settings.md#players-and-drops).
 
-## Players farm rewards by placing and breaking blocks
+## Can players farm rewards by placing and breaking blocks?
 
-They can't: blocks players place inside a mine give no rewards when broken again, until the next reset. That's
-`track-placed-blocks` in `config.yml`.
+No. Blocks players place inside a mine give no rewards, rules or custom drops when broken, until the next reset.
+To let placed blocks count like mine blocks, set `track-placed-blocks: false` in `config.yml`.
 
 ## My rule doesn't do anything
 
