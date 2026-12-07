@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.command.AdminPermission;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Triggers;
@@ -69,7 +70,7 @@ public final class RuleListMenu extends PagedMenu<Integer> {
         super.draw();
         set(bar() + 7, Icons.item(Material.BOOK, Icons.RULES_HELP, player), null);
         set(bar() + 8, Icons.item(Material.EMERALD, Icons.RULE_ADD, player), type -> {
-            if (allowed("rules", mine))
+            if (allowed(AdminPermission.RULES, mine))
                 askThen(Message.GUI_PROMPT_ACTION, this::addRule);
         });
     }
@@ -204,7 +205,7 @@ public final class RuleListMenu extends PagedMenu<Integer> {
      */
     static boolean editRules(Menu menu, String mine, RuleScope scope, String trigger, String what,
             UnaryOperator<List<Triggers.Rule>> change) {
-        String permission = "rules"; // rules can run console commands
+        String permission = AdminPermission.RULES;
         return menu.editMineChecked(mine, permission, scope.describe() + " on-" + trigger + " " + what,
                 (MineDefinition d) -> {
                     Triggers triggers = scope.get(d);

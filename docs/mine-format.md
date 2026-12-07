@@ -488,9 +488,11 @@ Display names and the texts in `settings` can't have click events that run or su
 still work): they are shown to everyone, and whoever may change them shouldn't get to run commands as the player
 clicking.
 
-Permissions: editing rules in the GUI needs `catamines.rules` (rules can run console commands), blocks and patterns
-with NBT (`{...}`) in `/cm set`, `/cm pattern` and the GUI need `catamines.nbt` (command blocks, signs with click
-events). Both are in `catamines.*` and default to op; `catamines.rules.<mine>` works for one mine.
+Permissions: editing rules in the GUI needs `catamines-admin.rules` (rules can run console commands), blocks and
+patterns with NBT (`{...}`) in `/cm set`, `/cm pattern` and the GUI need `catamines-admin.nbt` (command blocks,
+signs with click events). Both default to op. They have their own name, so `catamines.*` never grants them (also not
+with permission plugins that grant everything starting with `catamines.`): they give console access and have to be
+granted on purpose. `catamines-admin.rules.<mine>` works for one mine.
 
 When nobody triggered the event (`on-reset`), `@trigger` runs the action once without a player: console commands
 work, messages go nowhere. To message players on reset (or warn them), use `@playersNearMine` for everyone in or

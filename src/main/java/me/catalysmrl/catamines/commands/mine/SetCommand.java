@@ -9,7 +9,7 @@ import io.papermc.paper.command.brigadier.Commands;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.command.argument.MineTargetArgument.Kind;
-import me.catalysmrl.catamines.command.NbtPermission;
+import me.catalysmrl.catamines.command.AdminPermission;
 import me.catalysmrl.catamines.command.argument.WorldEditBlockArgument;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
@@ -51,7 +51,7 @@ public class SetCommand extends SubCommand {
     private int set(CommandContext<CommandSourceStack> ctx, double chance) throws CommandSyntaxException {
         // Kept exactly as typed: it's stored as-is and re-parsed by WorldEdit, so NBT survives.
         String block = ctx.getArgument("block", String.class);
-        if (!NbtPermission.allows(ctx.getSource().getSender(), block))
+        if (!AdminPermission.allowsBlock(ctx.getSource().getSender(), block))
             throw fail(ctx.getSource().getSender(), Message.NO_NBT_PERMISSION);
 
         return forEachTarget(ctx, (sender, mine, target) -> {

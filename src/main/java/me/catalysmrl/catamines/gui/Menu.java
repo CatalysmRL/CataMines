@@ -249,9 +249,13 @@ public abstract class Menu implements InventoryHolder {
         ChatInput.ask(plugin, player, prompt, answer, this::reopenLater, args);
     }
 
-    /** Checks {@code catamines.<permission>} or its per-mine form; tells the player if not. */
+    /**
+     * Checks {@code catamines.<permission>} or its per-mine form; tells the player if not. A permission with a dot is
+     * a full name ({@link me.catalysmrl.catamines.command.AdminPermission}).
+     */
     protected boolean allowed(String permission, String mine) {
-        if (player.hasPermission("catamines." + permission) || player.hasPermission("catamines." + permission + "." + mine))
+        String node = permission.indexOf('.') >= 0 ? permission : "catamines." + permission;
+        if (player.hasPermission(node) || player.hasPermission(node + "." + mine))
             return true;
         Message.NO_PERMISSION.send(player);
         sound(Sound.BLOCK_NOTE_BLOCK_BASS);

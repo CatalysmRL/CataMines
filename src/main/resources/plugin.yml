@@ -14,7 +14,7 @@ softdepend: [ PlaceholderAPI , Multiverse-Core , Vault , Skript ]
 
 permissions:
   catamines.*:
-    description: Grants access to every command.
+    description: Grants access to every command. catamines-admin.rules and catamines-admin.nbt are separate (they give console access, so grant them on purpose), and so is catamines.bypass.requirements.
     default: op
     children:
       catamines.admin: true
@@ -29,8 +29,6 @@ permissions:
       catamines.region: true
       catamines.pattern: true
       catamines.set: true
-      catamines.rules: true
-      catamines.nbt: true
       catamines.unset: true
       catamines.reset: true
       catamines.teleport: true
@@ -80,12 +78,12 @@ permissions:
     description: Lets you add and remove regions of a mine.
     default: op
   catamines.set:
-    description: Lets you add blocks, steps and drops to a mine (rules need catamines.rules).
+    description: Lets you add blocks, steps and drops to a mine (rules need catamines-admin.rules).
     default: op
-  catamines.rules:
+  catamines-admin.rules:
     description: Lets you edit the rules of a mine in the GUI. Rules can run console commands, so only give this to people you would give console access.
     default: op
-  catamines.nbt:
+  catamines-admin.nbt:
     description: Lets you use blocks with NBT in /cm set and /cm pattern. NBT can hold commands (command blocks, signs), so only give this to people you would give console access.
     default: op
   catamines.unset:
