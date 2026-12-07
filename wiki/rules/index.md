@@ -61,7 +61,7 @@ on-break:
 | `do` | The [actions](actions.md), run in order. |
 | `if` | [Conditions](conditions.md) that must all hold. |
 | `else` | Actions that run instead when the conditions (or the cooldown) stop the rule. |
-| `match` | A WorldEdit mask: only for these blocks (`on-break` and `on-place`). Not needed on blocks themselves. |
+| `match` | A WorldEdit mask: only for these blocks (`on-break`, `on-hit` and `on-place`). Not needed on blocks themselves. |
 | `cooldown` | After running, the rule waits this long before it runs again for the same player. |
 | `final` | When this rule ran, the rules after it don't. |
 | `at` | `on-warning`: how long before the reset (`[60s, 10s]`). `on-remaining`: percentages (`[50%, 0%]`). |

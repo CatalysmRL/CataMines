@@ -54,13 +54,15 @@ nothing. The mine's `break-requires` are checked after them.
 
 ## For developers
 
-Events in `me.catalysmrl.catamines.api.event`, all on the main thread:
+Events in `me.catalysmrl.catamines.api.event`, all on the main thread. Every one has `getMine()` and `getMineName()`.
 
 | Event | When | Cancelling |
 |---|---|---|
-| `CataMineResetEvent` | Before a reset; `getCause()` | Skips the reset (a timer reset waits a full timer) |
-| `CataMineResetCompleteEvent` | After the reset and its `on-reset` rules; `getVariants()`, `getBlocks()` | - |
-| `CataMineBlockBreakEvent` | A player breaks a mine block, before its rules and drops; `getBreakEvent()` | Skips the rules and drops (the block still breaks) |
+| `CataMineResetEvent` | Before a reset. `getCause()` | Skips the reset (a timer reset waits a full timer) |
+| `CataMineResetCompleteEvent` | After the reset and its `on-reset` rules. `getCause()`, `getVariants()`, `getBlocks()` | - |
+| `CataMineBlockBreakEvent` | A player breaks a mine block, before its rules and drops. `getBlock()`, `getVariant()`, `getBreakEvent()` | Skips the rules and drops (the block still breaks) |
 
-Reset a mine with `CataMines.getInstance().getResetter().reset(mine, ResetCause.PLUGIN)`. Add your own actions,
-targeters and conditions through `CataMines#getRuleRegistry()` in `onEnable`.
+Find a mine with `CataMines.getInstance().getMineRegistry().get(name)` (an `Optional`) and reset it on the main
+thread with `getResetter().reset(mine, ResetCause.PLUGIN)`. It returns a `CompletableFuture` that completes on the
+main thread once the mine is filled. Add your own actions, targeters and conditions through
+`CataMines#getRuleRegistry()` in `onEnable`.

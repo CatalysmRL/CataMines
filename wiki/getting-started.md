@@ -11,42 +11,61 @@ CataMines creates `plugins/CataMines/` with:
 
 | File or folder | What's in it |
 |---|---|
-| `config.yml` | The language and defaults for all mines, see [Settings](settings.md) |
+| `config.yml` | The language and defaults for all mines, see [Settings](settings.md#configyml) |
 | `mines/` | One file per mine, see [Mine files](mines.md) |
 | `lang/` | All texts, see [Messages and languages](messages.md) |
 | `items.yml` | Saved items, see [Item library](drops.md#item-library) |
 | `rules.yml` | Shared rules, see [Rule library](rules/rule-library.md) |
 | `schematics/` | Schematics for mines |
 
+By default only operators can use CataMines. To let others build mines, see
+[Commands and permissions](commands.md#permissions).
+
 ## Your first mine
 
 1. **Select the area** with the WorldEdit wand (`//wand`), like any WorldEdit selection.
 2. **Create the mine:** `/cm create gold`
 3. **Add blocks** with their chances: `/cm set gold stone 70`, `/cm set gold gold_ore 30`
-4. **Reset it** to fill it: `/cm reset gold`
-5. **Reset it on a timer:** `/cm timer gold 10m`, and/or when it's mined out: `/cm resetpercentage gold 20`
+4. **Fill it:** `/cm reset gold`
+5. **Make it reset by itself:** on a timer with `/cm timer gold 10m`, and/or when it's mostly mined out with
+   `/cm resetpercentage gold 20` (at 20% of the blocks left).
 
 That's a working mine. Players inside it are moved on top of it when it resets.
 
 !!! tip "Chances are weights"
-    `stone 70` and `gold_ore 30` means 70 out of 100 blocks are stone. `7` and `3` would be the same. Add up to any
-    number you like.
+    `stone 70` and `gold_ore 30` means 70 out of 100 blocks are stone. `7` and `3` would be the same, so the numbers
+    don't need to add up to 100.
 
 ## The same in the menus
 
-Open `/cm gui`, click your mine, and you'll find everything:
+Open `/cm gui` and click your mine:
 
-- **Blocks:** the mine's variants, their steps and block lists. Add a block by clicking it in your inventory.
-- **Regions:** add, move or remove the mine's areas.
-- **Reset conditions:** the timer and the percentage of blocks left.
-- **Settings:** warnings, the countdown, the reset message, where drops go and more.
-- **Rules:** rewards and effects, see [How rules work](rules/index.md).
+| Button | |
+|---|---|
+| **Blocks** | The mine's variants, their steps and block lists. Add a block by clicking it in your inventory. |
+| **Regions** | Add, move or remove the mine's areas. |
+| **Reset conditions** | The timer and the percentage of blocks left. |
+| **Settings** | Warnings, the countdown, the reset message, who can mine, where drops go and more. |
+| **Rules** | Rewards and effects, see [How rules work](rules/index.md). |
+| **Name**, **Icon** | How the mine is shown in messages and menus. |
+| **Reset mine**, **Teleport to mine**, **Delete** | The same as the commands. |
 
-The bottom of each item explains its clicks. Every change in the menus can be undone with `/cm undo`.
+Every item lists its clicks at the bottom. The same keys work in all lists:
+
+| Key | |
+|---|---|
+| Left / right click | Open it, or switch the setting. |
+| Shift click | Change a number up or down, or move an entry up or down. |
+| Number key (`1`-`9`) | Type a number in chat. |
+| Swap hands (`F`) | The rules of a step, block or drop. |
+| Drop (`Q`) | Delete it. |
+
+Every change in the menus can be undone with `/cm undo`.
 
 ## Next steps
 
-- Make the mine announce resets: switch on warnings, the countdown or the reset message in the mine's settings.
+- Announce resets: switch on warnings, the countdown or the reset message in the mine's [settings](settings.md).
 - Give rewards for mining: [Examples](rules/examples.md)
 - Change what blocks drop: [Drops and items](drops.md)
-- Use a different language: [Messages and languages](messages.md)
+- Several outcomes per reset, like a rare jackpot: [Mine files](mines.md#how-a-mine-is-built)
+- Use another language or change the texts: [Messages and languages](messages.md)

@@ -38,13 +38,13 @@ case.
 
 | Condition | Arguments |
 |---|---|
-| `permission` (`perm`) | `p`: the permission |
-| `chance` | `c`: percent chance (0-100) |
-| `tool` | `type` (or `t`): `pickaxe`, `axe`, `shovel`, `hoe`, `sword`, `hand` (empty hand), an item (`shears`) or an item tag (`#minecraft:pickaxes`); several in quotes: `type="pickaxe,shears"` |
-| `enchant` (`enchantment`) | `e`: the enchantment (`silk_touch`, `fortune`, `ns:id` for datapacks), `min` (default 1), `max`: the tool in the main hand has it at that level |
-| `holding` | `item`: without `[...]` only the type counts, with `[...]` the item must be exactly that; `hand=main` (default), `off` or `any`. `@name` for library items |
-| `compare` (`check`) | `v`: a comparison like `"<var.player.level> >= 5"`; in `if:` you can write it without `compare{...}` |
-| `resetcause` (`cause`) | `c`: `timer`, `remaining`, `command` or `plugin`, several in quotes. Only in `on-reset` |
+| `permission` (`perm`) | `p` (`perm`, `permission`): the permission |
+| `chance` | `c` (`chance`): the percent chance, 0 to 100 |
+| `tool` | `type` (`t`): `pickaxe`, `axe`, `shovel`, `hoe`, `sword`, `hand` (empty hand), an item (`shears`) or an item tag (`#minecraft:pickaxes`); several in quotes: `type="pickaxe,shears"` |
+| `enchant` (`enchantment`) | `e` (`enchant`, `enchantment`): the enchantment (`silk_touch`, `fortune`, `ns:id` for datapacks); `min` (default 1) and `max` (1 to 255): the tool in the main hand has it at that level |
+| `holding` | `item` (`i`): without `[...]` only the type counts, with `[...]` the item must be exactly that; `hand=main` (default), `off` or `any`. `@name` for library items |
+| `compare` (`check`) | `v` (`value`): a comparison like `"<var.player.level> >= 5"`; in `if:` you can write it without `compare{...}` |
+| `resetcause` (`cause`) | `c` (`cause`): `timer`, `remaining`, `command` or `plugin`, several in quotes. Only in `on-reset` |
 
 ```yaml
 break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}" ]

@@ -2,9 +2,11 @@
 
 ## Language files
 
-All texts are in `plugins/CataMines/lang/`, one file per language (`en.yml`, ...). Edit them freely: your changes
-are kept. When CataMines updates, new texts are added, and texts you never changed get the improved defaults. The
-previous file is kept as `<lang>.yml.old`. `/cm reload` loads your changes.
+All texts are in `plugins/CataMines/lang/`, one file per language (`en.yml`, ...). Each file starts with what
+players see (the `mine:` messages and the `time:` format), then errors, commands and the menus.
+
+Edit them freely: your changes are kept. When CataMines updates, new texts are added, and texts you never changed
+get the improved defaults. The previous file is kept as `<lang>.yml.old`. `/cm reload` loads your changes.
 
 Set the language in `config.yml`:
 
@@ -22,7 +24,7 @@ Texts use [MiniMessage](https://docs.advntr.dev/minimessage/format.html): `<red>
 
 - `<prefix>` inserts the prefix, which is set once at the top of the file.
 - Words in angle brackets like `<mine>` are filled in by CataMines. Each text lists the ones it has.
-- Item names and lore in the menus are lists of lines.
+- Texts can be one line or a list of lines. The menu items under `gui:` have a `name` and a `lore` list.
 
 **Numbers.** `<count:rule:rules>` is the word that fits a number: "1 rule", "5 rules". Languages with more forms
 give them per number or range, the last one for all other numbers: `<count:'1=reguła':'2-4=reguły':'reguł'>`.

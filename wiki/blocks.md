@@ -9,9 +9,9 @@ blocks:
   - { block: diamond_ore, chance: 5 }
 ```
 
-Add blocks with `/cm set <mine> <block> [chance]` or in the menus by clicking a block in your inventory. Remove them
-with `/cm unset <mine> <block>`. To change a block in the menus (its states or NBT), right click it and type the new one:
-its chance, drops and rules stay.
+Add blocks with `/cm set <mine> <block> [chance]`, or in a block list menu by clicking a block in your inventory.
+Remove them with `/cm unset <mine> <block>`, or with `Q` in the menu. To change a block in the menu (another state,
+NBT), right click it and type the new one: its chance, drops, rules and the rest stay.
 
 !!! tip "Which step?"
     `/cm set gold stone 50` changes the first block list of the mine's first variant. For others, name the variant
@@ -28,6 +28,8 @@ its chance, drops and rules stay.
 | `hardness` | `1` | How long one hit takes: `2` twice as long, `0.5` half. From `0.01` to `1000`. |
 | `hits` | `1` | How many times it must be mined before it breaks. Up to `10000`. |
 | `on-...` | none | [Rules](rules/index.md) for this block, only where this step placed it. |
+
+In the menus, left click a block for its drops menu, which also sets `match-by`, `hardness` and `hits`.
 
 ## Blocks with NBT
 

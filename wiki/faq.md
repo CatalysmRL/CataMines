@@ -17,6 +17,11 @@ Install [FastAsyncWorldEdit](https://modrinth.com/plugin/fastasyncworldedit): mi
 Without it, resets are spread over several ticks; lower `reset-ms-per-tick` in `config.yml` for smoother resets of
 big mines.
 
+## My mine doesn't reset by itself
+
+It needs a timer or a percentage of blocks left: `/cm timer <mine> 10m` or `/cm resetpercentage <mine> 20`, or the
+**Reset conditions** menu. A suspended mine (see above) doesn't reset either. `/cm info <mine>` shows both.
+
 ## Players get stuck in the mine after a reset
 
 They're moved on top of the mine by default. If you set `reset-teleport: none`, they stay where they are. With
@@ -40,6 +45,11 @@ To let placed blocks count like mine blocks, set `track-placed-blocks: false` in
 
 Yes. Run `/cm reload <mine>` afterwards. Mistakes are listed with their place in the file. When CataMines saves the
 mine (after a change in the menus or by command), the file is written anew and comments are lost.
+
+## Can a builder manage only one mine?
+
+Yes. Give the per-mine permissions, like `catamines.set.gold`, `catamines.reset.gold` and `catamines.gui`. See
+[Commands and permissions](commands.md#permissions).
 
 ## How do I undo a mistake?
 

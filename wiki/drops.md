@@ -2,7 +2,7 @@
 
 ## Custom drops
 
-Every block in a block list can have its own drops. In the menus, click the block in the block list, then click
+Every block in a block list can have its own drops. In the menus, left click the block in its block list, then click
 items in your inventory to add them. In the file:
 
 ```yaml
@@ -46,7 +46,7 @@ A list replaces what the block normally drops. To keep the vanilla drops and add
       - { item: coal, chance: 10 }
 ```
 
-In the menus, the lever in the drops menu switches this.
+In the menus, the **Vanilla drops** button of the block's drops menu switches this.
 
 ### Exactly one item
 

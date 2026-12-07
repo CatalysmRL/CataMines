@@ -46,7 +46,7 @@ run in addition to these messages.
 | Key | Default | |
 |---|---|---|
 | `reset-teleport` | `top` | Players inside a region that refills: `top` puts them on top of it, `location` sends them to `reset-teleport-location`, `none` leaves them. |
-| `reset-teleport-location` | none | `{ world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }` |
+| `reset-teleport-location` | none | `{ world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }`. In the menu, switching to "location" uses where you stand. |
 | `drops-to` | `ground` | `inventory` puts the drops into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drops. |
 | `hit-display` | `text` | How players see the hits left of [blocks with hits](blocks.md#tougher-blocks): `text` (floating at the block, only they see it), `bossbar`, `actionbar` or `none` (only the cracks). |
 | `hit-text` | language file | Own text for that: `<hp>` hits left, `<max-hp>` all hits, `<bar>` a bar of them. |
@@ -63,7 +63,8 @@ break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}" ]
 break-denied: "&cYou need a pickaxe with Efficiency III."
 ```
 
-Players with `catamines.bypass.requirements` can always mine. Both are also in the **Settings** menu.
+Players with `catamines.bypass.requirements` can always mine. Nobody has it by default, not even operators. Both
+settings are also in the **Settings** menu.
 
 ## config.yml
 

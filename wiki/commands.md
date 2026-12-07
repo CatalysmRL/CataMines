@@ -8,9 +8,9 @@ takes.
 | Command | |
 |---|---|
 | `/cm help` | Lists the commands. |
-| `/cm gui [mine]` | Opens the menus. |
+| `/cm gui [mine]` | Opens the menus (`/cm menu`). |
 | `/cm list` | Lists all mines. |
-| `/cm info <mine>` | Shows a mine's regions, variants, state and problems. |
+| `/cm info <mine>` | Shows a mine's regions, variants, reset conditions, blocks left and problems. |
 | `/cm create <mine> [schematic]` | Creates a mine from your WorldEdit selection, or from a schematic where you stand. |
 | `/cm delete <mine>` | Deletes a mine. |
 | `/cm rename <mine> <new-name>` | Renames a mine. |
@@ -18,13 +18,13 @@ takes.
 | `/cm set <mine[:variant[:region]]> <block> [chance]` | Adds a block or changes its chance. |
 | `/cm unset <mine[:variant[:region]]> <block>` | Removes a block. |
 | `/cm pattern <mine[:variant[:region]]> <pattern>` | Fills a step with a WorldEdit pattern. |
-| `/cm region add <mine> <name> [schematic]` | Adds a region. |
+| `/cm region add <mine> <name> [schematic]` | Adds a region: your selection, or the schematic placed where you stand. |
 | `/cm region remove <mine:region>` | Removes a region no step uses. |
 | `/cm redefine <mine[:region]>` | Moves a region to your WorldEdit selection. |
 | `/cm reset <mine>` | Resets a mine. |
-| `/cm timer <mine> <time\|off>` | Resets the mine this often (`10m`, `1h30m`). |
-| `/cm resetpercentage <mine> <percentage>` | Resets the mine when this many percent of blocks are left. |
-| `/cm teleport <mine> [player]` | Teleports to the top of a mine. |
+| `/cm timer <mine> <time\|off>` | Resets the mine this often: `10m`, `1h30m`, or `90` for seconds (`/cm delay`). |
+| `/cm resetpercentage <mine> <percentage\|off>` | Resets the mine when this many percent of its blocks are left. |
+| `/cm teleport <mine> [player]` | Teleports you or a player to the top of a mine (`/cm tp`). |
 | `/cm item <save\|give\|list\|delete> [name]` | The [item library](drops.md#item-library). |
 | `/cm reload [mine]` | Reloads mine files, `config.yml`, `items.yml`, `rules.yml` and the language files. |
 | `/cm undo`, `/cm redo` | Undoes or redoes your last change, from commands or the menus. |
@@ -52,9 +52,9 @@ Every command has the permission `catamines.<command>`, like `catamines.reset`. 
 | `catamines.admin` | Use `*` to target every mine at once. |
 | `catamines.gui` | Open the menus. Changes in them need the permission of the matching command. |
 | `catamines.settings` | Change mine settings in the menus. |
-| `catamines.bypass.requirements` | Mine without meeting a mine's `break-requires`. Not part of `catamines.*`. |
+| `catamines.bypass.requirements` | Mine without meeting a mine's `break-requires`. Not part of `catamines.*`, and nobody has it by default, not even operators. |
 
-All of these default to op.
+The others default to operators.
 
 ### Admin permissions
 

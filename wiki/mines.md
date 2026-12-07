@@ -108,7 +108,8 @@ ores.
 | `steps-roll` | `all` | How steps are picked, see [Roll modes](#roll-modes). |
 | `on-...` | none | [Rules](rules/index.md) for this variant. |
 
-In the menus, right click a variant to rename it.
+In the menus (**Blocks**), click a variant to open its steps, right click it to rename it.
+
 ## Steps
 
 | Key | Default | |
@@ -146,5 +147,8 @@ reset:
   remaining-below: 25%    # of the blocks
 ```
 
-Whichever comes first resets the mine. Without any, the mine only resets by command. The blocks left are counted on
-each reset and go down with every block a player breaks.
+Whichever comes first resets the mine. Without either, the mine only resets by command (`/cm reset`). Set them with
+`/cm timer <mine> <time|off>` and `/cm resetpercentage <mine> <percentage|off>`, or in the **Reset conditions** menu.
+
+The blocks left are counted on each reset and go down with every block a player breaks. Blocks players placed
+don't count.

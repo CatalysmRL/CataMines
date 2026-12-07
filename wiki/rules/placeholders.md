@@ -17,7 +17,7 @@ the [settings](../settings.md).
 | `<mine.name>` | The mine's name |
 | `<mine.display-name>` | Its display name, with its colors |
 | `<mine.remaining>`, `<mine.total>` | Blocks left, and blocks after a reset |
-| `<mine.remaining-percent>` | Blocks left in percent |
+| `<mine.remaining-percent>` | Blocks left in percent, rounded |
 | `<mine.players>` | Players inside the mine |
 | `<mine.next-reset>` | Time until the timer reset: `4:10`; `-short` (`4m10s`) and `-long` (`4 minutes 10 seconds`) too; `-` without a timer |
 | `<mine.next-reset-seconds>` | The same in seconds |

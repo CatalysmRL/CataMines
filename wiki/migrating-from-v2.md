@@ -9,7 +9,7 @@ Your mines are converted automatically. Replace the old jar with the new one and
 ## What happens
 
 When the mines load, every mine file of CataMines 2 is converted to the new format. The original goes to
-`plugins/CataMines/mines/v2-backup/`. A mine file put there later is converted with `/cm reload <mine>`.
+`plugins/CataMines/mines/v2-backup/`. A CataMines 2 mine file added to `mines/` later is converted by `/cm reload`.
 
 A mine name with characters that aren't allowed anymore (like spaces) gets `_` instead: `Gold Mine` becomes
 `Gold_Mine`.
@@ -31,7 +31,7 @@ start.
 | Warnings, warn seconds, warn distance | Warnings, warning times, reset message and message distance in the [settings](settings.md) |
 | Warn global | A very large message distance (everyone in the mine's world) |
 | Hotbar | The countdown in the action bar |
-| Own messages | Own warning, reset and countdown texts. `%mine%`, `%cm%`, `%seconds%` and `/n` become `<mine>`, `<prefix>`, `<time>` and `<newline>`. |
+| Own messages | Own warning, reset and countdown texts. `%mine%`, `%cm%`, `%seconds%`, `%remainingblocksper%` and `/n` become `<mine>`, `<prefix>`, `<time>`, `<mine.remaining-percent>` and `<newline>`. |
 | Minimum Efficiency level | A break requirement: `enchant{e=efficiency, min=N}` |
 
 ## What doesn't

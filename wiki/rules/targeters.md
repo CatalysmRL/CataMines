@@ -8,8 +8,8 @@ Who or where an action applies to. Without a targeter, it's `@trigger`.
 |---|---|
 | `@trigger` | The player who caused it: who broke the block, entered the mine, ... |
 | `@playersInMine` | Players inside the mine (not those standing on top of it) |
-| `@playersNearMine` (`@pnm`) | Players in the mine or within `d` blocks of it (default `d=10`) |
-| `@playersInRadius` (`@pir`) | Players within `r` blocks (default 10) of the broken block, or of the mine's middle |
+| `@playersNearMine` (`@pnm`) | Players in the mine or within `d` (`distance`) blocks of it, default 10 |
+| `@playersInRadius` (`@pir`) | Players within `r` (`radius`) blocks of where it happened (the broken block, otherwise the mine's middle), default 10 |
 
 ```yaml
 on-reset:
@@ -29,9 +29,9 @@ for players (messages, money, potions, ...) skip places.
 |---|---|
 | `@origin` (`@block`) | Where it happened: the broken or placed block, the player for `on-enter`/`on-leave`, otherwise the mine's middle |
 | `@mineCenter` (`@center`) | The middle of the mine |
-| `@randomInMine` (`@rim`) | `amount` random blocks in the mine (default 1, max 200); `air=true` only picks mined-out ones |
-| `@randomNear` (`@rnear`) | `amount` random places within `r` blocks of the origin (defaults 1 and 5) |
-| `@ring` | `amount` places in a flat circle of radius `r` around the origin (defaults 12 and 3) |
+| `@randomInMine` (`@rim`) | `amount` (`a`) random blocks in the mine, default 1, at most 200; `air=true` only picks mined-out ones |
+| `@randomNear` (`@rnear`) | `amount` (`a`) random places within `r` (`radius`) blocks of the origin, defaults 1 and 5 |
+| `@ring` | `amount` (`a`) places in a flat circle of radius `r` (`radius`) around the origin, defaults 12 and 3 |
 
 ```yaml
 on-break:
