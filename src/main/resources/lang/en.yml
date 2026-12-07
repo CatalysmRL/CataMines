@@ -673,6 +673,7 @@ gui:
   blocks:
     title: "<dark_gray><mine>: <variant> » <region>"
     drops-vanilla: "vanilla"
+    drops-none: "none"
     drops-custom: "custom"
     drops-both: "vanilla + custom"
     has-rules: "rules"

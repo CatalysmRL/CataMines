@@ -248,6 +248,7 @@ public final class Message {
     public static final Message GUI_REPLACE_ALL = of("gui.variant.replace-all");
     public static final Message GUI_REPLACE_AIR = of("gui.variant.replace-air");
     public static final Message GUI_BLOCK_DROPS_VANILLA = of("gui.blocks.drops-vanilla");
+    public static final Message GUI_BLOCK_DROPS_NONE = of("gui.blocks.drops-none");
     public static final Message GUI_BLOCK_DROPS_CUSTOM = of("gui.blocks.drops-custom");
     public static final Message GUI_BLOCK_DROPS_BOTH = of("gui.blocks.drops-both");
     public static final Message GUI_BLOCK_HAS_RULES = of("gui.blocks.has-rules");

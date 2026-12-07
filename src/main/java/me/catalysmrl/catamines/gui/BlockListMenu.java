@@ -104,7 +104,8 @@ public final class BlockListMenu extends PagedMenu<String> {
         Component extra = extras.isEmpty() ? Component.empty()
                 : Component.join(JoinConfiguration.separator(Component.text(", ")), extras);
         Drops drops = entry.drops();
-        Message dropsText = drops.items().isEmpty() ? Message.GUI_BLOCK_DROPS_VANILLA
+        Message dropsText = drops.items().isEmpty()
+                ? (drops.replace() ? Message.GUI_BLOCK_DROPS_NONE : Message.GUI_BLOCK_DROPS_VANILLA)
                 : drops.replace() ? Message.GUI_BLOCK_DROPS_CUSTOM : Message.GUI_BLOCK_DROPS_BOTH;
         String shown = block.length() > 48 ? block.substring(0, 45) + "..." : block;
         return Icons.item(MineMenus.item(block), Icons.BLOCK, player, shown, MineMenus.number(entry.chance()),
