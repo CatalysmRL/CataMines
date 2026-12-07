@@ -121,8 +121,17 @@ public final class ResetScheduler {
         if (previous != null && previous == left.getAsLong())
             return false; // same second as last tick
         lastSecondsLeft.put(mine.name(), left.getAsLong());
-        if (previous == null || previous <= left.getAsLong())
-            return previous == null || previous != left.getAsLong(); // first look, or the countdown restarted
+        if (previous == null)
+            return true; // first look (after a start or reload): no warning time passed that we know of
+        if (previous == 0 && left.getAsLong() > 0) {
+            // A new countdown after a reset: warning times from the full timer down to now are due, so a warning at
+            // 9:59 of a 10:00 timer still runs
+            previous = mine.definition().reset().timer().toSeconds();
+            if (previous <= left.getAsLong())
+                return true;
+        } else if (previous < left.getAsLong()) {
+            return true; // the timer was made longer
+        }
         // Just reset (e.g. /cm reset mid-countdown): the countdown shows 0 for a second, but no warning time passed
         if (now - mine.state().lastReset() < 1000)
             return true;
