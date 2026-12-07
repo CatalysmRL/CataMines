@@ -12,6 +12,43 @@
 
 prefix: "<gold>[<aqua>Cata<green>Mines<gold>]<reset>"
 
+# Messages a mine sends to players near it. Switch them on in config.yml (mine-defaults) or in a mine's settings:
+# warnings, reset-message, countdown (action bar or boss bar). <mine> is the mine's display name; <time>,
+# <time-short> and <time-long> the time until the reset. hit: the hits a block with hits: has left, shown to the
+# player hitting it (hit-display in a mine's settings); <hp> is the hits left, <max-hp> all hits, <bar> a bar of them.
+mine:
+  warning: "<prefix> <aqua><mine> <gray>resets in <green><time><gray>!"
+  reset: "<prefix> <aqua><mine> <gray>has been reset!"
+  countdown: "<green><time>"
+  hit: "<bar> <gray><hp>/<max-hp>"
+
+# How times are written. Wherever a message has a time, three styles are available:
+#   <time>        7:45, or just 5 under a minute
+#   <time-short>  7m45s, with the letters below
+#   <time-long>   7 minutes 45 seconds, with the words below
+# For the words, give a text per number ("1"), per range ("2-4") or for all other numbers (other).
+# <n> is the number.
+time:
+  short:
+    day: "d"
+    hour: "h"
+    minute: "m"
+    second: "s"
+  long:
+    separator: " "
+    day:
+      1: "1 day"
+      other: "<n> days"
+    hour:
+      1: "1 hour"
+      other: "<n> hours"
+    minute:
+      1: "1 minute"
+      other: "<n> minutes"
+    second:
+      1: "1 second"
+      other: "<n> seconds"
+
 error:
   save-failed: "<prefix> <red>Could not save mine <mine>! Check the console."
   delete-failed: "<prefix> <red>Could not delete the file of mine <mine>! Check the console."
@@ -209,43 +246,6 @@ command:
   gui:
     description: "Opens the mine menus."
     usage: "/cm gui [mine]"
-
-# How times are written. Wherever a message has a time, three styles are available:
-#   <time>        7:45, or just 5 under a minute
-#   <time-short>  7m45s, with the letters below
-#   <time-long>   7 minutes 45 seconds, with the words below
-# For the words, give a text per number ("1"), per range ("2-4") or for all other numbers (other).
-# <n> is the number.
-time:
-  short:
-    day: "d"
-    hour: "h"
-    minute: "m"
-    second: "s"
-  long:
-    separator: " "
-    day:
-      1: "1 day"
-      other: "<n> days"
-    hour:
-      1: "1 hour"
-      other: "<n> hours"
-    minute:
-      1: "1 minute"
-      other: "<n> minutes"
-    second:
-      1: "1 second"
-      other: "<n> seconds"
-
-# Messages a mine sends to players near it. Switch them on in config.yml (mine-defaults) or in a mine's settings:
-# warnings, reset-message, countdown (action bar or boss bar). <mine> is the mine's display name; <time>,
-# <time-short> and <time-long> the time until the reset. hit: the hits a block with hits: has left, shown to the
-# player hitting it (hit-display in a mine's settings); <hp> is the hits left, <max-hp> all hits, <bar> a bar of them.
-mine:
-  warning: "<prefix> <aqua><mine> <gray>resets in <green><time><gray>!"
-  reset: "<prefix> <aqua><mine> <gray>has been reset!"
-  countdown: "<green><time>"
-  hit: "<bar> <gray><hp>/<max-hp>"
 
 # The mine menus (/cm gui). Items have a name and an optional lore (a list of lines).
 gui:
