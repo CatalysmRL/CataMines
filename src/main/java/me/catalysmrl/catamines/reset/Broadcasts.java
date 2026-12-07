@@ -55,11 +55,12 @@ final class Broadcasts {
     /** {@code <mine>} (display name) and the times work in both; own texts also take rule placeholders. */
     private static Component text(@Nullable String own, Message fallback, Mine mine, CompiledMine compiled,
             Player player, String trigger, long seconds) {
-        TagResolver name = Placeholder.component("mine", Lang.get().parse(compiled.definition().displayName(), player));
+        TagResolver name = Placeholder.component("mine",
+                Lang.get().parseName(compiled.definition().displayName(), player));
         TagResolver time = Lang.get().time(seconds, player);
         if (own == null)
             return fallback.component(player, name, time);
         RuleContext ctx = RuleDispatcher.playerContext(trigger, mine, compiled, player);
-        return Lang.get().parse(ctx.resolve(own, ctx.triggerTarget()), player, name, time);
+        return Lang.get().parseSettingText(ctx.resolveText(own, ctx.triggerTarget()), player, name, time);
     }
 }

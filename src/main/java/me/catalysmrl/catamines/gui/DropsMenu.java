@@ -260,7 +260,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
     /** Opens the conditions ({@code if:}) of a drop: it only drops when all of them hold. */
     private void conditions(int index, Drops.Item drop) {
         LinesMenu.Kind kind = new LinesMenu.Kind(Message.GUI_TITLE_DROP_CONDITIONS.component(player, drop.item()),
-                Icons.CONDITION_ADD, Message.GUI_PROMPT_CONDITION, 0, null);
+                Icons.CONDITION_ADD, Message.GUI_PROMPT_CONDITION, 0, null, "set");
         new LinesMenu(plugin, player, this, mine, kind,
                 "variant " + variant + " step " + (stepIndex + 1) + " " + block + " drop " + (index + 1) + " if",
                 d -> {

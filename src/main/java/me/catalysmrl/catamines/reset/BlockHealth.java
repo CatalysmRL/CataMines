@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.reset;
 
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.lang.LegacyColors;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.runtime.Mine;
@@ -304,7 +305,7 @@ public final class BlockHealth {
                 Placeholder.unparsed("hp", String.valueOf(hitsLeft)),
                 Placeholder.unparsed("max-hp", String.valueOf(maxHits)),
                 Placeholder.component("bar", bar(hitsLeft, maxHits)));
-        return own != null ? Lang.get().parse(own, player, placeholders)
+        return own != null ? Lang.get().parseSettingText(LegacyColors.toMiniMessage(own), player, placeholders)
                 : Message.MINE_HIT.component(player, placeholders);
     }
 

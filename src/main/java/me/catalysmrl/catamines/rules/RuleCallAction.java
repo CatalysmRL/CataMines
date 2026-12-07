@@ -47,12 +47,17 @@ final class RuleCallAction implements RuleComponents.Action {
         }
 
         Map<String, String> extra = new HashMap<>(ctx.extra());
-        extra.keySet().removeIf(key -> key.startsWith("param.") || key.startsWith("repeat.")); // only this call's
+        extra.keySet().removeIf(key -> key.startsWith("param.") || key.startsWith("repeat.")
+                || key.startsWith(RuleContext.TEXT_FORM)); // only this call's
         definition.params().forEach((param, fallback) -> {
             // Filled in now, for the caller's target: rule{r=x, finder=<trigger.name>} keeps the finder's name
             String value = args.has(param) ? args.text(ctx, target, param)
                     : fallback == null ? "" : ctx.resolve(fallback, target);
             extra.put("param." + param, value);
+            // For messages: the admin's formatting works, values put in by placeholders stay plain text
+            String text = args.has(param) ? args.message(ctx, target, param)
+                    : fallback == null ? "" : ctx.resolveText(fallback, target);
+            extra.put(RuleContext.TEXT_FORM + "param." + param, text);
         });
         int times = args.has(REPEAT) ? (int) Math.max(1, Math.min(MAX_REPEAT,
                 Math.round(args.number(ctx, target, 1, REPEAT)))) : 1;

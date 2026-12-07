@@ -6,6 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.command.NbtPermission;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.command.argument.MineTargetArgument.Kind;
 import me.catalysmrl.catamines.command.target.CommandTarget;
@@ -47,6 +48,8 @@ public class PatternCommand extends SubCommand {
 
     private int pattern(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         String pattern = StringArgumentType.getString(ctx, "pattern").trim();
+        if (!NbtPermission.allows(ctx.getSource().getSender(), pattern))
+            throw fail(ctx.getSource().getSender(), Message.NO_NBT_PERMISSION);
         return forEachTarget(ctx, (sender, mine, target) -> {
             MineDefinition definition = mine.definition();
             List<StepTargets.Located> steps = StepTargets.resolve(definition, target,

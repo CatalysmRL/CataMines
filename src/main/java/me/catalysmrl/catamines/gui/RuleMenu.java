@@ -66,26 +66,26 @@ public final class RuleMenu extends Menu {
         set(10, Icons.item(Material.WRITABLE_BOOK, Icons.RULE_ACTIONS, player, rule.actions().size(),
                 RuleListMenu.summary(rule.actions())), type -> lines(new LinesMenu.Kind(
                 Message.GUI_TITLE_RULE_ACTIONS.component(player, trigger, index + 1), Icons.ACTION_ADD,
-                Message.GUI_PROMPT_ACTION, 1, Message.GUI_RULE_LAST_ACTION), "do", Triggers.Rule::actions,
+                Message.GUI_PROMPT_ACTION, 1, Message.GUI_RULE_LAST_ACTION, "rules"), "do", Triggers.Rule::actions,
                 Triggers.Rule::withActions));
         Object conditions = rule.conditions().isEmpty() ? Message.GUI_DROP_NO_CONDITIONS.component(player)
                 : RuleListMenu.summary(rule.conditions());
         set(12, Icons.item(Material.REPEATER, Icons.RULE_CONDITIONS, player, rule.conditions().size(), conditions),
                 type -> lines(new LinesMenu.Kind(Message.GUI_TITLE_RULE_CONDITIONS.component(player, trigger, index + 1),
-                        Icons.CONDITION_ADD, Message.GUI_PROMPT_CONDITION, 0, null), "if",
+                        Icons.CONDITION_ADD, Message.GUI_PROMPT_CONDITION, 0, null, "rules"), "if",
                         Triggers.Rule::conditions, Triggers.Rule::withConditions));
         Object otherwise = rule.elseActions().isEmpty() ? Message.GUI_RULE_NO_COOLDOWN.component(player)
                 : RuleListMenu.summary(rule.elseActions());
         set(20, Icons.item(Material.BOOK, Icons.RULE_ELSE, player, rule.elseActions().size(), otherwise),
                 type -> lines(new LinesMenu.Kind(Message.GUI_TITLE_RULE_ELSE.component(player, trigger, index + 1),
-                        Icons.ACTION_ADD, Message.GUI_PROMPT_ACTION, 0, null), "else",
+                        Icons.ACTION_ADD, Message.GUI_PROMPT_ACTION, 0, null, "rules"), "else",
                         Triggers.Rule::elseActions, Triggers.Rule::withElseActions));
 
         Triggers.Kind kind = Triggers.kind(trigger);
         Triggers.Timing timing = kind == null ? Triggers.Timing.NONE : kind.timing();
         if (timing == Triggers.Timing.BEFORE_RESET) {
             set(14, Icons.item(Material.CLOCK, Icons.RULE_AT, player, RuleListMenu.times(rule.at())), type -> {
-                if (allowed("set", mine))
+                if (allowed("rules", mine))
                     ask(Message.GUI_PROMPT_RULE_AT, answer -> {
                         List<Duration> at = MineSettingsMenu.parseTimes(answer);
                         if (at == null || at.isEmpty())
@@ -97,7 +97,7 @@ public final class RuleMenu extends Menu {
         } else if (timing == Triggers.Timing.PERCENT) {
             set(14, Icons.item(Material.HOPPER, Icons.RULE_AT_PERCENT, player,
                     RuleListMenu.percents(rule.atPercent())), type -> {
-                if (allowed("set", mine))
+                if (allowed("rules", mine))
                     ask(Message.GUI_PROMPT_RULE_PERCENT, answer -> {
                         List<Double> percents = RuleListMenu.parsePercents(answer);
                         if (percents == null)
@@ -109,7 +109,7 @@ public final class RuleMenu extends Menu {
         } else if (timing == Triggers.Timing.EVERY) {
             Object every = rule.every() == null ? "-" : Durations.format(rule.every());
             set(14, Icons.item(Material.DAYLIGHT_DETECTOR, Icons.RULE_EVERY, player, every), type -> {
-                if (allowed("set", mine))
+                if (allowed("rules", mine))
                     ask(Message.GUI_PROMPT_RULE_EVERY, answer -> {
                         Duration parsed = RuleListMenu.parseTime(answer);
                         if (parsed == null)
@@ -124,7 +124,7 @@ public final class RuleMenu extends Menu {
             set(14, Icons.item(Material.SPYGLASS, Icons.RULE_MATCH, player, match), type -> {
                 switch (type) {
                     case LEFT -> {
-                        if (allowed("set", mine))
+                        if (allowed("rules", mine))
                             ask(Message.GUI_PROMPT_MATCH, answer -> edit("match " + answer, r -> r.withMatch(answer)));
                     }
                     case RIGHT -> edit("match any", r -> r.withMatch(null));
@@ -140,7 +140,7 @@ public final class RuleMenu extends Menu {
             set(22, Icons.item(Material.CLOCK, Icons.RULE_COOLDOWN, player, cooldown), type -> {
                 switch (type) {
                     case LEFT -> {
-                        if (allowed("set", mine))
+                        if (allowed("rules", mine))
                             ask(Message.GUI_PROMPT_RULE_COOLDOWN, answer -> {
                                 Duration parsed = RuleListMenu.parseTime(answer);
                                 if (parsed == null)

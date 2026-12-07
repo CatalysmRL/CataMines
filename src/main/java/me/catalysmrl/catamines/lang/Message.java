@@ -25,6 +25,7 @@ public final class Message {
     public static final Message DELETE_FAILED = of("error.delete-failed", "mine");
     public static final Message ONLY_PLAYERS = of("error.only-players");
     public static final Message NO_PERMISSION = of("error.no-permission");
+    public static final Message NO_NBT_PERMISSION = of("error.no-nbt-permission");
     public static final Message NO_MINES = of("error.no-mines");
     public static final Message MINE_NOT_EXISTS = of("error.mine-not-found");
     public static final Message INVALID_TARGET = of("error.invalid-target", "target");

@@ -69,7 +69,7 @@ public final class RuleListMenu extends PagedMenu<Integer> {
         super.draw();
         set(bar() + 7, Icons.item(Material.BOOK, Icons.RULES_HELP, player), null);
         set(bar() + 8, Icons.item(Material.EMERALD, Icons.RULE_ADD, player), type -> {
-            if (allowed("set", mine))
+            if (allowed("rules", mine))
                 askThen(Message.GUI_PROMPT_ACTION, this::addRule);
         });
     }
@@ -204,7 +204,7 @@ public final class RuleListMenu extends PagedMenu<Integer> {
      */
     static boolean editRules(Menu menu, String mine, RuleScope scope, String trigger, String what,
             UnaryOperator<List<Triggers.Rule>> change) {
-        String permission = what.startsWith("delete") ? "unset" : "set";
+        String permission = "rules"; // rules can run console commands
         return menu.editMineChecked(mine, permission, scope.describe() + " on-" + trigger + " " + what,
                 (MineDefinition d) -> {
                     Triggers triggers = scope.get(d);

@@ -46,7 +46,8 @@ public final class BuiltInComponents {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
                 if (target.player() != null)
-                    target.player().sendMessage(Lang.get().parse(args.text(ctx, target, TEXT), target.player()));
+                    target.player().sendMessage(Lang.get().parseResolved(args.message(ctx, target, TEXT),
+                            target.player()));
             }
 
             @Override
@@ -60,7 +61,8 @@ public final class BuiltInComponents {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
                 if (target.player() != null)
-                    target.player().sendActionBar(Lang.get().parse(args.text(ctx, target, TEXT), target.player()));
+                    target.player().sendActionBar(Lang.get().parseResolved(args.message(ctx, target, TEXT),
+                            target.player()));
             }
 
             @Override
@@ -75,15 +77,15 @@ public final class BuiltInComponents {
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
                 if (target.player() == null)
                     return;
-                String title = args.text(ctx, target, "t", "title");
-                String subtitle = args.text(ctx, target, "s", "subtitle");
+                String title = args.message(ctx, target, "t", "title");
+                String subtitle = args.message(ctx, target, "s", "subtitle");
                 Title.Times times = Title.Times.times(
                         ticks(args.number(ctx, target, 10, "in", "fadein")),
                         ticks(args.number(ctx, target, 40, "stay")),
                         ticks(args.number(ctx, target, 10, "out", "fadeout")));
                 target.player().showTitle(Title.title(
-                        Lang.get().parse(title == null ? "" : title, target.player()),
-                        Lang.get().parse(subtitle == null ? "" : subtitle, target.player()), times));
+                        Lang.get().parseResolved(title == null ? "" : title, target.player()),
+                        Lang.get().parseResolved(subtitle == null ? "" : subtitle, target.player()), times));
             }
 
             @Override

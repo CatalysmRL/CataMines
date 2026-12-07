@@ -2,9 +2,13 @@ package me.catalysmrl.catamines.lang;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.Context;
+import net.kyori.adventure.text.minimessage.ParsingException;
 import net.kyori.adventure.text.minimessage.tag.Tag;
+import net.kyori.adventure.text.minimessage.tag.resolver.ArgumentQueue;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -191,20 +195,62 @@ public final class Lang {
     }
 
     /**
+     * Like {@link #parse(String, CommandSender, TagResolver...)}, for text that is MiniMessage already: rule texts
+     * after {@code RuleContext.resolveText}, where the values put in are escaped (so a player-written value, like an
+     * item renamed in an anvil, can't add click events or other tags) and {@code &} codes were already converted.
+     */
+    public Component parseResolved(String miniMessage, @Nullable CommandSender viewer, TagResolver... placeholders) {
+        return parse(translations, language(viewer), miniMessage, true, false, true, placeholders);
+    }
+
+    /**
+     * A mine's display name. Click events that run or suggest commands are left out: a display name is shown to
+     * everyone, and whoever may set it shouldn't get to run commands as the player clicking it.
+     */
+    public Component parseName(String displayName, @Nullable CommandSender viewer) {
+        return parse(translations, language(viewer), displayName, true, true, false);
+    }
+
+    /**
+     * Like {@link #parseResolved}, for texts from a mine's settings ({@code warning-text}, {@code break-denied},
+     * ...): no click events that run or suggest commands, like {@link #parseName}.
+     */
+    public Component parseSettingText(String miniMessage, @Nullable CommandSender viewer,
+            TagResolver... placeholders) {
+        return parse(translations, language(viewer), miniMessage, true, false, false, placeholders);
+    }
+
+    /** A display name as MiniMessage, without command click events, to put into a rule message. */
+    public String nameAsMiniMessage(String displayName, @Nullable CommandSender viewer) {
+        return MiniMessage.miniMessage().serialize(parseName(displayName, viewer));
+    }
+
+    /**
      * @param langTag whether {@code <lang:key>} works; off inside a {@code <lang:...>} text, so texts can't include
      *                each other endlessly
      */
     private Component parse(String text, @Nullable CommandSender viewer, boolean langTag,
             TagResolver... placeholders) {
-        return parse(translations, language(viewer), text, langTag, placeholders);
+        return parse(translations, language(viewer), text, langTag, true, true, placeholders);
     }
 
     /** {@link #parse(String, CommandSender, TagResolver...)} without a server, for tests. */
     static Component parse(Translations translations, String language, String text, boolean langTag,
             TagResolver... placeholders) {
+        return parse(translations, language, text, langTag, true, true, placeholders);
+    }
+
+    /**
+     * @param legacy        whether {@code &} codes are converted (not in text that is MiniMessage already)
+     * @param commandClicks whether click events may run or suggest commands
+     */
+    static Component parse(Translations translations, String language, String text, boolean langTag,
+            boolean legacy, boolean commandClicks, TagResolver... placeholders) {
         // Resolved only when a text uses them. The prefix itself is parsed without these tags (no <prefix> in it).
         TagResolver.Builder resolvers = TagResolver.builder().resolvers(placeholders)
                 .tag("prefix", (args, ctx) -> Tag.inserting(plain(translations.text(language, "prefix"))));
+        if (!commandClicks)
+            resolvers.tag("click", Lang::clickWithoutCommands);
         if (langTag) {
             resolvers.tag("lang", (args, ctx) -> {
                 String key = args.popOr("<lang:key> needs a key").value();
@@ -212,10 +258,20 @@ public final class Lang {
                 if (!translations.has(key))
                     return Tag.inserting(Component.translatable(key));
                 return Tag.inserting(parse(translations, language, translations.text(language, key), false,
-                        placeholders));
+                        true, commandClicks, placeholders));
             });
         }
-        return MiniMessage.miniMessage().deserialize(LegacyColors.toMiniMessage(text), resolvers.build());
+        return MiniMessage.miniMessage().deserialize(legacy ? LegacyColors.toMiniMessage(text) : text,
+                resolvers.build());
+    }
+
+    /** {@code <click:...>} as usual, except that run_command and suggest_command do nothing (the text stays). */
+    private static Tag clickWithoutCommands(ArgumentQueue args, Context ctx) throws ParsingException {
+        String action = args.hasNext() ? args.peek().lowerValue() : "";
+        if (action.equals("run_command") || action.equals("suggest_command"))
+            return Tag.styling(style -> {
+            });
+        return StandardTags.clickEvent().resolve("click", args, ctx);
     }
 
     /** MiniMessage and {@code &} codes only, no {@code <prefix>}/{@code <lang:...>}. */

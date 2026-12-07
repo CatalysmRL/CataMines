@@ -83,7 +83,7 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
         long now = System.currentTimeMillis();
         return switch (identifier.substring(0, split)) {
             case "name" -> mine.name();
-            case "displayname" -> Lang.legacy(Lang.get().parse(mine.definition().displayName(), player == null ? null : player.getPlayer()));
+            case "displayname" -> Lang.legacy(Lang.get().parseName(mine.definition().displayName(), player == null ? null : player.getPlayer()));
             case "remaining" -> String.valueOf(mine.state().remainingBlocks());
             case "total" -> String.valueOf(mine.state().totalBlocks());
             case "mined" -> String.valueOf(mine.state().totalBlocks() - mine.state().remainingBlocks());

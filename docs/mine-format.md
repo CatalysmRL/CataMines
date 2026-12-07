@@ -476,6 +476,22 @@ Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<min
 timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`, `<block.x>`/`.y`/`.z`, the trigger's own
 (like `<warning.time>`, `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command` or `plugin`; `<drop.item>`, `<drop.amount>` in `on-drop`; `<hit.number>`, `<hit.left>`, `<hit.total>` in `on-hit`), and PlaceholderAPI `%...%` when installed (for the target's player).
 
+In texts shown to players (`message`, `actionbar`, `title`, `warning-text`, `reset-text`, `countdown-text`,
+`break-denied`), placeholder values are plain text: tags in a value (a renamed item, a nickname) show as written
+instead of formatting the message, so players can't sneak in click events. Color codes in PlaceholderAPI values (like
+rank prefixes) still work, and `<mine.display-name>` and `<param.x>` keep their formatting. In commands, items and
+numbers, PlaceholderAPI values lose quotes, brackets, backslashes and line breaks (`"` `'` `` ` `` `\` `{` `}` `[`
+`]`), so a value a player wrote can't add JSON to a `tellraw` or components to an item; CataMines' own placeholders
+(names, numbers) are put in as they are.
+
+Display names and the texts in `settings` can't have click events that run or suggest commands (links and copying
+still work): they are shown to everyone, and whoever may change them shouldn't get to run commands as the player
+clicking.
+
+Permissions: editing rules in the GUI needs `catamines.rules` (rules can run console commands), blocks and patterns
+with NBT (`{...}`) in `/cm set`, `/cm pattern` and the GUI need `catamines.nbt` (command blocks, signs with click
+events). Both are in `catamines.*` and default to op; `catamines.rules.<mine>` works for one mine.
+
 When nobody triggered the event (`on-reset`), `@trigger` runs the action once without a player: console commands
 work, messages go nowhere. To message players on reset (or warn them), use `@playersNearMine` for everyone in or
 around the mine, or `@playersInMine` for only those inside it.

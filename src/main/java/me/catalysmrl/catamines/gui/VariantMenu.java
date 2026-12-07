@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.command.NbtPermission;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
@@ -135,6 +136,10 @@ public final class VariantMenu extends PagedMenu<Integer> {
     /** Asks for a pattern and checks it before {@code use} gets it; this menu opens again either way. */
     private void askPattern(String region, Consumer<String> use) {
         ask(Message.GUI_PROMPT_PATTERN, pattern -> {
+            if (!NbtPermission.allows(player, pattern)) {
+                Message.NO_NBT_PERMISSION.send(player);
+                return;
+            }
             String world = definition().map(d -> d.regions().get(region)).map(RegionDefinition::world).orElse(null);
             String problem = world == null ? null : CompiledMine.patternProblem(pattern, world);
             if (problem != null)

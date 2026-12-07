@@ -30,8 +30,11 @@ public final class LinesMenu extends PagedMenu<Integer> {
      *
      * @param min      how many lines it needs at least (removing the last one is refused below that)
      * @param tooFew   said when removing a line would leave fewer than {@code min}
+     * @param permission needed to change the lines: {@code rules} for rule lines (they can run commands), else
+     *                   {@code set} ({@code unset} to remove)
      */
-    public record Kind(Component title, Icons.Icon add, Message prompt, int min, @Nullable Message tooFew) {
+    public record Kind(Component title, Icons.Icon add, Message prompt, int min, @Nullable Message tooFew,
+            String permission) {
     }
 
     private final String mine;
@@ -79,7 +82,7 @@ public final class LinesMenu extends PagedMenu<Integer> {
         }
         super.draw();
         set(bar() + 8, Icons.item(Material.EMERALD, kind.add(), player), type -> {
-            if (allowed("set", mine))
+            if (allowed(kind.permission(), mine))
                 ask(kind.prompt(), line -> change("add", lines -> lines.add(line.trim())));
         });
     }
@@ -98,7 +101,7 @@ public final class LinesMenu extends PagedMenu<Integer> {
             String line = lines.get(index);
             switch (type) {
                 case LEFT, RIGHT -> {
-                    if (!allowed("set", mine))
+                    if (!allowed(kind.permission(), mine))
                         return;
                     ask(kind.prompt(), answer -> change("change " + (index + 1), list -> {
                         if (index < list.size())
@@ -136,7 +139,8 @@ public final class LinesMenu extends PagedMenu<Integer> {
     }
 
     private void change(String action, java.util.function.Consumer<List<String>> edit) {
-        editMineChecked(mine, action.startsWith("remove") ? "unset" : "set", what + " " + action, d -> {
+        editMineChecked(mine, kind.permission().equals("set") && action.startsWith("remove") ? "unset"
+                : kind.permission(), what + " " + action, d -> {
             List<String> current = get.apply(d);
             if (current == null)
                 return d;

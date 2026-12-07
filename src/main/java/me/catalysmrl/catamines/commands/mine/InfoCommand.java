@@ -42,7 +42,7 @@ public class InfoCommand extends SubCommand {
 
     private void show(CommandSender sender, Mine mine) {
         MineDefinition definition = mine.definition();
-        Message.INFO_HEADER.send(sender, mine.name(), Lang.get().parse(definition.displayName(), sender));
+        Message.INFO_HEADER.send(sender, mine.name(), Lang.get().parseName(definition.displayName(), sender));
 
         definition.regions().forEach((name, region) ->
                 Message.INFO_REGION.send(sender, name, describe(region), region.world()));

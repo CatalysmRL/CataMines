@@ -101,7 +101,8 @@ public final class MineListener implements Listener {
                     event.setCancelled(true);
                     String denied = hit.compiled().definition().settings().activeBreakDenied();
                     if (denied != null)
-                        player.sendMessage(Lang.get().parse(ctx.resolve(denied, ctx.triggerTarget()), player));
+                        player.sendMessage(Lang.get().parseSettingText(ctx.resolveText(denied, ctx.triggerTarget()),
+                                player));
                     return;
                 }
             }

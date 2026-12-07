@@ -3,6 +3,8 @@ package me.catalysmrl.catamines.rules;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.engine.rules.Placeholders;
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.lang.LegacyColors;
+import me.catalysmrl.catamines.lang.SafeText;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.Variables;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
@@ -17,6 +19,7 @@ import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalLong;
+import java.util.regex.Matcher;
 
 /**
  * Everything a rule can see when a trigger fires.
@@ -53,13 +56,65 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
         return new Target(player, player != null ? player.getLocation() : location);
     }
 
-    /** Replaces CataMines placeholders, then PlaceholderAPI ones (for the target's player, else the trigger). */
+    /**
+     * Where a rule call keeps the {@link #resolveText} form of {@code param.x} (as {@code text:param.x}). Placeholders
+     * can't contain {@code :}, so rules only see the plain form.
+     */
+    public static final String TEXT_FORM = "text:";
+    /** Stands in for {@code %} in values put in, so PlaceholderAPI doesn't read placeholders inside values. */
+    private static final char PERCENT = '';
+
+    /**
+     * Replaces CataMines placeholders, then PlaceholderAPI ones (for the target's player, else the trigger). For
+     * commands, numbers, items and the like; text shown to players goes through {@link #resolveText}. PlaceholderAPI
+     * values lose quotes, brackets and backslashes ({@link SafeText#inArgument}): they can be written by players
+     * and must not change what a command or item string means.
+     */
     public String resolve(String text, @Nullable Target target) {
-        String resolved = Placeholders.apply(text, key -> placeholder(key, target));
-        Player papiPlayer = target != null && target.player() != null ? target.player() : player;
-        if (CompatibilityProvider.isPapiEnabled() && resolved.indexOf('%') >= 0)
-            resolved = PlaceholderAPI.setPlaceholders(papiPlayer, resolved);
-        return resolved;
+        return resolve(text, target, false);
+    }
+
+    /**
+     * Like {@link #resolve}, for text shown as a message: the result is MiniMessage for
+     * {@link Lang#parseResolved}. The text's own {@code &} codes and tags work, the values put in stay plain text
+     * (see {@link SafeText}). Only the mine's display name and {@code <param.x>} (texts written by admins) keep
+     * their formatting.
+     */
+    public String resolveText(String text, @Nullable Target target) {
+        return resolve(LegacyColors.toMiniMessage(text), target, true);
+    }
+
+    private String resolve(String text, @Nullable Target target, boolean forText) {
+        String resolved = Placeholders.apply(text, key -> {
+            String value = forText ? textPlaceholder(key, target) : placeholder(key, target);
+            return value == null ? null : value.replace('%', PERCENT);
+        });
+        if (CompatibilityProvider.isPapiEnabled() && resolved.indexOf('%') >= 0) {
+            Player papiPlayer = target != null && target.player() != null ? target.player() : player;
+            // One placeholder at a time, so a value is never read again as a placeholder or escaped twice
+            Matcher m = PlaceholderAPI.getPlaceholderPattern().matcher(resolved);
+            StringBuilder sb = new StringBuilder();
+            while (m.find()) {
+                String value = PlaceholderAPI.setPlaceholders(papiPlayer, m.group());
+                if (!value.equals(m.group()))
+                    value = forText ? SafeText.colored(value) : SafeText.inArgument(value);
+                m.appendReplacement(sb, Matcher.quoteReplacement(value.replace('%', PERCENT)));
+            }
+            m.appendTail(sb);
+            resolved = sb.toString();
+        }
+        return resolved.replace(PERCENT, '%');
+    }
+
+    private @Nullable String textPlaceholder(String key, @Nullable Target target) {
+        if (key.equals("mine.display-name")) {
+            Player viewer = target != null && target.player() != null ? target.player() : player;
+            return Lang.get().nameAsMiniMessage(mine.definition().displayName(), viewer);
+        }
+        if (key.startsWith("param.") && extra.containsKey(TEXT_FORM + key))
+            return extra.get(TEXT_FORM + key);
+        String value = placeholder(key, target);
+        return value == null ? null : SafeText.plain(value);
     }
 
     private @Nullable String placeholder(String key, @Nullable Target target) {

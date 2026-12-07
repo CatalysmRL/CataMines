@@ -148,7 +148,7 @@ final class MineMenus {
     }
 
     static Component displayName(Mine mine, Player viewer) {
-        return Lang.get().parse(mine.definition().displayName(), viewer);
+        return Lang.get().parseName(mine.definition().displayName(), viewer);
     }
 
     /** Time until the next timer reset as a clock, or "-". */

@@ -29,6 +29,8 @@ permissions:
       catamines.region: true
       catamines.pattern: true
       catamines.set: true
+      catamines.rules: true
+      catamines.nbt: true
       catamines.unset: true
       catamines.reset: true
       catamines.teleport: true
@@ -78,7 +80,13 @@ permissions:
     description: Lets you add and remove regions of a mine.
     default: op
   catamines.set:
-    description: Lets you add blocks to a mine.
+    description: Lets you add blocks, steps and drops to a mine (rules need catamines.rules).
+    default: op
+  catamines.rules:
+    description: Lets you edit the rules of a mine in the GUI. Rules can run console commands, so only give this to people you would give console access.
+    default: op
+  catamines.nbt:
+    description: Lets you use blocks with NBT in /cm set and /cm pattern. NBT can hold commands (command blocks, signs), so only give this to people you would give console access.
     default: op
   catamines.unset:
     description: Lets you remove blocks from a mine.

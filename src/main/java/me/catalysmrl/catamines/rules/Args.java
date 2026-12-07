@@ -37,6 +37,12 @@ public final class Args {
         return value == null ? null : ctx.resolve(value, target);
     }
 
+    /** A text shown to players, as MiniMessage for {@code Lang.parseResolved} (see {@link RuleContext#resolveText}). */
+    public @Nullable String message(RuleContext ctx, @Nullable RuleContext.Target target, String... names) {
+        String value = raw(names);
+        return value == null ? null : ctx.resolveText(value, target);
+    }
+
     /**
      * A number, placeholders resolved, math like {@code <var.mine.jackpot> * 0.1} worked out; {@code fallback} if
      * missing or not a number.

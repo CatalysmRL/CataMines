@@ -15,6 +15,7 @@ error:
   delete-failed: "<prefix> <red>Could not delete the file of mine <mine>! Check the console."
   only-players: "<prefix> <red>Only players can use this command!"
   no-permission: "<prefix> <red>You don't have permission to do that!"
+  no-nbt-permission: "<prefix> <red>Blocks with NBT ({...}) need the permission catamines.nbt."
   mine-not-found: "<prefix> <red>That mine doesn't exist!"
   invalid-target: "<prefix> <gold><target> <red>isn't a valid target!"
   no-mines: "<prefix> <red>There are no mines yet!"

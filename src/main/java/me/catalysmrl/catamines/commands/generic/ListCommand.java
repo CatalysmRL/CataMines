@@ -33,11 +33,11 @@ public class ListCommand extends SubCommand {
                 }
                 List<String> problems = plugin.getResetter().problems(mine);
                 if (problems.isEmpty())
-                    Message.LIST_ENTRY.send(sender, name, Lang.get().parse(mine.definition().displayName(), sender),
+                    Message.LIST_ENTRY.send(sender, name, Lang.get().parseName(mine.definition().displayName(), sender),
                             Math.round(mine.state().remainingPercent()));
                 else
                     Message.LIST_ENTRY_SUSPENDED.send(sender, name,
-                            Lang.get().parse(mine.definition().displayName(), sender), problems.size());
+                            Lang.get().parseName(mine.definition().displayName(), sender), problems.size());
             }
             return Command.SINGLE_SUCCESS;
         });
