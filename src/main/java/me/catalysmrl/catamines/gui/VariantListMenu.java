@@ -90,7 +90,11 @@ public final class VariantListMenu extends PagedMenu<String> {
                     w -> weight(name, w)))
                 return;
             switch (type) {
-                case LEFT, RIGHT -> new VariantMenu(plugin, player, this, mine, name).open();
+                case LEFT -> new VariantMenu(plugin, player, this, mine, name).open();
+                case RIGHT -> {
+                    if (allowed("set", mine))
+                        ask(Message.GUI_PROMPT_VARIANT_RENAME, answer -> rename(name, answer), name);
+                }
                 case DROP, CONTROL_DROP -> {
                     if (entries().size() > 1) {
                         editMine(mine, "unset", "delete variant " + name, d -> d.withoutVariant(name));
@@ -115,6 +119,28 @@ public final class VariantListMenu extends PagedMenu<String> {
             Variant variant = d.variants().get(name);
             return variant == null ? d : d.withVariant(name, variant.withWeight(weight));
         });
+    }
+
+    /** Renames a variant; the last reset and its step cycle keep pointing at it. */
+    private void rename(String from, String to) {
+        MineDefinition definition = definition().orElse(null);
+        if (definition == null || from.equals(to))
+            return;
+        if (!MineReader.NAME.matcher(to).matches()) {
+            Message.CREATE_INVALID_NAME.send(player);
+            return;
+        }
+        if (definition.variants().containsKey(to)) {
+            Message.GUI_VARIANT_EXISTS.send(player, to);
+            return;
+        }
+        if (editMine(mine, "set", "rename variant " + from + " to " + to, d -> d.variants().containsKey(from)
+                && !d.variants().containsKey(to) ? d.withVariantRenamed(from, to) : d)) {
+            plugin.getMineRegistry().get(mine).ifPresent(found -> {
+                found.state().renameVariant(from, to);
+                plugin.getMineRegistry().saveState(found);
+            });
+        }
     }
 
     /** Adds an empty variant and opens it, so its first step can be added. */

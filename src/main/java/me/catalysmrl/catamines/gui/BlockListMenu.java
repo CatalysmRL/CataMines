@@ -1,7 +1,11 @@
 package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.CataMines;
+import com.sk89q.worldedit.extension.input.InputParseException;
+import me.catalysmrl.catamines.command.AdminPermission;
 import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.worldedit.BaseBlockParser;
+import net.kyori.adventure.text.event.ClickEvent;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.Step;
@@ -9,7 +13,6 @@ import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -67,7 +70,7 @@ public final class BlockListMenu extends PagedMenu<String> {
     @Override
     protected void draw() {
         if (blocks().isEmpty()) {
-            Bukkit.getScheduler().runTask(plugin, () -> parent.open());
+            backLater();
             return;
         }
         super.draw();
@@ -82,6 +85,16 @@ public final class BlockListMenu extends PagedMenu<String> {
                         chance -> editMine(mine, "set", "variant " + variant + " step " + (stepIndex + 1) + " chance "
                                 + MineMenus.number(chance), d -> RuleScope.withStep(d, variant, stepIndex,
                                 s -> s.withChance(chance)))));
+        StepEdits edits = edits();
+        set(bar() + 6, Icons.item(Material.MAP, Icons.STEP_REGION, player, step.region()), type -> {
+            if (allowed("set", mine))
+                edits.pickRegion(this);
+        });
+        set(bar() + 7, Icons.item(Material.STONE, Icons.STEP_FILL, player, StepEdits.content(step, player)),
+                type -> {
+                    if (allowed("set", mine))
+                        edits.switchContent(this);
+                });
         set(bar() + 8, Icons.item(Material.BOOK, Icons.BLOCKS_HELP, player,
                 MineMenus.number(blocks().orElseThrow().totalChance())), null);
     }
@@ -122,7 +135,8 @@ public final class BlockListMenu extends PagedMenu<String> {
                 return;
             double chance = entry.chance();
             switch (type) {
-                case LEFT, RIGHT -> new DropsMenu(plugin, player, this, mine, variant, stepIndex, block).open();
+                case LEFT -> new DropsMenu(plugin, player, this, mine, variant, stepIndex, block).open();
+                case RIGHT -> changeBlock(block);
                 case SHIFT_LEFT -> setChance(block, chance + 1);
                 case SHIFT_RIGHT -> setChance(block, Math.max(1, chance - 1));
                 case NUMBER_KEY -> {
@@ -161,6 +175,40 @@ public final class BlockListMenu extends PagedMenu<String> {
                 : blocks.entries().isEmpty() ? Step.DEFAULT_CHANCE : NEW_BLOCK_CHANCE;
         setChance(block, chance);
         return true;
+    }
+
+    private StepEdits edits() {
+        return new StepEdits(plugin, player, parent, mine, variant, stepIndex);
+    }
+
+    /** Asks for a new block (another state, NBT, ...) that keeps the entry's chance, drops, rules and the rest. */
+    private void changeBlock(String block) {
+        if (!allowed("set", mine))
+            return;
+        ask(Message.GUI_PROMPT_BLOCK, answer -> {
+            String changed = answer.trim();
+            if (changed.isEmpty() || changed.equals(block))
+                return;
+            if (!AdminPermission.allowsBlock(player, changed)) {
+                Message.NO_NBT_PERMISSION.send(player);
+                return;
+            }
+            try {
+                BaseBlockParser.parse(changed);
+            } catch (InputParseException | IllegalArgumentException e) {
+                Message.SET_INVALID_BLOCKSTATE.send(player, changed);
+                return;
+            }
+            int existing = blocks().map(b -> b.indexOf(changed)).orElse(-1);
+            if (existing >= 0 && !blocks().orElseThrow().entries().get(existing).block().equals(block)) {
+                Message.GUI_BLOCK_EXISTS.send(player, changed);
+                return;
+            }
+            editMineChecked(mine, "set", "variant " + variant + " step " + (stepIndex + 1) + " " + block + " to "
+                    + changed, d -> RuleScope.withStep(d, variant, stepIndex, s -> s.content() instanceof Step.Blocks b
+                    ? s.withContent(b.withBlockChanged(block, changed)) : s));
+        }, block);
+        Message.GUI_LINE_CURRENT.send(player, Component.text(block).clickEvent(ClickEvent.suggestCommand(block)));
     }
 
     private void setChance(String block, double chance) {

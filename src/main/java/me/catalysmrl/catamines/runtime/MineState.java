@@ -58,6 +58,25 @@ public final class MineState {
         return ResetPlanner.plan(mine, cycles, random);
     }
 
+    /** After a variant was renamed: the last reset and the variant's step cycle keep pointing at it. */
+    public synchronized void renameVariant(String from, String to) {
+        lastPlan = new ResetPlan(lastPlan.steps().stream()
+                .map(ref -> ref.variant().equals(from) ? new ResetPlan.StepRef(to, ref.index()) : ref).toList());
+        Integer cycle = cycles.remove(ResetPlanner.stepsCycleKey(from));
+        if (cycle != null)
+            cycles.put(ResetPlanner.stepsCycleKey(to), cycle);
+    }
+
+    /** After two steps of a variant swapped places: the last reset keeps pointing at the same steps. */
+    public synchronized void swapSteps(String variant, int a, int b) {
+        lastPlan = new ResetPlan(lastPlan.steps().stream().map(ref -> {
+            if (!ref.variant().equals(variant))
+                return ref;
+            return ref.index() == a ? new ResetPlan.StepRef(variant, b)
+                    : ref.index() == b ? new ResetPlan.StepRef(variant, a) : ref;
+        }).toList());
+    }
+
     public synchronized void recordReset(ResetPlan plan, long time, long blocks) {
         this.lastPlan = plan;
         this.lastReset = time;

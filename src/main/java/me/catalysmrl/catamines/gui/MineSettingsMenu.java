@@ -143,6 +143,43 @@ public final class MineSettingsMenu extends Menu {
                 }).component(player), source(own.hitDisplay())), type -> edit("hit-display", s -> s.withHitDisplay(
                         type.isRightClick() ? null : MineSettings.HitDisplay.values()[(display.ordinal() + 1)
                                 % MineSettings.HitDisplay.values().length])));
+
+        // ---- Who may mine ----
+        List<String> requires = effective.breakRequiresOrEmpty();
+        set(39, Icons.glow(Icons.item(Material.IRON_PICKAXE, Icons.SETTINGS_BREAK_REQUIRES, player, requires.size(),
+                source(own.breakRequires())), !requires.isEmpty()), type -> {
+            if (type.isRightClick())
+                edit("break-requires default", s -> s.withBreakRequires(null));
+            else
+                breakRequires(effective.breakRequires());
+        });
+        String denied = effective.activeBreakDenied();
+        set(41, Icons.item(Material.OAK_SIGN, Icons.SETTINGS_BREAK_DENIED, player,
+                denied == null ? Message.GUI_SETTING_NONE.component(player)
+                        : Lang.get().parseSettingText(denied, player), source(own.breakDenied())), type -> {
+            if (type.isRightClick()) {
+                edit("break-denied default", s -> s.withBreakDenied(null));
+            } else if (allowed("settings", name)) {
+                ChatInput.ask(plugin, player, Message.GUI_PROMPT_BREAK_DENIED, answer -> {
+                    String text = answer.equalsIgnoreCase("none") ? "" : answer;
+                    edit("break-denied", s -> s.withBreakDenied(text));
+                    reopenLater();
+                }, this::reopenLater);
+            }
+        });
+    }
+
+    /**
+     * The conditions to mine here. The mine gets its own list on the first change, starting from the default's
+     * lines, so editing never loses them.
+     */
+    private void breakRequires(@Nullable List<String> current) {
+        List<String> start = current == null ? List.of() : current;
+        LinesMenu.Kind kind = new LinesMenu.Kind(Message.GUI_TITLE_BREAK_REQUIRES.component(player, name),
+                Icons.CONDITION_ADD, Message.GUI_PROMPT_CONDITION, 0, null, "settings");
+        new LinesMenu(plugin, player, this, name, kind, "break-requires",
+                d -> d.settings().breakRequires() != null ? d.settings().breakRequires() : start,
+                (d, lines) -> d.withSettings(d.settings().withBreakRequires(lines))).open();
     }
 
     private ItemStack toggle(Material material, Icons.Icon icon, @Nullable Boolean value, @Nullable Boolean own) {

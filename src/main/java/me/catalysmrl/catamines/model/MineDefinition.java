@@ -71,6 +71,13 @@ public record MineDefinition(
         return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon);
     }
 
+    /** Renames a variant, keeping its position in the file. */
+    public MineDefinition withVariantRenamed(String from, String to) {
+        java.util.LinkedHashMap<String, Variant> copy = new java.util.LinkedHashMap<>();
+        variants.forEach((variantName, variant) -> copy.put(variantName.equals(from) ? to : variantName, variant));
+        return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon);
+    }
+
     public MineDefinition withoutRegion(String regionName) {
         java.util.LinkedHashMap<String, RegionDefinition> copy = new java.util.LinkedHashMap<>(regions);
         copy.remove(regionName);

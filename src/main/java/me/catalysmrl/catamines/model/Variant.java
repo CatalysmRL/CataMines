@@ -48,6 +48,13 @@ public record Variant(double weight, List<Step> steps, RollMode stepsRoll, Trigg
         return new Variant(weight, copy, stepsRoll, triggers, icon);
     }
 
+    /** With two steps swapped, to change the order they run in. */
+    public Variant withStepsSwapped(int a, int b) {
+        java.util.List<Step> copy = new java.util.ArrayList<>(steps);
+        java.util.Collections.swap(copy, a, b);
+        return new Variant(weight, copy, stepsRoll, triggers, icon);
+    }
+
     public Variant withoutStep(int index) {
         java.util.List<Step> copy = new java.util.ArrayList<>(steps);
         copy.remove(index);

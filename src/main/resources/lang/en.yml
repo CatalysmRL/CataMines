@@ -298,6 +298,9 @@ gui:
     rename: "<prefix> <gray>The new name? Letters, numbers, - and _ only."
     invalid-times: "<prefix> <gold><input> <red>aren't times. Use e.g. 60s, 20s, 5s."
     variant-name: "<prefix> <gray>The new variant's name? Letters, numbers, - and _ only."
+    variant-rename: "<prefix> <gray>The new name of <aqua><variant><gray>? Letters, numbers, - and _ only."
+    block: "<prefix> <gray>What should <aqua><block> <gray>become? Typed like for /cm set, for example <aqua>redstone_ore[lit=true]<gray>. Its chance, drops and rules stay."
+    break-denied: "<prefix> <gray>The message for players who can't mine here? Colors like <aqua>&c <gray>work, <aqua>none <gray>sends nothing."
     region-name: "<prefix> <gray>The new region's name? Letters, numbers, - and _ only."
     amount: "<prefix> <gray>How many should drop? For example <aqua>2 <gray>or <aqua>1-3<gray>."
     hardness: "<prefix> <gray>How long should one hit take? <aqua>1 <gray>is normal, <aqua>2 <gray>twice as long, <aqua>0.5 <gray>half."
@@ -506,6 +509,25 @@ gui:
         - ""
         - "<yellow>Left click <gray>to switch"
         - "<yellow>Right click <gray>for the default"
+    none: "none"
+    break-requires-title: "<dark_gray>Needed to mine in <mine>"
+    break-requires:
+      name: "<gold>Needed to mine: <yellow><count> <count:condition:conditions>"
+      lore:
+        - "<gray>Conditions a player must meet"
+        - "<gray>to break blocks here."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to edit"
+        - "<yellow>Right click <gray>for the default"
+    break-denied:
+      name: "<gold>Message when they can't mine"
+      lore:
+        - "<white><text>"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to type it"
+        - "<yellow>Right click <gray>for the default"
 
   variants:
     title: "<dark_gray>Variants of <mine>"
@@ -517,7 +539,8 @@ gui:
         - "<gray>Picked: <odds>"
         - "<gray>Steps: <yellow><steps>"
         - ""
-        - "<yellow>Click <gray>to open"
+        - "<yellow>Left click <gray>to open"
+        - "<yellow>Right click <gray>to rename"
         - "<yellow>Shift left/right click <gray>+1 / -1"
         - "<yellow>Number key <gray>to type the number"
         - "<yellow><key:key.drop> <gray>to delete"
@@ -536,7 +559,6 @@ gui:
 
   variant:
     title: "<dark_gray><mine>: <variant>"
-    edit-in-file: "<prefix> <gray>This step pastes the schematic as it is, there are no blocks to edit."
     content-blocks: "<count> <count:block:blocks>"
     content-pattern: "pattern <pattern>"
     content-schematic: "schematic"
@@ -549,10 +571,10 @@ gui:
         - "<gray>Refills: <white><replace>"
         - "<gray>Runs: <odds>"
         - ""
-        - "<yellow>Left click <gray>to edit the blocks or the pattern"
+        - "<yellow>Left click <gray>to edit it"
         - "<yellow>Right click <gray>to switch what it refills"
-        - "<yellow>Shift left/right click <gray>+10 / -10%"
-        - "<yellow>Number key <gray>to type the number"
+        - "<yellow>Shift left/right click <gray>to move it up / down"
+        - "<yellow>Number key <gray>to type how often it runs"
         - "<yellow><key:key.swapOffhand> <gray>for its rules"
         - "<yellow><key:key.drop> <gray>to delete"
     roll:
@@ -617,6 +639,33 @@ gui:
       lore:
         - "<gray>The list's roll mode doesn't use numbers."
         - "<gray>Switch it to weighted or each to use them."
+
+  step:
+    title: "<dark_gray><variant> » step <number>"
+    pattern-dropped: "<prefix> <gray>The pattern isn't just blocks with percents, so the block list starts empty. <dark_gray>(/cm undo)"
+    pattern:
+      name: "<gold>Pattern: <yellow><pattern>"
+      lore:
+        - ""
+        - "<yellow>Click <gray>to type a new one"
+    schematic:
+      name: "<gold>The schematic"
+      lore:
+        - "<gray>Pasted as it is, there are"
+        - "<gray>no blocks to edit."
+    region:
+      name: "<gold>Region: <yellow><region>"
+      lore:
+        - "<gray>Where this step fills."
+        - ""
+        - "<yellow>Click <gray>to pick another"
+    fill:
+      name: "<gold>Fills with: <yellow><content>"
+      lore:
+        - "<gray>Blocks, a WorldEdit pattern"
+        - "<gray>or the region's schematic."
+        - ""
+        - "<yellow>Click <gray>to switch"
 
   step-type:
     title: "<dark_gray>Fill <region> with"
@@ -683,6 +732,7 @@ gui:
     hits: "<hits> <hits:hit:hits>"
     hardness: "hardness <hardness>"
     not-a-block: "<prefix> <red>Only blocks can go in a block list."
+    exists: "<prefix> <gold><block> <red>is already in the list."
     block:
       name: "<aqua><block>"
       lore:
@@ -690,7 +740,8 @@ gui:
         - "<gray>Drops: <white><drops>"
         - "<dark_gray><extras>"
         - ""
-        - "<yellow>Click <gray>for its custom drops"
+        - "<yellow>Left click <gray>for its custom drops"
+        - "<yellow>Right click <gray>to change the block (states, NBT)"
         - "<yellow>Shift left/right click <gray>+1 / -1"
         - "<yellow>Number key <gray>to type the chance"
         - "<yellow><key:key.swapOffhand> <gray>for its rules"
@@ -699,7 +750,8 @@ gui:
       name: "<gold>Adding blocks"
       lore:
         - "<gray>Click a block in your inventory to add it."
-        - "<gray>Blocks with NBT: /cm set"
+        - "<gray>Right click a block to change its states"
+        - "<gray>or NBT, or add it with /cm set."
         - ""
         - "<gray>Total weight: <yellow><total>"
 

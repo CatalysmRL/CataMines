@@ -86,4 +86,32 @@ class EditsTest {
         assertEquals(List.of("normal"), List.copyOf(withoutJackpot.variants().keySet()));
         assertEquals(mine.regions(), withoutJackpot.regions());
     }
+
+    @Test
+    void renamesAVariantInPlace() throws Exception {
+        MineDefinition mine = diamondMine();
+        MineDefinition renamed = mine.withVariantRenamed("normal", "common");
+        assertEquals(List.of("common", "jackpot"), List.copyOf(renamed.variants().keySet()));
+        assertEquals(mine.variants().get("normal"), renamed.variants().get("common"));
+    }
+
+    @Test
+    void swapsSteps() throws Exception {
+        Variant jackpot = diamondMine().variants().get("jackpot");
+        Variant swapped = jackpot.withStepsSwapped(0, 1);
+        assertEquals(jackpot.steps().get(0), swapped.steps().get(1));
+        assertEquals(jackpot.steps().get(1), swapped.steps().get(0));
+    }
+
+    @Test
+    void changingABlockKeepsItsChanceDropsAndRules() throws Exception {
+        Step center = diamondMine().variants().get("jackpot").steps().get(1);
+        Step.Blocks blocks = (Step.Blocks) center.content();
+        BlockEntry before = blocks.entries().getFirst();
+        BlockEntry after = blocks.withBlockChanged(before.block(), "emerald_block").entries().getFirst();
+        assertEquals("emerald_block", after.block());
+        assertEquals(before.withBlock("emerald_block"), after);
+        assertEquals(before.drops(), after.drops());
+        assertEquals("center", center.withRegion("cube").withRegion("center").region());
+    }
 }

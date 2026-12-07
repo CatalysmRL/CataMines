@@ -125,6 +125,18 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
                 hitDisplay, hitText);
     }
 
+    public MineSettings withBreakRequires(@Nullable List<String> breakRequires) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+                warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
+                hitDisplay, hitText);
+    }
+
+    public MineSettings withBreakDenied(@Nullable String breakDenied) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+                warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
+                hitDisplay, hitText);
+    }
+
     public MineSettings withWarnings(@Nullable Boolean warnings) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,

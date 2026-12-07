@@ -63,7 +63,7 @@ break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}" ]
 break-denied: "&cYou need a pickaxe with Efficiency III."
 ```
 
-Players with `catamines.bypass.requirements` can always mine.
+Players with `catamines.bypass.requirements` can always mine. Both are also in the **Settings** menu.
 
 ## config.yml
 

@@ -121,6 +121,12 @@ public final class Icons {
     public static final Icon SETTINGS_TELEPORT = of("gui.settings.reset-teleport", "mode", "source");
     public static final Icon SETTINGS_DROPS_TO = of("gui.settings.drops-to", "mode", "source");
     public static final Icon SETTINGS_HIT_DISPLAY = of("gui.settings.hit-display", "mode", "source");
+    public static final Icon SETTINGS_BREAK_REQUIRES = of("gui.settings.break-requires", "count", "source");
+    public static final Icon SETTINGS_BREAK_DENIED = of("gui.settings.break-denied", "text", "source");
+    public static final Icon STEP_REGION = of("gui.step.region", "region");
+    public static final Icon STEP_FILL = of("gui.step.fill", "content");
+    public static final Icon STEP_PATTERN = of("gui.step.pattern", "pattern");
+    public static final Icon STEP_SCHEMATIC = of("gui.step.schematic");
 
     // ---- Confirm ----
     public static final Icon CONFIRM_DELETE = of("gui.confirm.delete", "mine");

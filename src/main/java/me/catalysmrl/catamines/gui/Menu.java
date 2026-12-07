@@ -147,6 +147,17 @@ public abstract class Menu implements InventoryHolder {
         player.playSound(player.getLocation(), sound, 0.3f, 1f);
     }
 
+    /**
+     * Opens the parent a tick later, if the player still looks at this menu then (for menus whose content is gone).
+     * A menu redrawn in the background, while another one opened, stays out of the way.
+     */
+    protected void backLater() {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (parent != null && player.getOpenInventory().getTopInventory().getHolder() == this)
+                parent.open();
+        });
+    }
+
     /** Opens this menu again a tick later (after a command ran or chat input). */
     protected void reopenLater() {
         Bukkit.getScheduler().runTask(plugin, () -> {

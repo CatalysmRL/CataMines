@@ -23,6 +23,11 @@ public final class ResetPlanner {
     /** Cycle position key for the mine's variants. Steps use {@code "variant:<name>"}. */
     public static final String VARIANTS_CYCLE = "variants";
 
+    /** The key of a variant's step cycle position. */
+    public static String stepsCycleKey(String variant) {
+        return "variant:" + variant;
+    }
+
     private ResetPlanner() {
     }
 
@@ -41,7 +46,7 @@ public final class ResetPlanner {
         for (int v : pickedVariants.indices()) {
             String name = names.get(v);
             Variant variant = variants.get(v);
-            String key = "variant:" + name;
+            String key = stepsCycleKey(name);
             // "all" runs every step in order, each with its own chance (100 = always): like "each"
             RollMode stepsRoll = variant.stepsRoll().kind() == RollMode.Kind.ALL ? RollMode.EACH : variant.stepsRoll();
             Roller.Result pickedSteps = Roller.roll(stepsRoll, variant.steps(), Step::chance,

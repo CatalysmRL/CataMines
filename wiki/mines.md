@@ -108,6 +108,7 @@ ores.
 | `steps-roll` | `all` | How steps are picked, see [Roll modes](#roll-modes). |
 | `on-...` | none | [Rules](rules/index.md) for this variant. |
 
+In the menus, right click a variant to rename it.
 ## Steps
 
 | Key | Default | |
@@ -121,6 +122,9 @@ ores.
 
 Set a step's pattern with `/cm pattern <mine[:variant[:region]]> <pattern>`. A pattern that's only
 `N%block,N%block,...` is turned into a block list, so you can edit it in the menus.
+
+In the menus, shift click a step to move it up or down (steps run in order). Its menu also changes the region it
+fills and switches it between a block list, a pattern and the schematic.
 
 ## Roll modes
 

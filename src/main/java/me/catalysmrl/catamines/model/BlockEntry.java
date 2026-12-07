@@ -47,6 +47,10 @@ public record BlockEntry(String block, double chance, Triggers triggers, Drops d
         this(block, chance, triggers, Drops.NONE);
     }
 
+    public BlockEntry withBlock(String block) {
+        return new BlockEntry(block, chance, triggers, drops, matchBy, hardness, hits);
+    }
+
     public BlockEntry withChance(double chance) {
         return new BlockEntry(block, chance, triggers, drops, matchBy, hardness, hits);
     }

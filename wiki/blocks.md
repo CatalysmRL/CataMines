@@ -10,7 +10,8 @@ blocks:
 ```
 
 Add blocks with `/cm set <mine> <block> [chance]` or in the menus by clicking a block in your inventory. Remove them
-with `/cm unset <mine> <block>`.
+with `/cm unset <mine> <block>`. To change a block in the menus (its states or NBT), right click it and type the new one:
+its chance, drops and rules stay.
 
 !!! tip "Which step?"
     `/cm set gold stone 50` changes the first block list of the mine's first variant. For others, name the variant

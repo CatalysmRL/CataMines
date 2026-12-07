@@ -168,11 +168,7 @@ public final class VariantMenu extends PagedMenu<Integer> {
     @Override
     protected ItemStack icon(Integer index) {
         Step step = current().orElseThrow().steps().get(index);
-        Object content = switch (step.content()) {
-            case Step.Blocks blocks -> Message.GUI_CONTENT_BLOCKS.component(player, blocks.entries().size());
-            case Step.Pattern pattern -> Message.GUI_CONTENT_PATTERN.component(player, pattern.pattern());
-            case Step.Schematic ignored -> Message.GUI_CONTENT_SCHEMATIC.component(player);
-        };
+        Component content = StepEdits.content(step, player);
         Object replace = (step.replace() == Step.Replace.AIR ? Message.GUI_REPLACE_AIR : Message.GUI_REPLACE_ALL)
                 .component(player);
         Variant v = current().orElseThrow();
@@ -187,20 +183,17 @@ public final class VariantMenu extends PagedMenu<Integer> {
             Step step = current().map(v -> index < v.steps().size() ? v.steps().get(index) : null).orElse(null);
             if (step == null)
                 return;
+            // Shift click moves the step; its chance is on the number key and in the step's own menu
+            if (type == ClickType.SHIFT_LEFT || type == ClickType.SHIFT_RIGHT) {
+                move(index, type == ClickType.SHIFT_LEFT ? -1 : 1);
+                return;
+            }
             MineMenus.Odds odds = MineMenus.Odds.of(current().orElseThrow().stepsRoll(), MineMenus.Group.STEPS);
             if (MineMenus.editOdds(this, player, mine, odds, step.chance(), type, 10, 100,
                     c -> setChance(index, step, c)))
                 return;
             switch (type) {
-                case LEFT -> {
-                    if (step.content() instanceof Step.Blocks)
-                        new BlockListMenu(plugin, player, this, mine, variant, index).open();
-                    else if (step.content() instanceof Step.Pattern && allowed("set", mine))
-                        askPattern(step.region(), pattern ->
-                                editStep(index, "pattern " + pattern, step.withContent(new Step.Pattern(pattern))));
-                    else if (step.content() instanceof Step.Schematic)
-                        Message.GUI_EDIT_IN_FILE.send(player);
-                }
+                case LEFT -> new StepEdits(plugin, player, this, mine, variant, index).menu().open();
                 case RIGHT -> {
                     if (step.content() instanceof Step.Schematic)
                         return;
@@ -219,6 +212,23 @@ public final class VariantMenu extends PagedMenu<Integer> {
                 }
             }
         };
+    }
+
+    /** Swaps a step with the one before (-1) or after (1) it; the last reset keeps pointing at the same steps. */
+    private void move(int index, int by) {
+        int to = index + by;
+        if (to < 0 || to >= entries().size())
+            return;
+        if (editMine(mine, "set", "variant " + variant + " move step " + (index + 1) + " to " + (to + 1), d -> {
+            Variant changed = d.variants().get(variant);
+            return changed == null || Math.max(index, to) >= changed.steps().size() ? d
+                    : d.withVariant(variant, changed.withStepsSwapped(index, to));
+        })) {
+            plugin.getMineRegistry().get(mine).ifPresent(found -> {
+                found.state().swapSteps(variant, index, to);
+                plugin.getMineRegistry().saveState(found);
+            });
+        }
     }
 
     /** Sets a step's chance (its weight when steps roll weighted). */

@@ -36,6 +36,10 @@ public record Step(String region, Content content, double chance, Replace replac
         return new Step(region, content, chance, replace, triggers);
     }
 
+    public Step withRegion(String region) {
+        return new Step(region, content, chance, replace, triggers);
+    }
+
     public Step withChance(double chance) {
         return new Step(region, content, chance, replace, triggers);
     }
@@ -75,6 +79,15 @@ public record Step(String region, Content content, double chance, Replace replac
                 copy.set(index, copy.get(index).withChance(chance));
             else
                 copy.add(new BlockEntry(block, chance, Triggers.NONE));
+            return new Blocks(copy);
+        }
+
+        /** Changes an entry's block (a state, the NBT, ...), keeping its chance, drops, rules and the rest. */
+        public Blocks withBlockChanged(String block, String changed) {
+            java.util.List<BlockEntry> copy = new java.util.ArrayList<>(entries);
+            int index = indexOf(block);
+            if (index >= 0)
+                copy.set(index, copy.get(index).withBlock(changed));
             return new Blocks(copy);
         }
 
