@@ -1,33 +1,24 @@
-# CataMines messages (English).
+# CataMines messages (English). To translate, copy this file to e.g. de.yml and set language: de in config.yml.
+# Your changes are kept. Updates add new texts and update the ones you didn't change.
 #
-# Texts use MiniMessage: <red>, <bold>, <#ff8800>, <gradient:gold:yellow>...</gradient>, hover and click events.
-# See https://docs.advntr.dev/minimessage/format.html. Old & color codes work too.
-# <prefix> inserts the prefix below. Words in <angle brackets> like <mine> are filled in by the plugin.
-# Texts can also be lists of lines.
-# For numbers, <count:rule:rules> is the word that fits: "rule" for 1, "rules" otherwise. Languages with more
-# forms give them per number or range, the last one for all other numbers: <count:'1=reguła':'2-4=reguły':'reguł'>.
+# Texts: MiniMessage (https://docs.advntr.dev/minimessage/format.html) or & codes, one line or a list of lines.
+# <prefix> is the prefix below. Other <words> are filled in by the plugin, like <mine> (the mine's display name).
+# Counts: <count:rule:rules> gives "rule" for 1, "rules" otherwise. More forms: <count:'1=reguła':'2-4=reguły':'reguł'>
 #
-# Your changes to this file are kept. Updates add new texts and improve the texts you haven't changed.
-# To translate, copy this file to e.g. de.yml and set "language: de" (or "auto") in config.yml.
+# mine:   messages to players near a mine. Switch them on in config.yml or a mine's settings.
+#         hit: <hp> hits left, <max-hp> all hits, <bar> a bar of them.
+# time:   <time> 7:45 (just 5 under a minute), <time-short> 7m45s, <time-long> 7 minutes 45 seconds.
+#         Words per number ("1"), range ("2-4") or for all others (other). <n> is the number.
+# custom: your own texts, used in mine files as <lang:custom.your-key>.
 
 prefix: "<gold>[<aqua>Cata<green>Mines<gold>]<reset>"
 
-# Messages a mine sends to players near it. Switch them on in config.yml (mine-defaults) or in a mine's settings:
-# warnings, reset-message, countdown (action bar or boss bar). <mine> is the mine's display name; <time>,
-# <time-short> and <time-long> the time until the reset. hit: the hits a block with hits: has left, shown to the
-# player hitting it (hit-display in a mine's settings); <hp> is the hits left, <max-hp> all hits, <bar> a bar of them.
 mine:
   warning: "<prefix> <aqua><mine> <gray>resets in <green><time><gray>!"
   reset: "<prefix> <aqua><mine> <gray>has been reset!"
   countdown: "<green><time>"
   hit: "<bar> <gray><hp>/<max-hp>"
 
-# How times are written. Wherever a message has a time, three styles are available:
-#   <time>        7:45, or just 5 under a minute
-#   <time-short>  7m45s, with the letters below
-#   <time-long>   7 minutes 45 seconds, with the words below
-# For the words, give a text per number ("1"), per range ("2-4") or for all other numbers (other).
-# <n> is the number.
 time:
   short:
     day: "d"
@@ -247,7 +238,6 @@ command:
     description: "Opens the mine menus."
     usage: "/cm gui [mine]"
 
-# The mine menus (/cm gui). Items have a name and an optional lore (a list of lines).
 gui:
   back:
     name: "<gray>« Back"
@@ -1043,6 +1033,5 @@ gui:
       name: "<green><bold>Confirm"
       lore: ["<red>Deletes <mine> <gray>(/cm undo brings it back)"]
 
-# Your own texts, usable in mine files as <lang:custom.your-key>
 custom:
   example: "<gold>A text of your own, used in mine files as \\<lang:custom.example>"
