@@ -7,7 +7,7 @@ import java.util.Map;
 /**
  * Times as text, in three styles. No Bukkit, so it can be unit tested.
  * <ul>
- *   <li>{@link #clock}: {@code 7:45}, {@code 1:02:03}; the same in every language.</li>
+ *   <li>{@link #clock}: {@code 7:45}, {@code 1:02:03}, {@code 5} under a minute; the same in every language.</li>
  *   <li>{@link #compact}: {@code 7m45s}, with the unit letters from {@code time.short.*}.</li>
  *   <li>{@link #words}: {@code 7 minutes 45 seconds}, with the forms from {@code time.long.<unit>.*}: a form per
  *   number ({@code 1}), per range ({@code 2-4}) or {@code other}; {@code <n>} is the number. Ranges let languages
@@ -28,7 +28,9 @@ public final class TimeFormat {
         long hours = seconds / 3600;
         long minutes = seconds % 3600 / 60;
         long secs = seconds % 60;
-        return hours > 0 ? String.format("%d:%02d:%02d", hours, minutes, secs) : String.format("%d:%02d", minutes, secs);
+        if (hours > 0)
+            return String.format("%d:%02d:%02d", hours, minutes, secs);
+        return minutes > 0 ? String.format("%d:%02d", minutes, secs) : String.valueOf(secs); // "5", not "0:05"
     }
 
     public static String compact(Translations t, String language, long seconds) {

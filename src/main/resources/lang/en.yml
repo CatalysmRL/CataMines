@@ -211,7 +211,7 @@ command:
     usage: "/cm gui [mine]"
 
 # How times are written. Wherever a message has a time, three styles are available:
-#   <time>        7:45
+#   <time>        7:45, or just 5 under a minute
 #   <time-short>  7m45s, with the letters below
 #   <time-long>   7 minutes 45 seconds, with the words below
 # For the words, give a text per number ("1"), per range ("2-4") or for all other numbers (other).

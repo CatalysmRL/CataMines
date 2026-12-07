@@ -756,9 +756,9 @@ settings:
 One switch in `mine-defaults` turns a message on for every mine, the same switch in a mine's `settings` for one
 mine. `on-warning`/`on-reset` stay for anything beyond that (titles, sounds, commands) and run in addition.
 
-**Times.** Every time in a message comes in three styles: `<time>` is a clock (`7:45`, `1:02:03`), `<time-short>`
-uses the unit letters from `time.short.*` (`7m45s`), `<time-long>` the words from `time.long.<unit>.*` (`7 minutes
-45 seconds`). Each unit has a text per number (`1`), per range (`2-4`) or for `other` numbers, with `<n>` for the
+**Times.** Every time in a message comes in three styles: `<time>` is a clock (`7:45`, `1:02:03`, just `5` under a
+minute), `<time-short>` uses the unit letters from `time.short.*` (`7m45s`), `<time-long>` the words from
+`time.long.<unit>.*` (`7 minutes 45 seconds`). Each unit has a text per number (`1`), per range (`2-4`) or for `other` numbers, with `<n>` for the
 number, so languages with several plural forms can be translated. `/cm timer` takes the short style (`7m30s`).
 
 **Counts.** A number placeholder also picks the word that fits it: `<count> <count:rule:rules>` is "1 rule" or

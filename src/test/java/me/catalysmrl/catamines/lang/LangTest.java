@@ -263,7 +263,9 @@ class LangTest {
     void formatsTimesInThreeStyles() throws Exception {
         Translations en = new Translations(Map.of(), Map.of("en", LangFiles.read(bundled("en"))), "en");
         assertEquals("7:45", TimeFormat.clock(465));
-        assertEquals("0:05", TimeFormat.clock(5));
+        assertEquals("5", TimeFormat.clock(5));
+        assertEquals("1:00", TimeFormat.clock(60));
+        assertEquals("0", TimeFormat.clock(0));
         assertEquals("1:02:03", TimeFormat.clock(3723));
         assertEquals("26:00:00", TimeFormat.clock(93600));
         assertEquals("7m45s", TimeFormat.compact(en, "en", 465));

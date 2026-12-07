@@ -27,9 +27,9 @@ Texts use [MiniMessage](https://docs.advntr.dev/minimessage/format.html): `<red>
 **Numbers.** `<count:rule:rules>` is the word that fits a number: "1 rule", "5 rules". Languages with more forms
 give them per number or range, the last one for all other numbers: `<count:'1=reguła':'2-4=reguły':'reguł'>`.
 
-**Times.** Wherever a text has a time, there are three styles: `<time>` (`7:45`), `<time-short>` (`7m45s`) and
-`<time-long>` (`7 minutes 45 seconds`). The words for `<time-long>` are in the `time:` section of the file, also
-per number or range.
+**Times.** Wherever a text has a time, there are three styles: `<time>` (`7:45`, or just `5` under a minute),
+`<time-short>` (`7m45s`) and `<time-long>` (`7 minutes 45 seconds`). The words for `<time-long>` are in the `time:`
+section of the file, also per number or range.
 
 **Keys.** `<key:key.drop>` shows the key a player has bound for an action, like `Q`.
 
