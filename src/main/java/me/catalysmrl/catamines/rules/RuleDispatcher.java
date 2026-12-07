@@ -48,12 +48,28 @@ public final class RuleDispatcher {
     }
 
     /** A player broke a block that {@code step} placed; {@code entry} is its block entry, if it's one. */
-    public static void fireBreak(BlockBreakEvent event, Mine mine, CompiledMine compiled, ResetPlan.StepRef step,
+    /**
+     * Runs the break rules.
+     *
+     * @return false if a rule ran {@code canceldrops}: then the block's custom drops don't drop either
+     */
+    public static boolean fireBreak(BlockBreakEvent event, Mine mine, CompiledMine compiled, ResetPlan.StepRef step,
             @Nullable CompiledRules.Entry entry) {
         RuleContext ctx = blockContext(event, mine, compiled, step.variant());
         List<CompiledRule> rules = compiled.rules().forBlock(BREAK, step, entry);
         if (!rules.isEmpty())
             RuleEvaluator.run(rules, ctx);
+        return !DROPS_CANCELLED.remove(event);
+    }
+
+    /** Breaks whose drops a rule cancelled, until {@link #fireBreak} returns. Main thread only. */
+    private static final java.util.Set<BlockBreakEvent> DROPS_CANCELLED = java.util.Collections.newSetFromMap(
+            new java.util.WeakHashMap<>());
+
+    /** {@code canceldrops}: no vanilla drops, and no custom drops of the block. */
+    static void cancelDrops(BlockBreakEvent event) {
+        event.setDropItems(false);
+        DROPS_CANCELLED.add(event);
     }
 
     /** A hit on a block with {@code hits:} that didn't break it yet: {@code hits} so far of {@code maxHits}. */

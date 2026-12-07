@@ -182,7 +182,7 @@ public final class BuiltInComponents {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
                 if (ctx.breakEvent() != null)
-                    ctx.breakEvent().setDropItems(false);
+                    RuleDispatcher.cancelDrops(ctx.breakEvent());
             }
 
             @Override

@@ -229,8 +229,8 @@ public final class MineListener implements Listener {
         // Other plugins can skip the rules and drops of this break
         if (!new CataMineBlockBreakEvent(event.getPlayer(), hit.mine(), hit.step().variant(), event).callEvent())
             return;
-        RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step(), hit.entry());
-        if (!event.isCancelled())
+        boolean drops = RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step(), hit.entry());
+        if (drops && !event.isCancelled())
             customDrops(event, hit);
     }
 
