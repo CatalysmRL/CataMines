@@ -38,7 +38,7 @@ public final class MineWriter {
         options.setWidth(Integer.MAX_VALUE);
         options.setSplitLines(false);
         options.setAllowUnicode(true);
-        return new Yaml(options).dump(toMap(mine));
+        return new Yaml(new InlineRepresenter(options), options).dump(toMap(mine));
     }
 
     static Map<String, Object> toMap(MineDefinition mine) {
@@ -99,7 +99,7 @@ public final class MineWriter {
             map.put("drops-to", choice(settings.dropsTo()));
         putIfSet(map, "warnings", settings.warnings());
         if (settings.warningTimes() != null)
-            map.put("warning-times", settings.warningTimes().stream().map(Durations::format).toList());
+            map.put("warning-times", new Inline(settings.warningTimes().stream().map(Durations::format).toList()));
         putIfSet(map, "reset-message", settings.resetMessage());
         if (settings.countdown() != null)
             map.put("countdown", choice(settings.countdown()));
@@ -132,17 +132,17 @@ public final class MineWriter {
                 map.put("max", vec(c.max()));
             }
             case RegionDefinition.Poly2d p -> {
-                map.put("points", p.points().stream().map(v -> List.of(v.x(), v.z())).toList());
+                map.put("points", p.points().stream().map(v -> new Inline(List.of(v.x(), v.z()))).toList());
                 map.put("min-y", p.minY());
                 map.put("max-y", p.maxY());
             }
             case RegionDefinition.Ellipsoid e -> {
                 map.put("center", vec(e.center()));
-                map.put("radius", List.of(number(e.radius().x()), number(e.radius().y()), number(e.radius().z())));
+                map.put("radius", new Inline(List.of(number(e.radius().x()), number(e.radius().y()), number(e.radius().z()))));
             }
             case RegionDefinition.Cylinder c -> {
                 map.put("center", vec(c.center()));
-                map.put("radius", List.of(number(c.radius().x()), number(c.radius().z())));
+                map.put("radius", new Inline(List.of(number(c.radius().x()), number(c.radius().z()))));
                 map.put("min-y", c.minY());
                 map.put("max-y", c.maxY());
             }
@@ -266,8 +266,23 @@ public final class MineWriter {
         return map;
     }
 
-    private static List<Integer> vec(Vec3 v) {
-        return List.of(v.x(), v.y(), v.z());
+    private static List<Object> vec(Vec3 v) {
+        return new Inline(List.of(v.x(), v.y(), v.z()));
+    }
+
+    /** A list written on one line, like {@code [100, 50, 100]} (coordinates, times). */
+    private static final class Inline extends java.util.ArrayList<Object> {
+        Inline(java.util.Collection<?> values) {
+            super(values);
+        }
+    }
+
+    private static final class InlineRepresenter extends org.yaml.snakeyaml.representer.Representer {
+        InlineRepresenter(DumperOptions options) {
+            super(options);
+            representers.put(Inline.class, data -> representSequence(org.yaml.snakeyaml.nodes.Tag.SEQ,
+                    (Inline) data, DumperOptions.FlowStyle.FLOW));
+        }
     }
 
     /** {@code 50%}, {@code 12.5%}. */

@@ -37,6 +37,31 @@ class MineWriterTest {
         // Shorthand rules stay one line; full rules keep their structure
         assertTrue(written.contains("- message{m=\"&bYou found a rare diamond block!\"} @trigger"), written);
         assertTrue(written.contains("final: true"), written);
+        // Coordinates on one line
+        assertTrue(written.contains("min: [100, 100, 100]\n"), written);
+        assertTrue(written.contains("max: [120, 120, 120]\n"), written);
+    }
+
+    @Test
+    void writesOtherShapesAndTimesOnOneLine() throws Exception {
+        MineDefinition mine = MineReader.read("""
+                format-version: 1
+                regions:
+                  dome: { type: ellipsoid, world: world, center: [0, 64, 0], radius: [5, 3, 5] }
+                  poly: { type: poly2d, world: world, points: [[0, 0], [10, 0], [5, 8]], min-y: 1, max-y: 9 }
+                variants:
+                  v:
+                    steps:
+                      - { fill: dome, blocks: [ { block: stone, chance: 1 } ] }
+                settings:
+                  warning-times: [60s, 5s]
+                """, "test");
+        String written = MineWriter.write(mine);
+        assertTrue(written.contains("center: [0, 64, 0]\n"), written);
+        assertTrue(written.contains("radius: [5, 3, 5]\n"), written);
+        assertTrue(written.contains("- [10, 0]\n"), written);
+        assertTrue(written.contains("warning-times: [1m, 5s]\n"), written);
+        assertEquals(mine, MineReader.read(written, "test"), written);
     }
 
     @Test
