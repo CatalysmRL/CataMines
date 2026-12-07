@@ -481,7 +481,7 @@ gui:
         - "<source>"
         - ""
         - "<yellow>Left/right click <gray>+1 / -1, <yellow>shift <gray>+5 / -5"
-        - "<yellow><key:key.drop> gray>for the default"
+        - "<yellow><key:key.drop> <gray>for the default"
     reset-teleport:
       name: "<gold>Players in the mine on reset: <yellow><mode>"
       lore:
@@ -520,7 +520,7 @@ gui:
         - "<yellow>Click <gray>to open"
         - "<yellow>Shift left/right click <gray>+1 / -1"
         - "<yellow>Number key <gray>to type the number"
-        - "<yellow><key:key.drop> gray>to delete"
+        - "<yellow><key:key.drop> <gray>to delete"
     roll:
       name: "<gold>Variants picked: <yellow><mode>"
       lore:
@@ -553,8 +553,8 @@ gui:
         - "<yellow>Right click <gray>to switch what it refills"
         - "<yellow>Shift left/right click <gray>+10 / -10%"
         - "<yellow>Number key <gray>to type the number"
-        - "<yellow><key:key.swapOffhand> gray>for its rules"
-        - "<yellow><key:key.drop> gray>to delete"
+        - "<yellow><key:key.swapOffhand> <gray>for its rules"
+        - "<yellow><key:key.drop> <gray>to delete"
     roll:
       name: "<gold>Steps run: <yellow><mode>"
       lore:
@@ -652,7 +652,7 @@ gui:
         - "<gray>Used by: <white><used-by>"
         - ""
         - "<yellow>Click <gray>to move it to a new WorldEdit selection"
-        - "<yellow><key:key.drop> gray>to remove it (only if no step uses it)"
+        - "<yellow><key:key.drop> <gray>to remove it (only if no step uses it)"
     schematic:
       name: "<aqua><region>"
       lore:
@@ -662,7 +662,7 @@ gui:
         - ""
         - "<yellow>Left click <gray>to paste it where you stand"
         - "<yellow>Right click <gray>to rotate it by 90°"
-        - "<yellow><key:key.drop> gray>to remove it (only if no step uses it)"
+        - "<yellow><key:key.drop> <gray>to remove it (only if no step uses it)"
     add:
       name: "<green>New region"
       lore:
@@ -693,8 +693,8 @@ gui:
         - "<yellow>Click <gray>for its custom drops"
         - "<yellow>Shift left/right click <gray>+1 / -1"
         - "<yellow>Number key <gray>to type the chance"
-        - "<yellow><key:key.swapOffhand> gray>for its rules"
-        - "<yellow><key:key.drop> gray>to remove"
+        - "<yellow><key:key.swapOffhand> <gray>for its rules"
+        - "<yellow><key:key.drop> <gray>to remove"
     help:
       name: "<gold>Adding blocks"
       lore:
@@ -726,8 +726,8 @@ gui:
         - "<yellow>Right click <gray>to type the amount"
         - "<yellow>Shift left click <gray>to switch Fortune"
         - "<yellow>Shift right click <gray>to edit the conditions"
-        - "<yellow><key:key.swapOffhand> gray>for its rules (a sound or title for a rare drop)"
-        - "<yellow><key:key.drop> gray>to remove"
+        - "<yellow><key:key.swapOffhand> <gray>for its rules (a sound or title for a rare drop)"
+        - "<yellow><key:key.drop> <gray>to remove"
     roll:
       name: "<gold>Items picked: <yellow><mode>"
       lore:
@@ -880,7 +880,7 @@ gui:
         - ""
         - "<yellow>Click <gray>to edit"
         - "<yellow>Shift left/right click <gray>to move up / down"
-        - "<yellow><key:key.drop> gray>to delete"
+        - "<yellow><key:key.drop> <gray>to delete"
     add:
       name: "<green>New rule"
       lore:
@@ -975,7 +975,7 @@ gui:
       lore:
         - "<yellow>Left click <gray>to retype"
         - "<yellow>Shift left/right click <gray>to move up / down"
-        - "<yellow><key:key.drop> gray>to remove"
+        - "<yellow><key:key.drop> <gray>to remove"
     add-action:
       name: "<green>New action"
       lore:

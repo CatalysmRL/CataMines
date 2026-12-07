@@ -47,6 +47,24 @@ class LangTest {
     }
 
     @Test
+    void noTagLostItsOpeningBracket() throws Exception {
+        // "<yellow>F gray>for its rules": a word directly before > without its < shows as text in the game
+        java.util.regex.Pattern broken = java.util.regex.Pattern.compile("(?<![<:/.#\\w-])[a-z_]+>");
+        List<String> problems = new ArrayList<>();
+        for (String language : Lang.BUNDLED) {
+            LangFiles.read(bundled(language)).forEach((key, text) -> {
+                List<?> lines = text instanceof List<?> list ? list : List.of(String.valueOf(text));
+                for (Object line : lines) {
+                    // Escaped brackets (\<display name>) are text on purpose
+                    if (broken.matcher(String.valueOf(line).replaceAll("\\\\<[^>]*>", "")).find())
+                        problems.add(language + ": " + key + ": " + line);
+                }
+            });
+        }
+        assertEquals(List.of(), problems);
+    }
+
+    @Test
     void noKeyIsAYamlBooleanWord() throws Exception {
         // YAML reads keys like on/off/yes/no as true/false, so such a text could never be found
         for (String language : Lang.BUNDLED) {
