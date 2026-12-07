@@ -341,7 +341,7 @@ items have their own `on-drop` (see "Drops").
 | `on-break` | A player breaks a block in the mine. | the player | all |
 | `on-hit` | A player mines a block with `hits` and it doesn't break yet. | the player | all |
 | `on-place` | A player places a block in the mine (if protection allows it). | the player | mine, variant |
-| `on-enter` | A player walks, teleports, respawns or logs in into the mine's regions. | the player | mine, variant |
+| `on-enter` | A player walks into the mine's regions, or teleports, respawns or logs in there. | the player | mine, variant |
 | `on-leave` | A player walks or teleports out of them (also when a reset moves them out). Logging out doesn't count. | the player | mine, variant |
 | `on-remaining` | The blocks left drop to a percent in `at:` (`[50%, 10%, 0%]`; `0%` is empty). Each percent fires once until the next reset. | the player whose break did it | mine, variant |
 | `on-timer` | Every `every:` (`30s`, `5m`), whether players are around or not. | nobody | mine, variant |
@@ -390,11 +390,11 @@ Only timer resets are warned about; `remaining-below` resets can't be predicted.
 
 When a block breaks, CataMines finds the step it came from: the last step of the last reset whose region
 contains the block and that could have placed it (one of the entries of a `blocks:` step matches it, see
-`match-by`; `pattern:` steps could place anything). With `replace: air`, blocks can be left over from an earlier step or an earlier
-reset, so if no step of the last reset fits, the other steps of its variants are checked, then the other
-variants in file order. A diamond block a jackpot left behind keeps its jackpot rewards after a normal
-reset. If nothing fits, the step that filled the spot last is used. Rules are then evaluated from most to
-least specific:
+`match-by`; `pattern:` steps could place anything). With `replace: air`, blocks can be left over from an earlier
+step or an earlier reset, so if no step of the last reset fits, the other steps of its variants are checked, then
+the other variants in file order. A diamond block a jackpot left behind keeps its jackpot rewards after a normal
+reset. If nothing fits, the step that filled the spot last is used. Rules are then evaluated from most to least
+specific:
 
 1. the block entry it matches (for `blocks:` steps)
 2. the step
@@ -472,9 +472,12 @@ Wrap a line in `'...'` if it contains `: ` or ` #`, starts with `!`, `@`, `&` or
 list. Inside a line, values can be quoted with `"` or `'`. CataMines writes lines this way when it saves a file.
 
 Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
-`<var.scope.name>` (a variable, `0` if not set), `<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`, `<mine.players>` (players inside the mine), `<mine.next-reset>` (`4:10`; `-short` and `-long` too; `-` without a
+`<var.scope.name>` (a variable, `0` if not set), `<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`,
+`<mine.players>` (players inside the mine), `<mine.next-reset>` (`4:10`; `-short` and `-long` too; `-` without a
 timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`, `<block.x>`/`.y`/`.z`, the trigger's own
-(like `<warning.time>`, `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command` or `plugin`; `<drop.item>`, `<drop.amount>` in `on-drop`; `<hit.number>`, `<hit.left>`, `<hit.total>` in `on-hit`), and PlaceholderAPI `%...%` when installed (for the target's player).
+(like `<warning.time>`; `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command` or `plugin`; `<drop.item>`,
+`<drop.amount>` in `on-drop`; `<hit.number>`, `<hit.left>`, `<hit.total>` in `on-hit`), and PlaceholderAPI `%...%`
+when installed (for the target's player).
 
 In texts shown to players (`message`, `actionbar`, `title`, `warning-text`, `reset-text`, `countdown-text`,
 `break-denied`), placeholder values are plain text: tags in a value (a renamed item, a nickname) show as written
@@ -710,14 +713,11 @@ From a mine's rules, `skript{function=reward, args="5"}` calls for example
 
 ## Language system
 
-Built before the GUI, since every GUI item needs translated names and lore. All of it is done.
-
 **Files.** One file per language in `plugins/CataMines/lang/` (`en.yml`, `de.yml`, ...), grouped by area
 (`command`, `gui`, `mine`, `error`). The bundled files are copied once; edits are never overwritten. After a
 plugin update, new keys are added with their default text, and texts the admin never changed get the new default
 (the plugin remembers which defaults it gave the file in `data/lang-defaults/<lang>.yml`; the previous file is kept
-as `<lang>.yml.old`). `/cm reload` re-reads the files
-and lists problems.
+as `<lang>.yml.old`). `/cm reload` re-reads the files and lists problems.
 
 **Lookup.** A key is looked up in the player's language, then the server's `language`, then the bundled English
 text, so a missing or broken key never shows up as a raw key. `language: auto` uses each player's client language
@@ -730,7 +730,7 @@ language. Lore and other multi-line texts are YAML lists. A `custom:` section ho
 **In rules.** `<lang:key>` inserts a language text in any rule line, e.g. `message{m="<lang:custom.vip-bonus>"}`,
 translated for each target player.
 
-**Mine messages, four layers.** The built-in mine messages (warning, reset message, action bar) are switched on
+**Mine messages, four layers.** The built-in mine messages (warning, reset message, countdown) are switched on
 with settings (below) and their text is found in this order:
 
 1. the mine's own `settings` (`warning-text`, `reset-text`, `countdown-text`), for that mine only
@@ -760,6 +760,10 @@ mine. `on-warning`/`on-reset` stay for anything beyond that (titles, sounds, com
 uses the unit letters from `time.short.*` (`7m45s`), `<time-long>` the words from `time.long.<unit>.*` (`7 minutes
 45 seconds`). Each unit has a text per number (`1`), per range (`2-4`) or for `other` numbers, with `<n>` for the
 number, so languages with several plural forms can be translated. `/cm timer` takes the short style (`7m30s`).
+
+**Counts.** A number placeholder also picks the word that fits it: `<count> <count:rule:rules>` is "1 rule" or
+"5 rules". Languages with more forms give them per number or range, the last one for all other numbers:
+`<count:'1=reguła':'2-4=reguły':'reguł'>`.
 
 **In code.** `lang/Message` constants declare each key with its placeholder names (`of("command.reset.success",
 "mine")`); call sites pass arguments in that order. A unit test checks every key exists in every bundled
@@ -796,23 +800,25 @@ converted.
 ## Build order
 
 Status: phases 1-5 are done and the old code is gone (commands, the GUI, `/cm region` and `/cm pattern`). Phase 6
-has Vault (`money`), the reset cause, the Bukkit events and the Skript integration (syntax and the `skript` action). v2 parity: settings, warnings, reset teleport, tool
-conditions, drops, item library, `mine-defaults`, the language system and message switches are done (phase 4b,
-see "Language system"). The GUI is built (mine list, mine menu, settings, regions, variants, steps,
-block lists, patterns, drops and their conditions, roll modes, schematic rotation, rules at every level).
+has Vault (`money`), the reset cause, the Bukkit events and the Skript integration (syntax and the `skript`
+action). v2 parity: settings, warnings, reset teleport, tool conditions, drops, item library, `mine-defaults`, the
+language system and message switches are done (phase 4b, see "Language system"). The GUI is built (mine list,
+mine menu, settings, regions, variants, steps, block lists, patterns, drops and their conditions, roll modes,
+schematic rotation, rules at every level).
 
 Without FAWE, resets are spread over ticks (`reset-ms-per-tick` in config.yml, 16x16x16 sections, step after
 step; schematic pastes in one go). The chunks of the next sections are loaded in the background and held until
-the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes, variables, comparisons,
-rule cooldowns, the rule library, delays and repeats, and the triggers `on-place`, `on-enter`, `on-leave`,
-`on-remaining` and `on-timer`, condition logic (`||`, `&&`, `!`, parentheses) with `else:`, place targeters and effect
-actions, and placed-block tracking (phase 7) are done, and so is the v2 migrator (phase 8). Block entries have `match-by` (type, states or nbt), `hardness` and `hits` (with `on-hit` and `hit-display`). Mines and variants can set their menu `icon`.
+the reset is done; players are moved out of a section as soon as it's filled. Drop roll modes, variables,
+comparisons, rule cooldowns, the rule library, delays and repeats, the triggers `on-place`, `on-enter`, `on-leave`,
+`on-remaining` and `on-timer`, condition logic (`||`, `&&`, `!`, parentheses) with `else:`, place targeters and
+effect actions, and placed-block tracking (phase 7) are done, and so is the v2 migrator (phase 8). Block entries
+have `match-by` (type, states or nbt), `hardness` and `hits` (with `on-hit` and `hit-display`). Mines and variants
+can set their menu `icon`.
 
-Polish before release (collected along the way): config and language file comments only explain usage, nothing
-about how the plugin works inside; review all default texts and their wording.
+Polish before release: the default texts, config comments and this document were reviewed for consistent wording,
+and counts use singular and plural forms.
 
-Open smaller items: a command for adding variants and
-steps with blocks (covered by the GUI).
+Open smaller items: a command for adding variants and steps with blocks (covered by the GUI).
 
 1. **Model and file format.** Plain data classes for mines, regions, variants, steps, block entries and roll
    modes; load/save this format with clear errors (file, path, reason). No WorldEdit in the model, so it can be

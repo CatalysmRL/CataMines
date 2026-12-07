@@ -4,6 +4,8 @@
 # See https://docs.advntr.dev/minimessage/format.html. Old & color codes work too.
 # <prefix> inserts the prefix below. Words in <angle brackets> like <mine> are filled in by the plugin.
 # Texts can also be lists of lines.
+# For numbers, <count:rule:rules> is the word that fits: "rule" for 1, "rules" otherwise. Languages with more
+# forms give them per number or range, the last one for all other numbers: <count:'1=reguła':'2-4=reguły':'reguł'>.
 #
 # Your changes to this file are kept. Updates add new texts and improve the texts you haven't changed.
 # To translate, copy this file to e.g. de.yml and set "language: de" (or "auto") in config.yml.
@@ -13,12 +15,12 @@ prefix: "<gold>[<aqua>Cata<green>Mines<gold>]<reset>"
 error:
   save-failed: "<prefix> <red>Could not save mine <mine>! Check the console."
   delete-failed: "<prefix> <red>Could not delete the file of mine <mine>! Check the console."
-  only-players: "<prefix> <red>Only players can use this command!"
-  no-permission: "<prefix> <red>You don't have permission to do that!"
+  only-players: "<prefix> <red>Only players can use this command."
+  no-permission: "<prefix> <red>You don't have permission to do that."
   no-nbt-permission: "<prefix> <red>Blocks with NBT ({...}) need the permission catamines-admin.nbt."
-  mine-not-found: "<prefix> <red>That mine doesn't exist!"
-  invalid-target: "<prefix> <gold><target> <red>isn't a valid target!"
-  no-mines: "<prefix> <red>There are no mines yet!"
+  mine-not-found: "<prefix> <red>That mine doesn't exist."
+  invalid-target: "<prefix> <gold><target> <red>isn't a valid target."
+  no-mines: "<prefix> <gray>There are no mines yet. Create one with <aqua>/cm create \\<mine><gray>."
   no-pending-confirmation: "<prefix> <gray>You have nothing to confirm."
   command-failed: "<prefix> <red>Something went wrong for <gold><target><red>. Check the console."
 
@@ -37,14 +39,14 @@ command:
   list:
     header: "<dark_gray><strikethrough>----------------</strikethrough> <gold>Mines <dark_gray><strikethrough>----------------"
     entry: "<gray>- <aqua><mine> <gray>(<display-name><gray>) <dark_gray>| <gray><percent>% left"
-    entry-suspended: "<gray>- <red>✖ <mine> <gray>(<display-name><gray>) <dark_gray>| <red>suspended, <problems> problem(s) <gray>- /cm info <mine>"
+    entry-suspended: "<gray>- <red>✖ <mine> <gray>(<display-name><gray>) <dark_gray>| <red>suspended, <problems> <problems:problem:problems> <gray>- /cm info <mine>"
     entry-broken: "<gray>- <red>✖ <mine> <dark_gray>| <red>file has errors, not loaded <gray>- /cm reload <mine>"
     description: "Lists all mines."
     usage: "/cm list"
 
   reload:
-    success: "<prefix> <green>Reloaded <aqua><count> <green>mines without problems."
-    problems: "<prefix> <gray>Reloaded <aqua><count> <gray>mines. <red><files> files have problems:"
+    success: "<prefix> <green>Reloaded <aqua><count> <green><count:mine:mines> without problems."
+    problems: "<prefix> <gray>Reloaded <aqua><count> <gray><count:mine:mines>. <red><files> <files:'file has':'files have'> problems:"
     suspended: "<red>✖ <mine> <gray>is suspended (no resets, no rewards) until this is fixed:"
     broken: "<red>✖ <mine>.yml <gray>couldn't be loaded:"
     defaults: "<red>✖ config.yml <gray>mine-defaults has problems (the previous ones stay in use):"
@@ -74,29 +76,29 @@ command:
     usage: "/cm item \\<save|give|list|delete> [name]"
 
   confirm:
-    header: "<prefix> <red>⚠ This will affect <gold><count> <red>mines!"
+    header: "<prefix> <red>⚠ This will affect <gold><count> <red><count:mine:mines>!"
     footer: "<prefix> <gold><click:run_command:'/cm confirm'>/cm confirm</click> <gray>to proceed."
     description: "Confirms a pending action."
     usage: "/cm confirm"
 
   undo:
     empty: "<prefix> <gray>You have nothing to undo."
-    success: "<prefix> <green>Undid <gray><change> <dark_gray>(<aqua><count> <gray>mines<dark_gray>)"
+    success: "<prefix> <green>Undid <gray><change> <dark_gray>(<aqua><count> <gray><count:mine:mines><dark_gray>)"
     description: "Undoes your last change."
     usage: "/cm undo"
 
   redo:
     empty: "<prefix> <gray>You have nothing to redo."
-    success: "<prefix> <green>Redid <gray><change> <dark_gray>(<aqua><count> <gray>mines<dark_gray>)"
+    success: "<prefix> <green>Redid <gray><change> <dark_gray>(<aqua><count> <gray><count:mine:mines><dark_gray>)"
     description: "Redoes your last undone change."
     usage: "/cm redo"
 
   create:
-    mine-exists: "<prefix> <red>Mine <gold><mine> <red>already exists!"
-    incomplete-region: "<prefix> <red>Select a region with WorldEdit first!"
+    mine-exists: "<prefix> <red>Mine <gold><mine> <red>already exists."
+    incomplete-region: "<prefix> <red>Select a region with WorldEdit first."
     unsupported-selection: "<prefix> <red>This kind of WorldEdit selection isn't supported. Use cuboid, poly2d, ellipsoid, sphere, cylinder or convex."
-    invalid-name: "<prefix> <red>Invalid name! Use letters, numbers, - and _."
-    invalid-schematic: "<prefix> <red>No schematic <gold><schematic> <red>in plugins/CataMines/schematics/!"
+    invalid-name: "<prefix> <red>Invalid name. Use letters, numbers, - and _."
+    invalid-schematic: "<prefix> <red>No schematic <gold><schematic> <red>in plugins/CataMines/schematics/."
     success: "<prefix> <gray>Mine <aqua><mine> <gray>created. Add blocks with <gold>/cm set <mine> \\<block> \\<chance><gray>."
     description: "Creates a mine from your selection or a schematic."
     usage: "/cm create \\<mine> [schematic]"
@@ -143,9 +145,9 @@ command:
 
   reset:
     success: "<prefix> <aqua><mine> <gray>has been reset."
-    already-resetting: "<prefix> <gray><mine> is already resetting."
+    already-resetting: "<prefix> <aqua><mine> <gray>is already resetting."
     cancelled: "<prefix> <gray>Another plugin stopped the reset of <aqua><mine><gray>."
-    failed: "<prefix> <red><mine> can't be reset: <gray><reason>"
+    failed: "<prefix> <gold><mine> <red>can't be reset: <gray><reason>"
     description: "Resets a mine."
     usage: "/cm reset \\<mine>"
 
@@ -164,17 +166,17 @@ command:
     usage: "/cm unset \\<mine[:variant[:region]]> \\<block>"
 
   region:
-    added: "<prefix> <gray>Added region <aqua><region> <gray>(<type>) to <gold><mine><gray>. Use it in a new step."
-    removed: "<prefix> <gray>Removed region <aqua><region> <gray>from <gold><mine><gray>."
+    added: "<prefix> <gray>Added region <aqua><region> <gray>(<type>) to <aqua><mine><gray>. Use it in a new step."
+    removed: "<prefix> <gray>Removed region <aqua><region> <gray>from <aqua><mine><gray>."
     exists: "<prefix> <gold><mine> <red>already has a region <gold><region><red>."
-    last: "<prefix> <red><mine>'s last region can't be removed."
+    last: "<prefix> <red>The last region of <gold><mine> <red>can't be removed."
     in-use: "<prefix> <red>Region <gold><region> <red>is still used by: <gray><variants>"
     description: "Adds or removes a region of a mine."
     usage: "/cm region add \\<mine> \\<name> [schematic] | remove \\<mine:region>"
 
   pattern:
-    success: "<prefix> <gray><gold><target> <gray>now fills with <aqua><pattern><gray>."
-    added: "<prefix> <gray>Added a step to <gold><mine><gray>'s variant <aqua><variant> <gray>that fills <aqua><region> <gray>with <aqua><pattern><gray>."
+    success: "<prefix> <gold><target> <gray>now fills with <aqua><pattern><gray>."
+    added: "<prefix> <gray>Added a step to <aqua><mine><gray>'s variant <aqua><variant> <gray>that fills <aqua><region> <gray>with <aqua><pattern><gray>."
     invalid: "<prefix> <gold><pattern> <red>isn't a valid pattern: <gray><reason>"
     description: "Fills a step with a WorldEdit pattern instead of blocks."
     usage: "/cm pattern \\<mine[:variant[:region]]> \\<pattern>"
@@ -186,21 +188,21 @@ command:
 
   timer:
     invalid-time: "<prefix> <gold><time> <red>isn't a time. Use e.g. 30s, 10m or 1h30m."
-    success: "<prefix> <gray><mine> now resets every <green><time><gray>."
-    disabled: "<prefix> <gray><mine> no longer resets on a timer."
+    success: "<prefix> <aqua><mine> <gray>now resets every <green><time><gray>."
+    disabled: "<prefix> <aqua><mine> <gray>no longer resets on a timer."
     description: "Sets how often a mine resets."
     usage: "/cm timer \\<mine> \\<time like 7m30s> | off"
 
   resetpercentage:
-    success: "<prefix> <gray><mine> now resets below <green><percent>% <gray>blocks left."
-    disabled: "<prefix> <gray><mine> no longer resets by blocks left."
+    success: "<prefix> <aqua><mine> <gray>now resets below <green><percent>% <gray>blocks left."
+    disabled: "<prefix> <aqua><mine> <gray>no longer resets by blocks left."
     description: "Resets a mine when few blocks are left."
     usage: "/cm resetpercentage \\<mine> \\<percentage>"
 
   teleport:
     success: "<prefix> <gray>Teleported to <aqua><mine><gray>."
     success-other: "<prefix> <gray>Teleported <green><player> <gray>to <aqua><mine><gray>."
-    failed: "<prefix> <red><mine> can't be reached: <gray><reason>"
+    failed: "<prefix> <gold><mine> <red>can't be reached: <gray><reason>"
     description: "Teleports you or a player to the top of a mine."
     usage: "/cm teleport \\<mine> [player]"
 
@@ -258,7 +260,7 @@ gui:
     name: "<gold>Next page »"
     lore: ["<gray>Page <page>/<pages>"]
   cancel:
-    name: "<dark_red><bold>CANCEL"
+    name: "<dark_red><bold>Cancel"
 
   button:
     confirm: "<green><bold>[Confirm]"
@@ -297,7 +299,7 @@ gui:
     invalid-times: "<prefix> <gold><input> <red>aren't times. Use e.g. 60s, 20s, 5s."
     variant-name: "<prefix> <gray>The new variant's name? Letters, numbers, - and _ only."
     region-name: "<prefix> <gray>The new region's name? Letters, numbers, - and _ only."
-    amount: "<prefix> <gray>How many drop? For example <aqua>2 <gray>or <aqua>1-3<gray>."
+    amount: "<prefix> <gray>How many should drop? For example <aqua>2 <gray>or <aqua>1-3<gray>."
     hardness: "<prefix> <gray>How long should one hit take? <aqua>1 <gray>is normal, <aqua>2 <gray>twice as long, <aqua>0.5 <gray>half."
     hits: "<prefix> <gray>How many hits until it breaks? For example <aqua>5<gray>."
     invalid-amount: "<prefix> <gold><input> <red>isn't an amount. Use e.g. 2 or 1-3."
@@ -328,16 +330,16 @@ gui:
         - "<gray>Blocks left: <green><percent>%"
         - "<gray>Next reset: <green><next>"
         - ""
-        - "<yellow>Click to open"
+        - "<yellow>Click <gray>to open"
     mine-suspended:
       name: "<red>✖ <display-name>"
       lore:
         - "<dark_gray><mine>"
         - ""
-        - "<red>Suspended: <problems> problem(s)"
+        - "<red>Suspended: <problems> <problems:problem:problems>"
         - "<gray>See /cm info <mine> or /cm reload"
         - ""
-        - "<yellow>Click to open"
+        - "<yellow>Click <gray>to open"
     mine-broken:
       name: "<red>✖ <mine>.yml"
       lore:
@@ -349,13 +351,13 @@ gui:
     composition:
       name: "<gold>Blocks"
       lore:
-        - "<gray><blocks> block(s) in <variants> variant(s)"
+        - "<gray><blocks> <blocks:block:blocks> in <variants> <variants:variant:variants>"
         - ""
         - "<yellow>Click <gray>to edit the variants and blocks"
     regions:
       name: "<gold>Regions"
       lore:
-        - "<gray><count> region(s)"
+        - "<gray><count> <count:region:regions>"
         - ""
         - "<yellow>Click <gray>to add, move or remove regions"
     reset-conditions:
@@ -364,7 +366,7 @@ gui:
         - "<gray>Timer: <yellow><timer>"
         - "<gray>When blocks left are below: <yellow><remaining>"
         - ""
-        - "<yellow>Click to change"
+        - "<yellow>Click <gray>to change"
     timer:
       name: "<gold>Reset timer: <yellow><timer>"
       lore:
@@ -388,11 +390,11 @@ gui:
         - "<gray>Reset message: <reset-message>"
         - "<gray>Countdown: <countdown>"
         - ""
-        - "<yellow>Click to change"
+        - "<yellow>Click <gray>to change"
     rules:
       name: "<gold>Rules"
       lore:
-        - "<gray><count> rule(s) for the whole mine"
+        - "<gray><count> <count:rule:rules> for the whole mine"
         - "<gray>Rewards, messages, commands on breaks,"
         - "<gray>resets and before resets."
         - ""
@@ -414,6 +416,7 @@ gui:
         - "<yellow>Right click <gray>to rename the mine"
     reset:
       name: "<red>Reset mine"
+      lore: ["<gray>Refills the mine now"]
     teleport:
       name: "<light_purple>Teleport to mine"
       lore: ["<gray>To the top of the mine"]
@@ -429,10 +432,9 @@ gui:
     suspended:
       name: "<gray>Mine is suspended"
       lore:
-        - "<red><problems> problem(s) in the mine file."
+        - "<red><problems> <problems:problem:problems> in the mine file."
         - "<gray>It doesn't reset or give rewards until"
         - "<gray>they're fixed: see /cm info <mine>"
-
 
   reset-conditions:
     title: "<dark_gray>When <mine> resets"
@@ -473,12 +475,12 @@ gui:
         - "<yellow>Left click <gray>to switch"
         - "<yellow>Right click <gray>for the default"
     broadcast-distance:
-      name: "<gold>Message distance: <yellow><distance> blocks"
+      name: "<gold>Message distance: <yellow><distance> <distance:block:blocks>"
       lore:
         - "<gray>Players this close to the mine get the messages."
         - "<source>"
         - ""
-        - "<yellow>Left/right click <gray>+1/-1, <yellow>shift <gray>+5/-5"
+        - "<yellow>Left/right click <gray>+1 / -1, <yellow>shift <gray>+5 / -5"
         - "<yellow>Q <gray>for the default"
     reset-teleport:
       name: "<gold>Players in the mine on reset: <yellow><mode>"
@@ -535,7 +537,7 @@ gui:
   variant:
     title: "<dark_gray><mine>: <variant>"
     edit-in-file: "<prefix> <gray>This step pastes the schematic as it is, there are no blocks to edit."
-    content-blocks: "<count> block(s)"
+    content-blocks: "<count> <count:block:blocks>"
     content-pattern: "pattern <pattern>"
     content-schematic: "schematic"
     replace-all: "everything"
@@ -571,7 +573,7 @@ gui:
     rules:
       name: "<gold>Rules of this variant"
       lore:
-        - "<gray><count> rule(s)"
+        - "<gray><count> <count:rule:rules>"
         - "<gray>Run for blocks this variant placed"
         - "<gray>and when a reset picks it."
         - ""
@@ -582,15 +584,15 @@ gui:
         - "<gray>Fills a region you pick, after the other steps."
 
   roll:
-    variants-weighted: "<count> variant(s) per reset, picked by weight"
+    variants-weighted: "<count> <count:variant:variants> per reset, picked by weight"
     variants-each: "every variant whose weight (as a percent chance) hits"
     variants-all: "all variants, one after another"
     variants-cycle: "the next variant each reset, in order"
-    steps-weighted: "<count> step(s) per reset, picked by their chance"
+    steps-weighted: "<count> <count:step:steps> per reset, picked by their chance"
     steps-all: "every step, each in its chance of resets"
     steps-cycle: "the next step each reset, in order"
     drops-each: "every item rolls its own chance"
-    drops-weighted: "<count> item(s) per break, picked with their chances as weights"
+    drops-weighted: "<count> <count:item:items> per break, picked with their chances as weights"
 
   odds:
     weight: "<yellow><weight> <gray>weight, <yellow><percent>%<gray> of the picks"
@@ -613,7 +615,7 @@ gui:
     fixed:
       name: "<gold><what>: <odds>"
       lore:
-        - "<gray>The roll mode before doesn't use numbers."
+        - "<gray>The list's roll mode doesn't use numbers."
         - "<gray>Switch it to weighted or each to use them."
 
   step-type:
@@ -678,7 +680,7 @@ gui:
     drops-both: "vanilla + custom"
     has-rules: "rules"
     matched-by: "recognized by <mode>"
-    hits: "<hits> hits"
+    hits: "<hits> <hits:hit:hits>"
     hardness: "hardness <hardness>"
     not-a-block: "<prefix> <red>Only blocks can go in a block list."
     block:
@@ -752,8 +754,8 @@ gui:
       name: "<gold>Hits: <yellow><hits>"
       lore:
         - "<gray>How many times it must be mined before"
-        - "<gray>it breaks. Every hit but the last runs"
-        - "<gray>on-hit; the last one on-break."
+        - "<gray>it breaks. Hits before the last one"
+        - "<gray>run its On hit rules."
         - ""
         - "<yellow>Click <gray>to type it"
         - "<yellow>Right click <gray>for 1"
@@ -783,27 +785,27 @@ gui:
     has-every: "every <time>"
     has-cooldown: "every <time> at most"
     has-final: "final"
-    has-else: "else <count> action(s)"
+    has-else: "else <count> <count:action:actions>"
     break:
       name: "<gold>On break"
       lore:
-        - "<gray><count> rule(s)"
+        - "<gray><count> <count:rule:rules>"
         - "<gray>Run when a player breaks a block here."
         - ""
         - "<yellow>Click <gray>to edit"
     hit:
       name: "<gold>On hit"
       lore:
-        - "<gray><count> rule(s)"
-        - "<gray>Run on every hit but the last on a block"
-        - "<gray>that needs more than one (hits)."
+        - "<gray><count> <count:rule:rules>"
+        - "<gray>Run on each hit before the last one,"
+        - "<gray>on blocks that take more than one hit."
         - "<dark_gray>Placeholders: \\<hit.number>, \\<hit.left>, \\<hit.total>"
         - ""
         - "<yellow>Click <gray>to edit"
     place:
       name: "<gold>On place"
       lore:
-        - "<gray><count> rule(s)"
+        - "<gray><count> <count:rule:rules>"
         - "<gray>Run when a player places a block"
         - "<gray>in the mine (if that's allowed)."
         - "<dark_gray>On a variant: while it's the current one."
@@ -812,7 +814,7 @@ gui:
     enter:
       name: "<gold>On enter"
       lore:
-        - "<gray><count> rule(s)"
+        - "<gray><count> <count:rule:rules>"
         - "<gray>Run when a player walks or"
         - "<gray>teleports into the mine."
         - "<dark_gray>On a variant: while it's the current one."
@@ -821,7 +823,7 @@ gui:
     leave:
       name: "<gold>On leave"
       lore:
-        - "<gray><count> rule(s)"
+        - "<gray><count> <count:rule:rules>"
         - "<gray>Run when a player walks or"
         - "<gray>teleports out of the mine."
         - "<dark_gray>On a variant: while it's the current one."
@@ -830,7 +832,7 @@ gui:
     remaining:
       name: "<gold>On blocks left"
       lore:
-        - "<gray><count> rule(s)"
+        - "<gray><count> <count:rule:rules>"
         - "<gray>Run when the blocks left drop to"
         - "<gray>set percents, like 50% or 0% (empty)."
         - "<dark_gray>On a variant: while it's the current one."
@@ -839,7 +841,7 @@ gui:
     timer:
       name: "<gold>On timer"
       lore:
-        - "<gray><count> rule(s)"
+        - "<gray><count> <count:rule:rules>"
         - "<gray>Run over and over, like every 30s."
         - "<dark_gray>On a variant: while it's the current one."
         - ""
@@ -847,14 +849,14 @@ gui:
     reset:
       name: "<gold>On reset"
       lore:
-        - "<gray><count> rule(s)"
+        - "<gray><count> <count:rule:rules>"
         - "<gray>Run after a reset that placed this."
         - ""
         - "<yellow>Click <gray>to edit"
     reset-mine:
       name: "<gold>On reset"
       lore:
-        - "<gray><count> rule(s)"
+        - "<gray><count> <count:rule:rules>"
         - "<gray>Run after every reset."
         - "<dark_gray>Without rules here, the ones from"
         - "<dark_gray>mine-defaults in config.yml run."
@@ -863,7 +865,7 @@ gui:
     warning:
       name: "<gold>On warning"
       lore:
-        - "<gray><count> rule(s)"
+        - "<gray><count> <count:rule:rules>"
         - "<gray>Run at set times before a timer reset."
         - "<dark_gray>Without rules here, the ones from"
         - "<dark_gray>mine-defaults in config.yml run."
@@ -983,11 +985,10 @@ gui:
       lore:
         - "<gray>Must hold too."
 
-
   confirm:
     title: "<dark_gray>Are you sure?"
     delete:
-      name: "<green><bold>CONFIRM"
+      name: "<green><bold>Confirm"
       lore: ["<red>Deletes <mine> <gray>(/cm undo brings it back)"]
 
 # Your own texts, usable in mine files as <lang:custom.your-key>

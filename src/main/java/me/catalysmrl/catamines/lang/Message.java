@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.lang;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
+import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.command.CommandSender;
@@ -9,7 +10,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A text in the language files ({@code lang/en.yml}) with its named placeholders. Arguments are given in the order
@@ -386,11 +389,48 @@ public final class Message {
             }
             if (index >= names.size())
                 throw new IllegalArgumentException(key + " takes " + names + ", got more arguments");
-            resolvers.add(Placeholder.component(names.get(index++), arg instanceof ComponentLike component
-                    ? component : Component.text(String.valueOf(arg))));
+            String name = names.get(index++);
+            if (arg instanceof ComponentLike component)
+                resolvers.add(Placeholder.component(name, component));
+            else if (isCount(arg))
+                resolvers.add(count(name, Long.parseLong(String.valueOf(arg))));
+            else
+                resolvers.add(Placeholder.component(name, Component.text(String.valueOf(arg))));
         }
         if (index != names.size())
             throw new IllegalArgumentException(key + " takes " + names + ", got " + index + " arguments");
         return resolvers.toArray(TagResolver[]::new);
+    }
+
+    private static boolean isCount(Object arg) {
+        String text = String.valueOf(arg);
+        return !text.isEmpty() && text.length() < 18 && text.chars().allMatch(Character::isDigit);
+    }
+
+    /**
+     * A whole number: {@code <name>} is the number, {@code <name:block:blocks>} the word that fits it (the first for
+     * 1, the second for other numbers). Languages with more forms give them per number or range:
+     * {@code <name:'1=blok':'2-4=bloki':'bloków'>} (a form without {@code =} is for all other numbers).
+     */
+    static TagResolver count(String name, long n) {
+        return TagResolver.resolver(name, (args, ctx) -> {
+            if (!args.hasNext())
+                return Tag.selfClosingInserting(Component.text(n));
+            Map<String, String> forms = new LinkedHashMap<>();
+            List<String> plain = new ArrayList<>();
+            while (args.hasNext()) {
+                String form = args.pop().value();
+                int equals = form.indexOf('=');
+                if (equals > 0)
+                    forms.put(form.substring(0, equals).trim(), form.substring(equals + 1));
+                else
+                    plain.add(form);
+            }
+            if (plain.size() >= 2 && forms.isEmpty())
+                forms.put("1", plain.get(0));
+            if (!plain.isEmpty())
+                forms.put("other", plain.get(plain.size() - 1));
+            return Tag.selfClosingInserting(Component.text(TimeFormat.form(forms, n)));
+        });
     }
 }
