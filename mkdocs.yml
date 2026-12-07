@@ -1,0 +1,72 @@
+site_name: CataMines Wiki
+site_description: Auto-resetting mines for Paper servers
+site_url: https://catalysmrl.github.io/CataMines/
+repo_url: https://github.com/CatalysmRL/CataMines
+repo_name: CatalysmRL/CataMines
+edit_uri: edit/main/wiki/
+docs_dir: wiki
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - toc.follow
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Migrating from CataMines 2: migrating-from-v2.md
+  - Mines:
+      - Mine files: mines.md
+      - Blocks: blocks.md
+      - Drops and items: drops.md
+      - Settings: settings.md
+  - Rules:
+      - How rules work: rules/index.md
+      - Actions: rules/actions.md
+      - Targeters: rules/targeters.md
+      - Conditions: rules/conditions.md
+      - Placeholders: rules/placeholders.md
+      - Variables: rules/variables.md
+      - Rule library and delays: rules/rule-library.md
+      - Examples: rules/examples.md
+  - Commands and permissions: commands.md
+  - Messages and languages: messages.md
+  - Integrations: integrations.md
+  - FAQ: faq.md

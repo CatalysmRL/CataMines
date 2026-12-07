@@ -26,7 +26,8 @@ A mines management plugin for Paper servers.
 
 ## 🔗 Links
 
-- [Spigot Page](https://www.spigotmc.org/resources/96457)
+- [Wiki](https://catalysmrl.github.io/CataMines/)
+- [Spigot Page (CataMines 2)](https://www.spigotmc.org/resources/96457)
 - [bStats](https://bstats.org/plugin/bukkit/CataMines/12889)
 
 ## 📜 License

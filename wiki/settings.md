@@ -1,0 +1,93 @@
+# Settings
+
+Every mine has settings for its messages, what happens to players on a reset, and more. Change them in the mine's
+**Settings** menu, or in the mine file:
+
+```yaml
+settings:
+  reset-teleport: top
+  drops-to: inventory
+  warnings: true
+  warning-times: [60s, 20s, 5s]
+  reset-message: true
+  countdown: bossbar
+  broadcast-distance: 10
+  break-requires: [ "permission{p=mines.gold}" ]
+  break-denied: "&cYou need rank Gold to mine here!"
+```
+
+All settings are optional. What a mine doesn't set comes from `mine-defaults` in `config.yml`.
+
+## Messages
+
+| Key | Default | |
+|---|---|---|
+| `warnings` | `false` | A chat message at each of `warning-times` before a timer reset. |
+| `warning-times` | `[60s, 20s, 5s]` | When the warnings come. |
+| `reset-message` | `false` | A chat message after each reset. |
+| `countdown` | `none` | A countdown to the next reset for mines with a timer: `actionbar`, `bossbar` (a boss bar that empties) or `none`. |
+| `broadcast-distance` | `5` | These messages go to players in the mine or this many blocks around it. |
+| `warning-text`, `reset-text`, `countdown-text` | language file | Your own text for this mine instead of the [language file's](messages.md). |
+
+Own texts can use `<mine>` (the display name), `<time>` (`7:45`), `<time-short>` (`7m45s`), `<time-long>`
+(`7 minutes 45 seconds`) and the [placeholders](rules/placeholders.md) of rules:
+
+```yaml
+settings:
+  warnings: true
+  warning-text: "<gold><mine> <gray>resets in <yellow><time-long><gray>, hurry!"
+```
+
+For anything beyond a chat line (titles, sounds), use the `on-warning` and `on-reset` [rules](rules/index.md). They
+run in addition to these messages.
+
+## Players and drops
+
+| Key | Default | |
+|---|---|---|
+| `reset-teleport` | `top` | Players inside a region that refills: `top` puts them on top of it, `location` sends them to `reset-teleport-location`, `none` leaves them. |
+| `reset-teleport-location` | none | `{ world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }` |
+| `drops-to` | `ground` | `inventory` puts the drops into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drops. |
+| `hit-display` | `text` | How players see the hits left of [blocks with hits](blocks.md#tougher-blocks): `text` (floating at the block, only they see it), `bossbar`, `actionbar` or `none` (only the cracks). |
+| `hit-text` | language file | Own text for that: `<hp>` hits left, `<max-hp>` all hits, `<bar>` a bar of them. |
+
+## Who can mine
+
+| Key | |
+|---|---|
+| `break-requires` | [Conditions](rules/conditions.md) that must all hold to break blocks in the mine, like a permission, a pickaxe or a level. Checked after protection plugins like WorldGuard. |
+| `break-denied` | The message when they don't. |
+
+```yaml
+break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}" ]
+break-denied: "&cYou need a pickaxe with Efficiency III."
+```
+
+Players with `catamines.bypass.requirements` can always mine.
+
+## config.yml
+
+```yaml
+language: en                # or auto: each player's own language, when there's a file for it
+reset-ms-per-tick: 10       # only without FastAsyncWorldEdit: how much of each tick resets may use
+track-placed-blocks: true   # blocks players place give no rewards when broken again
+
+mine-defaults:              # settings and rules for every mine
+  settings:
+    countdown: actionbar
+    warnings: true
+  on-reset:
+    - message{m="<gold><mine.display-name> <gray>has been reset!"} @playersNearMine
+```
+
+**mine-defaults** apply to every mine that doesn't set them itself:
+
+- Settings key by key: a mine with only `drops-to: inventory` still gets the default countdown.
+- Rules per trigger: a mine with its own `on-reset` doesn't get the default one. `on-warning: []` in a mine turns
+  the default warnings off for it.
+
+The defaults are never copied into mine files, so changing them changes every mine. `/cm reload` reads them again.
+
+**track-placed-blocks:** blocks players place inside a mine give nothing when broken again (no rules, no custom
+drops, no blocks-left count), so nobody can farm rewards by placing and breaking a block. They're forgotten on the
+next reset.

@@ -1,0 +1,70 @@
+# Commands and permissions
+
+The command is `/catamines`, or short `/cm` (also `/cmine`, `/cmines`). Tab completion shows what each command
+takes.
+
+## Commands
+
+| Command | |
+|---|---|
+| `/cm help` | Lists the commands. |
+| `/cm gui [mine]` | Opens the menus. |
+| `/cm list` | Lists all mines. |
+| `/cm info <mine>` | Shows a mine's regions, variants, state and problems. |
+| `/cm create <mine> [schematic]` | Creates a mine from your WorldEdit selection, or from a schematic where you stand. |
+| `/cm delete <mine>` | Deletes a mine. |
+| `/cm rename <mine> <new-name>` | Renames a mine. |
+| `/cm displayname <mine> <display name>` | Sets the name shown in messages and menus. |
+| `/cm set <mine[:variant[:region]]> <block> [chance]` | Adds a block or changes its chance. |
+| `/cm unset <mine[:variant[:region]]> <block>` | Removes a block. |
+| `/cm pattern <mine[:variant[:region]]> <pattern>` | Fills a step with a WorldEdit pattern. |
+| `/cm region add <mine> <name> [schematic]` | Adds a region. |
+| `/cm region remove <mine:region>` | Removes a region no step uses. |
+| `/cm redefine <mine[:region]>` | Moves a region to your WorldEdit selection. |
+| `/cm reset <mine>` | Resets a mine. |
+| `/cm timer <mine> <time\|off>` | Resets the mine this often (`10m`, `1h30m`). |
+| `/cm resetpercentage <mine> <percentage>` | Resets the mine when this many percent of blocks are left. |
+| `/cm teleport <mine> [player]` | Teleports to the top of a mine. |
+| `/cm item <save\|give\|list\|delete> [name]` | The [item library](drops.md#item-library). |
+| `/cm reload [mine]` | Reloads mine files, `config.yml`, `items.yml`, `rules.yml` and the language files. |
+| `/cm undo`, `/cm redo` | Undoes or redoes your last change, from commands or the menus. |
+| `/cm confirm` | Confirms a change to many mines at once. |
+
+### Targets
+
+Mine commands take a target:
+
+- `gold`: the mine `gold`
+- `gold:center`: the region `center` of the mine (`region`, `redefine`)
+- `gold:jackpot:center`: the block list of variant `jackpot` that fills `center` (`set`, `unset`, `pattern`)
+- `gold:jackpot`: the first block list of variant `jackpot`
+- `*` for every mine, like `/cm reset *` (needs `catamines.admin` and a `/cm confirm`), or `gold:*` for every
+  variant or region of a mine
+
+## Permissions
+
+Every command has the permission `catamines.<command>`, like `catamines.reset`. Mine commands also accept
+`catamines.<command>.<mine>` for one mine only, like `catamines.reset.gold`.
+
+| Permission | |
+|---|---|
+| `catamines.*` | Every command. |
+| `catamines.admin` | Use `*` to target every mine at once. |
+| `catamines.gui` | Open the menus. Changes in them need the permission of the matching command. |
+| `catamines.settings` | Change mine settings in the menus. |
+| `catamines.bypass.requirements` | Mine without meeting a mine's `break-requires`. Not part of `catamines.*`. |
+
+All of these default to op.
+
+### Admin permissions
+
+These two give the power to run commands as the console, so they are **not** part of `catamines.*`. Only give them
+to people you would trust with console access.
+
+| Permission | |
+|---|---|
+| `catamines-admin.rules` | Edit rules in the menus (rules can run console commands). `catamines-admin.rules.<mine>` for one mine. |
+| `catamines-admin.nbt` | Use blocks with NBT in `/cm set`, `/cm pattern` and the menus (command blocks, signs with click events). |
+
+They default to op. Rules and NBT in mine files written by hand always work, since only people with access to the
+server's files can write those.

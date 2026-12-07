@@ -1,0 +1,97 @@
+# Blocks
+
+A step's block list says which blocks fill its region and how often:
+
+```yaml
+blocks:
+  - { block: stone, chance: 65 }
+  - { block: coal_ore, chance: 30 }
+  - { block: diamond_ore, chance: 5 }
+```
+
+Add blocks with `/cm set <mine> <block> [chance]` or in the menus by clicking a block in your inventory. Remove them
+with `/cm unset <mine> <block>`.
+
+!!! tip "Which step?"
+    `/cm set gold stone 50` changes the first block list of the mine's first variant. For others, name the variant
+    and region: `/cm set gold:jackpot:center diamond_block 100`.
+
+## Block entries
+
+| Key | Default | |
+|---|---|---|
+| `block` | required | Any block, with states and NBT like in WorldEdit: `oak_stairs[facing=north]`, `player_head{profile:{name:"Notch"}}`. |
+| `chance` | required | How often it's placed compared to the other blocks of the list. |
+| `drops` | vanilla | Custom drops, see [Drops and items](drops.md). |
+| `match-by` | `type` | Which broken blocks count as this one, see [below](#match-by). |
+| `hardness` | `1` | How long one hit takes: `2` twice as long, `0.5` half. From `0.01` to `1000`. |
+| `hits` | `1` | How many times it must be mined before it breaks. Up to `10000`. |
+| `on-...` | none | [Rules](rules/index.md) for this block, only where this step placed it. |
+
+## Blocks with NBT
+
+Blocks can carry NBT, like a player head with a skin or a chest with items:
+
+```yaml
+- block: player_head{profile:{name:"Notch"}}
+  chance: 1
+- block: chest{Items:[{Slot:0b,id:"minecraft:diamond",count:5}]}
+  chance: 1
+```
+
+`player_head|Notch` is a short form for a head with a player's skin.
+
+!!! warning "Permission"
+    NBT can contain commands (command blocks, signs with click events), so adding blocks with NBT needs the
+    permission `catamines-admin.nbt`. See [Commands and permissions](commands.md).
+
+## Tougher blocks
+
+**Hardness** makes a block slower or faster to mine. The game shows it with the normal cracks; Efficiency, Haste
+and the tool still count.
+
+**Hits** make a block take several hits: with `hits: 5`, mining it four times only cracks it more, the fifth time it
+breaks. The player hitting it sees the hits left (see `hit-display` in the [settings](settings.md)). Every hit but
+the last runs the block's `on-hit` rules; only the last one runs `on-break`, gives drops and counts as mined. The
+damage stays until the block breaks or the mine resets. In creative mode blocks break right away.
+
+```yaml
+- block: player_head{profile:{name:"Ruby"}}
+  match-by: nbt
+  chance: 1
+  hardness: 2      # five slow hits
+  hits: 5
+  on-hit:
+    - sound{s=block.anvil.land, v=0.3} @trigger
+```
+
+## match-by
+
+When a player breaks a block, CataMines finds which entry it is, for its rules, drops and the blocks left.
+
+| `match-by` | A broken block is this entry if |
+|---|---|
+| `type` | it's the same type. Lit redstone ore is still `redstone_ore`, a log is still the log whichever way it faces. |
+| `states` | it's the same type and has the states written in `block`. Other states don't matter. |
+| `nbt` | like `states`, and it has the NBT written in `block` (more may be there). For heads with skins. |
+
+The most specific entry wins: `nbt` entries are checked first, then `states`, then `type`. So you can have a
+special `player_head{...}` with `match-by: nbt` next to a plain `player_head`.
+
+Two entries of the same type with `match-by: type` can't be told apart. If one of them has rules or drops, that's
+reported as a problem.
+
+## Custom blocks of other plugins
+
+Blocks of ItemsAdder, Oraxen, Nexo and similar plugins are vanilla block states with their own texture (mostly note
+blocks, mushroom blocks or tripwire). Write the state the plugin uses (F3 shows it when you look at the block) and
+set `match-by: states`:
+
+```yaml
+- block: note_block[instrument=basedrum,note=5,powered=false]
+  match-by: states
+  chance: 5
+```
+
+WorldEdit places it, the plugin gives it its texture and drops, and CataMines tells it apart for rules. Furniture
+(entities) can't be placed in a mine.

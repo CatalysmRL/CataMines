@@ -1,0 +1,133 @@
+# Examples
+
+Setups to copy into a mine file. Put them at the top level of the mine (next to `regions:`), or on a variant, step
+or block where noted. After editing a file, run `/cm reload <mine>`.
+
+## Money for every block
+
+```yaml
+on-break:
+  - money{amount=1} @trigger
+```
+
+Only for ores, more for the rarer ones (on the blocks of a block list):
+
+```yaml
+blocks:
+  - { block: stone, chance: 80 }
+  - block: gold_ore
+    chance: 15
+    on-break:
+      - money{amount=5} @trigger
+  - block: diamond_ore
+    chance: 5
+    on-break:
+      - money{amount=25} @trigger
+      - actionbar{m="<aqua>+25 coins"} @trigger
+```
+
+## A rare find with fireworks
+
+```yaml
+on-break:
+  - if: [ "chance{c=0.5}" ]
+    do:
+      - title{t="<gold>Lucky!", s="<yellow>+500 coins"} @trigger
+      - particle{p=totem_of_undying, amount=40, spread=0.5} @origin
+      - sound{s=ui.toast.challenge_complete} @trigger
+      - money{amount=500} @trigger
+      - message{m="<gold><trigger.name> <gray>got lucky in <mine.display-name>!"} @playersNearMine
+```
+
+## A big countdown before resets
+
+```yaml
+on-warning:
+  - at: [60s, 30s, 10s]
+    do:
+      - message{m="<aqua><mine.display-name> <gray>resets in <green><warning.time-long>"} @playersNearMine
+  - at: [5s, 4s, 3s, 2s, 1s]
+    do:
+      - title{t="<red><warning.seconds>", s="<gray>until reset", in=0, stay=25, out=5} @playersInMine
+      - sound{s=block.note_block.pling, p=2} @playersInMine
+```
+
+For a simple chat warning or a boss bar, the [settings](../settings.md#messages) are enough.
+
+## Prison ranks
+
+Only players with the rank's permission may mine, with a message for the others (in the mine's settings):
+
+```yaml
+settings:
+  break-requires: [ "permission{p=mines.rank.b}" ]
+  break-denied: "<red>You need rank B to mine here. <gray>/rankup"
+```
+
+## Silk Touch rewards
+
+```yaml
+on-break:
+  - if: [ "enchant{e=silk_touch}" ]
+    do:
+      - money{amount=2} @trigger
+    else:
+      - money{amount=1} @trigger
+```
+
+## Announcing a mined-out mine
+
+```yaml
+on-remaining:
+  - at: [ 50%, 10% ]
+    do:
+      - message{m="<gold><mine.display-name> <gray>is down to <mine.remaining-percent>%"} @playersNearMine
+  - at: 0%
+    do:
+      - message{m="<gold><trigger.name> <gray>mined the last block!"} @playersNearMine
+      - money{amount=250} @trigger
+```
+
+## Welcome message and night vision
+
+```yaml
+on-enter:
+  - title{t="<aqua><mine.display-name>", s="<gray><mine.remaining-percent>% left"} @trigger
+  - potion{effect=night_vision, duration=60s} @trigger
+on-leave:
+  - potion{effect=night_vision, remove=true} @trigger
+```
+
+## Rewards while players are inside
+
+```yaml
+on-timer:
+  - every: 1m
+    if: [ "<mine.players> > 0" ]
+    do:
+      - money{amount=5} @playersInMine
+```
+
+## A growing jackpot
+
+```yaml
+on-break:
+  - do:
+      - addvar{var=mine.jackpot, amount=0.5}
+  - if: [ "chance{c=0.1}" ]
+    cooldown: 60s
+    do:
+      - money{amount=<var.mine.jackpot>} @trigger
+      - message{m="<gold><trigger.name> <gray>won the jackpot of <gold><var.mine.jackpot>!"} @playersNearMine
+      - setvar{var=mine.jackpot, value=0}
+```
+
+## A message after every reset, for all mines
+
+In `config.yml`:
+
+```yaml
+mine-defaults:
+  on-reset:
+    - message{m="<gold><mine.display-name> <gray>has been reset!"} @playersNearMine
+```

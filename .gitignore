@@ -77,3 +77,6 @@ Temporary Items
 *.zip
 *.tar.gz
 *.rar
+
+# --- Wiki build output ---
+/site/

@@ -1,0 +1,46 @@
+# FAQ
+
+## Does it work on Spigot?
+
+No, CataMines 3 needs Paper 1.21 or newer, or a fork of Paper like Purpur, Pufferfish or Leaf. CataMines 2 is still
+available for Spigot on [SpigotMC](https://www.spigotmc.org/resources/96457).
+
+## My mine says it's suspended
+
+A mine with problems in its file (a typo in a rule, a block that doesn't exist, a missing region) doesn't reset or
+give rewards until they're fixed. `/cm info <mine>` lists the problems with where they are. Fix the file and run
+`/cm reload <mine>`.
+
+## Resets lag my server
+
+Install [FastAsyncWorldEdit](https://modrinth.com/plugin/fastasyncworldedit): mines then reset in the background.
+Without it, resets are spread over several ticks; lower `reset-ms-per-tick` in `config.yml` for smoother resets of
+big mines.
+
+## Players get stuck in the mine after a reset
+
+They're moved on top of the mine by default. If you set `reset-teleport: none`, they stay where they are. With
+`location`, they go to `reset-teleport-location`. See [Settings](settings.md#players-and-drops).
+
+## Players farm rewards by placing and breaking blocks
+
+They can't: blocks players place inside a mine give no rewards when broken again, until the next reset. That's
+`track-placed-blocks` in `config.yml`.
+
+## My rule doesn't do anything
+
+- Check `/cm info <mine>` for problems.
+- `on-reset`, `on-warning` and `on-timer` have no player, so `@trigger` reaches nobody with a message. Use
+  `@playersNearMine`.
+- Rules on a variant only run while it's the mine's current variant.
+- A `final: true` rule before it may have stopped it.
+- Blocks players placed don't run rules.
+
+## Can I edit mine files by hand?
+
+Yes. Run `/cm reload <mine>` afterwards. Mistakes are listed with their place in the file. When CataMines saves the
+mine (after a change in the menus or by command), the file is written anew and comments are lost.
+
+## How do I undo a mistake?
+
+`/cm undo`. It works for changes from commands and the menus, including deleting a mine.
