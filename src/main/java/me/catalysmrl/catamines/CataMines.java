@@ -52,11 +52,18 @@ public final class CataMines extends JavaPlugin {
     @Override
     public void onLoad() {
         INSTANCE = this;
-        prepareConfig();
+        if (isPaper())
+            prepareConfig();
     }
 
     @Override
     public void onEnable() {
+        if (!isPaper()) {
+            getLogger().severe("CataMines 3 needs Paper 1.21 or newer (or a fork of it, like Purpur). "
+                    + "For Spigot, use CataMines 2: https://www.spigotmc.org/resources/96457");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         CompatibilityProvider.checkCompatibility();
         new Lang(this).load();
 
@@ -148,6 +155,16 @@ public final class CataMines extends JavaPlugin {
         if (variables != null)
             saveVariables();
         INSTANCE = null;
+    }
+
+    /** Paper, not Spigot: commands and texts use Paper-only APIs. */
+    private static boolean isPaper() {
+        try {
+            Class.forName("io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents");
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
     }
 
     private void setupMetrics() {
