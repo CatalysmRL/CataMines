@@ -233,6 +233,16 @@ command:
     description: "Resets a mine when few blocks are left (a percent or a number, 0 = fully mined)."
     usage: "/cm remaining \\<mine> \\<25%|100|off>"
 
+  worldguard:
+    created: "<prefix> <gray>Created the WorldGuard region <aqua><regions> <gray>for <aqua><mine><gray>: players can mine it now. Change it with /rg flag."
+    updated: "<prefix> <gray>Updated the shape of <aqua><regions> <gray>(<aqua><mine><gray>). Its flags stay as they are."
+    removed: "<prefix> <gray>Removed the WorldGuard region <aqua><regions> <gray>of <aqua><mine><gray>."
+    none: "<prefix> <aqua><mine> <gray>has no WorldGuard region."
+    failed: "<prefix> <red>Couldn't make a WorldGuard region for <aqua><mine><red>: <problem>"
+    not-installed: "<prefix> <red>WorldGuard isn't installed."
+    description: "Creates a WorldGuard region for a mine, so players can mine it."
+    usage: "/cm worldguard \\<mine> [remove]"
+
   teleport:
     success: "<prefix> <gray>Teleported to <aqua><mine><gray>."
     success-other: "<prefix> <gray>Teleported <green><player> <gray>to <aqua><mine><gray>."

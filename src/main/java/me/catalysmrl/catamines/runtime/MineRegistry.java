@@ -38,6 +38,7 @@ public final class MineRegistry {
     private final Map<String, MineFormatException> broken = new ConcurrentHashMap<>();
     private @Nullable Variables variables;
     private BiFunction<Map<?, ?>, String, V2Migrator.Item> v2Items = V2Migrator::plainItem;
+    private final java.util.List<ChangeListener> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public MineRegistry(Path minesDir, Path stateDir, Logger logger) {
         this.minesDir = minesDir;
@@ -48,6 +49,35 @@ public final class MineRegistry {
     /** Variables that move along when a mine is renamed and go away when it's deleted. */
     public void setVariables(@Nullable Variables variables) {
         this.variables = variables;
+    }
+
+    /** Told about changes made through this registry (not about files reloaded by hand). */
+    public interface ChangeListener {
+
+        /** @param before the definition before the change */
+        default void changed(Mine mine, MineDefinition before) {
+        }
+
+        /** @param before the definition under the old name */
+        default void renamed(Mine mine, MineDefinition before) {
+        }
+
+        default void deleted(MineDefinition definition) {
+        }
+    }
+
+    public void addListener(ChangeListener listener) {
+        listeners.add(listener);
+    }
+
+    private void tell(java.util.function.Consumer<ChangeListener> event) {
+        for (ChangeListener listener : listeners) {
+            try {
+                event.accept(listener);
+            } catch (RuntimeException e) {
+                logger.log(Level.WARNING, "A mine change listener failed", e);
+            }
+        }
     }
 
     /** Converts the items of CataMines 2 loot tables when old mine files are converted. */
@@ -216,8 +246,11 @@ public final class MineRegistry {
     public synchronized void update(Mine mine, MineDefinition definition) throws IOException {
         if (!definition.name().equals(mine.name()))
             throw new IllegalArgumentException("Use rename() to change a mine's name");
+        MineDefinition before = mine.definition();
         writeDefinition(definition);
         mine.setDefinition(definition);
+        if (before != definition)
+            tell(l -> l.changed(mine, before));
     }
 
     /** Creates or replaces a mine with exactly this definition (used by undo). */
@@ -233,6 +266,7 @@ public final class MineRegistry {
     public synchronized void rename(Mine mine, MineDefinition renamed) throws IOException {
         String oldName = mine.name();
         String newName = renamed.name();
+        MineDefinition before = mine.definition();
         if (contains(newName))
             throw new IllegalStateException("Mine " + newName + " already exists");
         writeDefinition(renamed);
@@ -244,6 +278,7 @@ public final class MineRegistry {
         mines.put(newName, mine);
         if (variables != null)
             variables.renameMine(oldName, newName);
+        tell(l -> l.renamed(mine, before));
     }
 
     public synchronized void delete(Mine mine) throws IOException {
@@ -252,6 +287,7 @@ public final class MineRegistry {
         mines.remove(mine.name(), mine);
         if (variables != null)
             variables.deleteMine(mine.name());
+        tell(l -> l.deleted(mine.definition()));
     }
 
     public void saveState(Mine mine) {

@@ -24,6 +24,7 @@ takes.
 | `/cm reset <mine>` | Resets a mine. |
 | `/cm timer <mine> <time\|off>` | Resets the mine this often: `10m`, `1h30m`, or `90` for seconds (`/cm delay`). |
 | `/cm remaining <mine> <amount\|off>` | Resets the mine once this many blocks or fewer are left: a percent (`25%`) or a number of blocks (`100`, `0` = fully mined). The old name `/cm resetpercentage` works too. |
+| `/cm worldguard <mine> [remove]` | Creates a [WorldGuard region](integrations.md#worldguard-and-other-protection) for the mine so players can mine it, or removes it (`/cm wg`). |
 | `/cm teleport <mine> [player]` | Teleports you or a player to the top of a mine (`/cm tp`). |
 | `/cm item <save\|give\|list\|delete> [name]` | The [item library](drops.md#item-library). |
 | `/cm reload [mine]` | Reloads mine files, `config.yml`, `items.yml`, `rules.yml` and the language files. |

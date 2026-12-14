@@ -45,6 +45,7 @@ public final class CataCommand {
                 new TeleportCommand(plugin),
                 new TimerCommand(plugin),
                 new RemainingCommand(plugin),
+                new WorldGuardCommand(plugin),
                 new GuiCommand(plugin),
                 new ReloadCommand(plugin),
                 new ItemCommand(plugin),

@@ -6,7 +6,7 @@ authors: [ CatalysmRL (C4t4lysm) ]
 description: ${description}
 load: POSTWORLD
 depend: [ WorldEdit ]
-softdepend: [ PlaceholderAPI , Multiverse-Core , Vault , Skript ]
+softdepend: [ PlaceholderAPI , Multiverse-Core , Vault , Skript , WorldGuard ]
 
 # Commands are registered with Brigadier in code (/catamines, aliases /cm, /cmine, /cmines).
 # Every command uses catamines.<command>. Mine commands also accept catamines.<command>.<mine>
@@ -34,6 +34,7 @@ permissions:
       catamines.teleport: true
       catamines.timer: true
       catamines.remaining: true
+      catamines.worldguard: true
       catamines.gui: true
       catamines.settings: true
       catamines.reload: true
@@ -100,6 +101,9 @@ permissions:
     default: op
   catamines.remaining:
     description: Lets you set when a mine resets by blocks left.
+    default: op
+  catamines.worldguard:
+    description: Lets you create and remove the WorldGuard regions of mines.
     default: op
   catamines.gui:
     description: Lets you open the mine menus. Changes need the permission of the matching command.

@@ -45,6 +45,7 @@ public final class CataMines extends JavaPlugin {
     private me.catalysmrl.catamines.runtime.Variables variables;
     private Metrics metrics;
     private ResetScheduler resetScheduler;
+    private @org.jetbrains.annotations.Nullable me.catalysmrl.catamines.worldguard.MineRegions mineRegions;
     private CataCommand cataCommand;
 
     @Override
@@ -97,6 +98,10 @@ public final class CataMines extends JavaPlugin {
             ruleLibrary.compileAll();
             resetter.warmUp(mineRegistry.all());
         });
+        if (CompatibilityProvider.isWorldGuardEnabled()) {
+            mineRegions = new me.catalysmrl.catamines.worldguard.MineRegions(this);
+            mineRegistry.addListener(mineRegions);
+        }
         resetScheduler = new ResetScheduler(this, mineRegistry, resetter);
         resetScheduler.start();
         blockHealth = new me.catalysmrl.catamines.reset.BlockHealth(this);
@@ -209,6 +214,11 @@ public final class CataMines extends JavaPlugin {
 
     public me.catalysmrl.catamines.rules.RuleTasks getRuleTasks() {
         return ruleTasks;
+    }
+
+    /** The WorldGuard regions of mines, or null without WorldGuard. */
+    public @org.jetbrains.annotations.Nullable me.catalysmrl.catamines.worldguard.MineRegions getMineRegions() {
+        return mineRegions;
     }
 
     public MineResetter getResetter() {

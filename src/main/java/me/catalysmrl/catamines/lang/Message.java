@@ -190,6 +190,15 @@ public final class Message {
     public static final Message REMAINING_DESCRIPTION = of("command.remaining.description");
     public static final Message REMAINING_USAGE = of("command.remaining.usage");
 
+    public static final Message WORLDGUARD_CREATED = of("command.worldguard.created", "mine", "regions");
+    public static final Message WORLDGUARD_UPDATED = of("command.worldguard.updated", "mine", "regions");
+    public static final Message WORLDGUARD_REMOVED = of("command.worldguard.removed", "mine", "regions");
+    public static final Message WORLDGUARD_NONE = of("command.worldguard.none", "mine");
+    public static final Message WORLDGUARD_FAILED = of("command.worldguard.failed", "mine", "problem");
+    public static final Message WORLDGUARD_NOT_INSTALLED = of("command.worldguard.not-installed");
+    public static final Message WORLDGUARD_DESCRIPTION = of("command.worldguard.description");
+    public static final Message WORLDGUARD_USAGE = of("command.worldguard.usage");
+
     public static final Message TELEPORT_SUCCESS = of("command.teleport.success", "mine");
     public static final Message TELEPORT_SUCCESS_OTHER = of("command.teleport.success-other", "player", "mine");
     public static final Message TELEPORT_FAILED = of("command.teleport.failed", "mine", "reason");

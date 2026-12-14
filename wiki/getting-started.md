@@ -32,6 +32,10 @@ By default only operators can use CataMines. To let others build mines, see
 
 That's a working mine. Players inside it are moved on top of it when it resets.
 
+!!! tip "WorldGuard"
+    If WorldGuard protects your world, players can't mine yet. Once the mine is ready, `/cm worldguard gold` creates
+    a WorldGuard region for it that lets them. See [WorldGuard](integrations.md#worldguard-and-other-protection).
+
 !!! tip "Weights, not percents"
     `stone 70` and `gold_ore 30` means 70 out of 100 blocks are stone. `7` and `3` would be the same, so the numbers
     don't need to add up to 100.

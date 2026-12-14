@@ -39,6 +39,10 @@ dependencies {
     compileOnly("com.sk89q.worldedit:worldedit-core:$worldEditVersion")
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:$worldEditVersion") { isTransitive = false }
 
+    // Optional: creates WorldGuard regions for mines (/cm worldguard)
+    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.17") { isTransitive = false }
+    compileOnly("com.sk89q.worldguard:worldguard-core:7.0.17") { isTransitive = false }
+
     compileOnly("me.clip:placeholderapi:2.12.3")
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") { isTransitive = false }
     compileOnly("com.github.SkriptLang:Skript:2.17.2") { isTransitive = false }

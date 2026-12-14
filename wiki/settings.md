@@ -76,6 +76,12 @@ language: en                # or auto: each player's own language, when there's 
 reset-ms-per-tick: 10       # only without FastAsyncWorldEdit: how much of each tick resets may use
 track-placed-blocks: true   # blocks players place give no rewards when broken again
 
+worldguard:                 # what /cm worldguard gives a mine's region, see Integrations
+  priority: 10
+  flags:
+    block-break: allow
+    # block-place: allow   # to let players place blocks too
+
 mine-defaults:              # settings and rules for every mine
   settings:
     countdown: actionbar

@@ -11,11 +11,13 @@ public final class CompatibilityProvider {
     private static boolean faweEnabled;
     private static boolean papiEnabled;
     private static boolean skriptEnabled;
+    private static boolean worldGuardEnabled;
 
     public static void checkCompatibility() {
         faweEnabled = Bukkit.getPluginManager().isPluginEnabled("FastAsyncWorldEdit");
         papiEnabled = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
         skriptEnabled = Bukkit.getPluginManager().isPluginEnabled("Skript");
+        worldGuardEnabled = Bukkit.getPluginManager().isPluginEnabled("WorldGuard");
     }
 
     public static boolean isFaweEnabled() {
@@ -24,6 +26,10 @@ public final class CompatibilityProvider {
 
     public static boolean isPapiEnabled() {
         return papiEnabled;
+    }
+
+    public static boolean isWorldGuardEnabled() {
+        return worldGuardEnabled;
     }
 
     /** Whether Skript is installed and CataMines' Skript syntax could be registered. */

@@ -52,6 +52,35 @@ function reward(p: player, mine: text, n: number):
 CataMines respects protection plugins: a block that WorldGuard doesn't let a player break runs no rules and gives
 nothing. The mine's `break-requires` are checked after them.
 
+If WorldGuard protects your world, players can't mine a new mine until a region allows it. You don't have to make
+that region yourself: once the mine is ready, run
+
+```
+/cm worldguard <mine>
+```
+
+It creates a WorldGuard region in the shape of the mine, named `catamines_<mine>_<region>` (one per mine region),
+with the flags from `config.yml`:
+
+```yaml
+worldguard:
+  priority: 10             # higher than your spawn or world region
+  flags:                   # any WorldGuard flags
+    block-break: allow
+    # block-place: allow   # to let players place blocks too
+```
+
+It's a normal WorldGuard region: change it afterwards with `/rg flag`, add members, and so on. Nothing happens on
+its own, so a mine you're still building stays protected until you run the command.
+
+Once a mine has its region, the region follows the mine: it changes shape when you redefine or add a region, is
+renamed with the mine and removed when the mine is deleted. Its flags stay as you set them.
+`/cm worldguard <mine> remove` removes it. `/cm worldguard *` does every mine at once.
+
+!!! note "Round mines"
+    WorldGuard regions are boxes or flat polygons. A cylinder, sphere or schematic mine gets the box around it, so
+    players can also break the few blocks in the corners of that box.
+
 ## For developers
 
 Events in `me.catalysmrl.catamines.api.event`, all on the main thread. Every one has `getMine()` and `getMineName()`.

@@ -9,6 +9,14 @@ reset-ms-per-tick: 10
 # true: blocks players place in a mine give no rewards, rules or drops when broken. false: they count like mine blocks.
 track-placed-blocks: true
 
+# /cm worldguard <mine>: the WorldGuard region it creates, so players can mine there. Afterwards, change a
+# region with /rg flag like any other (its name is catamines_<mine>_<region>).
+worldguard:
+  priority: 10                     # higher than your spawn or world region
+  flags:                           # any WorldGuard flags, like in /rg flag
+    block-break: allow
+    # block-place: allow           # to let players place blocks in mines too
+
 # Defaults for every mine (settings, and rules like on-reset). A mine's own settings override them.
 mine-defaults:
   settings:
