@@ -42,7 +42,6 @@ import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 
 /**
@@ -65,7 +64,6 @@ public final class MineResetter {
     private volatile MineDefaults defaults = MineDefaults.NONE;
     private final Map<String, Failure> failures = new ConcurrentHashMap<>();
     // Async fills still running, so shutdown can wait for them
-    private final AtomicInteger runningFills = new AtomicInteger();
     private volatile boolean stopping;
     // Plain WorldEdit resets being filled over several ticks
     private final java.util.Set<SpreadFill> spreading = new java.util.LinkedHashSet<>();
@@ -161,29 +159,14 @@ public final class MineResetter {
     }
 
     /**
-     * Called on disable: starts no more resets and waits (up to {@code maxMillis}) for mines that are being filled
-     * async, so a reset isn't cut off halfway.
+     * Called on disable: starts no more resets and stops the ones still running, without waiting for them. Waiting
+     * would hold up the shutdown, and with FAWE it can't even help: FAWE needs the main thread to finish. A mine
+     * left half filled is filled again by its next reset.
      */
-    public void shutdown(long maxMillis) {
+    public void shutdown() {
         stopping = true;
         for (SpreadFill fill : List.copyOf(spreading))
-            fill.finishNow();
-        long until = System.currentTimeMillis() + maxMillis;
-        synchronized (runningFills) {
-            while (runningFills.get() > 0) {
-                long left = until - System.currentTimeMillis();
-                if (left <= 0) {
-                    plugin.getLogger().warning(runningFills.get() + " mine reset(s) didn't finish before the shutdown");
-                    return;
-                }
-                try {
-                    runningFills.wait(left);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    return;
-                }
-            }
-        }
+            fill.stop();
     }
 
     /** How many milliseconds per tick plain WorldEdit resets may use ({@code reset-ms-per-tick} in config.yml). */
@@ -261,17 +244,7 @@ public final class MineResetter {
         };
 
         if (async) {
-            runningFills.incrementAndGet();
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                try {
-                    fill.run();
-                } finally {
-                    synchronized (runningFills) {
-                        runningFills.decrementAndGet();
-                        runningFills.notifyAll();
-                    }
-                }
-            });
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, fill);
         } else {
             new SpreadFill(mine, cause, compiledMine, plan, steps, startedAt, future).start();
         }
@@ -328,8 +301,6 @@ public final class MineResetter {
         private final java.util.Set<ChunkRef> ready = new java.util.HashSet<>();
         private org.bukkit.scheduler.BukkitTask task;
         private boolean done;
-        /** Fill without waiting for chunks (on shutdown). */
-        private boolean noWait;
 
         SpreadFill(Mine mine, ResetCause cause, CompiledMine compiledMine, ResetPlan plan,
                 List<CompiledMine.CompiledStep> steps, long startedAt, CompletableFuture<Result> future) {
@@ -358,7 +329,7 @@ public final class MineResetter {
             long until = System.nanoTime() + msPerTick * 1_000_000L;
             try {
                 do {
-                    if (!noWait && (next >= sectionChunks.size() || !ready.containsAll(sectionChunks.get(next))))
+                    if (next >= sectionChunks.size() || !ready.containsAll(sectionChunks.get(next)))
                         break; // its chunks are still loading
                     Section section = sections.get(next++);
                     section.fill();
@@ -412,14 +383,6 @@ public final class MineResetter {
         }
 
         /** Fills everything that's left at once (on shutdown). */
-        void finishNow() {
-            if (task != null)
-                task.cancel();
-            noWait = true; // the fill loads chunks right away
-            while (next < sections.size() && spreading.contains(this))
-                run();
-        }
-
         private void stop() {
             done = true;
             spreading.remove(this);

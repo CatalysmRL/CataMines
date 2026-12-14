@@ -134,7 +134,7 @@ public final class CataMines extends JavaPlugin {
         if (resetScheduler != null)
             resetScheduler.stop();
         if (resetter != null)
-            resetter.shutdown(10_000);
+            resetter.shutdown();
         if (metrics != null)
             metrics.shutdown();
         if (mineRegistry != null)

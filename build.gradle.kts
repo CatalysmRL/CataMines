@@ -50,6 +50,9 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("org.yaml:snakeyaml:2.2") // the version Paper ships at runtime
     testImplementation("io.papermc.paper:paper-api:$paperApiVersion") // Adventure/MiniMessage for lang tests
+    // NBT (lin-bus, what WorldEdit uses) for the block string tests
+    testImplementation("org.enginehub.lin-bus:lin-bus-tree:0.2.0")
+    testImplementation("org.enginehub.lin-bus.format:lin-bus-format-snbt:0.2.0")
 }
 
 tasks {

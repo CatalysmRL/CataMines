@@ -14,6 +14,17 @@ block added in the menu is as common as the blocks already there, so clicking th
 Remove them with `/cm unset <mine> <block>`, or with `Q` in the menu. To change a block in the menu (another state,
 NBT), right click it and type the new one: its weight, drops, rules and the rest stay.
 
+The menu has two ways to add blocks with their states and NBT, no typing needed:
+
+- **From your inventory:** a head keeps its skin, a chest or shulker box its items, and a block copied in creative
+  (Ctrl + pick block) all of its data.
+- **Add the block you look at** (spyglass): build or place the block exactly as you want it (stairs facing north,
+  a lit furnace, a chest you filled, a sign you wrote), click the button, look at the block and click **[Add]** in
+  chat.
+
+If the list already has a block of the same type, the new one gets `match-by: states` or `nbt`, so rules and drops
+can tell them apart (see [below](#match-by)). Blocks with NBT need `catamines-admin.nbt` either way.
+
 !!! tip "Which step?"
     `/cm set gold stone 50` changes the first block list of the mine's first variant. For others, name the variant
     and region: `/cm set gold:jackpot:center diamond_block 100`.

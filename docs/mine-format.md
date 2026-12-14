@@ -151,6 +151,12 @@ as `blocks:`.
 | `hardness` | number 0.01-1000 | `1` | How long one hit takes compared to normal: `2` twice as long, `0.5` half. Efficiency, Haste and the tool still count. |
 | `hits` | whole number 1-10000 | `1` | How many times the block must be mined before it breaks, see below. |
 
+In the block list menu, a block can be added from an item in the inventory (the item components the game turns
+into block data when placing it: `profile`, `container`, `block_entity_data`, `block_state`) or from the block the
+player looks at (read with WorldEdit: states that differ from the default, and the block entity NBT without its
+position). Empty lists and compounds are left out of the NBT. A block of a type the list already has gets
+`match-by: nbt` (with NBT) or `states` (with states).
+
 **Hardness and hits.** With `hardness`, a player digging the block breaks it slower or faster (the game itself shows
 it, with the normal cracks). With `hits: 5`, mining the block four times only cracks it more; the fifth time it
 breaks. Every hit but the last runs `on-hit` rules (`<hit.number>`, `<hit.left>`, `<hit.total>`) and wears the tool

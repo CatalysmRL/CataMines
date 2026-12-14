@@ -5,7 +5,9 @@ import com.sk89q.worldedit.extension.input.InputParseException;
 import me.catalysmrl.catamines.command.AdminPermission;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.worldedit.BaseBlockParser;
+import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.event.ClickEvent;
+import me.catalysmrl.catamines.worldedit.BlockStrings;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.Step;
@@ -25,8 +27,8 @@ import java.util.Optional;
 
 /**
  * The blocks of one step with their weights, like v2's composition menu. Click a block in your own inventory to add
- * it; click a block for its custom drops, shift click +1/-1, a number key to type the weight, Q to remove. Blocks with NBT or
- * WorldEdit extras are added with {@code /cm set}. Needs {@code catamines.set} ({@code catamines.unset} to remove).
+ * it (with a head's skin, a chest's items, ...), or add the block you look at; click a block for its custom drops, shift click +1/-1, a number key to type the weight, Q to remove. Blocks with NBT need
+ * {@code catamines-admin.nbt}. Needs {@code catamines.set} ({@code catamines.unset} to remove).
  */
 public final class BlockListMenu extends PagedMenu<String> {
 
@@ -92,6 +94,10 @@ public final class BlockListMenu extends PagedMenu<String> {
                     if (allowed("set", mine))
                         edits.switchContent(this);
                 });
+        set(bar() + 2, Icons.item(Material.SPYGLASS, Icons.BLOCKS_LOOK_AT, player), type -> {
+            if (allowed("set", mine))
+                lookAtBlock();
+        });
         set(bar() + 8, Icons.item(Material.BOOK, Icons.BLOCKS_HELP, player,
                 MineMenus.number(blocks().orElseThrow().totalWeight())), null);
     }
@@ -166,16 +172,68 @@ public final class BlockListMenu extends PagedMenu<String> {
             Message.GUI_NOT_A_BLOCK.send(player);
             return false;
         }
-        String block = material.getKey().asMinimalString();
+        return addBlock(BlockSources.fromItem(item));
+    }
+
+    /**
+     * Adds a block as common as the blocks already there (their average weight, rounded), or raises its weight by 1
+     * if it's already in the list. A block of a type the list already has gets {@code match-by: states} or
+     * {@code nbt}, so rules and drops can tell them apart.
+     */
+    private boolean addBlock(String block) {
         Step.Blocks blocks = blocks().orElse(null);
-        if (blocks == null)
+        if (blocks == null || !allowed("set", mine))
             return false;
+        if (!AdminPermission.allowsBlock(player, block)) {
+            Message.NO_NBT_PERMISSION.send(player);
+            return false;
+        }
+        try {
+            BaseBlockParser.parse(block); // never save a block that can't be read back
+        } catch (InputParseException | IllegalArgumentException e) {
+            Message.SET_INVALID_BLOCKSTATE.send(player, block);
+            return false;
+        }
         int index = blocks.indexOf(block);
-        double weight = index >= 0 ? blocks.entries().get(index).weight() + 1
-                : blocks.entries().isEmpty() ? Step.DEFAULT_CHANCE
+        if (index >= 0) {
+            setWeight(block, blocks.entries().get(index).weight() + 1);
+            return true;
+        }
+        double weight = blocks.entries().isEmpty() ? Step.DEFAULT_CHANCE
                 : Math.max(1, Math.round(blocks.totalWeight() / blocks.entries().size()));
-        setWeight(block, weight);
+        String type = BlockStrings.typeOf(block);
+        boolean sameType = blocks.entries().stream().anyMatch(e -> BlockStrings.typeOf(e.block()).equals(type));
+        BlockEntry.MatchBy matchBy = !sameType ? BlockEntry.MatchBy.TYPE
+                : block.indexOf('{') >= 0 ? BlockEntry.MatchBy.NBT
+                : block.indexOf('[') >= 0 ? BlockEntry.MatchBy.STATES : BlockEntry.MatchBy.TYPE;
+        editBlocks("set", block + " " + MineMenus.number(weight), b -> {
+            List<BlockEntry> entries = new ArrayList<>(b.entries());
+            entries.add(new BlockEntry(block, weight, me.catalysmrl.catamines.model.Triggers.NONE).withMatchBy(matchBy));
+            return new Step.Blocks(entries);
+        });
         return true;
+    }
+
+    /**
+     * Closes the menu and asks the player to look at a block; [Add] in chat adds it exactly as it is (states and
+     * NBT), [Back] reopens the menu.
+     */
+    private void lookAtBlock() {
+        player.closeInventory();
+        ClickCallback.Options options = ClickCallback.Options.builder().uses(ClickCallback.UNLIMITED_USES)
+                .lifetime(java.time.Duration.ofMinutes(10)).build();
+        Component add = Message.GUI_BUTTON_ADD.component(player).clickEvent(ClickEvent.callback(audience -> {
+            org.bukkit.block.Block target = player.getTargetBlockExact(8);
+            if (target == null || target.getType().isAir()) {
+                Message.GUI_LOOK_NO_BLOCK.send(player);
+                return;
+            }
+            addBlock(BlockSources.fromWorld(target));
+            open();
+        }, options));
+        Component back = Message.GUI_BUTTON_BACK.component(player).clickEvent(ClickEvent.callback(audience -> open(),
+                options));
+        Message.GUI_LOOK_AT_BLOCK.send(player, add, back);
     }
 
     private StepEdits edits() {

@@ -75,6 +75,7 @@ public final class Icons {
     public static final Icon MINE_REGIONS = of("gui.mine.regions", "count");
     public static final Icon BLOCK = of("gui.blocks.block", "block", "weight", "percent", "drops", "extras");
     public static final Icon BLOCKS_HELP = of("gui.blocks.help", "total");
+    public static final Icon BLOCKS_LOOK_AT = of("gui.blocks.look-at-button");
     public static final Icon DROP = of("gui.drops.drop", "item", "amount", "odds", "fortune", "conditions", "rules");
     public static final Icon DROPS_VANILLA = of("gui.drops.vanilla", "state");
     public static final Icon DROPS_MATCH_BY = of("gui.drops.match-by", "mode", "description");

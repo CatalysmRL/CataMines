@@ -85,7 +85,7 @@ final class MineMenus {
             org.enginehub.linbus.tree.LinTag<?> profile = nbt == null ? null : nbt.value().get("profile");
             if (profile != null) {
                 return org.bukkit.Bukkit.getItemFactory().createItemStack("player_head[profile="
-                        + org.enginehub.linbus.format.snbt.LinStringIO.writeToString(profile) + "]");
+                        + me.catalysmrl.catamines.worldedit.Snbt.write(profile) + "]");
             }
         } catch (Exception e) {
             // Not a head the item can show: the plain head below

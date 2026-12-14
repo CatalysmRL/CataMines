@@ -262,6 +262,7 @@ gui:
     confirm: "<green><bold>[Confirm]"
     back: "<red>[Back to the menu]"
     clipboard: "<aqua><bold>[Use clipboard]"
+    add: "<green><bold>[Add]"
     cancel: "<red>[Cancel]"
 
   value:
@@ -749,10 +750,21 @@ gui:
       lore:
         - "<gray>Click a block in your inventory to add it,"
         - "<gray>as common as the blocks already there."
+        - "<gray>Heads keep their skin, chests their items."
         - "<gray>Right click a block to change its states"
         - "<gray>or NBT, or add it with /cm set."
         - ""
         - "<gray>Total weight: <yellow><total>"
+    look-at-button:
+      name: "<gold>Add the block you look at"
+      lore:
+        - "<gray>Adds a block from the world exactly"
+        - "<gray>as it is: its states (facing, lit, ...)"
+        - "<gray>and its data (head skins, chest items)."
+        - ""
+        - "<yellow>Click<gray>, then look at the block"
+    look-at: "<prefix> <gray>Look at the block to add and click <add><gray>. <back>"
+    look-no-block: "<prefix> <red>You aren't looking at a block. Get closer (8 blocks at most)."
 
   drops:
     title: "<dark_gray>Drops of <block>"

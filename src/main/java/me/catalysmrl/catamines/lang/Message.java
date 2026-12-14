@@ -243,6 +243,9 @@ public final class Message {
     public static final Message GUI_BUTTON_CONFIRM = of("gui.button.confirm");
     public static final Message GUI_BUTTON_BACK = of("gui.button.back");
     public static final Message GUI_BUTTON_CLIPBOARD = of("gui.button.clipboard");
+    public static final Message GUI_BUTTON_ADD = of("gui.button.add");
+    public static final Message GUI_LOOK_AT_BLOCK = of("gui.blocks.look-at", "add", "back");
+    public static final Message GUI_LOOK_NO_BLOCK = of("gui.blocks.look-no-block");
     public static final Message GUI_BUTTON_CANCEL = of("gui.button.cancel");
     public static final Message GUI_TITLE_BLOCKS = of("gui.blocks.title", "mine", "variant", "region");
     public static final Message GUI_PROMPT_VARIANT_NAME = of("gui.input.variant-name");
