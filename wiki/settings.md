@@ -71,6 +71,10 @@ in an `on-break` rule. Players with the bypass permission are stopped by those t
 
 ## config.yml
 
+When CataMines updates, new settings are added to your `config.yml` with their comments; your own values and
+comments are kept, and the previous file is kept as `config.yml.old`. If you delete `config.yml`, a fresh one is
+made on the next start or `/cm reload`.
+
 ```yaml
 language: en                # or auto: each player's own language, when there's a file for it
 reset-ms-per-tick: 10       # only without FastAsyncWorldEdit: how much of each tick resets may use

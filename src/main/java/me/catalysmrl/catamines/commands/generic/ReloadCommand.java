@@ -56,6 +56,7 @@ public class ReloadCommand extends SubCommand {
     private int reloadAll(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         CommandSender sender = sender(ctx);
         registry().saveAllStates();
+        plugin.prepareConfig(); // recreates a deleted config.yml
         plugin.reloadConfig();
         Lang.get().load();
         List<String> langProblems = Lang.get().problems();

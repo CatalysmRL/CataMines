@@ -12,6 +12,7 @@ import me.catalysmrl.catamines.reset.ResetScheduler;
 import me.catalysmrl.catamines.rules.BuiltInComponents;
 import me.catalysmrl.catamines.rules.RuleRegistry;
 import me.catalysmrl.catamines.runtime.MineRegistry;
+import me.catalysmrl.catamines.utils.ConfigFiles;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.utils.placeholders.CataMinePlaceHolders;
@@ -51,7 +52,7 @@ public final class CataMines extends JavaPlugin {
     @Override
     public void onLoad() {
         INSTANCE = this;
-        saveDefaultConfig();
+        prepareConfig();
     }
 
     @Override
@@ -183,6 +184,35 @@ public final class CataMines extends JavaPlugin {
      *
      * @return the problems, empty if it was read fine
      */
+    /**
+     * Creates config.yml if it doesn't exist (also after it was deleted), or adds the settings a newer version
+     * brought to it. Call before {@link #reloadConfig()}.
+     */
+    public void prepareConfig() {
+        File file = new File(getDataFolder(), "config.yml");
+        if (!file.exists()) {
+            saveDefaultConfig();
+            return;
+        }
+        try (java.io.InputStream in = getResource("config.yml")) {
+            if (in == null)
+                return;
+            String bundled = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            String own = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+            ConfigFiles.Update update = ConfigFiles.addMissing(bundled, own, java.util.Set.of("worldguard.flags"));
+            if (!update.changed())
+                return;
+            Files.copy(file.toPath(), new File(getDataFolder(), "config.yml.old").toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.writeString(file.toPath(), update.yaml(), StandardCharsets.UTF_8);
+            getLogger().info("config.yml: added new settings " + String.join(", ", update.added()));
+        } catch (org.yaml.snakeyaml.error.YAMLException e) {
+            // reported when the config is read
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "Could not update config.yml", e);
+        }
+    }
+
     public List<String> loadMineDefaults() {
         File file = new File(getDataFolder(), "config.yml");
         try {
