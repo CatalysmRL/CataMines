@@ -1,23 +1,21 @@
 package me.catalysmrl.catamines.utils.placeholders;
 
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.model.yaml.Durations;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.lang.Lang;
-import me.catalysmrl.catamines.lang.TimeFormat;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.time.Duration;
 import java.util.Optional;
 import java.util.OptionalLong;
 
 /**
  * {@code %catamines_<value>_<mine>%}: {@code name}, {@code displayname}, {@code remaining}, {@code total},
- * {@code mined}, {@code remainingpercent}, {@code nextreset} (formatted), {@code nextresetseconds}.
- * Mine names may contain underscores; everything after the first {@code _} is the mine.
+ * {@code mined}, {@code remainingpercent}, {@code players}, {@code nextreset} (and {@code short}, {@code long},
+ * {@code seconds}), and the names CataMines 2 used. Mine names may contain underscores; everything after the first
+ * {@code _} is the mine.
  */
 public class CataMinePlaceHolders extends PlaceholderExpansion {
 
@@ -80,22 +78,54 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
             return null;
         Mine mine = found.get();
 
-        long now = System.currentTimeMillis();
-        return switch (identifier.substring(0, split)) {
+        org.bukkit.entity.Player viewer = player == null ? null : player.getPlayer();
+        // The second name of each pair is the one CataMines 2 used, so scoreboards keep working after an update
+        return switch (identifier.substring(0, split).toLowerCase(java.util.Locale.ROOT)) {
             case "name" -> mine.name();
-            case "displayname" -> Lang.legacy(Lang.get().parseName(mine.definition().displayName(), player == null ? null : player.getPlayer()));
-            case "remaining" -> String.valueOf(mine.state().remainingBlocks());
-            case "total" -> String.valueOf(mine.state().totalBlocks());
-            case "mined" -> String.valueOf(mine.state().totalBlocks() - mine.state().remainingBlocks());
-            case "remainingpercent" -> String.valueOf(Math.round(mine.state().remainingPercent()));
-            case "nextreset", "nextresetseconds" -> {
-                OptionalLong seconds = plugin.getResetScheduler().secondsUntilReset(mine, now);
-                if (seconds.isEmpty())
-                    yield "-";
-                yield identifier.startsWith("nextresetseconds") ? String.valueOf(seconds.getAsLong())
-                        : TimeFormat.clock(seconds.getAsLong());
-            }
+            case "displayname" -> Lang.legacy(Lang.get().parseName(mine.definition().displayName(), viewer));
+            case "remaining", "remainingblocks" -> String.valueOf(mine.state().remainingBlocks());
+            case "total", "totalblocks" -> String.valueOf(mine.state().totalBlocks());
+            case "mined", "minedblocks" ->
+                    String.valueOf(mine.state().totalBlocks() - mine.state().remainingBlocks());
+            case "remainingpercent", "remainingblockspercentage", "remainingblocksper" ->
+                    String.valueOf(Math.round(mine.state().remainingPercent()));
+            case "players" -> String.valueOf(players(mine));
+            case "nextreset", "countdown", "time" -> nextReset(mine, "clock", viewer);
+            case "nextresetshort" -> nextReset(mine, "short", viewer);
+            case "nextresetlong", "timestring" -> nextReset(mine, "long", viewer);
+            case "nextresetseconds", "remainingseconds" -> nextReset(mine, "seconds", viewer);
+            case "resetpercentage" -> resetPercentage(mine);
             default -> null;
         };
+    }
+
+    /** The time until the timer reset in a style of {@link Lang#time}, or in seconds; {@code -} without a timer. */
+    private String nextReset(Mine mine, String style, org.bukkit.entity.@Nullable Player viewer) {
+        OptionalLong seconds = plugin.getResetScheduler().secondsUntilReset(mine, System.currentTimeMillis());
+        if (seconds.isEmpty())
+            return "-";
+        return style.equals("seconds") ? String.valueOf(seconds.getAsLong())
+                : Lang.get().time(seconds.getAsLong(), style, viewer);
+    }
+
+    private long players(Mine mine) {
+        try {
+            me.catalysmrl.catamines.worldedit.CompiledMine compiled = plugin.getResetter().compile(mine);
+            return plugin.getServer().getOnlinePlayers().stream()
+                    .filter(p -> compiled.contains(p.getLocation())).count();
+        } catch (me.catalysmrl.catamines.worldedit.CompiledMine.CompileException e) {
+            return 0;
+        }
+    }
+
+    /** The percent of blocks left that resets the mine (worked out for a number of blocks); 0 without one. */
+    private String resetPercentage(Mine mine) {
+        me.catalysmrl.catamines.model.BlocksLeft at = mine.definition().reset().remaining();
+        if (at == null)
+            return "0";
+        if (at.percent())
+            return String.valueOf(Math.round(at.amount()));
+        long total = mine.state().totalBlocks();
+        return String.valueOf(total <= 0 ? 0 : Math.round(at.amount() * 100 / total));
     }
 }

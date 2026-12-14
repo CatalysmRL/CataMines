@@ -181,8 +181,8 @@ public final class MineWriter {
         }
         if (step.chance() != Step.DEFAULT_CHANCE)
             map.put("chance", number(step.chance()));
-        if (step.replace() != Step.Replace.ALL)
-            map.put("replace", choice(step.replace()));
+        if (step.refill() != Step.Refill.ALL)
+            map.put("refill", choice(step.refill()));
         triggers(map, step.triggers());
         return map;
     }

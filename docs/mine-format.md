@@ -1,7 +1,7 @@
 # CataMines v3 mine format
 
-Design spec for mine files. Work in progress: the format stays at `format-version: 1` and may change freely
-until the first public release.
+Design spec for mine files (`format-version: 1`). Changes to the format after the first release raise the version
+and come with a migration.
 
 ## Concepts
 
@@ -133,7 +133,7 @@ variant fills yet gets a new step), or in the GUI.
 | `blocks` | list of block entries | one of `blocks`/`pattern` | Editable in the GUI; supports per-block triggers. |
 | `pattern` | WorldEdit pattern | one of `blocks`/`pattern` | Anything `//set` accepts (`##ores`, `50%stone,50%andesite`, ...). Passed to WorldEdit/FAWE as is. |
 | `chance` | 0-100 | `100` | Percent of resets the step runs in (`100` = every reset), e.g. a glass cube with a diamond core in 10% of resets. With `steps-roll: weighted` it is the weight. |
-| `replace` | `all` / `air` | `all` | `air`: only refill mined-out (air) spots, keep blocks that are still there. Not for steps that paste a schematic. |
+| `refill` | `all` / `air` | `all` | `air`: only refill mined-out (air) spots, keep blocks that are still there. Not for steps that paste a schematic. |
 | `on-<trigger>` | rules | none | Step-level triggers. With `pattern:`, rules use `match:` to pick blocks. |
 
 A `pattern` that is only `N%block,N%block,...` is read as a `blocks:` list (so the GUI can show it) and saved
@@ -144,7 +144,7 @@ as `blocks:`.
 | Key | Type | | |
 |---|---|---|---|
 | `block` | block | required | WorldEdit block syntax incl. states and NBT: `oak_stairs[facing=north]`, `player_head{profile:{name:"Notch"}}`. |
-| `weight` | number > 0 | required | Relative weight within the step (`chance`, its name in early v3 builds, is still read). |
+| `weight` | number > 0 | required | Relative weight within the step. |
 | `on-<trigger>` | rules | none | Only fire for this block **as placed by this step**. |
 | `drops` | list or section | none | Custom drops, see below. |
 | `match-by` | `type`, `states`, `nbt` | `type` | Which broken blocks count as this entry (for its rules, drops and the blocks left), see below. |
@@ -299,9 +299,8 @@ reset:
 ```
 
 Any condition that is met resets the mine. `remaining` resets once that many blocks or fewer are left, so `0` resets
-when the mine is fully mined. Files from early v3 builds with `remaining-below` are read the same way and saved as
-`remaining`. "Blocks left" is counted on reset and decremented on each break (cheap; blocks placed or removed by
-other means aren't tracked).
+when the mine is fully mined. "Blocks left" is counted on reset and decremented on each break (cheap; blocks placed
+or removed by other means aren't tracked).
 
 ## Settings
 
@@ -328,12 +327,12 @@ settings:
 | `warnings` | `false` | Chat countdown at each of `warning-times` before a timer reset. |
 | `warning-times` | 60s, 20s, 5s | When the warnings come. |
 | `reset-message` | `false` | A message after each reset (any cause). |
-| `countdown` | `none` | A countdown to the next reset for mines with a reset timer: `actionbar` (above the hotbar), `bossbar` (a boss bar that empties as the reset gets closer) or `none`. Older files with `actionbar: true/false` still load. |
+| `countdown` | `none` | A countdown to the next reset for mines with a reset timer: `actionbar` (above the hotbar), `bossbar` (a boss bar that empties as the reset gets closer) or `none`. |
 | `broadcast-distance` | `5` | These three go to players inside the mine or within this many blocks of it. |
 | `warning-text`, `reset-text`, `countdown-text` | language file | Own texts instead of the language file's `mine.*` texts (the same for every player). `<mine>` is the display name, `<time>`/`<time-short>`/`<time-long>` the time left (see "Times"); rule placeholders like `<mine.next-reset>` work too. |
 | `hit-display` | `text` | How the hits left of a block with `hits` are shown to the player hitting it: `text` (floating at the block, only they see it), `bossbar`, `actionbar` or `none` (only the cracks). |
 | `hit-text` | language file | Own text for that display instead of `mine.hit`. `<hp>` is the hits left, `<max-hp>` all hits, `<bar>` a bar of them. |
-| `break-requires` | none | Conditions (rule syntax) that must all hold to break a mine block, checked after protection plugins. Bypass: `catamines.bypass.requirements` (not in `catamines.*`). |
+| `break-requires` | none | Conditions (rule syntax) that must all hold to break a mine block, checked after protection plugins. Bypass: `catamines-admin.bypass` (not in `catamines.*`). |
 | `break-denied` | none | Message when `break-requires` denies a break. |
 
 All settings are optional. What a mine doesn't set comes from `mine-defaults`, then from the defaults above.
@@ -410,7 +409,7 @@ Only timer resets are warned about; `remaining` resets can't be predicted. Extra
 
 When a block breaks, CataMines finds the step it came from: the last step of the last reset whose region
 contains the block and that could have placed it (one of the entries of a `blocks:` step matches it, see
-`match-by`; `pattern:` steps could place anything). With `replace: air`, blocks can be left over from an earlier
+`match-by`; `pattern:` steps could place anything). With `refill: air`, blocks can be left over from an earlier
 step or an earlier reset, so if no step of the last reset fits, the other steps of its variants are checked, then
 the other variants in file order. A diamond block a jackpot left behind keeps its jackpot rewards after a normal
 reset. If nothing fits, the step that filled the spot last is used. Rules are then evaluated from most to least
@@ -492,9 +491,10 @@ Wrap a line in `'...'` if it contains `: ` or ` #`, starts with `!`, `@`, `&` or
 list. Inside a line, values can be quoted with `"` or `'`. CataMines writes lines this way when it saves a file.
 
 Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
-`<var.scope.name>` (a variable, `0` if not set), `<mine.remaining>`, `<mine.total>`, `<mine.remaining-percent>`,
-`<mine.players>` (players inside the mine), `<mine.next-reset>` (`4:10`; `-short` and `-long` too; `-` without a
-timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`, `<block.x>`/`.y`/`.z`, the trigger's own
+`<var.scope.name>` (a variable, `0` if not set), `<mine.remaining>`, `<mine.total>`, `<mine.mined>`,
+`<mine.remaining-percent>`, `<mine.players>` (players inside the mine), `<mine.next-reset>` (`4:10`; `-short`
+and `-long` too; `-` without a timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`,
+`<block.x>`/`.y`/`.z`, the trigger's own
 (like `<warning.time>`; `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command` or `plugin`; `<drop.item>`,
 `<drop.amount>` in `on-drop`; `<hit.number>`, `<hit.left>`, `<hit.total>` in `on-hit`), and PlaceholderAPI `%...%`
 when installed (for the target's player).
@@ -803,7 +803,7 @@ anymore (spaces) gets `_` instead. What carries over:
 |---|---|
 | region | cuboid region `main` |
 | composition | variant `main` with one `blocks:` step; the chances become the `weight`s. Blocks with chance 0 are left out. A block type that is in the list more than once gets `match-by: states` on those entries |
-| replace mode | `replace: air` on the step |
+| replace mode | `refill: air` on the step |
 | loot table | `drops:` of the block, with chance, amount and fortune. "Add loot table" keeps the vanilla drops. Items with a name, lore, enchantments and the like are saved in the item library (`items.yml`) as `@<mine>_<block>_<n>`, so they keep working after Minecraft updates |
 | reset mode, delay, percentage | `reset.timer` and/or `reset.remaining` (0% becomes `0`, fully mined) |
 | stopped | no `reset:` (the mine only resets by command) |
@@ -813,6 +813,9 @@ anymore (spaces) gets `_` instead. What carries over:
 | hotbar | `countdown: actionbar` |
 | own messages | `warning-text`, `reset-text`, `countdown-text`; `%mine%`, `%cm%`, `%seconds%`, `/n` and the like become `<mine>`, `<prefix>`, `<time>`, `<newline>`; "default" uses the language file |
 | minimum Efficiency level | `break-requires: enchant{e=efficiency, min=N}` |
+
+The PlaceholderAPI placeholders of CataMines 2 (`%catamines_countdown_<mine>%`, `remainingblocks`, ...) keep working
+next to the new names.
 
 The mine's own teleport location isn't taken over (`/cm teleport` goes to the top of the mine). Anything that
 doesn't carry over exactly is listed in the console for that mine. The old `config.yml` and language files aren't

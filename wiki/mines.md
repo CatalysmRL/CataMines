@@ -134,7 +134,7 @@ In the menus (**Blocks**), click a variant to open its steps, right click it to 
 | `blocks` | | A block list, see [Blocks](blocks.md). |
 | `pattern` | | Instead of `blocks`: anything `//set` takes, like `##ores` or `50%stone,50%andesite`. |
 | `chance` | `100` | In what percent of resets the step runs, e.g. a glass cube with a diamond core in 10% of resets. |
-| `replace` | `all` | `air` only refills mined-out spots and keeps the blocks still there. |
+| `refill` | `all` | `air` only refills mined-out spots and keeps the blocks still there. |
 | `on-...` | none | [Rules](rules/index.md) for this step. |
 
 Set a step's pattern with `/cm pattern <mine[:variant[:region]]> <pattern>`. A pattern that's only

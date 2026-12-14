@@ -127,6 +127,7 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
             case "mine.display-name" -> mine.definition().displayName();
             case "mine.remaining" -> String.valueOf(mine.state().remainingBlocks());
             case "mine.total" -> String.valueOf(mine.state().totalBlocks());
+            case "mine.mined" -> String.valueOf(mine.state().totalBlocks() - mine.state().remainingBlocks());
             case "mine.remaining-percent" -> String.valueOf(Math.round(mine.state().remainingPercent()));
             case "mine.players" -> String.valueOf(org.bukkit.Bukkit.getOnlinePlayers().stream()
                     .filter(p -> compiled.contains(p.getLocation())).count());

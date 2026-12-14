@@ -169,7 +169,7 @@ public final class VariantMenu extends PagedMenu<Integer> {
     protected ItemStack icon(Integer index) {
         Step step = current().orElseThrow().steps().get(index);
         Component content = StepEdits.content(step, player);
-        Object replace = (step.replace() == Step.Replace.AIR ? Message.GUI_REPLACE_AIR : Message.GUI_REPLACE_ALL)
+        Object replace = (step.refill() == Step.Refill.AIR ? Message.GUI_REPLACE_AIR : Message.GUI_REPLACE_ALL)
                 .component(player);
         Variant v = current().orElseThrow();
         double total = v.steps().stream().mapToDouble(Step::chance).sum();
@@ -197,8 +197,8 @@ public final class VariantMenu extends PagedMenu<Integer> {
                 case RIGHT -> {
                     if (step.content() instanceof Step.Schematic)
                         return;
-                    Step.Replace next = step.replace() == Step.Replace.AIR ? Step.Replace.ALL : Step.Replace.AIR;
-                    editStep(index, "replace " + next.name().toLowerCase(), step.withReplace(next));
+                    Step.Refill next = step.refill() == Step.Refill.AIR ? Step.Refill.ALL : Step.Refill.AIR;
+                    editStep(index, "refill " + next.name().toLowerCase(), step.withRefill(next));
                 }
                 case SWAP_OFFHAND -> new TriggersMenu(plugin, player, this, mine, RuleScope.step(variant, index),
                         Message.GUI_RULES_OF_STEP.component(player, variant, index + 1)).open();

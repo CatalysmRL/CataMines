@@ -28,7 +28,7 @@ import java.util.function.BiFunction;
  * Converts a mine file of CataMines 2 (a {@code Mine:} section saved by Bukkit) into a mine of the current format.
  * <ul>
  *   <li>region → a cuboid region {@code main}; composition → variant {@code main} with one {@code blocks:} step
- *   (chances become weights, like CataMines 2 used them); replace mode → {@code replace: air}</li>
+ *   (chances become weights, like CataMines 2 used them); replace mode → {@code refill: air}</li>
  *   <li>loot tables → {@code drops:} of the block (kept on top of the vanilla drops if "add loot table" was on)</li>
  *   <li>reset mode, delay and percentage → {@code reset.timer} / {@code reset.remaining}</li>
  *   <li>teleporting, warnings, reset message, action bar and their texts → {@code settings:}</li>
@@ -114,7 +114,7 @@ public final class V2Migrator {
                 V2Migrator::typeOf, java.util.stream.Collectors.counting()));
         List<BlockEntry> entries = blocks.values().stream().map(entry -> perType.get(typeOf(entry.block())) > 1
                 ? entry.withMatchBy(BlockEntry.MatchBy.STATES) : entry).toList();
-        Step.Replace replace = bool(mine.get("replaceMode")) ? Step.Replace.AIR : Step.Replace.ALL;
+        Step.Refill replace = bool(mine.get("replaceMode")) ? Step.Refill.AIR : Step.Refill.ALL;
         Step step = new Step(MAIN, new Step.Blocks(entries), Step.DEFAULT_CHANCE, replace,
                 Triggers.NONE);
         Variant variant = new Variant(Variant.DEFAULT_WEIGHT, List.of(step), RollMode.ALL, Triggers.NONE);

@@ -78,8 +78,8 @@ class EditsTest {
         assertEquals(extra, added.steps().get(2));
         assertEquals(jackpot.steps(), added.withoutStep(2).steps());
 
-        Step air = jackpot.steps().getFirst().withReplace(Step.Replace.AIR);
-        assertEquals(Step.Replace.AIR, air.replace());
+        Step air = jackpot.steps().getFirst().withRefill(Step.Refill.AIR);
+        assertEquals(Step.Refill.AIR, air.refill());
         assertEquals(jackpot.steps().getFirst().content(), air.content());
 
         MineDefinition withoutJackpot = mine.withoutVariant("jackpot");

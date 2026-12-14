@@ -44,7 +44,7 @@ public final class MineReader {
     private static final Set<String> MINE_KEYS = Set.of("format-version", "name", "display-name", "icon", "regions",
             "variants", "variants-roll", "reset", "settings");
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "icon", "steps", "steps-roll");
-    private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "replace");
+    private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "refill", "replace");
     private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits");
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
     private static final Set<String> DROP_KEYS = Set.of("item", "amount", "chance", "fortune", "if", "on-drop");
@@ -524,9 +524,13 @@ public final class MineReader {
             }
         }
 
-        Step.Replace replace = choice(map, "replace", path, Step.Replace.class, Step.Replace.ALL);
-        if (replace == Step.Replace.AIR && content instanceof Step.Schematic)
-            problem(path + ".replace", "schematic steps always paste the whole schematic");
+        // replace is what early v3 builds wrote; it's read as refill and saved as that
+        String refillKey = map.containsKey("refill") || !map.containsKey("replace") ? "refill" : "replace";
+        if (map.containsKey("refill") && map.containsKey("replace"))
+            problem(path + ".replace", "use only refill (replace is its old name)");
+        Step.Refill replace = choice(map, refillKey, path, Step.Refill.class, Step.Refill.ALL);
+        if (replace == Step.Refill.AIR && content instanceof Step.Schematic)
+            problem(path + "." + refillKey, "schematic steps always paste the whole schematic");
 
         Triggers triggers = triggers(map, path, Triggers.Level.STEP);
         if (regionName == null || chance == null || content == null || replace == null)

@@ -53,19 +53,19 @@ Every command has the permission `catamines.<command>`, like `catamines.reset`. 
 | `catamines.admin` | Use `*` to target every mine at once. |
 | `catamines.gui` | Open the menus. Changes in them need the permission of the matching command. |
 | `catamines.settings` | Change mine settings in the menus. |
-| `catamines.bypass.requirements` | Mine without meeting a mine's `break-requires`. Not part of `catamines.*`, and nobody has it by default, not even operators. |
 
 The others default to operators.
 
 ### Admin permissions
 
-These two give the power to run commands as the console, so they are **not** part of `catamines.*`. Only give them
-to people you would trust with console access.
+These are **not** part of `catamines.*`. The first two give the power to run commands as the console: only give
+them to people you would trust with console access.
 
 | Permission | |
 |---|---|
 | `catamines-admin.rules` | Edit rules in the menus (rules can run console commands). `catamines-admin.rules.<mine>` for one mine. |
 | `catamines-admin.nbt` | Use blocks with NBT in `/cm set`, `/cm pattern` and the menus (command blocks, signs with click events). |
+| `catamines-admin.bypass` | Mine without meeting a mine's `break-requires`. Nobody has it by default, not even operators, so you can test your requirements while opped. |
 
-They default to op. Rules and NBT in mine files written by hand always work, since only people with access to the
-server's files can write those.
+`rules` and `nbt` default to op. Rules and NBT in mine files written by hand always work, since only people with
+access to the server's files can write those.

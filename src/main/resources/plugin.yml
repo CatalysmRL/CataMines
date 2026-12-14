@@ -14,7 +14,7 @@ softdepend: [ PlaceholderAPI , Multiverse-Core , Vault , Skript , WorldGuard ]
 
 permissions:
   catamines.*:
-    description: Grants access to every command. catamines-admin.rules and catamines-admin.nbt are separate (they give console access, so grant them on purpose), and so is catamines.bypass.requirements.
+    description: Grants access to every command. catamines-admin.rules and catamines-admin.nbt are separate (they give console access, so grant them on purpose), and so is catamines-admin.bypass.
     default: op
     children:
       catamines.admin: true
@@ -45,7 +45,7 @@ permissions:
   catamines.admin:
     description: Lets you target every mine at once with *.
     default: op
-  catamines.bypass.requirements:
+  catamines-admin.bypass:
     description: Lets you break mine blocks without meeting a mine's break-requires. Not part of catamines.*.
     default: false
   catamines.help:

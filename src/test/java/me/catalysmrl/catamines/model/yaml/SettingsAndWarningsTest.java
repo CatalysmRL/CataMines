@@ -122,19 +122,20 @@ class SettingsAndWarningsTest {
     }
 
     @Test
-    void readsReplaceAir() throws Exception {
+    void readsRefillAir() throws Exception {
         MineDefinition mine = MineReader.read(mine("""
                 variants:
                   v:
                     steps:
-                      - { fill: cube, pattern: stone, replace: air }
-                      - { fill: cube, pattern: dirt }
+                      - { fill: cube, pattern: stone, refill: air }
+                      - { fill: cube, pattern: dirt, replace: air }
                 """), "test");
-        assertEquals(Step.Replace.AIR, mine.variants().get("v").steps().get(0).replace());
-        assertEquals(Step.Replace.ALL, mine.variants().get("v").steps().get(1).replace());
-        assertTrue(MineWriter.write(mine).contains("replace: air"));
-        assertProblem(problems(mine("variants:\n  v:\n    steps:\n      - { fill: cube, pattern: stone, replace: some }\n")),
-                "variants.v.steps[0].replace: 'some' isn't one of all, air");
+        assertEquals(Step.Refill.AIR, mine.variants().get("v").steps().get(0).refill());
+        assertEquals(Step.Refill.AIR, mine.variants().get("v").steps().get(1).refill(), "the old name");
+        assertTrue(MineWriter.write(mine).contains("refill: air"));
+        assertFalse(MineWriter.write(mine).contains("replace"));
+        assertProblem(problems(mine("variants:\n  v:\n    steps:\n      - { fill: cube, pattern: stone, refill: some }\n")),
+                "variants.v.steps[0].refill: 'some' isn't one of all, air");
     }
 
     @Test

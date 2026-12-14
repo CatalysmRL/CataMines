@@ -83,7 +83,7 @@ class ResetPlannerTest {
         // Glass in the center after a normal reset came from the normal reset
         assertEquals(new ResetPlan.StepRef("normal", 0),
                 normal.sourceOf(mine, inCenter, places.apply("glass")).orElseThrow());
-        // Glass left in the center under a "replace: air" center step came from the earlier cube step
+        // Glass left in the center under a "refill: air" center step came from the earlier cube step
         assertEquals(new ResetPlan.StepRef("jackpot", 0),
                 jackpot.sourceOf(mine, inCenter, places.apply("glass")).orElseThrow());
         // Nothing could have placed it: falls back to the step that placed the spot

@@ -124,7 +124,7 @@ class V2MigratorTest {
         assertEquals(new RegionDefinition.Vec3(20, 70, 5), region.max());
 
         Step step = mine.variants().get("main").steps().getFirst();
-        assertEquals(Step.Replace.AIR, step.replace());
+        assertEquals(Step.Refill.AIR, step.refill());
         List<BlockEntry> blocks = ((Step.Blocks) step.content()).entries();
         assertEquals(2, blocks.size(), "dirt with chance 0 is left out");
         assertEquals("stone", blocks.get(0).block());

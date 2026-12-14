@@ -23,9 +23,9 @@ start.
 |---|---|
 | Region | A cuboid region `main` |
 | Composition | Variant `main` with one block list; the chances become the blocks' weights. Blocks with chance 0 are left out. |
-| Replace mode | The step only refills mined-out blocks (`replace: air`) |
+| Replace mode | The step only refills mined-out blocks (`refill: air`) |
 | Loot tables | Custom [drops](drops.md) of the block with chance, amount and Fortune. "Add loot table" keeps the vanilla drops. Items with a name, lore or enchantments are saved in the [item library](drops.md#item-library). |
-| Reset mode, delay, percentage | The reset timer and/or the percentage of blocks left (0% becomes 0.1%) |
+| Reset mode, delay, percentage | The reset timer and/or the percentage of blocks left (0% becomes `0`: when it's fully mined) |
 | Stopped mines | No reset conditions: they only reset by command |
 | Teleport players, reset location | Where players inside go on a reset: on top, or to the location |
 | Warnings, warn seconds, warn distance | Warnings, warning times, reset message and message distance in the [settings](settings.md) |
@@ -39,6 +39,35 @@ start.
 - The mine's own teleport location: `/cm teleport` goes to the top of the mine.
 - The old `config.yml` and language files. Set the language and defaults in the new
   [config.yml](settings.md#configyml), and change texts in the new [language files](messages.md).
+
+## Placeholders and permissions
+
+The PlaceholderAPI placeholders of CataMines 2 keep working. The new names are shorter, and there are some new
+ones too (see [Integrations](integrations.md#placeholderapi)):
+
+| CataMines 2 | CataMines 3 |
+|---|---|
+| `%catamines_countdown_<mine>%`, `%catamines_time_<mine>%` | `%catamines_nextreset_<mine>%` |
+| `%catamines_timestring_<mine>%` | `%catamines_nextresetlong_<mine>%` |
+| `%catamines_remainingseconds_<mine>%` | `%catamines_nextresetseconds_<mine>%` |
+| `%catamines_totalblocks_<mine>%` | `%catamines_total_<mine>%` |
+| `%catamines_remainingblocks_<mine>%` | `%catamines_remaining_<mine>%` |
+| `%catamines_minedblocks_<mine>%` | `%catamines_mined_<mine>%` |
+| `%catamines_remainingblockspercentage_<mine>%` | `%catamines_remainingpercent_<mine>%` |
+| `%catamines_resetpercentage_<mine>%` | the same |
+
+Some permissions changed with their commands. Give your groups the new ones:
+
+| CataMines 2 | CataMines 3 |
+|---|---|
+| `catamines.setdelay`, `catamines.resetmode`, `catamines.start`, `catamines.stop` | `catamines.timer` and `catamines.remaining` (`/cm timer <mine> off` stops a mine's timer) |
+| `catamines.resetpercentage` | `catamines.remaining` |
+| `catamines.flag`, `catamines.setteleport` | `catamines.settings` (in the menus, with `catamines.gui`) |
+| `catamines.break` (mine without the Efficiency level) | `catamines-admin.bypass` |
+| `catamines.starttasks`, `catamines.stoptasks` | gone |
+
+All other permissions (`create`, `delete`, `set`, `reset`, `teleport`, ...) are the same. See
+[Commands and permissions](commands.md#permissions).
 
 ## After converting
 

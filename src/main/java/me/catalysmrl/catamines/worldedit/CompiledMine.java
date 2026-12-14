@@ -62,7 +62,7 @@ public final class CompiledMine {
      * What a step does: paste the region's schematic ({@code paste}), or fill with {@code pattern} (the region, or
      * a schematic region's shape). {@code pattern} is null for an empty block list: the step places nothing.
      */
-    public record CompiledStep(CompiledRegion region, @Nullable Pattern pattern, Step.Replace replace, boolean paste) {
+    public record CompiledStep(CompiledRegion region, @Nullable Pattern pattern, Step.Refill refill, boolean paste) {
 
         /** Whether the step places anything. */
         public boolean places() {
@@ -219,7 +219,7 @@ public final class CompiledMine {
                 if (region == null)
                     continue; // its region already has a problem
                 Pattern pattern = pattern(step.content(), region.world(), problems, path);
-                steps.put(new ResetPlan.StepRef(variantName, i), new CompiledStep(region, pattern, step.replace(),
+                steps.put(new ResetPlan.StepRef(variantName, i), new CompiledStep(region, pattern, step.refill(),
                         step.content() instanceof Step.Schematic));
             }
         });

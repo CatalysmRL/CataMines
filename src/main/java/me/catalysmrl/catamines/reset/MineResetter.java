@@ -447,7 +447,7 @@ public final class MineResetter {
                     fillShape(session, step, positions);
                 } else {
                     Mask mask = region.region() instanceof CuboidRegion ? null : new RegionMask(region.region());
-                    if (step.replace() == Step.Replace.AIR) {
+                    if (step.refill() == Step.Refill.AIR) {
                         Mask air = Masks.negate(new ExistingBlockMask(session));
                         mask = mask == null ? air : new MaskIntersection(mask, air);
                     }
@@ -504,7 +504,7 @@ public final class MineResetter {
     private static void fillShape(EditSession session, CompiledMine.CompiledStep step, Iterable<BlockVector3> positions)
             throws WorldEditException {
         for (BlockVector3 position : positions) {
-            if (step.replace() == Step.Replace.AIR && !session.getBlock(position).getBlockType().getMaterial().isAir())
+            if (step.refill() == Step.Refill.AIR && !session.getBlock(position).getBlockType().getMaterial().isAir())
                 continue;
             session.setBlock(position, step.pattern().applyBlock(position));
         }
@@ -520,7 +520,7 @@ public final class MineResetter {
                     paste(session, region);
                 } else if (step.pattern() != null && region.shape() != null) {
                     fillShape(session, step, region.shape());
-                } else if (step.pattern() != null && step.replace() == Step.Replace.AIR) {
+                } else if (step.pattern() != null && step.refill() == Step.Refill.AIR) {
                     // Only refill mined-out spots, keep blocks that are still there
                     session.replaceBlocks(region.region(), Masks.negate(new ExistingBlockMask(session)),
                             step.pattern());

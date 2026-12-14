@@ -166,7 +166,7 @@ class MineReaderTest {
         List<Step> steps = mine.variants().get("v").steps();
         assertInstanceOf(Step.Schematic.class, steps.get(0).content()); // pastes it as it is
         assertInstanceOf(Step.Blocks.class, steps.get(1).content()); // fills its shape
-        assertEquals(Step.Replace.AIR, steps.get(1).replace());
+        assertEquals(Step.Refill.AIR, steps.get(1).refill());
         assertEquals(new Step.Pattern("##ores"), steps.get(2).content());
         assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
     }

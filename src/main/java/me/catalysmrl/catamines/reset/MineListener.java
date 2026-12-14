@@ -62,7 +62,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class MineListener implements Listener {
 
-    public static final String BYPASS_REQUIREMENTS = "catamines.bypass.requirements";
+    public static final String BYPASS_REQUIREMENTS = "catamines-admin.bypass";
 
     private final Plugin plugin;
     private final MineRegistry registry;

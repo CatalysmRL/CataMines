@@ -49,10 +49,10 @@ public record ResetPlan(List<StepRef> steps) {
 
     /**
      * Where a broken block most likely came from, for its rules. Usually the step that placed it ({@link #placedBy}),
-     * but with {@code replace: air} blocks can be left over from earlier steps or earlier resets. So the first step
+     * but with {@code refill: air} blocks can be left over from earlier steps or earlier resets. So the first step
      * that contains the block and could have placed its type wins, looking at:
      * <ol>
-     * <li>this plan's steps, last first (an earlier step's block survives a later {@code replace: air} step);</li>
+     * <li>this plan's steps, last first (an earlier step's block survives a later {@code refill: air} step);</li>
      * <li>the other steps of this plan's variants, then the steps of every other variant in file order, last step
      * first (left over from an earlier reset);</li>
      * <li>if none could have placed it, the step that placed it by position, so its step, variant and mine rules

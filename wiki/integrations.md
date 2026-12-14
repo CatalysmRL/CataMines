@@ -13,10 +13,16 @@ CataMines adds its own for scoreboards, holograms and other plugins. Replace `<m
 | `%catamines_total_<mine>%` | Blocks after a reset |
 | `%catamines_mined_<mine>%` | Blocks mined since the reset |
 | `%catamines_remainingpercent_<mine>%` | Blocks left in percent |
+| `%catamines_players_<mine>%` | Players inside the mine |
 | `%catamines_nextreset_<mine>%` | Time until the timer reset (`4:10`), `-` without a timer |
+| `%catamines_nextresetshort_<mine>%`, `%catamines_nextresetlong_<mine>%` | The same as `4m10s` and `4 minutes 10 seconds` |
 | `%catamines_nextresetseconds_<mine>%` | The same in seconds |
+| `%catamines_resetpercentage_<mine>%` | The percent of blocks left at which it resets (`0` if it doesn't) |
 | `%catamines_prefix%` | The prefix |
 | `%catamines_var_...%` | [Variables](rules/variables.md#placeholderapi) |
+
+The placeholders of CataMines 2 still work, so scoreboards and holograms keep working after an update. See
+[Migrating from CataMines 2](migrating-from-v2.md#placeholders-and-permissions).
 
 ## Vault
 

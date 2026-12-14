@@ -8,13 +8,13 @@ import java.util.Objects;
  *
  * @param region  name of a region of the same mine
  * @param chance  0-100: how often the step runs (100 = every reset); the weight when steps roll {@code weighted}
- * @param replace which blocks of the region get replaced
+ * @param refill  which blocks of the region get refilled
  */
-public record Step(String region, Content content, double chance, Replace replace, Triggers triggers) {
+public record Step(String region, Content content, double chance, Refill refill, Triggers triggers) {
 
     public static final double DEFAULT_CHANCE = 100;
 
-    public enum Replace {
+    public enum Refill {
         /** Every block of the region. */
         ALL,
         /** Only air: refills mined-out spots, keeps what's still there. */
@@ -24,32 +24,32 @@ public record Step(String region, Content content, double chance, Replace replac
     public Step {
         Objects.requireNonNull(region);
         Objects.requireNonNull(content);
-        Objects.requireNonNull(replace);
+        Objects.requireNonNull(refill);
         Objects.requireNonNull(triggers);
     }
 
     public Step(String region, Content content, double chance, Triggers triggers) {
-        this(region, content, chance, Replace.ALL, triggers);
+        this(region, content, chance, Refill.ALL, triggers);
     }
 
     public Step withContent(Content content) {
-        return new Step(region, content, chance, replace, triggers);
+        return new Step(region, content, chance, refill, triggers);
     }
 
     public Step withRegion(String region) {
-        return new Step(region, content, chance, replace, triggers);
+        return new Step(region, content, chance, refill, triggers);
     }
 
     public Step withChance(double chance) {
-        return new Step(region, content, chance, replace, triggers);
+        return new Step(region, content, chance, refill, triggers);
     }
 
     public Step withTriggers(Triggers triggers) {
-        return new Step(region, content, chance, replace, triggers);
+        return new Step(region, content, chance, refill, triggers);
     }
 
-    public Step withReplace(Replace replace) {
-        return new Step(region, content, chance, replace, triggers);
+    public Step withRefill(Refill refill) {
+        return new Step(region, content, chance, refill, triggers);
     }
 
     /** What a step places. */
