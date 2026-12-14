@@ -66,7 +66,7 @@ final class RuleCallAction implements RuleComponents.Action {
 
         Location location = target.player() != null ? ctx.location() : target.location();
         RuleContext called = new RuleContext(ctx.trigger(), ctx.mine(), ctx.compiled(), ctx.variant(),
-                target.player(), location, ctx.blockType(), ctx.breakEvent(), extra);
+                target.player(), location, ctx.blockType(), ctx.event(), extra);
         for (int i = 1; i <= times; i++) {
             RuleContext run = called.withExtra(Map.of("repeat.number", String.valueOf(i)));
             if (i == 1 || every <= 0) {

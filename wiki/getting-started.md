@@ -25,14 +25,14 @@ By default only operators can use CataMines. To let others build mines, see
 
 1. **Select the area** with the WorldEdit wand (`//wand`), like any WorldEdit selection.
 2. **Create the mine:** `/cm create gold`
-3. **Add blocks** with their chances: `/cm set gold stone 70`, `/cm set gold gold_ore 30`
+3. **Add blocks** with their weights (how common each is): `/cm set gold stone 70`, `/cm set gold gold_ore 30`
 4. **Fill it:** `/cm reset gold`
 5. **Make it reset by itself:** on a timer with `/cm timer gold 10m`, and/or when it's mostly mined out with
-   `/cm resetpercentage gold 20` (at 20% of the blocks left).
+   `/cm remaining gold 20%` (at 20% of the blocks left; `0` resets once it's fully mined).
 
 That's a working mine. Players inside it are moved on top of it when it resets.
 
-!!! tip "Chances are weights"
+!!! tip "Weights, not percents"
     `stone 70` and `gold_ore 30` means 70 out of 100 blocks are stone. `7` and `3` would be the same, so the numbers
     don't need to add up to 100.
 

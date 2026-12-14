@@ -14,13 +14,13 @@ Only for ores, more for the rarer ones (on the blocks of a block list):
 
 ```yaml
 blocks:
-  - { block: stone, chance: 80 }
+  - { block: stone, weight: 80 }
   - block: gold_ore
-    chance: 15
+    weight: 15
     on-break:
       - money{amount=5} @trigger
   - block: diamond_ore
-    chance: 5
+    weight: 5
     on-break:
       - money{amount=25} @trigger
       - actionbar{m="<aqua>+25 coins"} @trigger
@@ -64,6 +64,24 @@ settings:
   break-denied: "<red>You need rank B to mine here. <gray>/rankup"
 ```
 
+## Deny breaks with your own checks
+
+`break-requires` is one check for the whole mine. For more, cancel the break in a rule: here only diamond ore needs
+an Efficiency pickaxe, and everything else can be mined freely.
+
+```yaml
+on-break:
+  - match: diamond_ore
+    if: [ "!enchant{e=efficiency, min=3}" ]
+    do:
+      - cancel
+      - actionbar{m="<red>Diamond ore needs Efficiency III."} @trigger
+    final: true
+```
+
+A cancelled break gives no drops and doesn't lower the blocks left. `final` keeps the rules after it (like rewards)
+from running. `cancel` works the same in `on-place`, for example to allow only some blocks to be placed in the mine.
+
 ## Silk Touch rewards
 
 ```yaml
@@ -82,7 +100,7 @@ on-remaining:
   - at: [ 50%, 10% ]
     do:
       - message{m="<gold><mine.display-name> <gray>is down to <mine.remaining-percent>%"} @playersNearMine
-  - at: 0%
+  - at: 0
     do:
       - message{m="<gold><trigger.name> <gray>mined the last block!"} @playersNearMine
       - money{amount=250} @trigger

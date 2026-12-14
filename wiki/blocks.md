@@ -4,14 +4,15 @@ A step's block list says which blocks fill its region and how often:
 
 ```yaml
 blocks:
-  - { block: stone, chance: 65 }
-  - { block: coal_ore, chance: 30 }
-  - { block: diamond_ore, chance: 5 }
+  - { block: stone, weight: 65 }
+  - { block: coal_ore, weight: 30 }
+  - { block: diamond_ore, weight: 5 }
 ```
 
-Add blocks with `/cm set <mine> <block> [chance]`, or in a block list menu by clicking a block in your inventory.
+Add blocks with `/cm set <mine> <block> [weight]`, or in a block list menu by clicking a block in your inventory. A
+block added in the menu is as common as the blocks already there, so clicking three blocks gives each a third.
 Remove them with `/cm unset <mine> <block>`, or with `Q` in the menu. To change a block in the menu (another state,
-NBT), right click it and type the new one: its chance, drops, rules and the rest stay.
+NBT), right click it and type the new one: its weight, drops, rules and the rest stay.
 
 !!! tip "Which step?"
     `/cm set gold stone 50` changes the first block list of the mine's first variant. For others, name the variant
@@ -22,7 +23,7 @@ NBT), right click it and type the new one: its chance, drops, rules and the rest
 | Key | Default | |
 |---|---|---|
 | `block` | required | Any block, with states and NBT like in WorldEdit: `oak_stairs[facing=north]`, `player_head{profile:{name:"Notch"}}`. |
-| `chance` | required | How often it's placed compared to the other blocks of the list. |
+| `weight` | required | How common it is compared to the other blocks of the list: `65` and `35` is 65% and 35%, and so is `13` and `7`. |
 | `drops` | vanilla | Custom drops, see [Drops and items](drops.md). |
 | `match-by` | `type` | Which broken blocks count as this one, see [below](#match-by). |
 | `hardness` | `1` | How long one hit takes: `2` twice as long, `0.5` half. From `0.01` to `1000`. |
@@ -37,9 +38,9 @@ Blocks can carry NBT, like a player head with a skin or a chest with items:
 
 ```yaml
 - block: player_head{profile:{name:"Notch"}}
-  chance: 1
+  weight: 1
 - block: chest{Items:[{Slot:0b,id:"minecraft:diamond",count:5}]}
-  chance: 1
+  weight: 1
 ```
 
 `player_head|Notch` is a short form for a head with a player's skin.
@@ -61,7 +62,7 @@ damage stays until the block breaks or the mine resets. In creative mode blocks 
 ```yaml
 - block: player_head{profile:{name:"Ruby"}}
   match-by: nbt
-  chance: 1
+  weight: 1
   hardness: 2      # five slow hits
   hits: 5
   on-hit:
@@ -93,7 +94,7 @@ set `match-by: states`:
 ```yaml
 - block: note_block[instrument=basedrum,note=5,powered=false]
   match-by: states
-  chance: 5
+  weight: 5
 ```
 
 WorldEdit places it, the plugin gives it its texture and drops, and CataMines tells it apart for rules. Furniture

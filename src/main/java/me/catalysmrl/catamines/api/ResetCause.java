@@ -4,7 +4,7 @@ package me.catalysmrl.catamines.api;
 public enum ResetCause {
     /** The mine's reset timer ran out. */
     TIMER,
-    /** Fewer blocks are left than {@code remaining-below}. */
+    /** The blocks left reached {@code reset.remaining}. */
     REMAINING,
     /** {@code /cm reset}, also from the menu. */
     COMMAND,

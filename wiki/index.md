@@ -17,7 +17,7 @@ up in the menus (`/cm gui`), and every change can be undone.
 
 - **Resets** on a timer, below a percentage of blocks left, or by command, with warnings, a countdown in the action
   bar or as a boss bar, and a reset message.
-- **Blocks** in any mix of chances, or a WorldEdit pattern. **Variants** give a mine different outcomes, like a rare
+- **Blocks** in any mix, or a WorldEdit pattern. **Variants** give a mine different outcomes, like a rare
   jackpot version. Several regions per mine, any WorldEdit shape, and schematics.
 - **Special blocks:** player heads with skins, filled chests, blocks that take several hits or longer to mine, and
   custom blocks of resource pack plugins.

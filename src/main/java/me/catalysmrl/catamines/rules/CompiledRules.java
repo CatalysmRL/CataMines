@@ -270,7 +270,7 @@ public final class CompiledRules {
             List<Long> at = rule.at().stream().map(java.time.Duration::toSeconds).toList();
             long cooldown = rule.cooldown() == null ? 0 : rule.cooldown().toMillis();
             long every = rule.every() == null ? 0 : Math.max(1, rule.every().toSeconds());
-            return new CompiledRule(path, mask, conditions, lines, elseLines, rule.isFinal(), at, rule.atPercent(),
+            return new CompiledRule(path, mask, conditions, lines, elseLines, rule.isFinal(), at, rule.atLeft(),
                     every, cooldown, logger);
         }
 
@@ -322,11 +322,12 @@ public final class CompiledRules {
             return failed ? null : parts;
         }
 
-        /** Action lines in order; {@code canceldrops} can't come after a {@code delay}. */
+        /** Action lines in order; {@code cancel} and {@code canceldrops} can't come after a {@code delay}. */
         private List<CompiledRule.Line> actionLines(List<String> sources, java.util.function.IntFunction<String> pathOf) {
             List<CompiledRule.Line> lines = new ArrayList<>();
             boolean afterDelay = false;
             RuleComponents.Action cancelDrops = registry.action("canceldrops");
+            RuleComponents.Action cancel = registry.action("cancel");
             for (int i = 0; i < sources.size(); i++) {
                 String linePath = pathOf.apply(i);
                 String source = sources.get(i);
@@ -335,6 +336,8 @@ public final class CompiledRules {
                     if (line != null) {
                         if (afterDelay && line.action() == cancelDrops)
                             problems.add(linePath + ": canceldrops can't come after a delay (the drops are out by then)");
+                        if (afterDelay && line.action() == cancel)
+                            problems.add(linePath + ": cancel can't come after a delay (the block is broken or placed by then)");
                         afterDelay |= line.action() instanceof DelayAction;
                         lines.add(line);
                     }

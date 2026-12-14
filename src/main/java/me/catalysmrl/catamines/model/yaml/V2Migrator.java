@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.model.yaml;
 
 import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
@@ -29,7 +30,7 @@ import java.util.function.BiFunction;
  *   <li>region → a cuboid region {@code main}; composition → variant {@code main} with one {@code blocks:} step
  *   (chances become weights, like CataMines 2 used them); replace mode → {@code replace: air}</li>
  *   <li>loot tables → {@code drops:} of the block (kept on top of the vanilla drops if "add loot table" was on)</li>
- *   <li>reset mode, delay and percentage → {@code reset.timer} / {@code reset.remaining-below}</li>
+ *   <li>reset mode, delay and percentage → {@code reset.timer} / {@code reset.remaining}</li>
  *   <li>teleporting, warnings, reset message, action bar and their texts → {@code settings:}</li>
  *   <li>minimum Efficiency level → {@code break-requires}</li>
  * </ul>
@@ -103,11 +104,11 @@ public final class V2Migrator {
                 Drops drops = drops(block, id, name, items, notes);
                 BlockEntry existing = blocks.get(id);
                 blocks.put(id, existing == null ? new BlockEntry(id, chance, Triggers.NONE, drops)
-                        : existing.withChance(existing.chance() + chance));
+                        : existing.withWeight(existing.weight() + chance));
             }
         }
         if (blocks.isEmpty())
-            notes.add("it had no blocks; add some with /cm set " + name + " <block> <chance>");
+            notes.add("it had no blocks; add some with /cm set " + name + " <block> <weight>");
         // CataMines 2 told blocks apart by their states: keep that where a block type is in the list more than once
         Map<String, Long> perType = blocks.keySet().stream().collect(java.util.stream.Collectors.groupingBy(
                 V2Migrator::typeOf, java.util.stream.Collectors.counting()));
@@ -123,23 +124,23 @@ public final class V2Migrator {
         long delay = (long) number(mine.get("resetDelay"), 0);
         double percentage = number(mine.get("resetPercentage"), 0);
         Duration timer = null;
-        Double remainingBelow = null;
+        BlocksLeft remaining = null;
         if (!mode.equals("PERCENTAGE") && delay > 0)
             timer = Duration.ofSeconds(delay);
         if (!mode.equals("TIME")) {
             if (percentage > 0 && percentage < 100) {
-                remainingBelow = percentage;
+                remaining = BlocksLeft.percent(percentage);
             } else if (percentage <= 0) {
-                remainingBelow = 0.1; // "when empty"
+                remaining = BlocksLeft.blocks(0); // "when empty"
             } else {
                 notes.add("its reset percentage " + percentage + "% isn't possible anymore; set one with /cm "
-                        + "resetpercentage");
+                        + "remaining");
             }
         }
-        ResetConditions reset = new ResetConditions(timer, remainingBelow);
-        if (bool(mine.get("isStopped")) && (timer != null || remainingBelow != null)) {
+        ResetConditions reset = new ResetConditions(timer, remaining);
+        if (bool(mine.get("isStopped")) && (timer != null || remaining != null)) {
             notes.add("it was stopped, so it doesn't reset on its own now (it used to: "
-                    + describe(timer, remainingBelow) + ")");
+                    + describe(timer, remaining) + ")");
             reset = ResetConditions.NONE;
         }
 
@@ -287,12 +288,12 @@ public final class V2Migrator {
                 .replaceAll("(?i)%resetpercentage%", MineWriter.percent(percentage).replace("%", ""));
     }
 
-    private static String describe(@Nullable Duration timer, @Nullable Double remainingBelow) {
+    private static String describe(@Nullable Duration timer, @Nullable BlocksLeft remaining) {
         List<String> parts = new ArrayList<>();
         if (timer != null)
             parts.add("every " + Durations.format(timer));
-        if (remainingBelow != null)
-            parts.add("below " + MineWriter.percent(remainingBelow) + " blocks left");
+        if (remaining != null)
+            parts.add("at " + remaining + " blocks left");
         return String.join(", ", parts);
     }
 

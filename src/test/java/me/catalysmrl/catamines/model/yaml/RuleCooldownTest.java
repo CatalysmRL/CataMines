@@ -21,7 +21,7 @@ class RuleCooldownTest {
                   v:
                     steps:
                       - fill: cube
-                        blocks: [ { block: stone, chance: 1 } ]
+                        blocks: [ { block: stone, weight: 1 } ]
                 on-break:
                   - cooldown: 30s
                     if: [ "<var.mine.player.blocks> % 100 == 0" ]
@@ -37,7 +37,7 @@ class RuleCooldownTest {
                   v:
                     steps:
                       - fill: cube
-                        blocks: [ { block: stone, chance: 1 } ]
+                        blocks: [ { block: stone, weight: 1 } ]
                 on-break:
                   - cooldown: [ 5s, 10s ]
                     do: [ "canceldrops" ]

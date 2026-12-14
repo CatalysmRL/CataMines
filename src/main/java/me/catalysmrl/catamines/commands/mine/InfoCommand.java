@@ -89,7 +89,7 @@ public class InfoCommand extends SubCommand {
         return switch (content) {
             case Step.Blocks blocks when blocks.entries().isEmpty() -> Message.INFO_CONTENT_EMPTY.component(sender);
             case Step.Blocks blocks -> Component.text(blocks.entries().stream()
-                    .map(e -> SetCommand.format(e.chance()) + " " + e.block())
+                    .map(e -> SetCommand.format(e.weight()) + " " + e.block())
                     .collect(Collectors.joining(", ")));
             case Step.Pattern pattern -> Message.INFO_CONTENT_PATTERN.component(sender, pattern.pattern());
             case Step.Schematic ignored -> Message.INFO_CONTENT_SCHEMATIC.component(sender);
@@ -99,8 +99,8 @@ public class InfoCommand extends SubCommand {
     private static Component describe(CommandSender sender, ResetConditions reset) {
         List<Component> parts = new ArrayList<>();
         reset.timerOptional().ifPresent(timer -> parts.add(Message.INFO_RESET_TIMER.component(sender, Lang.get().time(timer.toSeconds(), "short", sender))));
-        reset.remainingBelowOptional().ifPresent(p ->
-                parts.add(Message.INFO_RESET_REMAINING.component(sender, SetCommand.format(p))));
+        reset.remainingOptional().ifPresent(r ->
+                parts.add(Message.INFO_RESET_REMAINING.component(sender, r.toString())));
         return parts.isEmpty() ? Message.INFO_RESET_MANUAL.component(sender)
                 : Component.join(JoinConfiguration.commas(true), parts);
     }

@@ -17,15 +17,15 @@ class EditsTest {
     }
 
     @Test
-    void changingAChanceKeepsTheBlocksDropsAndRules() throws Exception {
+    void changingAWeightKeepsTheBlocksDropsAndRules() throws Exception {
         Step center = diamondMine().variants().get("jackpot").steps().get(1);
         Step.Blocks blocks = (Step.Blocks) center.content();
         BlockEntry before = blocks.entries().getFirst();
         assertFalse(before.drops().isEmpty());
 
-        Step.Blocks changed = blocks.withChance("DIAMOND_BLOCK", 42);
+        Step.Blocks changed = blocks.withWeight("DIAMOND_BLOCK", 42);
         BlockEntry after = changed.entries().getFirst();
-        assertEquals(42, after.chance());
+        assertEquals(42, after.weight());
         assertEquals(before.drops(), after.drops());
         assertEquals(before.triggers(), after.triggers());
         assertEquals(1, changed.entries().size());
@@ -33,9 +33,9 @@ class EditsTest {
 
     @Test
     void addsAndRemovesBlocks() {
-        Step.Blocks blocks = new Step.Blocks(List.of()).withChance("stone", 100).withChance("diamond_ore", 10);
+        Step.Blocks blocks = new Step.Blocks(List.of()).withWeight("stone", 100).withWeight("diamond_ore", 10);
         assertEquals(List.of("stone", "diamond_ore"), blocks.entries().stream().map(BlockEntry::block).toList());
-        assertEquals(110, blocks.totalChance());
+        assertEquals(110, blocks.totalWeight());
         assertEquals(1, blocks.indexOf("Diamond_Ore"));
         assertEquals(List.of("stone"), blocks.without("diamond_ore").entries().stream().map(BlockEntry::block).toList());
         assertEquals(-1, blocks.indexOf("dirt"));

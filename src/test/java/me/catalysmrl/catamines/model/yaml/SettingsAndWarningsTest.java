@@ -20,7 +20,7 @@ class SettingsAndWarningsTest {
             variants:
               v:
                 steps:
-                  - { fill: cube, blocks: [ { block: stone, chance: 1 } ] }
+                  - { fill: cube, blocks: [ { block: stone, weight: 1 } ] }
             """;
 
     @Test

@@ -20,12 +20,12 @@ import me.catalysmrl.catamines.lang.Message;
 import java.util.List;
 
 /**
- * {@code /cm set <mine[:variant[:region]]> <block> [chance]}: adds a block to a block list, or changes the chance
- * of a block already in it. Chances are relative weights.
+ * {@code /cm set <mine[:variant[:region]]> <block> [weight]}: adds a block to a block list, or changes the weight
+ * of a block already in it. Weights are relative: 2 and 1 make the first block twice as common.
  */
 public class SetCommand extends SubCommand {
 
-    private static final double DEFAULT_CHANCE = 100;
+    private static final double DEFAULT_WEIGHT = 100;
 
     public SetCommand(CataMines plugin) {
         super(plugin, "set", Message.SET_USAGE, Message.SET_DESCRIPTION);
@@ -37,18 +37,18 @@ public class SetCommand extends SubCommand {
                 // Commands.argument, not argument(): no forced server suggestions, so the client completes
                 // block ids and states with its own vanilla block state logic.
                 .then(Commands.argument("block", new WorldEditBlockArgument())
-                        .executes(ctx -> set(ctx, DEFAULT_CHANCE))
-                        .then(argument("chance", DoubleArgumentType.doubleArg(0.01))
+                        .executes(ctx -> set(ctx, DEFAULT_WEIGHT))
+                        .then(argument("weight", DoubleArgumentType.doubleArg(0.01))
                                 .suggests((ctx, builder) -> {
                                     for (String s : new String[] { "100", "50", "25", "10", "5", "1" })
                                         if (s.startsWith(builder.getRemaining()))
                                             builder.suggest(s);
                                     return builder.buildFuture();
                                 })
-                                .executes(ctx -> set(ctx, DoubleArgumentType.getDouble(ctx, "chance"))))));
+                                .executes(ctx -> set(ctx, DoubleArgumentType.getDouble(ctx, "weight"))))));
     }
 
-    private int set(CommandContext<CommandSourceStack> ctx, double chance) throws CommandSyntaxException {
+    private int set(CommandContext<CommandSourceStack> ctx, double weight) throws CommandSyntaxException {
         // Kept exactly as typed: it's stored as-is and re-parsed by WorldEdit, so NBT survives.
         String block = ctx.getArgument("block", String.class);
         if (!AdminPermission.allowsBlock(ctx.getSource().getSender(), block))
@@ -62,16 +62,16 @@ public class SetCommand extends SubCommand {
             if (steps.stream().noneMatch(s -> s.step().content() instanceof Step.Blocks))
                 throw fail(sender, Message.SET_PATTERN_STEP, target.raw());
 
-            // Keeps the block's rules and drops when only its chance changes
+            // Keeps the block's rules and drops when only its weight changes
             MineDefinition updated = StepTargets.update(definition, steps,
-                    entries -> new java.util.ArrayList<>(new Step.Blocks(entries).withChance(block, chance).entries()));
+                    entries -> new java.util.ArrayList<>(new Step.Blocks(entries).withWeight(block, weight).entries()));
 
             double total = StepTargets.resolve(updated, target).stream()
                     .filter(s -> s.step().content() instanceof Step.Blocks)
                     .findFirst()
-                    .map(s -> ((Step.Blocks) s.step().content()).entries().stream().mapToDouble(BlockEntry::chance).sum())
+                    .map(s -> ((Step.Blocks) s.step().content()).entries().stream().mapToDouble(BlockEntry::weight).sum())
                     .orElse(0.0);
-            Message.SET_SUCCESS.send(sender, mine.name(), block, format(chance), format(total));
+            Message.SET_SUCCESS.send(sender, mine.name(), block, format(weight), format(total));
             return updated;
         });
     }

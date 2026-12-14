@@ -259,7 +259,7 @@ public final class CompiledMine {
                 for (int i = 0; i < blocks.entries().size(); i++) {
                     BlockEntry entry = blocks.entries().get(i);
                     try {
-                        random.add(BaseBlockParser.parse(entry.block()), entry.chance());
+                        random.add(BaseBlockParser.parse(entry.block()), entry.weight());
                     } catch (InputParseException | IllegalArgumentException e) {
                         problems.add(path + ".blocks[" + i + "].block: '" + entry.block() + "' isn't a valid block ("
                                 + e.getMessage() + ")");

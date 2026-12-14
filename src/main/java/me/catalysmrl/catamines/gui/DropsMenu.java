@@ -102,13 +102,13 @@ public final class DropsMenu extends PagedMenu<Integer> {
         // This block's own number: its weight among the step's blocks
         double total = plugin.getMineRegistry().get(mine).map(Mine::definition)
                 .map(d -> RuleScope.step(d, variant, stepIndex))
-                .map(s -> s.content() instanceof Step.Blocks b ? b.totalChance() : 0.0).orElse(0.0);
-        double chance = entry().orElseThrow().chance();
-        set(bar() - 8, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_BLOCK, MineMenus.Odds.WEIGHT, chance, total),
-                type -> MineMenus.oddsButtonClick(this, player, mine, MineMenus.Odds.WEIGHT, chance, type, 1,
-                        Double.MAX_VALUE, weight -> editMine(mine, "set", "variant " + variant + " step "
-                                + (stepIndex + 1) + " " + block + " " + MineMenus.number(weight),
-                                d -> RuleScope.withEntry(d, variant, stepIndex, block, e -> e.withChance(weight)))));
+                .map(s -> s.content() instanceof Step.Blocks b ? b.totalWeight() : 0.0).orElse(0.0);
+        double weight = entry().orElseThrow().weight();
+        set(bar() - 8, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_BLOCK, MineMenus.Odds.WEIGHT, weight, total),
+                type -> MineMenus.oddsButtonClick(this, player, mine, MineMenus.Odds.WEIGHT, weight, type, 1,
+                        Double.MAX_VALUE, typed -> editMine(mine, "set", "variant " + variant + " step "
+                                + (stepIndex + 1) + " " + block + " " + MineMenus.number(typed),
+                                d -> RuleScope.withEntry(d, variant, stepIndex, block, e -> e.withWeight(typed)))));
         boolean replace = drops.replace();
         set(bar() + 6, Icons.item(replace ? Material.LEVER : Material.REDSTONE_TORCH, Icons.DROPS_VANILLA, player,
                 (replace ? Message.GUI_DROPS_REPLACED : Message.GUI_DROPS_KEPT).component(player)),

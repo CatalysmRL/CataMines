@@ -11,7 +11,7 @@ until the first public release.
 | **Region** | A named shape: any WorldEdit selection, or a schematic placement. Defined once per mine. |
 | **Variant** | One possible outcome of a reset. A reset rolls one variant (by default by weight) and runs its steps. |
 | **Step** | "Fill region X with this content." Steps run in order; later steps overwrite earlier ones where regions overlap. |
-| **Block entry** | One block in a step's `blocks:` list, with a chance and optional triggers. |
+| **Block entry** | One block in a step's `blocks:` list, with a weight and optional triggers. |
 | **Reset conditions** | When a mine resets: timer, percentage of blocks left, manually. |
 | **Trigger** | An event in a mine (`on-break`, `on-reset`, ...) that runs **rules**. |
 | **Rule** | **Actions** run at **targets** if **conditions** hold. MythicMobs-style lines. |
@@ -41,8 +41,8 @@ variants:
     steps:
       - fill: cube
         blocks: &ores
-          - { block: stone, chance: 65 }
-          - { block: diamond_ore, chance: 35 }
+          - { block: stone, weight: 65 }
+          - { block: diamond_ore, weight: 35 }
 
   jackpot:
     weight: 10
@@ -52,13 +52,13 @@ variants:
       - fill: center
         blocks:
           - block: diamond_block
-            chance: 100
+            weight: 100
             on-break:
               - message{m="&bYou found a rare diamond block!"} @trigger
 
 reset:
   timer: 10m
-  remaining-below: 25%
+  remaining: 25%
 
 on-reset:
   - message{m="&7<mine.display-name> &7has been reset."} @playersNearMine{d=10}
@@ -96,9 +96,21 @@ All regions also take `world`. Region names follow the same rules as mine names.
 
 A step on a `schematic` region without `blocks:`/`pattern:` pastes the schematic as it is. With `blocks:` or a
 `pattern:`, it fills the schematic's shape (its non-air blocks, rotated and placed like a paste) instead, so a
-dome or statue can refill with ores. Regions are added with `/cm region add <mine> <name> [schematic]` (your
-WorldEdit selection, or a schematic placed where you stand), moved with `/cm redefine` and removed with
+dome or statue can refill with ores. Regions are added with `/cm region add <mine> <name> [clipboard|schematic]`
+(your WorldEdit selection, or a schematic, see below), moved with `/cm redefine` and removed with
 `/cm region remove <mine:region>` (only when no step uses them), or in the GUI.
+
+The schematic argument of `/cm create` and `/cm region add` is one of:
+
+- `clipboard`: the player's WorldEdit clipboard, saved as `schematics/<mine or region>.schem` (`-2`, `-3`, ... if
+  taken). A clipboard turned with `//rotate` keeps that as `rotate:`; flipped, or turned by an angle that isn't a
+  multiple of 90, is refused.
+- a file in `plugins/CataMines/schematics/`.
+- a file in WorldEdit's schematics folder (with FAWE also the player's own folder in it), copied into
+  `plugins/CataMines/schematics/` on use.
+
+It's placed where `//paste` would put it: the clipboard's origin (where you stood when copying) goes to where you
+stand.
 
 A step is filled with a pattern with `/cm pattern <mine[:variant[:region]]> <pattern>` (a region no step of the
 variant fills yet gets a new step), or in the GUI.
@@ -132,7 +144,7 @@ as `blocks:`.
 | Key | Type | | |
 |---|---|---|---|
 | `block` | block | required | WorldEdit block syntax incl. states and NBT: `oak_stairs[facing=north]`, `player_head{profile:{name:"Notch"}}`. |
-| `chance` | number > 0 | required | Relative weight within the step. |
+| `weight` | number > 0 | required | Relative weight within the step (`chance`, its name in early v3 builds, is still read). |
 | `on-<trigger>` | rules | none | Only fire for this block **as placed by this step**. |
 | `drops` | list or section | none | Custom drops, see below. |
 | `match-by` | `type`, `states`, `nbt` | `type` | Which broken blocks count as this entry (for its rules, drops and the blocks left), see below. |
@@ -150,7 +162,7 @@ the mine resets, not over restarts. In creative mode blocks break right away. Bo
 ```yaml
 - block: player_head{profile:{name:"Ruby"}}
   match-by: nbt
-  chance: 1
+  weight: 1
   hardness: 2
   hits: 5
   on-hit:
@@ -180,23 +192,23 @@ the blocks apart for rules and drops. Furniture (entities) can't be placed in a 
 ```yaml
 blocks:
   - block: redstone_ore            # lit or not
-    chance: 60
+    weight: 60
     drops:
       - item: redstone
         amount: 4-6
   - block: note_block[instrument=basedrum,note=5,powered=false]
     match-by: states               # a custom ore of a resource pack plugin
-    chance: 5
+    weight: 5
   - block: player_head{profile:{name:"Ruby"}}
     match-by: nbt
-    chance: 1
+    weight: 1
 ```
 
 ### Drops
 
 ```yaml
 - block: diamond_ore
-  chance: 35
+  weight: 35
   drops:                                  # a list replaces the vanilla drops
     - item: diamond
       amount: 1-2
@@ -211,7 +223,7 @@ blocks:
         - title{t="<gold>Legendary key!", s=""} @trigger
     - { item: emerald, chance: 5 }
 - block: stone
-  chance: 65
+  weight: 65
   drops:                                  # a section can keep them
     replace: false                        # default true
     roll: each                            # each (default) or weighted, see below
@@ -277,11 +289,13 @@ Used by `variants-roll` and `steps-roll`.
 ```yaml
 reset:
   timer: 10m              # s, m, h, d
-  remaining-below: 25%    # blocks left in the mine
+  remaining: 25%          # blocks left: a percent (25%) or a number of blocks (100)
 ```
 
-Any condition that is met resets the mine. "Blocks left" is counted on reset and decremented on each break
-(cheap; blocks placed or removed by other means aren't tracked).
+Any condition that is met resets the mine. `remaining` resets once that many blocks or fewer are left, so `0` resets
+when the mine is fully mined. Files from early v3 builds with `remaining-below` are read the same way and saved as
+`remaining`. "Blocks left" is counted on reset and decremented on each break (cheap; blocks placed or removed by
+other means aren't tracked).
 
 ## Settings
 
@@ -343,7 +357,7 @@ items have their own `on-drop` (see "Drops").
 | `on-place` | A player places a block in the mine (if protection allows it). | the player | mine, variant |
 | `on-enter` | A player walks into the mine's regions, or teleports, respawns or logs in there. | the player | mine, variant |
 | `on-leave` | A player walks or teleports out of them (also when a reset moves them out). Logging out doesn't count. | the player | mine, variant |
-| `on-remaining` | The blocks left drop to a percent in `at:` (`[50%, 10%, 0%]`; `0%` is empty). Each percent fires once until the next reset. | the player whose break did it | mine, variant |
+| `on-remaining` | The blocks left drop to an amount in `at:`: percents and numbers of blocks (`[50%, 100, 0]`; `0` is empty). Each amount fires once until the next reset. | the player whose break did it | mine, variant |
 | `on-timer` | Every `every:` (`30s`, `5m`), whether players are around or not. | nobody | mine, variant |
 | `on-warning` | The timer is about to reset the mine. Every rule needs `at:`. | nobody | mine |
 | `on-reset` | The mine has been reset (before players stuck in the new blocks are moved out). | nobody | all |
@@ -383,7 +397,7 @@ on-warning:
 ```
 
 Each rule runs once per countdown at each of its `at` times (a lag spike that skips seconds doesn't skip warnings).
-Only timer resets are warned about; `remaining-below` resets can't be predicted. Extra placeholders:
+Only timer resets are warned about; `remaining` resets can't be predicted. Extra placeholders:
 `<warning.time>` (`1:30`, also `-short` `1m30s` and `-long` `1 minute 30 seconds`) and `<warning.seconds>`.
 
 ### Which rules run on a break
@@ -435,7 +449,7 @@ on-break:
 | `final` | boolean, default `false` | Stop evaluating further rules if this rule ran. |
 | `else` | list of action lines | Run instead of `do` when the match holds but the conditions (or the cooldown) don't. A `final` rule also stops the rest when its `else` ran. |
 | `cooldown` | duration (`30s`, `5m`) | After running, the rule doesn't run again for the same player until this much time passed (for triggers without a player, for the whole mine). Not kept over restarts. |
-| `at` | durations or percents | `on-warning`: how long before the reset (`[60s, 10s]`). `on-remaining`: percents of blocks left (`[50%, 0%]`). |
+| `at` | durations, or amounts of blocks left | `on-warning`: how long before the reset (`[60s, 10s]`). `on-remaining`: blocks left, as percents or numbers (`[50%, 100, 0]`). |
 | `every` | duration (`30s`, `5m`) | `on-timer` only: how often the rule runs. |
 
 ### Action lines
@@ -634,7 +648,7 @@ on-warning:
 - Lines after a delay see the mine and players as they are then: `<mine.remaining>` has changed, and targeters look
   again (`@playersNearMine` finds whoever is near the mine by then). The block placeholders keep the broken block.
 - What's waiting is dropped if the player who triggered the rule leaves, the mine is deleted or `/cm reload` runs.
-- `canceldrops` can't come after a delay, and a delay line has no `@targeter` or `?conditions`.
+- `cancel` and `canceldrops` can't come after a delay, and a delay line has no `@targeter` or `?conditions`.
 - A rule with a `cooldown` checks it for every run, so `repeat` on such a rule only runs it once.
 
 ### Built-in components
@@ -649,6 +663,7 @@ on-warning:
 | Action | `give` | `item` (vanilla `/give` syntax, e.g. `diamond_sword[enchantments={sharpness:5}]`), `amount` |
 | Action | `drop` | `item`, `amount`; dropped at the block, or at the place for place targeters |
 | Action | `canceldrops` | none: no drops for this block, vanilla or custom (`on-break` only) |
+| Action | `cancel` (`cancelevent`) | none: the block isn't broken (`on-break`) or placed (`on-place`). Nothing drops and it doesn't count as mined. Actions before it in the rule have already run |
 | Action | `money` | `amount` (alias `a`): `10`, `2.5`, a random amount in a range `5-20`, or negative to take money. Needs Vault and an economy plugin (like EssentialsX) |
 | Action | `skript` | `function` (alias `f`): calls a Skript function with the target player and the mine's name, then the values of `args` (comma-separated, e.g. `args="5, gold"`). Values are converted to the parameter types (player, text, number). Needs Skript 2.15 or newer |
 | Action | `setvar` | `var`, `value`: math is worked out (`value="<var.mine.x> * 2"`, quoted because of the spaces), anything else is stored as text (`value=<trigger.name>`) |
@@ -781,10 +796,10 @@ anymore (spaces) gets `_` instead. What carries over:
 | CataMines 2 | Now |
 |---|---|
 | region | cuboid region `main` |
-| composition | variant `main` with one `blocks:` step; the chances are the weights. Blocks with chance 0 are left out. A block type that is in the list more than once gets `match-by: states` on those entries |
+| composition | variant `main` with one `blocks:` step; the chances become the `weight`s. Blocks with chance 0 are left out. A block type that is in the list more than once gets `match-by: states` on those entries |
 | replace mode | `replace: air` on the step |
 | loot table | `drops:` of the block, with chance, amount and fortune. "Add loot table" keeps the vanilla drops. Items with a name, lore, enchantments and the like are saved in the item library (`items.yml`) as `@<mine>_<block>_<n>`, so they keep working after Minecraft updates |
-| reset mode, delay, percentage | `reset.timer` and/or `reset.remaining-below` (0% becomes 0.1%) |
+| reset mode, delay, percentage | `reset.timer` and/or `reset.remaining` (0% becomes `0`, fully mined) |
 | stopped | no `reset:` (the mine only resets by command) |
 | teleport players, reset location | `settings.reset-teleport: top` or `location` with `reset-teleport-location` |
 | warn, warn seconds, warn distance | `warnings`, `reset-message`, `warning-times`, `broadcast-distance` |
@@ -826,7 +841,7 @@ Open smaller items: a command for adding variants and steps with blocks (covered
 2. **Reset engine.** Turn regions/steps into WorldEdit operations, roll variants, run steps in order. Remember
    which step filled each region (for rule lookup) and count blocks left. FAWE: async. WorldEdit: main thread,
    spread over ticks for large mines.
-3. **Reset conditions.** Timer and remaining-below, manual reset.
+3. **Reset conditions.** Timer and blocks left (`remaining`), manual reset.
 4. **Commands on the new core.** Targets (`mine:region`, `mine:variant:step`), create/set/redefine/delete,
    undo. Then a basic GUI for the simple case (one region, one variant, one `blocks:` step).
    - 4b. **Language system and message switches** (before the GUI), see "Language system".

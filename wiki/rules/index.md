@@ -26,7 +26,7 @@ A trigger is when rules run. Write it as a key with a list of rules, on the mine
 | `on-place` | A player places a block in the mine (if protection allows it). | the player | mine, variant |
 | `on-enter` | A player walks into the mine, or teleports, respawns or logs in there. | the player | mine, variant |
 | `on-leave` | A player walks or teleports out of the mine (also when a reset moves them out). | the player | mine, variant |
-| `on-remaining` | The blocks left drop to a percentage in `at:`, like `[50%, 10%, 0%]`. | the player whose break did it | mine, variant |
+| `on-remaining` | The blocks left drop to an amount in `at:`: percents or numbers of blocks, like `[50%, 100, 0]` (`0` is the last block). | the player whose break did it | mine, variant |
 | `on-timer` | Every `every:` (like `30s`), whether players are around or not. | nobody | mine, variant |
 | `on-warning` | Before a timer reset, at the times in `at:`. | nobody | mine |
 | `on-reset` | After the mine has been reset. | nobody | everywhere |
@@ -64,7 +64,7 @@ on-break:
 | `match` | A WorldEdit mask: only for these blocks (`on-break`, `on-hit` and `on-place`). Not needed on blocks themselves. |
 | `cooldown` | After running, the rule waits this long before it runs again for the same player. |
 | `final` | When this rule ran, the rules after it don't. |
-| `at` | `on-warning`: how long before the reset (`[60s, 10s]`). `on-remaining`: percentages (`[50%, 0%]`). |
+| `at` | `on-warning`: how long before the reset (`[60s, 10s]`). `on-remaining`: percents or numbers of blocks (`[50%, 100, 0]`). |
 | `every` | `on-timer`: how often (`30s`, `5m`). |
 
 ## Action lines

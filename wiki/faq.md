@@ -19,8 +19,9 @@ big mines.
 
 ## My mine doesn't reset by itself
 
-It needs a timer or a percentage of blocks left: `/cm timer <mine> 10m` or `/cm resetpercentage <mine> 20`, or the
-**Reset conditions** menu. A suspended mine (see above) doesn't reset either. `/cm info <mine>` shows both.
+It needs a timer or an amount of blocks left: `/cm timer <mine> 10m`, `/cm remaining <mine> 20%`, or
+`/cm remaining <mine> 0` to reset once it's fully mined. The **Reset conditions** menu sets them too. A suspended
+mine (see above) doesn't reset either. `/cm info <mine>` shows both.
 
 ## Players get stuck in the mine after a reset
 

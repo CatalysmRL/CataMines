@@ -126,10 +126,15 @@ command:
     incomplete-region: "<prefix> <red>Select a region with WorldEdit first."
     unsupported-selection: "<prefix> <red>This kind of WorldEdit selection isn't supported. Use cuboid, poly2d, ellipsoid, sphere, cylinder or convex."
     invalid-name: "<prefix> <red>Invalid name. Use letters, numbers, - and _."
-    invalid-schematic: "<prefix> <red>No schematic <gold><schematic> <red>in plugins/CataMines/schematics/."
-    success: "<prefix> <gray>Mine <aqua><mine> <gray>created. Add blocks with <gold>/cm set <mine> \\<block> \\<chance><gray>."
-    description: "Creates a mine from your selection or a schematic."
-    usage: "/cm create \\<mine> [schematic]"
+    invalid-schematic: "<prefix> <red>No schematic <gold><schematic> <red>in plugins/CataMines/schematics/ or WorldEdit's schematics folder."
+    schematic-copy-failed: "<prefix> <red>Couldn't copy <gold><schematic> <red>from WorldEdit's schematics folder. The console has details."
+    clipboard-empty: "<prefix> <red>Your WorldEdit clipboard is empty. Copy something with <gold>//copy <red>first."
+    clipboard-transform: "<prefix> <red>Your clipboard is flipped or turned by an angle that isn't a multiple of 90. Copy it again."
+    clipboard-save-failed: "<prefix> <red>Couldn't save your clipboard as a schematic. The console has details."
+    clipboard-saved: "<prefix> <gray>Saved your clipboard as <aqua>schematics/<file><gray>, placed where <gold>//paste <gray>would put it."
+    success: "<prefix> <gray>Mine <aqua><mine> <gray>created. Add blocks with <gold>/cm set <mine> \\<block> \\<weight><gray>."
+    description: "Creates a mine from your selection, your clipboard or a schematic."
+    usage: "/cm create \\<mine> [clipboard|schematic]"
 
   delete:
     success: "<prefix> <gray>Mine <aqua><mine> <gray>has been deleted. <dark_gray>(/cm undo)"
@@ -163,7 +168,7 @@ command:
     reset-conditions:
       manual: "manually only"
       timer: "every <time>"
-      remaining: "below <percent>% left"
+      remaining: "at <amount> blocks left"
     content:
       empty: "<dark_gray>no blocks yet"
       pattern: "pattern <pattern>"
@@ -183,9 +188,9 @@ command:
     invalid-block: "<prefix> <red>Invalid block: <gray><block>"
     pattern-step: "<prefix> <red><target> uses a pattern, change it with <gold>/cm pattern<red>."
     no-step: "<prefix> <red>No matching step in <gold><target><red>."
-    success: "<prefix> <gray>Set <aqua><block> <gray>to <green><chance> <gray>in <gold><target><gray>. Total weight: <green><total>"
-    description: "Adds a block to a mine or changes its chance."
-    usage: "/cm set \\<mine[:variant[:region]]> \\<block> [chance]"
+    success: "<prefix> <gray>Set <aqua><block> <gray>to weight <green><weight> <gray>in <gold><target><gray>. Total weight: <green><total>"
+    description: "Adds a block to a mine or changes its weight."
+    usage: "/cm set \\<mine[:variant[:region]]> \\<block> [weight]"
 
   unset:
     not-found: "<prefix> <gold><block> <red>isn't in <gold><target><red>."
@@ -200,7 +205,7 @@ command:
     last: "<prefix> <red>The last region of <gold><mine> <red>can't be removed."
     in-use: "<prefix> <red>Region <gold><region> <red>is still used by: <gray><variants>"
     description: "Adds or removes a region of a mine."
-    usage: "/cm region add \\<mine> \\<name> [schematic] | remove \\<mine:region>"
+    usage: "/cm region add \\<mine> \\<name> [clipboard|schematic] | remove \\<mine:region>"
 
   pattern:
     success: "<prefix> <gold><target> <gray>now fills with <aqua><pattern><gray>."
@@ -221,11 +226,12 @@ command:
     description: "Sets how often a mine resets."
     usage: "/cm timer \\<mine> \\<time like 7m30s> | off"
 
-  resetpercentage:
-    success: "<prefix> <aqua><mine> <gray>now resets below <green><percent>% <gray>blocks left."
+  remaining:
+    success: "<prefix> <aqua><mine> <gray>now resets once <green><amount> <gray>or fewer blocks are left."
+    invalid: "<prefix> <gold><input> <red>isn't a percent like 25% or a number of blocks like 100."
     disabled: "<prefix> <aqua><mine> <gray>no longer resets by blocks left."
-    description: "Resets a mine when few blocks are left."
-    usage: "/cm resetpercentage \\<mine> \\<percentage>"
+    description: "Resets a mine when few blocks are left (a percent or a number, 0 = fully mined)."
+    usage: "/cm remaining \\<mine> \\<25%|100|off>"
 
   teleport:
     success: "<prefix> <gray>Teleported to <aqua><mine><gray>."
@@ -255,6 +261,7 @@ gui:
   button:
     confirm: "<green><bold>[Confirm]"
     back: "<red>[Back to the menu]"
+    clipboard: "<aqua><bold>[Use clipboard]"
     cancel: "<red>[Cancel]"
 
   value:
@@ -282,14 +289,14 @@ gui:
     cancelled: "<prefix> <gray>Cancelled."
     timeout: "<prefix> <gray>No answer, cancelled."
     timer: "<prefix> <gray>How often should the mine reset? For example <aqua>10m<gray>, <aqua>7m30s <gray>or <aqua>1h<gray>."
-    remaining-below: "<prefix> <gray>Reset when how many percent of the blocks are left? For example <aqua>25<gray>."
+    remaining: "<prefix> <gray>Reset when how many blocks are left? A percent like <aqua>25%<gray> or a number like <aqua>100<gray>. <aqua>0 <gray>is when it's fully mined."
     warning-times: "<prefix> <gray>When should the warnings come? For example <aqua>60s, 20s, 5s<gray>, or <aqua>default<gray>."
     display-name: "<prefix> <gray>The new display name? Colors like <aqua>&b <gray>or <aqua>\\<aqua> <gray>work."
     rename: "<prefix> <gray>The new name? Letters, numbers, - and _ only."
     invalid-times: "<prefix> <gold><input> <red>aren't times. Use e.g. 60s, 20s, 5s."
     variant-name: "<prefix> <gray>The new variant's name? Letters, numbers, - and _ only."
     variant-rename: "<prefix> <gray>The new name of <aqua><variant><gray>? Letters, numbers, - and _ only."
-    block: "<prefix> <gray>What should <aqua><block> <gray>become? Typed like for /cm set, for example <aqua>redstone_ore[lit=true]<gray>. Its chance, drops and rules stay."
+    block: "<prefix> <gray>What should <aqua><block> <gray>become? Typed like for /cm set, for example <aqua>redstone_ore[lit=true]<gray>. Its weight, drops and rules stay."
     break-denied: "<prefix> <gray>The message for players who can't mine here? Colors like <aqua>&c <gray>work, <aqua>none <gray>sends nothing."
     region-name: "<prefix> <gray>The new region's name? Letters, numbers, - and _ only."
     amount: "<prefix> <gray>How many should drop? For example <aqua>2 <gray>or <aqua>1-3<gray>."
@@ -299,13 +306,13 @@ gui:
     pattern: "<prefix> <gray>The WorldEdit pattern? Anything //set takes, for example <aqua>##ores <gray>or <aqua>50%stone,50%andesite<gray>."
     weight: "<prefix> <gray>The weight? Higher is picked more often, for example <aqua>90 <gray>and <aqua>10<gray>."
     percent: "<prefix> <gray>The percent chance? <aqua>100 <gray>is always, for example <aqua>25 <gray>or <aqua>0.5<gray>."
-    chance: "<prefix> <gray>The chance of <aqua><block><gray>? For example <aqua>65<gray>."
+    block-weight: "<prefix> <gray>The weight of <aqua><block><gray>? Higher is more common compared to the other blocks, for example <aqua>65<gray>."
     invalid-number: "<prefix> <gold><input> <red>isn't a number above 0."
     action: "<prefix> <gray>The action line? For example <aqua>message{m=\"Nice find!\"} @trigger <gray>or <aqua>money{amount=50} @trigger<gray>."
     condition: "<prefix> <gray>The condition? For example <aqua>permission{p=mines.vip} <gray>or <aqua>holding{item=diamond_pickaxe}<gray>."
     rule-at: "<prefix> <gray>How long before the reset should it run? For example <aqua>60s, 10s<gray>."
-    rule-percent: "<prefix> <gray>At how many percent of blocks left should it run? For example <aqua>50, 10, 0<gray>."
-    invalid-percents: "<prefix> <gold><input> <red>aren't percents from 0 to 99. Use e.g. 50, 10, 0."
+    rule-remaining: "<prefix> <gray>At how many blocks left should it run? Percents or numbers of blocks, for example <aqua>50%, 100, 0<gray>."
+    invalid-remaining: "<prefix> <gold><input> <red>aren't percents (0% to 99%) or numbers of blocks. Use e.g. 50%, 100, 0."
     rule-every: "<prefix> <gray>How often should it run? For example <aqua>30s<gray> or <aqua>5m<gray>."
     rule-cooldown: "<prefix> <gray>How long should the rule wait before it runs again for the same player? For example <aqua>30s<gray> or <aqua>5m<gray>."
     invalid-cooldown: "<prefix> <gold><input> <red>isn't a time. Use e.g. 30s or 5m."
@@ -357,7 +364,7 @@ gui:
       name: "<gold>Reset conditions"
       lore:
         - "<gray>Timer: <yellow><timer>"
-        - "<gray>When blocks left are below: <yellow><remaining>"
+        - "<gray>Reset at blocks left: <yellow><remaining>"
         - ""
         - "<yellow>Click <gray>to change"
     timer:
@@ -368,13 +375,14 @@ gui:
         - "<yellow>Left click <gray>to type a time"
         - "<yellow>Shift left/right click <gray>+1 / -1 minute"
         - "<yellow>Right click <gray>to turn off"
-    remaining-below:
-      name: "<gold>Reset when blocks left are below: <yellow><remaining>"
+    remaining:
+      name: "<gold>Reset at blocks left: <yellow><remaining>"
       lore:
-        - "<gray>Resets the mine early when it's mined out."
+        - "<gray>Resets the mine once this many blocks"
+        - "<gray>or fewer are left. 0 is fully mined."
         - ""
-        - "<yellow>Left click <gray>to type a percentage"
-        - "<yellow>Shift left/right click <gray>+5 / -5%"
+        - "<yellow>Left click <gray>to type a percent or a number"
+        - "<yellow>Shift left/right click <gray>more / less (5% or 10 blocks)"
         - "<yellow>Right click <gray>to turn off"
     settings:
       name: "<gold>Settings"
@@ -662,7 +670,7 @@ gui:
     blocks:
       name: "<gold>Blocks"
       lore:
-        - "<gray>A list of blocks with chances,"
+        - "<gray>A list of blocks with weights,"
         - "<gray>added from your inventory."
     pattern:
       name: "<gold>WorldEdit pattern"
@@ -705,9 +713,9 @@ gui:
     add:
       name: "<green>New region"
       lore:
-        - "<gray>From your WorldEdit selection."
+        - "<gray>From your WorldEdit selection or clipboard."
         - "<gray>Use it in a new step afterwards."
-    select-new: "<prefix> <gray>Select the area of <aqua><region> <gray>with WorldEdit, then click <confirm> <gray>or <back><gray>."
+    select-new: "<prefix> <gray>Select the area of <aqua><region> <gray>with WorldEdit, then click <confirm><gray>. Or stand where your clipboard should be pasted and click <clipboard><gray>. <back>"
     select-redefine: "<prefix> <gray>Select the new area of <aqua><region> <gray>with WorldEdit, then click <confirm> <gray>or <back><gray>."
     select-move: "<prefix> <gray>Go to where <aqua><region> <gray>should be pasted, then click <confirm> <gray>or <back><gray>."
 
@@ -726,20 +734,21 @@ gui:
     block:
       name: "<aqua><block>"
       lore:
-        - "<gray>Chance: <yellow><chance> <gray>(<percent>%)"
+        - "<gray>Weight: <yellow><weight> <gray>(<percent>% of the blocks)"
         - "<gray>Drops: <white><drops>"
         - "<dark_gray><extras>"
         - ""
         - "<yellow>Left click <gray>for its custom drops"
         - "<yellow>Right click <gray>to change the block (states, NBT)"
         - "<yellow>Shift left/right click <gray>+1 / -1"
-        - "<yellow>Number key <gray>to type the chance"
+        - "<yellow>Number key <gray>to type the weight"
         - "<yellow><key:key.swapOffhand> <gray>for its rules"
         - "<yellow><key:key.drop> <gray>to remove"
     help:
       name: "<gold>Adding blocks"
       lore:
-        - "<gray>Click a block in your inventory to add it."
+        - "<gray>Click a block in your inventory to add it,"
+        - "<gray>as common as the blocks already there."
         - "<gray>Right click a block to change its states"
         - "<gray>or NBT, or add it with /cm set."
         - ""
@@ -876,7 +885,7 @@ gui:
       lore:
         - "<gray><count> <count:rule:rules>"
         - "<gray>Run when the blocks left drop to"
-        - "<gray>set percents, like 50% or 0% (empty)."
+        - "<gray>percents or numbers, like 50%, 100 or 0."
         - "<dark_gray>On a variant: while it's the current one."
         - ""
         - "<yellow>Click <gray>to edit"
@@ -981,13 +990,13 @@ gui:
         - "<gray>How long before the reset."
         - ""
         - "<yellow>Click <gray>to type times"
-    at-percent:
-      name: "<gold>Runs at: <yellow><percents>"
+    at-remaining:
+      name: "<gold>Runs at: <yellow><amounts>"
       lore:
         - "<gray>When the blocks left drop to these"
-        - "<gray>percents. 0% is when the mine is empty."
+        - "<gray>percents or numbers. 0 is when the mine is empty."
         - ""
-        - "<yellow>Click <gray>to type percents"
+        - "<yellow>Click <gray>to type them"
     every:
       name: "<gold>Runs every: <yellow><time>"
       lore:

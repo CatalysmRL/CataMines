@@ -33,7 +33,7 @@ class MineWriterTest {
         // Whole numbers without ".0", durations and percentages in their short form
         assertTrue(written.contains("weight: 90\n"), written);
         assertTrue(written.contains("timer: 10m"), written);
-        assertTrue(written.contains("remaining-below: 25%"), written);
+        assertTrue(written.contains("remaining: 25%"), written);
         // Shorthand rules stay one line; full rules keep their structure
         assertTrue(written.contains("- message{m=\"&bYou found a rare diamond block!\"} @trigger"), written);
         assertTrue(written.contains("final: true"), written);
@@ -52,7 +52,7 @@ class MineWriterTest {
                 variants:
                   v:
                     steps:
-                      - { fill: dome, blocks: [ { block: stone, chance: 1 } ] }
+                      - { fill: dome, blocks: [ { block: stone, weight: 1 } ] }
                 settings:
                   warning-times: [60s, 5s]
                 """, "test");

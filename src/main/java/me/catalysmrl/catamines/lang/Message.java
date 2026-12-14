@@ -100,6 +100,11 @@ public final class Message {
     public static final Message CREATE_UNSUPPORTED_SELECTION = of("command.create.unsupported-selection");
     public static final Message CREATE_INVALID_NAME = of("command.create.invalid-name");
     public static final Message CREATE_INVALID_SCHEMATIC = of("command.create.invalid-schematic", "schematic");
+    public static final Message CREATE_SCHEMATIC_COPY_FAILED = of("command.create.schematic-copy-failed", "schematic");
+    public static final Message CREATE_CLIPBOARD_EMPTY = of("command.create.clipboard-empty");
+    public static final Message CREATE_CLIPBOARD_TRANSFORM = of("command.create.clipboard-transform");
+    public static final Message CREATE_CLIPBOARD_SAVE_FAILED = of("command.create.clipboard-save-failed");
+    public static final Message CREATE_CLIPBOARD_SAVED = of("command.create.clipboard-saved", "file");
     public static final Message CREATE_SUCCESS = of("command.create.success", "mine");
     public static final Message CREATE_DESCRIPTION = of("command.create.description");
     public static final Message CREATE_USAGE = of("command.create.usage");
@@ -130,7 +135,7 @@ public final class Message {
     public static final Message INFO_TIME_NONE = of("command.info.time.none");
     public static final Message INFO_RESET_MANUAL = of("command.info.reset-conditions.manual");
     public static final Message INFO_RESET_TIMER = of("command.info.reset-conditions.timer", "time");
-    public static final Message INFO_RESET_REMAINING = of("command.info.reset-conditions.remaining", "percent");
+    public static final Message INFO_RESET_REMAINING = of("command.info.reset-conditions.remaining", "amount");
     public static final Message INFO_CONTENT_EMPTY = of("command.info.content.empty");
     public static final Message INFO_CONTENT_PATTERN = of("command.info.content.pattern", "pattern");
     public static final Message INFO_CONTENT_SCHEMATIC = of("command.info.content.schematic");
@@ -147,7 +152,7 @@ public final class Message {
     public static final Message SET_INVALID_BLOCKSTATE = of("command.set.invalid-block", "block");
     public static final Message SET_PATTERN_STEP = of("command.set.pattern-step", "target");
     public static final Message SET_NO_STEP = of("command.set.no-step", "target");
-    public static final Message SET_SUCCESS = of("command.set.success", "target", "block", "chance", "total");
+    public static final Message SET_SUCCESS = of("command.set.success", "target", "block", "weight", "total");
     public static final Message SET_DESCRIPTION = of("command.set.description");
     public static final Message SET_USAGE = of("command.set.usage");
 
@@ -179,10 +184,11 @@ public final class Message {
     public static final Message TIMER_DESCRIPTION = of("command.timer.description");
     public static final Message TIMER_USAGE = of("command.timer.usage");
 
-    public static final Message RESETPERCENTAGE_SUCCESS = of("command.resetpercentage.success", "mine", "percent");
-    public static final Message RESETPERCENTAGE_OFF = of("command.resetpercentage.disabled", "mine");
-    public static final Message RESETPERCENTAGE_DESCRIPTION = of("command.resetpercentage.description");
-    public static final Message RESETPERCENTAGE_USAGE = of("command.resetpercentage.usage");
+    public static final Message REMAINING_SUCCESS = of("command.remaining.success", "mine", "amount");
+    public static final Message REMAINING_INVALID = of("command.remaining.invalid", "input");
+    public static final Message REMAINING_OFF = of("command.remaining.disabled", "mine");
+    public static final Message REMAINING_DESCRIPTION = of("command.remaining.description");
+    public static final Message REMAINING_USAGE = of("command.remaining.usage");
 
     public static final Message TELEPORT_SUCCESS = of("command.teleport.success", "mine");
     public static final Message TELEPORT_SUCCESS_OTHER = of("command.teleport.success-other", "player", "mine");
@@ -219,7 +225,7 @@ public final class Message {
     public static final Message GUI_INPUT_CANCELLED = of("gui.input.cancelled");
     public static final Message GUI_INPUT_TIMEOUT = of("gui.input.timeout");
     public static final Message GUI_PROMPT_TIMER = of("gui.input.timer");
-    public static final Message GUI_PROMPT_REMAINING = of("gui.input.remaining-below");
+    public static final Message GUI_PROMPT_REMAINING = of("gui.input.remaining");
     public static final Message GUI_PROMPT_WARNING_TIMES = of("gui.input.warning-times");
     public static final Message GUI_PROMPT_DISPLAY_NAME = of("gui.input.display-name");
     public static final Message GUI_PROMPT_RENAME = of("gui.input.rename");
@@ -231,11 +237,12 @@ public final class Message {
     public static final Message GUI_PROMPT_REGION_NAME = of("gui.input.region-name");
     public static final Message GUI_PROMPT_PATTERN = of("gui.input.pattern");
     public static final Message GUI_TITLE_STEP_TYPE = of("gui.step-type.title", "region");
-    public static final Message GUI_SELECT_NEW_REGION = of("gui.regions.select-new", "region", "confirm", "back");
+    public static final Message GUI_SELECT_NEW_REGION = of("gui.regions.select-new", "region", "confirm", "clipboard", "back");
     public static final Message GUI_SELECT_REDEFINE = of("gui.regions.select-redefine", "region", "confirm", "back");
     public static final Message GUI_SELECT_MOVE_SCHEMATIC = of("gui.regions.select-move", "region", "confirm", "back");
     public static final Message GUI_BUTTON_CONFIRM = of("gui.button.confirm");
     public static final Message GUI_BUTTON_BACK = of("gui.button.back");
+    public static final Message GUI_BUTTON_CLIPBOARD = of("gui.button.clipboard");
     public static final Message GUI_BUTTON_CANCEL = of("gui.button.cancel");
     public static final Message GUI_TITLE_BLOCKS = of("gui.blocks.title", "mine", "variant", "region");
     public static final Message GUI_PROMPT_VARIANT_NAME = of("gui.input.variant-name");
@@ -248,7 +255,7 @@ public final class Message {
     public static final Message GUI_SETTING_NONE = of("gui.settings.none");
     public static final Message GUI_TITLE_BREAK_REQUIRES = of("gui.settings.break-requires-title", "mine");
     public static final Message GUI_PROMPT_WEIGHT = of("gui.input.weight");
-    public static final Message GUI_PROMPT_CHANCE = of("gui.input.chance", "block");
+    public static final Message GUI_PROMPT_BLOCK_WEIGHT = of("gui.input.block-weight", "block");
     public static final Message GUI_INVALID_NUMBER = of("gui.input.invalid-number", "input");
     public static final Message GUI_VARIANT_EXISTS = of("gui.variants.exists", "variant");
     public static final Message GUI_LAST_VARIANT = of("gui.variants.last");
@@ -292,8 +299,8 @@ public final class Message {
     public static final Message GUI_PROMPT_CONDITION = of("gui.input.condition");
     public static final Message GUI_PROMPT_ACTION = of("gui.input.action");
     public static final Message GUI_PROMPT_RULE_AT = of("gui.input.rule-at");
-    public static final Message GUI_PROMPT_RULE_PERCENT = of("gui.input.rule-percent");
-    public static final Message GUI_INVALID_PERCENTS = of("gui.input.invalid-percents", "input");
+    public static final Message GUI_PROMPT_RULE_REMAINING = of("gui.input.rule-remaining");
+    public static final Message GUI_INVALID_REMAINING = of("gui.input.invalid-remaining", "input");
     public static final Message GUI_PROMPT_RULE_EVERY = of("gui.input.rule-every");
     public static final Message GUI_PROMPT_RULE_COOLDOWN = of("gui.input.rule-cooldown");
     public static final Message GUI_INVALID_COOLDOWN = of("gui.input.invalid-cooldown", "input");

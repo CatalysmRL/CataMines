@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.model.yaml;
 
 import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
@@ -62,7 +63,7 @@ public final class MineWriter {
 
         Map<String, Object> reset = new LinkedHashMap<>();
         mine.reset().timerOptional().ifPresent(timer -> reset.put("timer", Durations.format(timer)));
-        mine.reset().remainingBelowOptional().ifPresent(p -> reset.put("remaining-below", number(p) + "%"));
+        mine.reset().remainingOptional().ifPresent(r -> reset.put("remaining", blocksLeft(r)));
         if (!reset.isEmpty())
             map.put("reset", reset);
 
@@ -189,7 +190,7 @@ public final class MineWriter {
     private static Map<String, Object> block(BlockEntry entry) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("block", entry.block());
-        map.put("chance", number(entry.chance()));
+        map.put("weight", number(entry.weight()));
         if (entry.matchBy() != BlockEntry.MatchBy.TYPE)
             map.put("match-by", choice(entry.matchBy()));
         if (entry.hardness() != BlockEntry.DEFAULT_HARDNESS)
@@ -242,14 +243,14 @@ public final class MineWriter {
     private static Object rule(Triggers.Rule rule) {
         if (rule.shorthand() && rule.match() == null && rule.conditions().isEmpty() && rule.actions().size() == 1
                 && rule.elseActions().isEmpty()
-                && !rule.isFinal() && rule.at().isEmpty() && rule.atPercent().isEmpty() && rule.every() == null
+                && !rule.isFinal() && rule.at().isEmpty() && rule.atLeft().isEmpty() && rule.every() == null
                 && rule.cooldown() == null)
             return rule.actions().getFirst();
         Map<String, Object> map = new LinkedHashMap<>();
         if (!rule.at().isEmpty())
             map.put("at", rule.at().stream().map(Durations::format).toList());
-        if (!rule.atPercent().isEmpty())
-            map.put("at", rule.atPercent().stream().map(MineWriter::percent).toList());
+        if (!rule.atLeft().isEmpty())
+            map.put("at", rule.atLeft().stream().map(MineWriter::blocksLeft).toList());
         if (rule.every() != null)
             map.put("every", Durations.format(rule.every()));
         if (rule.match() != null)
@@ -288,6 +289,11 @@ public final class MineWriter {
     /** {@code 50%}, {@code 12.5%}. */
     public static String percent(double value) {
         return (value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value)) + "%";
+    }
+
+    /** {@code 25%} as text, a number of blocks as a YAML number. */
+    private static Object blocksLeft(BlocksLeft amount) {
+        return amount.percent() ? amount.toString() : number(amount.amount());
     }
 
     /** Whole numbers without ".0". */

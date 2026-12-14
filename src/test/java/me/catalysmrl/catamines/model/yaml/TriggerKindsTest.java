@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.model.yaml;
 
+import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Triggers;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ class TriggerKindsTest {
                     on-enter:
                       - message{m="This variant is active"}
                     steps:
-                      - { fill: cube, blocks: [ { block: stone, chance: 1 } ] }
+                      - { fill: cube, blocks: [ { block: stone, weight: 1 } ] }
                 on-place:
                   - match: glass
                     do: [ "message{m=placed}" ]
@@ -39,7 +40,8 @@ class TriggerKindsTest {
                 """), "test");
 
         Triggers.Rule remaining = mine.triggers().get("remaining").getFirst();
-        assertEquals(List.of(50.0, 10.0, 0.0), remaining.atPercent()); // highest first
+        // Percents first, then numbers of blocks, highest first
+        assertEquals(List.of(BlocksLeft.percent(10), BlocksLeft.percent(0), BlocksLeft.blocks(50)), remaining.atLeft());
         assertTrue(remaining.at().isEmpty());
         assertEquals(Duration.ofSeconds(30), mine.triggers().get("timer").getFirst().every());
         assertEquals("glass", mine.triggers().get("place").getFirst().match());
@@ -47,7 +49,8 @@ class TriggerKindsTest {
 
         String written = MineWriter.write(mine);
         assertEquals(mine, MineReader.read(written, "test"), written);
-        assertTrue(written.contains("- 50%"), written);
+        assertTrue(written.contains("- 10%\n"), written);
+        assertTrue(written.contains("- 50\n"), written); // a number of blocks stays a number
         assertTrue(written.contains("every: 30s"), written);
     }
 
@@ -99,7 +102,7 @@ class TriggerKindsTest {
                 variants:
                   v:
                     steps:
-                      - { fill: cube, blocks: [ { block: stone, chance: 1 } ] }
+                      - { fill: cube, blocks: [ { block: stone, weight: 1 } ] }
                 on-break:
                   - if: [ "permission{p=vip} || <var.player.level> >= 10" ]
                     do:

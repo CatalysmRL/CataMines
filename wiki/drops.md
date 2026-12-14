@@ -7,7 +7,7 @@ items in your inventory to add them. In the file:
 
 ```yaml
 - block: diamond_ore
-  chance: 35
+  weight: 35
   drops:                                  # a list replaces the vanilla drops
     - item: diamond
       amount: 1-2
@@ -38,7 +38,7 @@ A list replaces what the block normally drops. To keep the vanilla drops and add
 
 ```yaml
 - block: stone
-  chance: 65
+  weight: 65
   drops:
     replace: false            # keep vanilla drops
     roll: each

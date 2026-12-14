@@ -25,9 +25,9 @@ class BlockHealthFormatTest {
                       - fill: cube
                         blocks:
                           - block: stone
-                            chance: 1
+                            weight: 1
                           - block: diamond_ore
-                            chance: 1
+                            weight: 1
                             hardness: 2.5
                             hits: 5
                             on-hit: [ "message{m=<hit.left> left}" ]
@@ -57,11 +57,11 @@ class BlockHealthFormatTest {
                     steps:
                       - fill: cube
                         blocks:
-                          - { block: stone, chance: 1, hardness: 0 }
-                          - { block: dirt, chance: 1, hits: 0 }
-                          - { block: gravel, chance: 1, hits: 2.5 }
+                          - { block: stone, weight: 1, hardness: 0 }
+                          - { block: dirt, weight: 1, hits: 0 }
+                          - { block: gravel, weight: 1, hits: 2.5 }
                           - block: sand
-                            chance: 1
+                            weight: 1
                             on-hit: [ "message{m=hi}" ]
                 settings:
                   hit-display: hologram
@@ -82,7 +82,7 @@ class BlockHealthFormatTest {
                     steps:
                       - fill: cube
                         on-hit: [ "message{m=step}" ]
-                        blocks: [ { block: stone, chance: 1, hits: 3 } ]
+                        blocks: [ { block: stone, weight: 1, hits: 3 } ]
                 on-hit: [ "message{m=mine}" ]
                 """), "test");
         assertEquals(1, mine.triggers().get("hit").size());

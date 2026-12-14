@@ -73,7 +73,7 @@ class DropsTest {
                         steps:
                           - fill: cube
                             blocks:
-                              - { block: stone, chance: 1, drops: %s }
+                              - { block: stone, weight: 1, drops: %s }
                     """.formatted(drops)), "test");
             assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"), drops);
         }

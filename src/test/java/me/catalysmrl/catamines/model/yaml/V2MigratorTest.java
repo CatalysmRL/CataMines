@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.model.yaml;
 
+import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.MineDefinition;
@@ -127,14 +128,14 @@ class V2MigratorTest {
         List<BlockEntry> blocks = ((Step.Blocks) step.content()).entries();
         assertEquals(2, blocks.size(), "dirt with chance 0 is left out");
         assertEquals("stone", blocks.get(0).block());
-        assertEquals(70, blocks.get(0).chance());
+        assertEquals(70, blocks.get(0).weight());
         assertEquals(Drops.NONE, blocks.get(0).drops(), "an empty loot table keeps the vanilla drops");
         Drops gold = blocks.get(1).drops();
         assertTrue(gold.replace());
         assertEquals(new Drops.Item("gold_ingot", 2, 2, 50, true, List.of()), gold.items().getFirst());
 
         assertEquals(Duration.ofMinutes(5), mine.reset().timer());
-        assertEquals(20.0, mine.reset().remainingBelow());
+        assertEquals(BlocksLeft.percent(20), mine.reset().remaining());
 
         MineSettings settings = mine.settings();
         assertEquals(MineSettings.ResetTeleport.LOCATION, settings.resetTeleport());
@@ -165,17 +166,17 @@ class V2MigratorTest {
         MineDefinition time = V2Migrator.migrate(V2.replace("TIME_PERCENTAGE", "TIME"), "a",
                 V2Migrator::plainItem).definition();
         assertEquals(Duration.ofMinutes(5), time.reset().timer());
-        assertNull(time.reset().remainingBelow());
+        assertNull(time.reset().remaining());
 
         MineDefinition percent = V2Migrator.migrate(V2.replace("TIME_PERCENTAGE", "PERCENTAGE"), "a",
                 V2Migrator::plainItem).definition();
         assertNull(percent.reset().timer());
-        assertEquals(20.0, percent.reset().remainingBelow());
+        assertEquals(BlocksLeft.percent(20), percent.reset().remaining());
 
         V2Migrator.Result stopped = V2Migrator.migrate(V2.replace("isStopped: false", "isStopped: true"), "a",
                 V2Migrator::plainItem);
         assertNull(stopped.definition().reset().timer());
-        assertNull(stopped.definition().reset().remainingBelow());
+        assertNull(stopped.definition().reset().remaining());
         assertTrue(stopped.notes().stream().anyMatch(n -> n.contains("stopped")));
     }
 

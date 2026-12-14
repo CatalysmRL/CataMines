@@ -22,7 +22,7 @@ start.
 | CataMines 2 | CataMines 3 |
 |---|---|
 | Region | A cuboid region `main` |
-| Composition | Variant `main` with one block list; the chances become weights. Blocks with chance 0 are left out. |
+| Composition | Variant `main` with one block list; the chances become the blocks' weights. Blocks with chance 0 are left out. |
 | Replace mode | The step only refills mined-out blocks (`replace: air`) |
 | Loot tables | Custom [drops](drops.md) of the block with chance, amount and Fortune. "Add loot table" keeps the vanilla drops. Items with a name, lore or enchantments are saved in the [item library](drops.md#item-library). |
 | Reset mode, delay, percentage | The reset timer and/or the percentage of blocks left (0% becomes 0.1%) |

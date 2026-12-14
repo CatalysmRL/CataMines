@@ -24,14 +24,11 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The blocks of one step with their chances, like v2's composition menu. Click a block in your own inventory to add
- * it; click a block for its custom drops, shift click +1/-1, a number key to type the chance, Q to remove. Blocks with NBT or
+ * The blocks of one step with their weights, like v2's composition menu. Click a block in your own inventory to add
+ * it; click a block for its custom drops, shift click +1/-1, a number key to type the weight, Q to remove. Blocks with NBT or
  * WorldEdit extras are added with {@code /cm set}. Needs {@code catamines.set} ({@code catamines.unset} to remove).
  */
 public final class BlockListMenu extends PagedMenu<String> {
-
-    /** Chance of a block added from the inventory to a list that already has blocks. */
-    private static final double NEW_BLOCK_CHANCE = 10;
 
     private final String mine;
     private final String variant;
@@ -96,14 +93,14 @@ public final class BlockListMenu extends PagedMenu<String> {
                         edits.switchContent(this);
                 });
         set(bar() + 8, Icons.item(Material.BOOK, Icons.BLOCKS_HELP, player,
-                MineMenus.number(blocks().orElseThrow().totalChance())), null);
+                MineMenus.number(blocks().orElseThrow().totalWeight())), null);
     }
 
     @Override
     protected ItemStack icon(String block) {
         Step.Blocks blocks = blocks().orElseThrow();
         BlockEntry entry = blocks.entries().get(blocks.indexOf(block));
-        double total = blocks.totalChance();
+        double total = blocks.totalWeight();
         List<Component> extras = new ArrayList<>();
         if (!entry.triggers().isEmpty())
             extras.add(Message.GUI_BLOCK_HAS_RULES.component(player));
@@ -121,8 +118,8 @@ public final class BlockListMenu extends PagedMenu<String> {
                 ? (drops.replace() ? Message.GUI_BLOCK_DROPS_NONE : Message.GUI_BLOCK_DROPS_VANILLA)
                 : drops.replace() ? Message.GUI_BLOCK_DROPS_CUSTOM : Message.GUI_BLOCK_DROPS_BOTH;
         String shown = block.length() > 48 ? block.substring(0, 45) + "..." : block;
-        return Icons.item(MineMenus.item(block), Icons.BLOCK, player, shown, MineMenus.number(entry.chance()),
-                MineMenus.number(total <= 0 ? 0 : Math.round(entry.chance() / total * 1000) / 10.0),
+        return Icons.item(MineMenus.item(block), Icons.BLOCK, player, shown, MineMenus.number(entry.weight()),
+                MineMenus.number(total <= 0 ? 0 : Math.round(entry.weight() / total * 1000) / 10.0),
                 dropsText.component(player), extra);
     }
 
@@ -133,20 +130,20 @@ public final class BlockListMenu extends PagedMenu<String> {
                     .orElse(null);
             if (entry == null)
                 return;
-            double chance = entry.chance();
+            double weight = entry.weight();
             switch (type) {
                 case LEFT -> new DropsMenu(plugin, player, this, mine, variant, stepIndex, block).open();
                 case RIGHT -> changeBlock(block);
-                case SHIFT_LEFT -> setChance(block, chance + 1);
-                case SHIFT_RIGHT -> setChance(block, Math.max(1, chance - 1));
+                case SHIFT_LEFT -> setWeight(block, weight + 1);
+                case SHIFT_RIGHT -> setWeight(block, Math.max(1, weight - 1));
                 case NUMBER_KEY -> {
                     if (allowed("set", mine))
-                        ask(Message.GUI_PROMPT_CHANCE, answer -> {
+                        ask(Message.GUI_PROMPT_BLOCK_WEIGHT, answer -> {
                             Double typed = MineMenus.parsePositive(answer);
                             if (typed == null)
                                 Message.GUI_INVALID_NUMBER.send(player, answer);
                             else
-                                setChance(block, typed);
+                                setWeight(block, typed);
                         }, block);
                 }
                 case SWAP_OFFHAND -> new TriggersMenu(plugin, player, this, mine,
@@ -158,7 +155,10 @@ public final class BlockListMenu extends PagedMenu<String> {
         };
     }
 
-    /** Adds a block from the player's inventory, or raises its chance by 1 if it's already in the list. */
+    /**
+     * Adds a block from the player's inventory, as common as the blocks already there (their average weight, rounded),
+     * or raises its weight by 1 if it's already in the list.
+     */
     @Override
     protected boolean ownItemClicked(ItemStack item, ClickType type) {
         Material material = item.getType();
@@ -171,9 +171,10 @@ public final class BlockListMenu extends PagedMenu<String> {
         if (blocks == null)
             return false;
         int index = blocks.indexOf(block);
-        double chance = index >= 0 ? blocks.entries().get(index).chance() + 1
-                : blocks.entries().isEmpty() ? Step.DEFAULT_CHANCE : NEW_BLOCK_CHANCE;
-        setChance(block, chance);
+        double weight = index >= 0 ? blocks.entries().get(index).weight() + 1
+                : blocks.entries().isEmpty() ? Step.DEFAULT_CHANCE
+                : Math.max(1, Math.round(blocks.totalWeight() / blocks.entries().size()));
+        setWeight(block, weight);
         return true;
     }
 
@@ -181,7 +182,7 @@ public final class BlockListMenu extends PagedMenu<String> {
         return new StepEdits(plugin, player, parent, mine, variant, stepIndex);
     }
 
-    /** Asks for a new block (another state, NBT, ...) that keeps the entry's chance, drops, rules and the rest. */
+    /** Asks for a new block (another state, NBT, ...) that keeps the entry's weight, drops, rules and the rest. */
     private void changeBlock(String block) {
         if (!allowed("set", mine))
             return;
@@ -211,8 +212,8 @@ public final class BlockListMenu extends PagedMenu<String> {
         Message.GUI_LINE_CURRENT.send(player, Component.text(block).clickEvent(ClickEvent.suggestCommand(block)));
     }
 
-    private void setChance(String block, double chance) {
-        editBlocks("set", block + " " + MineMenus.number(chance), b -> b.withChance(block, chance));
+    private void setWeight(String block, double weight) {
+        editBlocks("set", block + " " + MineMenus.number(weight), b -> b.withWeight(block, weight));
     }
 
     private void editBlocks(String permission, String what, java.util.function.UnaryOperator<Step.Blocks> change) {

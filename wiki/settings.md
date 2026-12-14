@@ -66,6 +66,9 @@ break-denied: "&cYou need a pickaxe with Efficiency III."
 Players with `catamines.bypass.requirements` can always mine. Nobody has it by default, not even operators. Both
 settings are also in the **Settings** menu.
 
+For checks that depend on the block, or other messages, use the [`cancel` action](rules/examples.md#deny-breaks-with-your-own-checks)
+in an `on-break` rule. Players with the bypass permission are stopped by those too.
+
 ## config.yml
 
 ```yaml

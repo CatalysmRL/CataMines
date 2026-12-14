@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.gui;
 
+import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.AdminPermission;
 import me.catalysmrl.catamines.lang.Message;
@@ -96,16 +97,16 @@ public final class RuleMenu extends Menu {
                             edit("at " + answer, r -> r.withAt(at));
                     });
             });
-        } else if (timing == Triggers.Timing.PERCENT) {
-            set(14, Icons.item(Material.HOPPER, Icons.RULE_AT_PERCENT, player,
-                    RuleListMenu.percents(rule.atPercent())), type -> {
+        } else if (timing == Triggers.Timing.BLOCKS_LEFT) {
+            set(14, Icons.item(Material.HOPPER, Icons.RULE_AT_REMAINING, player,
+                    BlocksLeft.join(rule.atLeft())), type -> {
                 if (allowed(AdminPermission.RULES, mine))
-                    ask(Message.GUI_PROMPT_RULE_PERCENT, answer -> {
-                        List<Double> percents = RuleListMenu.parsePercents(answer);
-                        if (percents == null)
-                            Message.GUI_INVALID_PERCENTS.send(player, answer);
+                    ask(Message.GUI_PROMPT_RULE_REMAINING, answer -> {
+                        List<BlocksLeft> amounts = BlocksLeft.parseList(answer);
+                        if (amounts == null)
+                            Message.GUI_INVALID_REMAINING.send(player, answer);
                         else
-                            edit("at " + answer, r -> r.withAtPercent(percents));
+                            edit("at " + answer, r -> r.withAtLeft(amounts));
                     });
             });
         } else if (timing == Triggers.Timing.EVERY) {

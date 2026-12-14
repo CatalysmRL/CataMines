@@ -112,7 +112,7 @@ class LangTest {
     @Test
     void escapedAngleBracketsStayVisible() throws Exception {
         String usage = (String) LangFiles.read(bundled("en")).get("command.create.usage");
-        assertEquals("/cm create <mine> [schematic]",
+        assertEquals("/cm create <mine> [clipboard|schematic]",
                 PlainTextComponentSerializer.plainText().serialize(MiniMessage.miniMessage().deserialize(usage)));
     }
 

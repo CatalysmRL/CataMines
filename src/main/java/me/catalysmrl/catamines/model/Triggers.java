@@ -29,8 +29,8 @@ public record Triggers(Map<String, List<Rule>> rules) {
         NONE,
         /** {@code at: [60s, 10s]}: how long before the reset. */
         BEFORE_RESET,
-        /** {@code at: [50%, 0%]}: when the blocks left drop to these percents. */
-        PERCENT,
+        /** {@code at: [50%, 100, 0]}: when the blocks left drop to these percents or counts. */
+        BLOCKS_LEFT,
         /** {@code every: 30s}. */
         EVERY
     }
@@ -54,7 +54,7 @@ public record Triggers(Map<String, List<Rule>> rules) {
             new Kind("place", MINE_AND_VARIANT, Timing.NONE, true),
             new Kind("enter", MINE_AND_VARIANT, Timing.NONE, false),
             new Kind("leave", MINE_AND_VARIANT, Timing.NONE, false),
-            new Kind("remaining", MINE_AND_VARIANT, Timing.PERCENT, false),
+            new Kind("remaining", MINE_AND_VARIANT, Timing.BLOCKS_LEFT, false),
             new Kind("timer", MINE_AND_VARIANT, Timing.EVERY, false),
             // Before a reset no variant has been rolled yet, so warnings are the mine's own
             new Kind("warning", java.util.EnumSet.of(Level.MINE), Timing.BEFORE_RESET, false),
@@ -109,7 +109,7 @@ public record Triggers(Map<String, List<Rule>> rules) {
      * @param elseActions run instead when the match holds but the conditions (or the cooldown) don't; may be empty
      * @param isFinal    stop evaluating further rules if this one ran
      * @param at         {@code on-warning} only: how long before the reset the rule runs
-     * @param atPercent  {@code on-remaining} only: the percents of blocks left at which the rule runs
+     * @param atLeft     {@code on-remaining} only: the blocks left (percents or counts) at which the rule runs
      * @param every      {@code on-timer} only: how often the rule runs; null elsewhere
      * @param cooldown   after running, the rule waits this long before it runs again (per player; for triggers
      *                   without a player, for the mine); null for none
@@ -117,7 +117,7 @@ public record Triggers(Map<String, List<Rule>> rules) {
      */
     public record Rule(@Nullable String match, List<String> conditions, List<String> actions,
             List<String> elseActions, boolean isFinal,
-            List<Duration> at, List<Double> atPercent, @Nullable Duration every, @Nullable Duration cooldown,
+            List<Duration> at, List<BlocksLeft> atLeft, @Nullable Duration every, @Nullable Duration cooldown,
             boolean shorthand) {
 
         public Rule {
@@ -125,7 +125,7 @@ public record Triggers(Map<String, List<Rule>> rules) {
             actions = List.copyOf(actions);
             elseActions = List.copyOf(elseActions);
             at = List.copyOf(at);
-            atPercent = List.copyOf(atPercent);
+            atLeft = List.copyOf(atLeft);
         }
 
         public static Rule shorthand(String action) {
@@ -133,39 +133,39 @@ public record Triggers(Map<String, List<Rule>> rules) {
         }
 
         public Rule withMatch(@Nullable String match) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
         }
 
         public Rule withConditions(List<String> conditions) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
         }
 
         public Rule withActions(List<String> actions) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
         }
 
         public Rule withElseActions(List<String> elseActions) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
         }
 
         public Rule withFinal(boolean isFinal) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
         }
 
         public Rule withAt(List<Duration> at) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
         }
 
-        public Rule withAtPercent(List<Double> atPercent) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
+        public Rule withAtLeft(List<BlocksLeft> atLeft) {
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
         }
 
         public Rule withEvery(@Nullable Duration every) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
         }
 
         public Rule withCooldown(@Nullable Duration cooldown) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
         }
     }
 }

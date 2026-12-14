@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.gui;
 
+import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.AdminPermission;
 import me.catalysmrl.catamines.lang.Message;
@@ -91,12 +92,12 @@ public final class RuleListMenu extends PagedMenu<Integer> {
                 else
                     add(rule.withAt(at));
             });
-            case PERCENT -> ask(Message.GUI_PROMPT_RULE_PERCENT, answer -> {
-                List<Double> percents = parsePercents(answer);
-                if (percents == null)
-                    Message.GUI_INVALID_PERCENTS.send(player, answer);
+            case BLOCKS_LEFT -> ask(Message.GUI_PROMPT_RULE_REMAINING, answer -> {
+                List<BlocksLeft> amounts = BlocksLeft.parseList(answer);
+                if (amounts == null)
+                    Message.GUI_INVALID_REMAINING.send(player, answer);
                 else
-                    add(rule.withAtPercent(percents));
+                    add(rule.withAtLeft(amounts));
             });
             case EVERY -> ask(Message.GUI_PROMPT_RULE_EVERY, answer -> {
                 Duration every = parseTime(answer);
@@ -115,32 +116,10 @@ public final class RuleListMenu extends PagedMenu<Integer> {
         });
     }
 
-    /** {@code 50, 10%, 0}: percents from 0 to 99, highest first; null if any isn't one. */
-    static @Nullable List<Double> parsePercents(String answer) {
-        java.util.TreeSet<Double> percents = new java.util.TreeSet<>(java.util.Comparator.reverseOrder());
-        for (String part : answer.split("[,\\s]+")) {
-            if (part.isBlank())
-                continue;
-            try {
-                double p = Double.parseDouble(part.endsWith("%") ? part.substring(0, part.length() - 1) : part);
-                if (p < 0 || p >= 100)
-                    return null;
-                percents.add(p);
-            } catch (NumberFormatException e) {
-                return null;
-            }
-        }
-        return percents.isEmpty() ? null : List.copyOf(percents);
-    }
-
     /** {@code 30s}, {@code 5m}, or a plain number of seconds; null if it isn't a time above 0. */
     static @Nullable Duration parseTime(String answer) {
         String time = answer.trim().chars().allMatch(Character::isDigit) ? answer.trim() + "s" : answer.trim();
         return Durations.parse(time).filter(d -> !d.isZero()).orElse(null);
-    }
-
-    static String percents(List<Double> percents) {
-        return String.join(", ", percents.stream().map(MineWriter::percent).toList());
     }
 
     @Override
@@ -151,8 +130,8 @@ public final class RuleListMenu extends PagedMenu<Integer> {
             extras.add(Message.GUI_RULE_HAS_MATCH.component(player, rule.match()));
         if (!rule.at().isEmpty())
             extras.add(Message.GUI_RULE_HAS_AT.component(player, times(rule.at())));
-        if (!rule.atPercent().isEmpty())
-            extras.add(Message.GUI_RULE_HAS_AT.component(player, percents(rule.atPercent())));
+        if (!rule.atLeft().isEmpty())
+            extras.add(Message.GUI_RULE_HAS_AT.component(player, BlocksLeft.join(rule.atLeft())));
         if (rule.every() != null)
             extras.add(Message.GUI_RULE_HAS_EVERY.component(player, Durations.format(rule.every())));
         if (rule.cooldown() != null)

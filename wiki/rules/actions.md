@@ -86,6 +86,7 @@ See [Variables](variables.md).
 | Action | Arguments |
 |---|---|
 | `delay` (`wait`) | `t` (`time`, `ticks`): ticks, or a time like `2s`. The lines after it run that much later. Short form: `delay 20` |
+| `cancel` (`cancelevent`) | none. The block isn't broken (`on-break`) or placed (`on-place`): it stays, nothing drops and it doesn't count as mined. The actions before it in the rule have already run, so put it first. See [deny breaks](examples.md#deny-breaks-with-your-own-checks) |
 | `rule` (`call`) | `r` (`rule`): a rule of `rules.yml`, plus its parameters; `repeat` (1 to 1000) and `every` run it several times |
 | `skript` | `function` (`f`): calls a Skript function with the player and the mine's name, then the values of `args` (`args="5, gold"`). Needs Skript 2.15 or newer |
 

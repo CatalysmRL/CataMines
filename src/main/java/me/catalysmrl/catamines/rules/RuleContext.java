@@ -12,7 +12,7 @@ import me.catalysmrl.catamines.worldedit.CompiledMine;
 import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
-import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
@@ -27,12 +27,13 @@ import java.util.regex.Matcher;
  * @param player     the player that caused the event ({@code @trigger}); null for e.g. {@code on-reset}
  * @param location   where it happened: the broken block, or the mine's first region for resets
  * @param blockType  the broken block's type id (like {@code minecraft:diamond_ore}); null if no block
- * @param breakEvent the break event, for actions like {@code canceldrops}; null for other triggers
+ * @param event      the break or place event, for actions like {@code cancel} and {@code canceldrops}; null for
+ *                   other triggers and once the event is over
  * @param extra      trigger-specific placeholders, like {@code warning.time}
  */
 public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nullable String variant,
         @Nullable Player player, Location location, @Nullable String blockType,
-        @Nullable BlockBreakEvent breakEvent, Map<String, String> extra) {
+        @Nullable BlockEvent event, Map<String, String> extra) {
 
     public RuleContext {
         extra = Map.copyOf(extra);
@@ -42,12 +43,12 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
     public RuleContext withExtra(Map<String, String> more) {
         Map<String, String> merged = new java.util.HashMap<>(extra);
         merged.putAll(more);
-        return new RuleContext(trigger, mine, compiled, variant, player, location, blockType, breakEvent, merged);
+        return new RuleContext(trigger, mine, compiled, variant, player, location, blockType, event, merged);
     }
 
     /** The same context once the event is over (after a delay), so nothing changes the finished event. */
     public RuleContext later() {
-        return breakEvent == null ? this
+        return event == null ? this
                 : new RuleContext(trigger, mine, compiled, variant, player, location, blockType, null, extra);
     }
 

@@ -42,7 +42,7 @@ public final class Icons {
     // ---- Mine ----
     public static final Icon MINE_COMPOSITION = of("gui.mine.composition", "blocks", "variants");
     public static final Icon MINE_TIMER = of("gui.mine.timer", "timer");
-    public static final Icon MINE_REMAINING = of("gui.mine.remaining-below", "remaining");
+    public static final Icon MINE_REMAINING = of("gui.mine.remaining", "remaining");
     public static final Icon MINE_RESET_CONDITIONS = of("gui.mine.reset-conditions", "timer", "remaining");
     public static final Icon MINE_SETTINGS = of("gui.mine.settings", "warnings", "reset-message", "countdown");
     public static final Icon MINE_NAME = of("gui.mine.name", "display-name", "mine");
@@ -73,7 +73,7 @@ public final class Icons {
             "rotate");
     public static final Icon REGION_ADD = of("gui.regions.add");
     public static final Icon MINE_REGIONS = of("gui.mine.regions", "count");
-    public static final Icon BLOCK = of("gui.blocks.block", "block", "chance", "percent", "drops", "extras");
+    public static final Icon BLOCK = of("gui.blocks.block", "block", "weight", "percent", "drops", "extras");
     public static final Icon BLOCKS_HELP = of("gui.blocks.help", "total");
     public static final Icon DROP = of("gui.drops.drop", "item", "amount", "odds", "fortune", "conditions", "rules");
     public static final Icon DROPS_VANILLA = of("gui.drops.vanilla", "state");
@@ -103,7 +103,7 @@ public final class Icons {
     public static final Icon RULE_CONDITIONS = of("gui.rule.conditions", "count", "conditions");
     public static final Icon RULE_ELSE = of("gui.rule.else", "count", "actions");
     public static final Icon RULE_AT = of("gui.rule.at", "times");
-    public static final Icon RULE_AT_PERCENT = of("gui.rule.at-percent", "percents");
+    public static final Icon RULE_AT_REMAINING = of("gui.rule.at-remaining", "amounts");
     public static final Icon RULE_EVERY = of("gui.rule.every", "time");
     public static final Icon RULE_MATCH = of("gui.rule.match", "match");
     public static final Icon RULE_FINAL = of("gui.rule.final", "state");

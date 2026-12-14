@@ -71,18 +71,18 @@ public record Step(String region, Content content, double chance, Replace replac
             return -1;
         }
 
-        /** Sets a block's chance, keeping its rules and drops; adds the block if it isn't in the list. */
-        public Blocks withChance(String block, double chance) {
+        /** Sets a block's weight, keeping its rules and drops; adds the block if it isn't in the list. */
+        public Blocks withWeight(String block, double weight) {
             java.util.List<BlockEntry> copy = new java.util.ArrayList<>(entries);
             int index = indexOf(block);
             if (index >= 0)
-                copy.set(index, copy.get(index).withChance(chance));
+                copy.set(index, copy.get(index).withWeight(weight));
             else
-                copy.add(new BlockEntry(block, chance, Triggers.NONE));
+                copy.add(new BlockEntry(block, weight, Triggers.NONE));
             return new Blocks(copy);
         }
 
-        /** Changes an entry's block (a state, the NBT, ...), keeping its chance, drops, rules and the rest. */
+        /** Changes an entry's block (a state, the NBT, ...), keeping its weight, drops, rules and the rest. */
         public Blocks withBlockChanged(String block, String changed) {
             java.util.List<BlockEntry> copy = new java.util.ArrayList<>(entries);
             int index = indexOf(block);
@@ -97,8 +97,8 @@ public record Step(String region, Content content, double chance, Replace replac
             return new Blocks(copy);
         }
 
-        public double totalChance() {
-            return entries.stream().mapToDouble(BlockEntry::chance).sum();
+        public double totalWeight() {
+            return entries.stream().mapToDouble(BlockEntry::weight).sum();
         }
     }
 

@@ -181,8 +181,8 @@ public final class BuiltInComponents {
         registry.registerAction(new RuleComponents.Action() {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
-                if (ctx.breakEvent() != null)
-                    RuleDispatcher.cancelDrops(ctx.breakEvent());
+                if (ctx.event() instanceof org.bukkit.event.block.BlockBreakEvent breakEvent)
+                    RuleDispatcher.cancelDrops(breakEvent);
             }
 
             @Override
@@ -190,6 +190,20 @@ public final class BuiltInComponents {
                 args.allowOnly(Set.of());
             }
         }, "canceldrops");
+
+        // on-break and on-place: the block isn't broken or placed. Rules run after protection plugins decided
+        registry.registerAction(new RuleComponents.Action() {
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                if (ctx.event() instanceof org.bukkit.event.Cancellable cancellable)
+                    cancellable.setCancelled(true);
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of());
+            }
+        }, "cancel", "cancelevent");
 
         registry.registerAction(new RuleComponents.Action() {
             private boolean warned;

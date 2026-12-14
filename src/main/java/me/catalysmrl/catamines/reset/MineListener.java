@@ -4,6 +4,7 @@ import me.catalysmrl.catamines.api.event.CataMineBlockBreakEvent;
 import me.catalysmrl.catamines.api.ResetCause;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import me.catalysmrl.catamines.engine.ResetPlan;
+import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
 import me.catalysmrl.catamines.rules.CompiledDrops;
@@ -51,7 +52,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * <ol>
  *   <li>HIGH: {@code settings.break-requires}, cancels the break if not met</li>
  *   <li>HIGHEST: {@code on-break} rules, then the block entry's {@code drops:}</li>
- *   <li>MONITOR: counts blocks left, runs {@code on-remaining} rules, resets below {@code reset.remaining-below}</li>
+ *   <li>MONITOR: counts blocks left, runs {@code on-remaining} rules, resets at {@code reset.remaining}</li>
  *   <li>drops: {@code settings.drops-to: inventory}</li>
  * </ol>
  * Only blocks inside regions filled by the last reset count. Blocks players place in a mine are remembered until the
@@ -285,12 +286,14 @@ public final class MineListener implements Listener {
         if (hit == null)
             return;
         Mine mine = hit.mine();
-        double before = mine.state().remainingPercent();
-        mine.state().blockBroken();
+        long before = mine.state().remainingBlocks();
+        double beforePercent = mine.state().remainingPercent();
+        long after = mine.state().blockBroken();
+        double afterPercent = mine.state().remainingPercent();
         if (hit.compiled().rules().has(RuleDispatcher.REMAINING))
-            RuleDispatcher.fireRemaining(event, mine, hit.compiled(), before, mine.state().remainingPercent());
-        Double threshold = mine.definition().reset().remainingBelow();
-        if (threshold != null && mine.state().remainingPercent() < threshold)
+            RuleDispatcher.fireRemaining(event, mine, hit.compiled(), before, beforePercent, after, afterPercent);
+        BlocksLeft threshold = mine.definition().reset().remaining();
+        if (threshold != null && before > 0 && threshold.reached(after, afterPercent))
             resetter.reset(mine, ResetCause.REMAINING).exceptionally(e -> null); // problems are logged by the resetter
     }
 
@@ -359,34 +362,47 @@ public final class MineListener implements Listener {
         return null;
     }
 
-    /** {@code on-place}: after protection plugins allowed it. */
+    /** {@code on-place}: after protection plugins allowed it, early enough that a rule can still {@code cancel} it. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void runPlaceRules(BlockPlaceEvent event) {
+        MineAt at = mineAt(event.getBlockPlaced().getLocation());
+        if (at != null && at.compiled().rules().has(RuleDispatcher.PLACE))
+            RuleDispatcher.firePlace(event, at.mine(), at.compiled());
+    }
+
+    /** Remembers blocks players placed in a mine, once the place went through. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
-        Location location = event.getBlockPlaced().getLocation();
-        boolean track = plugin.getConfig().getBoolean("track-placed-blocks", true);
-        for (Mine mine : registry.all()) {
-            CompiledMine compiled;
-            try {
-                compiled = resetter.compile(mine);
-            } catch (CompiledMine.CompileException e) {
-                continue;
-            }
-            if (!compiled.contains(location))
-                continue;
-            if (track) {
-                // Doors, beds and the like place more than one block
-                List<Block> blocks = event instanceof BlockMultiPlaceEvent multi
-                        ? multi.getReplacedBlockStates().stream().map(state -> state.getBlock()).toList()
-                        : List.of(event.getBlockPlaced());
-                for (Block block : blocks) {
-                    if (!block.getType().isAir())
-                        mine.state().placed(pos(block.getLocation()), BukkitAdapter.asBlockType(block.getType()).id());
-                }
-            }
-            if (compiled.rules().has(RuleDispatcher.PLACE))
-                RuleDispatcher.firePlace(event, mine, compiled);
+        if (!plugin.getConfig().getBoolean("track-placed-blocks", true))
             return;
+        MineAt at = mineAt(event.getBlockPlaced().getLocation());
+        if (at == null)
+            return;
+        // Doors, beds and the like place more than one block
+        List<Block> blocks = event instanceof BlockMultiPlaceEvent multi
+                ? multi.getReplacedBlockStates().stream().map(state -> state.getBlock()).toList()
+                : List.of(event.getBlockPlaced());
+        for (Block block : blocks) {
+            if (!block.getType().isAir())
+                at.mine().state().placed(pos(block.getLocation()), BukkitAdapter.asBlockType(block.getType()).id());
         }
+    }
+
+    private record MineAt(Mine mine, CompiledMine compiled) {
+    }
+
+    /** The first usable mine whose regions contain {@code location}. */
+    private @Nullable MineAt mineAt(Location location) {
+        for (Mine mine : registry.all()) {
+            try {
+                CompiledMine compiled = resetter.compile(mine);
+                if (compiled.contains(location))
+                    return new MineAt(mine, compiled);
+            } catch (CompiledMine.CompileException ignored) {
+                // a mine with problems is skipped
+            }
+        }
+        return null;
     }
 
     private static MineState.Pos pos(Location location) {

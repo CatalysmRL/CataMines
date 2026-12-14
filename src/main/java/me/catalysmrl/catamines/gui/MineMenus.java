@@ -58,7 +58,7 @@ final class MineMenus {
         if (step.content() instanceof Step.Blocks blocks) {
             return blocks.entries().stream()
                     .filter(entry -> material(entry.block()) != Material.STONE || isStone(entry.block()))
-                    .min(java.util.Comparator.comparingDouble(me.catalysmrl.catamines.model.BlockEntry::chance))
+                    .min(java.util.Comparator.comparingDouble(me.catalysmrl.catamines.model.BlockEntry::weight))
                     .map(entry -> item(entry.block()))
                     .orElseGet(() -> new ItemStack(icon(step)));
         }
@@ -126,7 +126,7 @@ final class MineMenus {
         return switch (step.content()) {
             case Step.Blocks blocks -> blocks.entries().stream()
                     .filter(entry -> material(entry.block()) != Material.STONE || isStone(entry.block()))
-                    .min(java.util.Comparator.comparingDouble(me.catalysmrl.catamines.model.BlockEntry::chance))
+                    .min(java.util.Comparator.comparingDouble(me.catalysmrl.catamines.model.BlockEntry::weight))
                     .map(entry -> material(entry.block()))
                     .orElse(blocks.entries().isEmpty() ? EMPTY : Material.STONE);
             case Step.Pattern ignored -> Material.PAPER;

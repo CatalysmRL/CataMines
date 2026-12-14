@@ -146,7 +146,7 @@ final class StepEdits {
         return switch (step.content()) {
             case Step.Pattern pattern -> pattern.pattern();
             case Step.Blocks blocks when !blocks.entries().isEmpty() -> String.join(",", blocks.entries().stream()
-                    .map(e -> MineMenus.number(Math.round(e.chance() / blocks.totalChance() * 1000) / 10.0) + "%"
+                    .map(e -> MineMenus.number(Math.round(e.weight() / blocks.totalWeight() * 1000) / 10.0) + "%"
                             + e.block()).toList());
             default -> null;
         };

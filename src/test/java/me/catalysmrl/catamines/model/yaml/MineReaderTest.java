@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.model.yaml;
 
+import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
@@ -93,7 +94,7 @@ class MineReaderTest {
         assertEquals(List.of("message{m=\"&bYou found a rare diamond block!\"} @trigger"), normalRule.actions());
 
         assertEquals(Duration.ofMinutes(10), mine.reset().timer());
-        assertEquals(25.0, mine.reset().remainingBelow());
+        assertEquals(BlocksLeft.percent(25), mine.reset().remaining());
         assertTrue(mine.triggers().get("reset").isEmpty());
         assertEquals(1, mine.triggers().get("warning").size());
         assertEquals(true, mine.settings().warnings());
@@ -159,7 +160,7 @@ class MineReaderTest {
                   v:
                     steps:
                       - { fill: dome }
-                      - { fill: dome, blocks: [ { block: stone, chance: 1 } ], replace: air }
+                      - { fill: dome, blocks: [ { block: stone, weight: 1 } ], replace: air }
                       - { fill: dome, pattern: "##ores" }
                 """, "test");
         List<Step> steps = mine.variants().get("v").steps();
@@ -241,13 +242,13 @@ class MineReaderTest {
                     steps: []
                 reset:
                   timer: soon
-                  remaining-below: 150%
+                  remaining: 150%
                 """);
         assertProblem(problems, "format-version: made by a newer CataMines");
         assertProblem(problems, "regions.cube.type: unknown region type 'sphere'");
         assertProblem(problems, "variants.v.weight: must be greater than 0");
         assertProblem(problems, "reset.timer: 'soon' isn't a duration");
-        assertProblem(problems, "reset.remaining-below: '150%' must be a percentage");
+        assertProblem(problems, "reset.remaining: '150%' must be a percent from 0% to 99%");
     }
 
     @Test
@@ -261,13 +262,13 @@ class MineReaderTest {
                   v:
                     steps:
                       - { fill: cube }
-                      - { fill: cube, pattern: stone, blocks: [ { block: stone, chance: 1 } ] }
+                      - { fill: cube, pattern: stone, blocks: [ { block: stone, weight: 1 } ] }
                       - { fill: dome, pattern: stone }
-                      - { fill: cube, blocks: [ { block: stone, chance: 0 } ] }
+                      - { fill: cube, blocks: [ { block: stone, weight: 0 } ] }
                 """);
         assertProblem(problems, "variants.v.steps[0]: needs blocks or pattern");
         assertProblem(problems, "variants.v.steps[1]: has both blocks and pattern");
-        assertProblem(problems, "variants.v.steps[3].blocks[0].chance: must be greater than 0");
+        assertProblem(problems, "variants.v.steps[3].blocks[0].weight: must be greater than 0");
         assertTrue(problems.stream().noneMatch(p -> p.startsWith("variants.v.steps[2]")), problems::toString);
     }
 

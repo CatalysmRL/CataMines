@@ -39,7 +39,7 @@ class MineRegistryTest {
                   main:
                     steps:
                       - fill: main
-                        blocks: [ { block: stone, chance: 1 } ]
+                        blocks: [ { block: stone, weight: 1 } ]
                 """, name);
     }
 

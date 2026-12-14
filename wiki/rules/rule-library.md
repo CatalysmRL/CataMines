@@ -58,7 +58,7 @@ on-break:
 - Lines after a delay see the mine as it is then: `<mine.remaining>` has changed, and `@playersNearMine` finds whoever
   is near by then. The block placeholders keep the broken block.
 - What's waiting is dropped if the player leaves, the mine is deleted or `/cm reload` runs.
-- `canceldrops` can't come after a delay.
+- `cancel` and `canceldrops` can't come after a delay.
 
 ## Repeats
 

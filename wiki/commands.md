@@ -11,19 +11,19 @@ takes.
 | `/cm gui [mine]` | Opens the menus (`/cm menu`). |
 | `/cm list` | Lists all mines. |
 | `/cm info <mine>` | Shows a mine's regions, variants, reset conditions, blocks left and problems. |
-| `/cm create <mine> [schematic]` | Creates a mine from your WorldEdit selection, or from a schematic where you stand. |
+| `/cm create <mine> [clipboard\|schematic]` | Creates a mine from your WorldEdit selection, or from your clipboard or a [schematic](mines.md#schematics). |
 | `/cm delete <mine>` | Deletes a mine. |
 | `/cm rename <mine> <new-name>` | Renames a mine. |
 | `/cm displayname <mine> <display name>` | Sets the name shown in messages and menus. |
-| `/cm set <mine[:variant[:region]]> <block> [chance]` | Adds a block or changes its chance. |
+| `/cm set <mine[:variant[:region]]> <block> [weight]` | Adds a block or changes its weight (how common it is compared to the others, default 100). |
 | `/cm unset <mine[:variant[:region]]> <block>` | Removes a block. |
 | `/cm pattern <mine[:variant[:region]]> <pattern>` | Fills a step with a WorldEdit pattern. |
-| `/cm region add <mine> <name> [schematic]` | Adds a region: your selection, or the schematic placed where you stand. |
+| `/cm region add <mine> <name> [clipboard\|schematic]` | Adds a region: your selection, your clipboard or a [schematic](mines.md#schematics). |
 | `/cm region remove <mine:region>` | Removes a region no step uses. |
 | `/cm redefine <mine[:region]>` | Moves a region to your WorldEdit selection. |
 | `/cm reset <mine>` | Resets a mine. |
 | `/cm timer <mine> <time\|off>` | Resets the mine this often: `10m`, `1h30m`, or `90` for seconds (`/cm delay`). |
-| `/cm resetpercentage <mine> <percentage\|off>` | Resets the mine when this many percent of its blocks are left. |
+| `/cm remaining <mine> <amount\|off>` | Resets the mine once this many blocks or fewer are left: a percent (`25%`) or a number of blocks (`100`, `0` = fully mined). The old name `/cm resetpercentage` works too. |
 | `/cm teleport <mine> [player]` | Teleports you or a player to the top of a mine (`/cm tp`). |
 | `/cm item <save\|give\|list\|delete> [name]` | The [item library](drops.md#item-library). |
 | `/cm reload [mine]` | Reloads mine files, `config.yml`, `items.yml`, `rules.yml` and the language files. |

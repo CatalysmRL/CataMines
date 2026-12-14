@@ -13,7 +13,7 @@ you can also edit them by hand and load the changes with `/cm reload <mine>`.
 | **Region** | An area: any WorldEdit selection, or a schematic. A mine can have several. |
 | **Variant** | One possible outcome of a reset. Each reset picks one (by default by weight) and runs its steps. |
 | **Step** | "Fill this region with these blocks." Steps run in order; later steps overwrite earlier ones where regions overlap. |
-| **Block list** | The blocks of a step with their chances, see [Blocks](blocks.md). |
+| **Block list** | The blocks of a step with their weights, see [Blocks](blocks.md). |
 
 A simple mine has one region, one variant and one step. Here's one with a rare jackpot variant:
 
@@ -40,25 +40,25 @@ variants:
     steps:
       - fill: cube
         blocks:
-          - { block: stone, chance: 65 }
-          - { block: diamond_ore, chance: 35 }
+          - { block: stone, weight: 65 }
+          - { block: diamond_ore, weight: 35 }
   jackpot:
     weight: 10
     steps:
       - fill: cube
         blocks:
-          - { block: stone, chance: 65 }
-          - { block: diamond_ore, chance: 35 }
+          - { block: stone, weight: 65 }
+          - { block: diamond_ore, weight: 35 }
       - fill: center
         blocks:
           - block: diamond_block
-            chance: 100
+            weight: 100
             on-break:
               - message{m="&bYou found a rare diamond block!"} @trigger
 
 reset:
   timer: 10m
-  remaining-below: 25%
+  remaining: 25%
 ```
 
 ## Mine
@@ -90,13 +90,29 @@ also has a `world`.
 | `convex` | `points: [[x, y, z], ...]` |
 | `schematic` | `file` (in `plugins/CataMines/schematics/`), `origin`, optional `rotate: 0/90/180/270` |
 
-Add regions with `/cm region add <mine> <name> [schematic]` (your selection, or the schematic placed where you
-stand), move one to your selection with `/cm redefine <mine:region>` and remove one with
+Add regions with `/cm region add <mine> <name> [clipboard|schematic]` (your selection, or a
+[schematic](#schematics)), move one to your selection with `/cm redefine <mine:region>` and remove one with
 `/cm region remove <mine:region>`. The **Regions** menu does the same.
 
-**Schematics.** A step on a schematic region without blocks pastes the schematic as it is. With a block list or a
-pattern, it fills only the schematic's shape (its non-air blocks) instead, so a dome or a statue can refill with
-ores.
+### Schematics
+
+A schematic region is a build that the mine pastes: a dome, a statue, a whole themed mine. A step on it without
+blocks pastes the schematic as it is. With a block list or a pattern, it fills only the schematic's shape (its
+non-air blocks) instead, so a statue can refill with ores.
+
+The easiest way to make one is your WorldEdit clipboard:
+
+1. Copy the build with `//copy`. Where you stand while copying matters, like for `//paste`.
+2. Stand where it should go (the same spot to keep it where it is) and run `/cm create <mine> clipboard`, or
+   `/cm region add <mine> <name> clipboard` for an extra region. In the **Regions** menu, **New region** has a
+   **[Use clipboard]** button.
+
+The clipboard is saved as `plugins/CataMines/schematics/<name>.schem` and placed where `//paste` would put it. If
+you turned it with `//rotate`, the region keeps that turn.
+
+Instead of `clipboard`, you can name a schematic file: one in `plugins/CataMines/schematics/`, or one saved with
+WorldEdit's `//schem save` (it's copied over). Tab completion lists them. Turn a schematic region in steps of 90
+degrees with right click in the **Regions** menu, and move it to where you stand with `/cm redefine <mine:region>`.
 
 ## Variants
 
@@ -144,11 +160,16 @@ How `variants-roll` and `steps-roll` pick:
 ```yaml
 reset:
   timer: 10m              # s, m, h, d, like 1h30m
-  remaining-below: 25%    # of the blocks
+  remaining: 25%          # or a number of blocks, like 100
 ```
 
-Whichever comes first resets the mine. Without either, the mine only resets by command (`/cm reset`). Set them with
-`/cm timer <mine> <time|off>` and `/cm resetpercentage <mine> <percentage|off>`, or in the **Reset conditions** menu.
+Whichever comes first resets the mine. Without either, the mine only resets by command (`/cm reset`).
+
+`remaining` resets the mine once that many blocks or fewer are left: a percent of the mine (`25%`) or a number of
+blocks (`100`). `remaining: 0` resets it as soon as the last block is mined.
+
+Set them with `/cm timer <mine> <time|off>` and `/cm remaining <mine> <amount|off>`, or in the **Reset conditions**
+menu.
 
 The blocks left are counted on each reset and go down with every block a player breaks. Blocks players placed
 don't count.

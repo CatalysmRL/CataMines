@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.model.yaml;
 
 import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.LibraryRule;
 import me.catalysmrl.catamines.model.MineDefaults;
@@ -44,12 +45,12 @@ public final class MineReader {
             "variants", "variants-roll", "reset", "settings");
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "icon", "steps", "steps-roll");
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "replace");
-    private static final Set<String> BLOCK_KEYS = Set.of("block", "chance", "drops", "match-by", "hardness", "hits");
+    private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits");
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
     private static final Set<String> DROP_KEYS = Set.of("item", "amount", "chance", "fortune", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
     private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "else", "final", "at", "every", "cooldown");
-    private static final Set<String> RESET_KEYS = Set.of("timer", "remaining-below");
+    private static final Set<String> RESET_KEYS = Set.of("timer", "remaining", "remaining-below");
     private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
             "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text",
             "countdown", "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied",
@@ -541,9 +542,13 @@ public final class MineReader {
         String block = string(map, "block", path, null);
         if (block != null && block.isBlank())
             problem(path + ".block", "is empty");
-        Double chance = number(map, "chance", path, null);
-        if (chance != null && chance <= 0)
-            problem(path + ".chance", "must be greater than 0");
+        // chance is what early v3 builds wrote; it's read as weight and saved as that
+        String weightKey = map.containsKey("weight") || !map.containsKey("chance") ? "weight" : "chance";
+        if (map.containsKey("weight") && map.containsKey("chance"))
+            problem(path + ".chance", "use only weight (chance is its old name)");
+        Double weight = number(map, weightKey, path, null);
+        if (weight != null && weight <= 0)
+            problem(path + "." + weightKey, "must be greater than 0");
         Triggers triggers = triggers(map, path, Triggers.Level.BLOCK);
         Drops drops = map.containsKey("drops") ? drops(map.get("drops"), path + ".drops") : Drops.NONE;
         BlockEntry.MatchBy matchBy = choice(map, "match-by", path, BlockEntry.MatchBy.class, BlockEntry.MatchBy.TYPE);
@@ -559,8 +564,8 @@ public final class MineReader {
         }
         if (hits != null && hits == 1 && !triggers.get("hit").isEmpty())
             problem(path + ".on-hit", "only runs for blocks with hits: 2 or more (the last hit is on-break)");
-        return block == null || chance == null || drops == null || matchBy == null || hardness == null || hits == null
-                ? null : new BlockEntry(block, chance, triggers, drops, matchBy, hardness, hits);
+        return block == null || weight == null || drops == null || matchBy == null || hardness == null || hits == null
+                ? null : new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits);
     }
 
     /**
@@ -649,27 +654,17 @@ public final class MineReader {
                 timer = parsed.get();
         }
 
-        Double remainingBelow = null;
-        if (map.containsKey("remaining-below")) {
-            Object raw = map.get("remaining-below");
-            Double parsed = raw instanceof Number n ? Double.valueOf(n.doubleValue()) : parsePercent(String.valueOf(raw));
-            if (parsed == null || parsed <= 0 || parsed >= 100)
-                problem(path + ".remaining-below", "'" + raw + "' must be a percentage between 0% and 100%");
-            else
-                remainingBelow = parsed;
+        BlocksLeft remaining = null;
+        // remaining-below is what early v3 builds wrote; it's read as remaining and saved as that
+        String key = map.containsKey("remaining") ? "remaining" : "remaining-below";
+        if (map.containsKey(key)) {
+            Object raw = map.get(key);
+            remaining = BlocksLeft.parse(raw);
+            if (remaining == null)
+                problem(path + "." + key, "'" + raw + "' must be a percent from 0% to 99% (like 25%) or a number of "
+                        + "blocks (like 100)");
         }
-        return new ResetConditions(timer, remainingBelow);
-    }
-
-    private static @Nullable Double parsePercent(String raw) {
-        String s = raw.trim();
-        if (s.endsWith("%"))
-            s = s.substring(0, s.length() - 1).trim();
-        try {
-            return Double.parseDouble(s);
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return new ResetConditions(timer, remaining);
     }
 
     // ---- Triggers and rules ----
@@ -707,7 +702,7 @@ public final class MineReader {
             }
             switch (timing) {
                 case BEFORE_RESET -> problem(path, "warning rules need 'at:' (when to warn) and 'do:'");
-                case PERCENT -> problem(path, "remaining rules need 'at:' (like [50%, 10%]) and 'do:'");
+                case BLOCKS_LEFT -> problem(path, "remaining rules need 'at:' (like [50%, 100, 0]) and 'do:'");
                 case EVERY -> problem(path, "timer rules need 'every:' (like 30s) and 'do:'");
                 case NONE -> {
                     return Triggers.Rule.shorthand(line);
@@ -721,14 +716,14 @@ public final class MineReader {
         checkKeys(map, path, RULE_KEYS, false);
 
         List<Duration> at = List.of();
-        List<Double> atPercent = List.of();
-        if (timing == Triggers.Timing.BEFORE_RESET || timing == Triggers.Timing.PERCENT) {
-            boolean percent = timing == Triggers.Timing.PERCENT;
+        List<BlocksLeft> atLeft = List.of();
+        if (timing == Triggers.Timing.BEFORE_RESET || timing == Triggers.Timing.BLOCKS_LEFT) {
+            boolean percent = timing == Triggers.Timing.BLOCKS_LEFT;
             if (!map.containsKey("at"))
-                problem(path + ".at", percent ? "is required (percents of blocks left, like [50%, 10%, 0%])"
+                problem(path + ".at", percent ? "is required (blocks left, as percents or numbers of blocks, like [50%, 100, 0])"
                         : "is required for warnings (like [60s, 10s, 5s])");
             else if (percent)
-                atPercent = percents(map.get("at"), path + ".at");
+                atLeft = blocksLeft(map.get("at"), path + ".at");
             else
                 at = durations(map.get("at"), path + ".at");
         } else if (map.containsKey("at")) {
@@ -774,28 +769,28 @@ public final class MineReader {
         }
 
         if (conditions == null || actions == null || elseActions == null || isFinal == null || at == null
-                || atPercent == null)
+                || atLeft == null)
             return null;
-        return new Triggers.Rule(match, conditions, actions, elseActions, isFinal, at, atPercent, every, cooldown,
+        return new Triggers.Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown,
                 false);
     }
 
     /** A percent or a list of them, 0-99: {@code 50%} or {@code [50%, 10, 0%]}. Highest first. */
-    private @Nullable List<Double> percents(Object value, String path) {
+    private @Nullable List<BlocksLeft> blocksLeft(Object value, String path) {
         List<?> raw = value instanceof List<?> l ? l : List.of(value);
-        java.util.TreeSet<Double> result = new java.util.TreeSet<>(java.util.Comparator.reverseOrder());
+        java.util.TreeSet<BlocksLeft> result = new java.util.TreeSet<>(BlocksLeft.ORDER);
         for (int i = 0; i < raw.size(); i++) {
             Object entry = raw.get(i);
             String entryPath = value instanceof List<?> ? path + "[" + i + "]" : path;
-            Double parsed = entry instanceof Number n ? Double.valueOf(n.doubleValue()) : parsePercent(String.valueOf(entry));
-            if (parsed == null || parsed < 0 || parsed >= 100) {
-                problem(entryPath, "'" + entry + "' isn't a percent from 0% to 99%");
+            BlocksLeft parsed = BlocksLeft.parse(entry);
+            if (parsed == null) {
+                problem(entryPath, "'" + entry + "' isn't a percent from 0% to 99% or a number of blocks");
                 return null;
             }
             result.add(parsed);
         }
         if (result.isEmpty())
-            problem(path, "needs at least one percent");
+            problem(path, "needs at least one amount");
         return List.copyOf(result);
     }
 

@@ -22,7 +22,7 @@ variants:
     steps:
       - fill: cube
         blocks: &glass
-          - { block: glass, chance: 100 }
+          - { block: glass, weight: 100 }
 
   jackpot:
     weight: 10
@@ -32,7 +32,7 @@ variants:
       - fill: center
         blocks:
           - block: diamond_block
-            chance: 100
+            weight: 100
             # Diamonds instead of the block (Fortune gives more), the block itself only with Silk Touch
             drops:
               - item: diamond
@@ -52,7 +52,7 @@ variants:
 
 reset:
   timer: 10m
-  remaining-below: 25%
+  remaining: 25%
 
 settings:
   reset-teleport: top

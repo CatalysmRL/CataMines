@@ -1,7 +1,6 @@
 package me.catalysmrl.catamines.commands.mine;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -22,16 +21,12 @@ import me.catalysmrl.catamines.model.yaml.MineReader;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.utils.undo.UndoManager;
 import me.catalysmrl.catamines.worldedit.Regions;
-import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.File;
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Level;
 
@@ -53,24 +48,10 @@ public class CreateCommand extends SubCommand {
                 .executes(ctx -> create(ctx, null))
                 .then(argument("schematic", StringArgumentType.string())
                         .suggests((ctx, builder) -> {
-                            String partial = builder.getRemainingLowerCase();
-                            schematicFiles().stream()
-                                    .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(partial))
-                                    .map(name -> name.chars().allMatch(c -> StringReader.isAllowedInUnquotedString((char) c))
-                                            ? name : '"' + name + '"')
-                                    .forEach(builder::suggest);
+                            Schematics.suggest(plugin, ctx.getSource().getSender(), builder);
                             return builder.buildFuture();
                         })
                         .executes(ctx -> create(ctx, StringArgumentType.getString(ctx, "schematic")))));
-    }
-
-    private File schematicsDir() {
-        return new File(plugin.getDataFolder(), "schematics");
-    }
-
-    private List<String> schematicFiles() {
-        File[] files = schematicsDir().listFiles(File::isFile);
-        return files == null ? List.of() : Arrays.stream(files).map(File::getName).sorted().toList();
     }
 
     private int create(CommandContext<CommandSourceStack> ctx, @Nullable String schematic) throws CommandSyntaxException {
@@ -94,11 +75,7 @@ public class CreateCommand extends SubCommand {
             }
             content = new Step.Blocks(List.of());
         } else {
-            if (!new File(schematicsDir(), schematic).isFile())
-                throw fail(player, Message.CREATE_INVALID_SCHEMATIC, schematic);
-            Location at = player.getLocation();
-            region = new RegionDefinition.Schematic(at.getWorld().getName(), schematic,
-                    new RegionDefinition.Vec3(at.getBlockX(), at.getBlockY(), at.getBlockZ()), 0);
+            region = Schematics.region(plugin, player, schematic, name);
             content = new Step.Schematic();
         }
 

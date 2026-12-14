@@ -116,7 +116,7 @@ public final class RuleDispatcher {
             return;
         Block block = event.getBlockPlaced();
         RuleEvaluator.run(rules, new RuleContext(PLACE, mine, compiled, firstVariant(plan), event.getPlayer(),
-                block.getLocation(), BukkitAdapter.asBlockType(block.getType()).id(), null, Map.of()));
+                block.getLocation(), BukkitAdapter.asBlockType(block.getType()).id(), event, Map.of()));
     }
 
     /** {@code on-enter} or {@code on-leave}: a player walked or teleported into or out of the mine. */
@@ -129,14 +129,15 @@ public final class RuleDispatcher {
     }
 
     /**
-     * A break took the blocks left from {@code before} to {@code after} percent: runs the {@code on-remaining}
-     * rules with a percent in between.
+     * A break took the blocks left from {@code before} ({@code beforePercent}) to {@code after}: runs the
+     * {@code on-remaining} rules with an amount it reached.
      */
-    public static void fireRemaining(BlockBreakEvent event, Mine mine, CompiledMine compiled, double before,
-            double after) {
+    public static void fireRemaining(BlockBreakEvent event, Mine mine, CompiledMine compiled, long before,
+            double beforePercent, long after, double afterPercent) {
         ResetPlan plan = mine.currentPlan();
         List<CompiledRule> rules = compiled.rules().forPlan(REMAINING, plan).stream()
-                .filter(rule -> rule.atPercent().stream().anyMatch(p -> before > p && after <= p))
+                .filter(rule -> rule.atLeft().stream()
+                        .anyMatch(amount -> amount.crossed(before, beforePercent, after, afterPercent)))
                 .toList();
         if (rules.isEmpty())
             return;

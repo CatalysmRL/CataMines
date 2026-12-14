@@ -19,7 +19,8 @@ import java.util.Optional;
 
 /**
  * A mine's regions. Adding one or moving one to a new place uses your WorldEdit selection: the menu closes and chat
- * offers [Confirm], which runs {@code /cm region add} or {@code /cm redefine} once you've selected the area. Q
+ * offers [Confirm], which runs {@code /cm region add} or {@code /cm redefine} once you've selected the area (a new
+ * region can also be your clipboard, [Use clipboard]). Q
  * removes a region no step uses ({@code /cm region remove}).
  */
 public final class RegionsMenu extends PagedMenu<String> {
@@ -123,6 +124,13 @@ public final class RegionsMenu extends PagedMenu<String> {
                 .clickEvent(ClickEvent.runCommand("/catamines " + command));
         Component back = Message.GUI_BUTTON_BACK.component(player)
                 .clickEvent(ClickEvent.runCommand("/catamines gui " + mine));
-        prompt.send(player, region, confirm, back);
+        if (prompt == Message.GUI_SELECT_NEW_REGION) {
+            // A new region can also be the clipboard, pasted where the player stands
+            Component clipboard = Message.GUI_BUTTON_CLIPBOARD.component(player)
+                    .clickEvent(ClickEvent.runCommand("/catamines " + command + " clipboard"));
+            prompt.send(player, region, confirm, clipboard, back);
+        } else {
+            prompt.send(player, region, confirm, back);
+        }
     }
 }

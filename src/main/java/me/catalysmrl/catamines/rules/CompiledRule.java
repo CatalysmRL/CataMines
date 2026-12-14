@@ -3,6 +3,7 @@ package me.catalysmrl.catamines.rules;
 import com.sk89q.worldedit.function.mask.Mask;
 import com.sk89q.worldedit.math.BlockVector3;
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
 import org.jetbrains.annotations.Nullable;
 
@@ -65,7 +66,7 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
     private final List<Line> elseLines;
     private final boolean isFinal;
     private final List<Long> atSeconds;
-    private final List<Double> atPercent;
+    private final List<BlocksLeft> atLeft;
     private final long everySeconds;
     private final long cooldownMillis;
     private final Logger logger;
@@ -73,8 +74,8 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
     /** @param id where the rule is in the mine file, for its cooldown */
     CompiledRule(String id, @Nullable Mask match, List<Condition> conditions, List<Line> lines, List<Line> elseLines,
             boolean isFinal,
-            List<Long> atSeconds, List<Double> atPercent, long everySeconds, long cooldownMillis, Logger logger) {
-        this.atPercent = List.copyOf(atPercent);
+            List<Long> atSeconds, List<BlocksLeft> atLeft, long everySeconds, long cooldownMillis, Logger logger) {
+        this.atLeft = List.copyOf(atLeft);
         this.everySeconds = everySeconds;
         this.id = id;
         this.cooldownMillis = cooldownMillis;
@@ -92,9 +93,9 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
         return atSeconds;
     }
 
-    /** {@code on-remaining} only: percents of blocks left at which this rule fires, highest first. */
-    public List<Double> atPercent() {
-        return atPercent;
+    /** {@code on-remaining} only: the blocks left (percents or counts) at which this rule fires. */
+    public List<BlocksLeft> atLeft() {
+        return atLeft;
     }
 
     /** {@code on-timer} only: how often this rule fires, in seconds. */
