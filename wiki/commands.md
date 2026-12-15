@@ -28,6 +28,7 @@ takes.
 | `/cm teleport <mine> [player]` | Teleports you or a player to the top of a mine (`/cm tp`). |
 | `/cm item <save\|give\|list\|delete> [name]` | The [item library](drops.md#item-library). |
 | `/cm reload [mine]` | Reloads mine files, `config.yml`, `items.yml`, `rules.yml` and the language files. |
+| `/cm version` | Shows the versions of CataMines, the server, WorldEdit, Java and the plugins CataMines works with. Click the last line to copy them all, then paste them into a bug report. |
 | `/cm undo`, `/cm redo` | Undoes or redoes your last change, from commands or the menus. |
 | `/cm confirm` | Confirms a change to many mines at once. |
 

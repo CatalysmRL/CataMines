@@ -48,6 +48,7 @@ public final class CataCommand {
                 new WorldGuardCommand(plugin),
                 new GuiCommand(plugin),
                 new ReloadCommand(plugin),
+                new me.catalysmrl.catamines.commands.generic.VersionCommand(plugin),
                 new ItemCommand(plugin),
                 new ConfirmCommand(plugin),
                 new UndoCommand(plugin),

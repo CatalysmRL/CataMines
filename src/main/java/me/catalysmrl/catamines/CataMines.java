@@ -48,6 +48,7 @@ public final class CataMines extends JavaPlugin {
     private ResetScheduler resetScheduler;
     private @org.jetbrains.annotations.Nullable me.catalysmrl.catamines.worldguard.MineRegions mineRegions;
     private CataCommand cataCommand;
+    private me.catalysmrl.catamines.utils.UpdateChecker updateChecker;
 
     @Override
     public void onLoad() {
@@ -138,7 +139,8 @@ public final class CataMines extends JavaPlugin {
             new CataMinePlaceHolders(this).register();
 
         setupMetrics();
-        new me.catalysmrl.catamines.utils.UpdateChecker(this).start();
+        updateChecker = new me.catalysmrl.catamines.utils.UpdateChecker(this);
+        updateChecker.start();
     }
 
     @Override
@@ -173,6 +175,10 @@ public final class CataMines extends JavaPlugin {
         metrics.addCustomChart(new SimplePie("we_implementation",
                 () -> CompatibilityProvider.isFaweEnabled() ? "FastAsyncWorldEdit" : "WorldEdit"));
         metrics.addCustomChart(new SingleLineChart("mines", () -> mineRegistry.all().size()));
+    }
+
+    public me.catalysmrl.catamines.utils.@org.jetbrains.annotations.Nullable UpdateChecker getUpdateChecker() {
+        return updateChecker;
     }
 
     public MineRegistry getMineRegistry() {

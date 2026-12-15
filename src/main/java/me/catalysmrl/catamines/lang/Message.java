@@ -64,6 +64,11 @@ public final class Message {
     public static final Message RELOAD_ITEMS = of("command.reload.items");
     public static final Message RELOAD_RULES = of("command.reload.rules");
     public static final Message RELOAD_LANG = of("command.reload.lang");
+    public static final Message VERSION_HEADER = of("command.version.header");
+    public static final Message VERSION_LINE = of("command.version.line", "name", "value");
+    public static final Message VERSION_COPY = of("command.version.copy");
+    public static final Message VERSION_DESCRIPTION = of("command.version.description");
+    public static final Message VERSION_USAGE = of("command.version.usage");
     public static final Message RELOAD_DESCRIPTION = of("command.reload.description");
     public static final Message RELOAD_USAGE = of("command.reload.usage");
 

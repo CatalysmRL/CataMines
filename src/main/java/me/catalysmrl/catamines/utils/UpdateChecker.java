@@ -43,6 +43,11 @@ public final class UpdateChecker implements Listener {
         this.current = plugin.getPluginMeta().getVersion();
     }
 
+    /** The newer version found, or null. */
+    public @Nullable String newer() {
+        return newer;
+    }
+
     public void start() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getServer().getScheduler().runTaskTimerAsynchronously(plugin, this::check, 20L * 5, TWELVE_HOURS);

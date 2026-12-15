@@ -55,3 +55,9 @@ Yes. Give the per-mine permissions, like `catamines.set.gold`, `catamines.reset.
 ## How do I undo a mistake?
 
 `/cm undo`. It works for changes from commands and the menus, including deleting a mine.
+
+## I found a bug
+
+Report it on [GitHub](https://github.com/CatalysmRL/CataMines/issues). Run `/cm version`, click the last line to
+copy the versions, and paste them into the report, with what you did and what happened (and errors from the console,
+if any).

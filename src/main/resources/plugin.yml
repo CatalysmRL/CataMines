@@ -38,6 +38,7 @@ permissions:
       catamines.gui: true
       catamines.settings: true
       catamines.reload: true
+      catamines.version: true
       catamines.item: true
       catamines.confirm: true
       catamines.undo: true
@@ -117,6 +118,9 @@ permissions:
     default: op
   catamines.reload:
     description: Lets you reload all mine files.
+    default: op
+  catamines.version:
+    description: Lets you see the versions of CataMines, the server and WorldEdit.
     default: op
   catamines.item:
     description: Lets you save, give and delete library items.

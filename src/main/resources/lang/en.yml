@@ -75,6 +75,13 @@ command:
     description: "Lists all mines."
     usage: "/cm list"
 
+  version:
+    header: "<dark_gray><strikethrough>-------------</strikethrough> <gold>CataMines versions <dark_gray><strikethrough>-------------"
+    line: "<gray><name>: <white><value>"
+    copy: "<aqua><u><hover:show_text:'<gray>Copies these lines, to paste them into a bug report'>Click to copy</hover></u>"
+    description: "Shows the versions of CataMines, the server, WorldEdit and Java, for bug reports."
+    usage: "/cm version"
+
   reload:
     success: "<prefix> <green>Reloaded <aqua><count> <green><count:mine:mines> without problems."
     problems: "<prefix> <gray>Reloaded <aqua><count> <gray><count:mine:mines>. <red><files> <files:'file has':'files have'> problems:"
