@@ -15,6 +15,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.utils.ItemDrops;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -109,7 +110,7 @@ public class ItemCommand extends SubCommand {
             stack.setAmount(Math.min(left, Math.max(1, item.getMaxStackSize())));
             left -= stack.getAmount();
             target.getInventory().addItem(stack).values()
-                    .forEach(leftover -> target.getWorld().dropItemNaturally(target.getLocation(), leftover));
+                    .forEach(leftover -> ItemDrops.drop(target.getLocation(), leftover));
         }
         Message.ITEM_GIVEN.send(sender(ctx), amount, name, target.getName());
         return Command.SINGLE_SUCCESS;

@@ -6,6 +6,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
+import me.catalysmrl.catamines.utils.ItemDrops;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -154,7 +155,7 @@ public final class BuiltInComponents {
                     return;
                 ItemStack item = item(ctx, target, args);
                 player.getInventory().addItem(item).values()
-                        .forEach(leftover -> player.getWorld().dropItemNaturally(player.getLocation(), leftover));
+                        .forEach(leftover -> ItemDrops.drop(player.getLocation(), leftover));
             }
 
             @Override
@@ -169,7 +170,7 @@ public final class BuiltInComponents {
                 // For players: where the event happened (the broken block), not at the player. For places
                 // (@randomInMine, @ring, ...): there.
                 Location at = target.player() == null ? target.location() : EffectComponents.origin(ctx);
-                at.getWorld().dropItemNaturally(at, item(ctx, target, args));
+                ItemDrops.drop(at, item(ctx, target, args));
             }
 
             @Override

@@ -18,6 +18,7 @@ import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.rules.CompiledRules;
 import me.catalysmrl.catamines.worldedit.BlockMatcher;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
+import me.catalysmrl.catamines.utils.ItemDrops;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -261,9 +262,9 @@ public final class MineListener implements Listener {
             for (ItemStack item : rolled.stream().flatMap(r -> r.stacks().stream()).toList()) {
                 if (toInventory && player.isOnline()) {
                     player.getInventory().addItem(item).values()
-                            .forEach(leftover -> block.getWorld().dropItemNaturally(at, leftover));
+                            .forEach(leftover -> ItemDrops.drop(at, leftover));
                 } else {
-                    block.getWorld().dropItemNaturally(at, item);
+                    ItemDrops.drop(at, item);
                 }
             }
             // on-drop rules, once the items are out
