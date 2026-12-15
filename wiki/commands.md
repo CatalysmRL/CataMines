@@ -53,6 +53,7 @@ Every command has the permission `catamines.<command>`, like `catamines.reset`. 
 | `catamines.admin` | Use `*` to target every mine at once. |
 | `catamines.gui` | Open the menus. Changes in them need the permission of the matching command. |
 | `catamines.settings` | Change mine settings in the menus. |
+| `catamines.updates` | Hear about new CataMines versions when joining (turn the check off with `update-check: false` in `config.yml`). |
 
 The others default to operators.
 

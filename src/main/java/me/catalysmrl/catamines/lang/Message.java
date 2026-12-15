@@ -51,6 +51,7 @@ public final class Message {
     public static final Message LIST_USAGE = of("command.list.usage");
 
     public static final Message RELOAD_SUCCESS = of("command.reload.success", "count");
+    public static final Message UPDATE_AVAILABLE = of("update.available", "version", "current");
     public static final Message RELOAD_PROBLEMS = of("command.reload.problems", "count", "files");
     public static final Message RELOAD_SUSPENDED = of("command.reload.suspended", "mine");
     public static final Message RELOAD_BROKEN = of("command.reload.broken", "mine");

@@ -19,6 +19,9 @@ mine:
   countdown: "<green><time>"
   hit: "<bar> <gray><hp>/<max-hp>"
 
+update:
+  available: "<prefix> <gray>CataMines <green><version><gray> is out, you have <current>. <click:open_url:'https://modrinth.com/plugin/catamines/versions'><hover:show_text:'<gray>Open Modrinth'><aqua><u>Download</u></hover></click>"
+
 time:
   short:
     day: "d"

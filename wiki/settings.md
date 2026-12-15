@@ -79,6 +79,7 @@ made on the next start or `/cm reload`.
 language: en                # or auto: each player's own language, when there's a file for it
 reset-ms-per-tick: 10       # only without FastAsyncWorldEdit: how much of each tick resets may use
 track-placed-blocks: true   # blocks players place give no rewards when broken again
+update-check: true          # tells the console and players with catamines.updates about new versions
 
 worldguard:                 # what /cm worldguard gives a mine's region, see Integrations
   priority: 10

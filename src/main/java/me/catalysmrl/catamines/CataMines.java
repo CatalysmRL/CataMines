@@ -138,6 +138,7 @@ public final class CataMines extends JavaPlugin {
             new CataMinePlaceHolders(this).register();
 
         setupMetrics();
+        new me.catalysmrl.catamines.utils.UpdateChecker(this).start();
     }
 
     @Override

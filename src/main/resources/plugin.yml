@@ -42,6 +42,10 @@ permissions:
       catamines.confirm: true
       catamines.undo: true
       catamines.redo: true
+      catamines.updates: true
+  catamines.updates:
+    description: Tells you when you join that a new CataMines version is out.
+    default: op
   catamines.admin:
     description: Lets you target every mine at once with *.
     default: op

@@ -9,6 +9,9 @@ reset-ms-per-tick: 10
 # true: blocks players place in a mine give no rewards, rules or drops when broken. false: they count like mine blocks.
 track-placed-blocks: true
 
+# Tells the console and players with catamines.updates (operators) when a new version is out on Modrinth.
+update-check: true
+
 # /cm worldguard <mine>: the WorldGuard region it creates, so players can mine there. Afterwards, change a
 # region with /rg flag like any other (its name is catamines_<mine>_<region>).
 worldguard:
