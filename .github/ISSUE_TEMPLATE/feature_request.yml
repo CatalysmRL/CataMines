@@ -1,0 +1,17 @@
+name: Feature request
+description: An idea for something CataMines should do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the feature and what it would be used for on your server.
+    validations:
+      required: true
+
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it now?
+      description: A workaround you use today, if any (rules, other plugins, ...).

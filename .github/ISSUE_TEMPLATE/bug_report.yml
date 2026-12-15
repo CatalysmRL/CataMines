@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in CataMines doesn't work like it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please check the [FAQ](https://catalysmrl.github.io/CataMines/faq/) first.
+        For CataMines 2 (Spigot), only critical bugs are fixed.
+
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Run `/cm version` in game, click the last line to copy everything, and paste it here.
+      placeholder: |
+        CataMines: 3.0.0-beta.1
+        Server: Paper ...
+        WorldEdit: FastAsyncWorldEdit ...
+        Java: ...
+        Plugins: ...
+        Mines: ...
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced?
+      description: The steps or commands that lead to the bug.
+      placeholder: |
+        1. /cm create test
+        2. /cm set test diamond_ore
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: mine-file
+    attributes:
+      label: Mine file
+      description: If it's about a specific mine, paste its file from `plugins/CataMines/mines/`.
+      render: yaml
+
+  - type: textarea
+    id: errors
+    attributes:
+      label: Errors from the console
+      description: Anything from the console or `logs/latest.log` that mentions CataMines. For long logs, use a paste site like https://mclo.gs and link it.
+      render: text
