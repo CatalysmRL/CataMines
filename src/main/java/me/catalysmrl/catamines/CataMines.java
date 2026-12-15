@@ -17,6 +17,7 @@ import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.utils.placeholders.CataMinePlaceHolders;
 import org.bstats.bukkit.Metrics;
+import org.bstats.charts.AdvancedPie;
 import org.bstats.charts.SimplePie;
 import org.bstats.charts.SingleLineChart;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -25,7 +26,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 
 public final class CataMines extends JavaPlugin {
@@ -175,6 +178,45 @@ public final class CataMines extends JavaPlugin {
         metrics.addCustomChart(new SimplePie("we_implementation",
                 () -> CompatibilityProvider.isFaweEnabled() ? "FastAsyncWorldEdit" : "WorldEdit"));
         metrics.addCustomChart(new SingleLineChart("mines", () -> mineRegistry.all().size()));
+        // Only counts and names of features are sent, nothing about the mines themselves
+        metrics.addCustomChart(new SimplePie("mine_count",
+                () -> me.catalysmrl.catamines.runtime.FeatureUsage.countRange(mineRegistry.all().size())));
+        metrics.addCustomChart(new AdvancedPie("features", this::usedFeatures));
+        metrics.addCustomChart(new AdvancedPie("integrations", () -> {
+            Map<String, Integer> installed = new HashMap<>();
+            for (String name : List.of("PlaceholderAPI", "WorldGuard", "Vault", "Skript", "Multiverse-Core"))
+                if (getServer().getPluginManager().isPluginEnabled(name))
+                    installed.put(name, 1);
+            return installed;
+        }));
+        metrics.addCustomChart(new SimplePie("from_v2", () -> {
+            File[] backups = new File(getDataFolder(), "mines/v2-backup").listFiles();
+            return backups != null && backups.length > 0 ? "Yes" : "No";
+        }));
+        metrics.addCustomChart(new SimplePie("language",
+                () -> getConfig().getString("language", "en").toLowerCase(java.util.Locale.ROOT)));
+    }
+
+    /** Each feature the mines use, once (bStats adds them up over all servers). */
+    private Map<String, Integer> usedFeatures() {
+        List<me.catalysmrl.catamines.model.MineDefinition> definitions = mineRegistry.all().stream()
+                .map(me.catalysmrl.catamines.runtime.Mine::definition).toList();
+        Map<String, Integer> used = new HashMap<>();
+        for (String feature : me.catalysmrl.catamines.runtime.FeatureUsage.of(definitions))
+            used.put(feature, 1);
+        if (!ruleLibrary.names().isEmpty())
+            used.put("Rule library", 1);
+        if (!itemLibrary.names().isEmpty())
+            used.put("Item library", 1);
+        if (mineRegions != null) {
+            try {
+                if (definitions.stream().anyMatch(d -> !mineRegions.existing(d).isEmpty()))
+                    used.put("WorldGuard regions", 1);
+            } catch (RuntimeException ignored) {
+                // WorldGuard's regions weren't readable just now; counted next time
+            }
+        }
+        return used;
     }
 
     public me.catalysmrl.catamines.utils.@org.jetbrains.annotations.Nullable UpdateChecker getUpdateChecker() {

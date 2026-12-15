@@ -56,6 +56,13 @@ Yes. Give the per-mine permissions, like `catamines.set.gold`, `catamines.reset.
 
 `/cm undo`. It works for changes from commands and the menus, including deleting a mine.
 
+## What does CataMines send to bStats?
+
+Anonymous numbers for the [public statistics](https://bstats.org/plugin/bukkit/CataMines/12889): how many mines, which
+features and plugins are used (like "Rules" or "WorldGuard"), the `language` setting, and whether the mines came
+from CataMines 2. No mine names, blocks or other details of your mines. Turn it off for all plugins in
+`plugins/bStats/config.yml`.
+
 ## I found a bug
 
 Report it on [GitHub](https://github.com/CatalysmRL/CataMines/issues). Run `/cm version`, click the last line to
