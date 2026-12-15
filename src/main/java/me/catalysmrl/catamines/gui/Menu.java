@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Level;
 
 /**
@@ -32,6 +33,9 @@ public abstract class Menu implements InventoryHolder {
     public interface Click {
         void run(ClickType type);
     }
+
+    /** The menu each player opened last, for {@link #reopenLast}. Main thread only. */
+    private static final Map<UUID, Menu> LAST = new HashMap<>();
 
     protected final CataMines plugin;
     protected final Player player;
@@ -78,6 +82,38 @@ public abstract class Menu implements InventoryHolder {
         inventory = Bukkit.createInventory(this, size(), title());
         refresh();
         player.openInventory(inventory);
+        if (remembered())
+            LAST.put(player.getUniqueId(), this);
+    }
+
+    /** Whether {@code /cm gui} may bring this menu back later. Off for menus like confirmations. */
+    protected boolean remembered() {
+        return true;
+    }
+
+    /**
+     * Opens the menu the player had open last (since logging in). If its content is gone (a deleted rule, variant or
+     * mine), the nearest menu above it that still opens.
+     *
+     * @return whether a menu opened
+     */
+    public static boolean reopenLast(Player player) {
+        Menu menu = LAST.get(player.getUniqueId());
+        while (menu != null && menu.player == player) {
+            try {
+                menu.open();
+                return true;
+            } catch (RuntimeException e) {
+                // What it showed doesn't exist anymore
+                menu = menu.parent;
+            }
+        }
+        LAST.remove(player.getUniqueId());
+        return false;
+    }
+
+    static void forget(Player player) {
+        LAST.remove(player.getUniqueId());
     }
 
     /** Redraws everything, e.g. after a change. */

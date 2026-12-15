@@ -11,7 +11,6 @@ import me.catalysmrl.catamines.model.yaml.PercentPattern;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
@@ -116,8 +115,7 @@ final class StepEdits {
         }, () -> reopen(from));
         String current = current(step);
         if (current != null)
-            Message.GUI_LINE_CURRENT.send(player, Component.text(current)
-                    .clickEvent(ClickEvent.suggestCommand(current)));
+            ChatInput.showCurrent(player, current);
     }
 
     /**

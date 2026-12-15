@@ -42,7 +42,7 @@ At a player, sounds play only for them. At a [place](targeters.md#places), every
 |---|---|
 | `money` | `amount` (`a`): `10`, `2.5`, a random amount `5-20`, math like `"<var.mine.jackpot> * 0.1"`, or negative to take money. Needs Vault and an economy plugin |
 | `give` | `item` (`i`): like in `/give`, or `@name` from the [item library](../drops.md#item-library); `amount` (`a`): 1 to 6400, default 1. What doesn't fit drops at the player |
-| `drop` | `item` (`i`), `amount` (`a`): dropped at the broken block, or at the place |
+| `drop` | `item` (`i`), `amount` (`a`): dropped at the broken block, or at the place. `at=player` drops it at each target player's feet instead: `drop{item=diamond, at=player} @playersNearMine{d=5}` gives every player near the mine a diamond on the ground |
 | `canceldrops` | Nothing drops from the broken block: no vanilla drops and no [custom drops](../drops.md). In `on-break` |
 | `command` (`cmd`) | `c` (`cmd`, `command`): the command, with or without `/`; `as=console` (default) or `as=player` |
 

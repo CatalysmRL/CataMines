@@ -32,6 +32,11 @@ public final class ConfirmMenu extends Menu {
     }
 
     @Override
+    protected boolean remembered() {
+        return false;
+    }
+
+    @Override
     protected void draw() {
         set(0, Icons.item(Material.LIME_STAINED_GLASS_PANE, question, player, arg), type -> onConfirm.run());
         set(8, Icons.item(Material.RED_STAINED_GLASS_PANE, Icons.CANCEL, player), type -> parent.open());

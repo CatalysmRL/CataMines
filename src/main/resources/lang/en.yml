@@ -261,7 +261,7 @@ command:
     usage: "/cm teleport \\<mine> [player]"
 
   gui:
-    description: "Opens the mine menus."
+    description: "Opens the mine menus, where you left them."
     usage: "/cm gui [mine]"
 
 gui:

@@ -5,7 +5,6 @@ import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -108,8 +107,7 @@ public final class LinesMenu extends PagedMenu<Integer> {
                             list.set(index, answer.trim());
                     }));
                     // The current line, to paste into chat and edit
-                    Message.GUI_LINE_CURRENT.send(player, Component.text(line)
-                            .clickEvent(ClickEvent.suggestCommand(line)));
+                    ChatInput.showCurrent(player, line);
                 }
                 case SHIFT_LEFT -> move(index, -1);
                 case SHIFT_RIGHT -> move(index, 1);

@@ -667,7 +667,7 @@ on-warning:
 | Action | `sound` | `s` (sound id like `block.note_block.pling`, resource pack sounds work), `v` volume, `p` pitch (0.5-2); for a place it plays there for everyone nearby |
 | Action | `command` (`cmd`) | `c` (aliases `cmd`, `command`), `as=console\|player` (default console) |
 | Action | `give` | `item` (vanilla `/give` syntax, e.g. `diamond_sword[enchantments={sharpness:5}]`), `amount` |
-| Action | `drop` | `item`, `amount`; dropped at the block, or at the place for place targeters |
+| Action | `drop` | `item`, `amount`; dropped at the block, or at the place for place targeters. `at=player` drops at each target player's feet |
 | Action | `canceldrops` | none: no drops for this block, vanilla or custom (`on-break` only) |
 | Action | `cancel` (`cancelevent`) | none: the block isn't broken (`on-break`) or placed (`on-place`). Nothing drops and it doesn't count as mined. Actions before it in the rule have already run |
 | Action | `money` | `amount` (alias `a`): `10`, `2.5`, a random amount in a range `5-20`, or negative to take money. Needs Vault and an economy plugin (like EssentialsX) |

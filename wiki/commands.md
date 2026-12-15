@@ -8,7 +8,7 @@ takes.
 | Command | |
 |---|---|
 | `/cm help` | Lists the commands. |
-| `/cm gui [mine]` | Opens the menus (`/cm menu`). |
+| `/cm gui [mine]` | Opens the menus (`/cm menu`). Without a mine, you're back in the menu you had open last, so you can edit something, try it out and carry on where you were. |
 | `/cm list` | Lists all mines. |
 | `/cm info <mine>` | Shows a mine's regions, variants, reset conditions, blocks left and problems. |
 | `/cm create <mine> [clipboard\|schematic]` | Creates a mine from your WorldEdit selection, or from your clipboard or a [schematic](mines.md#schematics). |

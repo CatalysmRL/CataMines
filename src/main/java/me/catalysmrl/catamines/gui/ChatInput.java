@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.lang.Message;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -79,6 +80,12 @@ public final class ChatInput {
             }
         });
         return true;
+    }
+
+    /** Shows the current value. Clicking anywhere on the message puts it into the chat box to edit. */
+    public static void showCurrent(Player player, String current) {
+        for (Component line : Message.GUI_LINE_CURRENT.lines(player, Component.text(current)))
+            player.sendMessage(line.clickEvent(ClickEvent.suggestCommand(current)));
     }
 
     static void forget(Player player) {

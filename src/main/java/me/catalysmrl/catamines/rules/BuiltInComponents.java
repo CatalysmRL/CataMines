@@ -155,7 +155,7 @@ public final class BuiltInComponents {
                     return;
                 ItemStack item = item(ctx, target, args);
                 player.getInventory().addItem(item).values()
-                        .forEach(leftover -> ItemDrops.drop(player.getLocation(), leftover));
+                        .forEach(leftover -> ItemDrops.drop(player.getLocation().add(0, 0.5, 0), leftover));
             }
 
             @Override
@@ -167,15 +167,20 @@ public final class BuiltInComponents {
         registry.registerAction(new RuleComponents.Action() {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
-                // For players: where the event happened (the broken block), not at the player. For places
-                // (@randomInMine, @ring, ...): there.
-                Location at = target.player() == null ? target.location() : EffectComponents.origin(ctx);
+                // For players: where the event happened (the broken block), or with at=player at their feet. For
+                // places (@randomInMine, @ring, ...): there.
+                Location at = target.player() == null ? target.location()
+                        : "player".equalsIgnoreCase(args.raw("at")) ? target.player().getLocation().add(0, 0.5, 0)
+                        : EffectComponents.origin(ctx);
                 ItemDrops.drop(at, item(ctx, target, args));
             }
 
             @Override
             public void validate(Args args) {
-                validateItem(args);
+                validateItem(args, "at");
+                String at = args.raw("at");
+                if (at != null && !at.equalsIgnoreCase("origin") && !at.equalsIgnoreCase("player"))
+                    throw new IllegalArgumentException("at must be origin or player, not '" + at + "'");
             }
         }, "drop");
 
@@ -571,8 +576,10 @@ public final class BuiltInComponents {
         return item;
     }
 
-    private static void validateItem(Args args) {
-        args.allowOnly(Set.of("item", "i", "amount", "a"));
+    private static void validateItem(Args args, String... extra) {
+        Set<String> allowed = new java.util.HashSet<>(Set.of("item", "i", "amount", "a"));
+        allowed.addAll(java.util.List.of(extra));
+        args.allowOnly(allowed);
         args.require(ITEM);
         args.requireNumber(1, 6400, AMOUNT);
         String item = args.raw(ITEM);

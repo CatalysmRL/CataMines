@@ -267,7 +267,7 @@ public final class BlockListMenu extends PagedMenu<String> {
                     + changed, d -> RuleScope.withStep(d, variant, stepIndex, s -> s.content() instanceof Step.Blocks b
                     ? s.withContent(b.withBlockChanged(block, changed)) : s));
         }, block);
-        Message.GUI_LINE_CURRENT.send(player, Component.text(block).clickEvent(ClickEvent.suggestCommand(block)));
+        ChatInput.showCurrent(player, block);
     }
 
     private void setWeight(String block, double weight) {

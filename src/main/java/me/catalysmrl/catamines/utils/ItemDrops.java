@@ -14,7 +14,10 @@ public final class ItemDrops {
     private ItemDrops() {
     }
 
-    /** Drops the item within a quarter block of {@code at} (the middle of a block, or a player's feet). */
+    /**
+     * Drops the item within a quarter block of {@code at}: the middle of a block, or half a block above a player's
+     * feet.
+     */
     public static void drop(Location at, ItemStack item) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Location spot = at.clone().add(random.nextDouble(-0.25, 0.25), random.nextDouble(-0.25, 0.25) - 0.125,
