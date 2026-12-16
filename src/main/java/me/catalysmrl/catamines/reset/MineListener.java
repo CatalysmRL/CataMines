@@ -89,6 +89,9 @@ public final class MineListener implements Listener {
     /** The break being handled and its hit: the same break is looked at in several event priorities. */
     private @Nullable BlockBreakEvent cachedEvent;
     private @Nullable Hit cachedHit;
+    /** The type of {@link #cachedEvent}'s block before anyone broke it (Oraxen removes its blocks during the
+     * event). */
+    private Material cachedType = Material.AIR;
     /** The last counted break, for the drop event that follows it (the block is gone by then). */
     private @Nullable Location lastBrokenAt;
     private @Nullable Hit lastBrokenHit;
@@ -99,7 +102,11 @@ public final class MineListener implements Listener {
     private final java.util.Set<String> badMultipliers = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** HIGH: after protection plugins, before rules, so a denied break never pays out. */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    /**
+     * NORMAL: after protection plugins like WorldGuard (which load before CataMines), but before plugins with custom
+     * blocks like Oraxen, which remove their block at HIGH: a denied break or a hit must still be able to keep it.
+     */
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void checkRequirements(BlockBreakEvent event) {
         Hit hit = find(event);
         if (hit == null)
@@ -380,7 +387,7 @@ public final class MineListener implements Listener {
         if (rolled.isEmpty())
             return;
         boolean toInventory = hit.compiled().definition().settings().dropsTo() == MineSettings.DropsTo.INVENTORY;
-        Material before = block.getType();
+        Material before = brokenType(event);
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (block.getType() == before)
                 return; // another plugin cancelled the break after us
@@ -446,7 +453,7 @@ public final class MineListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void countBlocks(BlockBreakEvent event) {
-        if (forgetPlaced(event.getBlock()))
+        if (forgetPlaced(event.getBlock(), brokenType(event)))
             return;
         Hit hit = find(event);
         lastBrokenAt = event.getBlock().getLocation();
@@ -522,17 +529,25 @@ public final class MineListener implements Listener {
             player.sendActionBar(Lang.get().parseSettingText(text, player));
     }
 
+    /** The broken block's type, as it was when CataMines first saw the break. */
+    private Material brokenType(BlockBreakEvent event) {
+        find(event);
+        return cachedType;
+    }
+
     private @Nullable Hit find(BlockBreakEvent event) {
         if (event != cachedEvent) {
             cachedEvent = event;
+            cachedType = event.getBlock().getType();
             cachedHit = find(event.getBlock().getLocation(), BlockMatcher.Seen.of(event.getBlock()));
+            RuleDispatcher.rememberBrokenType(event, BukkitAdapter.asBlockType(cachedType).id());
         }
         return cachedHit;
     }
 
     /** If a player placed this block in a mine, forgets it and returns true. */
-    private boolean forgetPlaced(Block block) {
-        String blockType = BukkitAdapter.asBlockType(block.getType()).id();
+    private boolean forgetPlaced(Block block, Material type) {
+        String blockType = BukkitAdapter.asBlockType(type).id();
         for (Mine mine : registry.all()) {
             if (isPlaced(mine, block.getLocation(), blockType)) {
                 mine.state().unplaced(pos(block.getLocation()));

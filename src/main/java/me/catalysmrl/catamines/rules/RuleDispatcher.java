@@ -39,7 +39,20 @@ public final class RuleDispatcher {
             @Nullable String variant) {
         Block block = event.getBlock();
         return new RuleContext(BREAK, mine, compiled, variant, event.getPlayer(), block.getLocation(),
-                BukkitAdapter.asBlockType(block.getType()).id(), event, Map.of());
+                brokenType(event), event, Map.of());
+    }
+
+    /** Types of blocks being broken, from before another plugin removed them (Oraxen does so during the event). */
+    private static final java.util.Map<BlockBreakEvent, String> BROKEN_TYPES = new java.util.WeakHashMap<>();
+
+    /** Remembers the type of the block {@code event} breaks, before other plugins handle it. Main thread only. */
+    public static void rememberBrokenType(BlockBreakEvent event, String type) {
+        BROKEN_TYPES.put(event, type);
+    }
+
+    private static String brokenType(BlockBreakEvent event) {
+        String type = BROKEN_TYPES.get(event);
+        return type != null ? type : BukkitAdapter.asBlockType(event.getBlock().getType()).id();
     }
 
     /** Context for a player near a mine, without an event (action bar). */
