@@ -242,10 +242,14 @@ blocks:
 | Item key | Type | Default | |
 |---|---|---|---|
 | `item` | item | required | Vanilla `/give` syntax: `diamond`, `diamond_sword[enchantments={sharpness:5}]`. A plain string works for `item` alone. |
-| `table` | name | instead of `item` | A table of `drop-tables.yml` (see "Drop tables"): its items are rolled like they were here. `amount` is how often it rolls. No `fortune`, `owner` or `on-drop` (the table's items have their own). |
+| `table` | name | instead of `item` | A table of `drop-tables.yml` (see "Drop tables"): its items are rolled like they were here. `amount` is how often it rolls. No `fortune`, `owner`, `glow`, `beam`, `beam-style`, `show-name` or `on-drop` (the table's items have their own). |
 | `amount` | `N`, `N-M` or math | `1` | Random within the range. Math with placeholders (`"1 + <var.player.luck>"`) is worked out for the player who mined; a fraction is a chance for one more, 0 or less drops nothing. |
 | `chance` | 0-100 or math | `100` | Percent chance this item drops (every item rolls on its own). With `roll: weighted` it is the weight. `5%` works too. Math with placeholders (`"0.5 * (1 + <var.player.luck>)"`) is worked out on every break: 100 or more always drops, 0 or less never. |
 | `owner` | `true` or a time | none | Only the player who mined it can pick it up: until it's gone (`true`) or for a while (`30s`, `5m`). Mobs and hoppers still can. Only for items on the ground (`drops-to: inventory` puts them in the inventory). |
+| `glow` | `true` or a color | none | A glowing outline while it lies on the ground: `true` for the color of its name (white for plain items), one of the 16 chat colors (`gold`, `light_purple`, ...) or `#rrggbb` (glows in the nearest of those). Uses teams on the main scoreboard (`catamines_glow_<color>`): players shown another scoreboard see white. |
+| `beam` | `true` or a color | none | A column of particles above it while it lies there (64 blocks around), any `#rrggbb`. At most 100 at once, the oldest stops. |
+| `beam-style` | `particles` or `pillar` | `particles` | `pillar`: instead of particles, a full-bright stained glass pillar 40 blocks tall (a block display riding the item, the nearest of the 16 glass colors, seen about 250 blocks away). Needs `beam`. |
+| `show-name` | `true` or text | none | A name floating above it: `true` for the item's own, or MiniMessage with rule placeholders (no command clicks). |
 | `fortune` | boolean | `false` | Fortune multiplies the amount like vanilla ores (1 to level + 1, Fortune III averages 2.2x). |
 | `if` | conditions | none | All must hold, e.g. `enchant{e=silk_touch}`, `tool{type=pickaxe}`, `permission{p=vip}`. |
 | `on-drop` | rules | none | Run when this item drops, after it was handed out (like `on-break`, `@trigger` is the player). `<drop.item>` and `<drop.amount>` say what dropped. No `match:`. |
@@ -710,7 +714,7 @@ on-warning:
 | Action | `sound` | `s` (sound id like `block.note_block.pling`, resource pack sounds work), `v` volume, `p` pitch (0.5-2); for a place it plays there for everyone nearby |
 | Action | `command` (`cmd`) | `c` (aliases `cmd`, `command`), `as=console\|player` (default console) |
 | Action | `give` | `item` (vanilla `/give` syntax, e.g. `diamond_sword[enchantments={sharpness:5}]`), `amount` |
-| Action | `drop` | `item`, `amount`; dropped at the block, or at the place for place targeters. `at=player` drops at each target player's feet |
+| Action | `drop` | `item`, `amount`; dropped at the block, or at the place for place targeters. `at=player` drops at each target player's feet. `glow`, `beam`, `beam-style`, `name` (`true` or as on drops) and `owner` (`true` or a time; the target player, else `@trigger`) like on drops |
 | Action | `canceldrops` | none: no drops for this block, vanilla or custom (`on-break` only) |
 | Action | `cancel` (`cancelevent`) | none: the block isn't broken (`on-break`) or placed (`on-place`). Nothing drops and it doesn't count as mined. Actions before it in the rule have already run |
 | Action | `money` | `amount` (alias `a`): `10`, `2.5`, a random amount in a range `5-20`, or negative to take money. Needs Vault and an economy plugin (like EssentialsX) |

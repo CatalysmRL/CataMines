@@ -321,4 +321,44 @@ class DropsTest {
         assertFalse(DropRoller.rollsChance(0, random));
         assertTrue(DropRoller.rollsChance(250, random));
     }
+
+    @Test
+    void readsAndWritesDropEffects() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        blocks:
+                          - block: stone
+                            weight: 1
+                            drops:
+                              - { item: "@rare_key", glow: true, beam: gold, beam-style: pillar, show-name: true }
+                              - { item: diamond, glow: "#ff8800", beam: false, show-name: "<gold>Lucky <trigger.name>!" }
+                """), "test");
+        List<Drops.Item> items = firstEntry(mine).drops().items();
+        assertEquals(new Drops.Effects(Drops.Effects.AUTO, "gold", Drops.Effects.AUTO, true), items.get(0).effects());
+        assertEquals(new Drops.Effects("#ff8800", null, "<gold>Lucky <trigger.name>!"), items.get(1).effects());
+        assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
+
+        List<String> problems = problems(mine("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        blocks:
+                          - block: stone
+                            weight: 1
+                            drops:
+                              - { item: coal, glow: sparkly }
+                              - { table: keys, beam: true }
+                              - { item: coal, beam-style: pillar }
+                              - { item: coal, beam: true, beam-style: laser }
+                """));
+        String entry = "variants.v.steps[0].blocks[0].drops";
+        assertProblem(problems, entry + "[0].glow: 'sparkly' must be true, false, a color");
+        assertProblem(problems, entry + "[1].beam: only works on items");
+        assertProblem(problems, entry + "[2].beam-style: needs a beam");
+        assertProblem(problems, entry + "[3].beam-style: 'laser' must be particles or pillar");
+    }
 }

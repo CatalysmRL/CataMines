@@ -45,6 +45,7 @@ public final class CataMines extends JavaPlugin {
     private me.catalysmrl.catamines.reset.BlockHealth blockHealth;
     private me.catalysmrl.catamines.rules.RuleLibrary ruleLibrary;
     private me.catalysmrl.catamines.items.DropTables dropTables;
+    private me.catalysmrl.catamines.items.DropEffects dropEffects;
     private final me.catalysmrl.catamines.rules.RuleTasks ruleTasks = new me.catalysmrl.catamines.rules.RuleTasks(this);
     private MineResetter resetter;
     private me.catalysmrl.catamines.runtime.Variables variables;
@@ -125,6 +126,8 @@ public final class CataMines extends JavaPlugin {
         resetScheduler.start();
         holograms = new me.catalysmrl.catamines.hologram.Holograms(this, mineRegistry, resetter);
         holograms.start();
+        dropEffects = new me.catalysmrl.catamines.items.DropEffects(this);
+        dropEffects.start();
         blockHealth = new me.catalysmrl.catamines.reset.BlockHealth(this);
         getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter, blockHealth), this);
         getServer().getPluginManager().registerEvents(
@@ -159,6 +162,8 @@ public final class CataMines extends JavaPlugin {
     public void onDisable() {
         if (holograms != null)
             holograms.stop();
+        if (dropEffects != null)
+            dropEffects.stop();
         me.catalysmrl.catamines.rules.WorldComponents.restoreBlocks();
         if (blockHealth != null)
             blockHealth.clear();
@@ -313,6 +318,11 @@ public final class CataMines extends JavaPlugin {
 
     public ItemLibrary getItemLibrary() {
         return itemLibrary;
+    }
+
+    /** Glows, beams and names of dropped items. */
+    public me.catalysmrl.catamines.items.DropEffects getDropEffects() {
+        return dropEffects;
     }
 
     /** The named drop lists of drop-tables.yml. */

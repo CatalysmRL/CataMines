@@ -5,6 +5,7 @@ import io.papermc.paper.registry.RegistryKey;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
 import me.catalysmrl.catamines.utils.ItemDrops;
 import net.kyori.adventure.title.Title;
@@ -172,12 +173,31 @@ public final class BuiltInComponents {
                 Location at = target.player() == null ? target.location()
                         : "player".equalsIgnoreCase(args.raw("at")) ? target.player().getLocation().add(0, 0.5, 0)
                         : EffectComponents.origin(ctx);
-                ItemDrops.drop(at, item(ctx, target, args));
+                org.bukkit.entity.Item dropped = ItemDrops.drop(at, item(ctx, target, args));
+                me.catalysmrl.catamines.items.DropEffects effects = CataMines.getInstance().getDropEffects();
+                effects.apply(dropped, new Drops.Effects(effect(args.raw("glow")), effect(args.raw("beam")),
+                        effect(args.raw("name")), "pillar".equalsIgnoreCase(args.raw("beam-style"))),
+                        text -> ctx.resolveText(text, target));
+                Player owner = target.player() != null ? target.player() : ctx.player();
+                if (owner != null)
+                    effects.own(dropped, owner.getUniqueId(), ownerTime(args.raw("owner")));
             }
 
             @Override
             public void validate(Args args) {
-                validateItem(args, "at");
+                validateItem(args, "at", "glow", "beam", "beam-style", "name", "owner");
+                String style = args.raw("beam-style");
+                if (style != null && !style.equalsIgnoreCase("pillar") && !style.equalsIgnoreCase("particles"))
+                    throw new IllegalArgumentException("beam-style must be particles or pillar, not '" + style + "'");
+                for (String color : List.of("glow", "beam")) {
+                    String value = args.raw(color);
+                    if (value != null && !value.equalsIgnoreCase("false") && !Drops.Effects.isColor(value))
+                        throw new IllegalArgumentException(color
+                                + " must be true, false, a color like gold or #rrggbb, not '" + value + "'");
+                }
+                String owner = args.raw("owner");
+                if (owner != null && !owner.equalsIgnoreCase("false") && ownerTime(owner) == null)
+                    throw new IllegalArgumentException("owner must be true, false or a time like 30s, not '" + owner + "'");
                 String at = args.raw("at");
                 if (at != null && !at.equalsIgnoreCase("origin") && !at.equalsIgnoreCase("player"))
                     throw new IllegalArgumentException("at must be origin or player, not '" + at + "'");
@@ -607,6 +627,22 @@ public final class BuiltInComponents {
         } catch (me.catalysmrl.catamines.engine.rules.Expression.ExpressionException e) {
             return false;
         }
+    }
+
+    /** A {@code glow}, {@code beam} or {@code name} argument: null for none or false, else as written. */
+    private static @Nullable String effect(@Nullable String value) {
+        return value == null || value.equalsIgnoreCase("false") ? null
+                : value.equalsIgnoreCase("true") ? Drops.Effects.AUTO : value;
+    }
+
+    /** {@code owner=true} (until it's gone) or a time; null for none or something else. */
+    private static java.time.@Nullable Duration ownerTime(@Nullable String value) {
+        if (value == null || value.equalsIgnoreCase("false"))
+            return null;
+        if (value.equalsIgnoreCase("true"))
+            return Drops.Item.OWNER_FOREVER;
+        return me.catalysmrl.catamines.model.yaml.Durations.parse(value).filter(d -> !d.isNegative() && !d.isZero())
+                .orElse(null);
     }
 
     private static ItemStack item(RuleContext ctx, RuleContext.Target target, Args args) {

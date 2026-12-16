@@ -376,15 +376,15 @@ public final class MineListener implements Listener {
                 return; // another plugin cancelled the break after us
             Location at = block.getLocation().add(0.5, 0.5, 0.5);
             for (CompiledDrops.Rolled drop : rolled) {
-                java.time.Duration owner = drop.item().source().owner();
+                me.catalysmrl.catamines.model.Drops.Item source = drop.item().source();
                 for (ItemStack item : drop.stacks().stream()
                         .flatMap(stack -> multiplier == 1 ? java.util.stream.Stream.of(stack) : multiply(stack, multiplier).stream())
                         .toList()) {
                     if (toInventory && player.isOnline()) {
                         player.getInventory().addItem(item).values()
-                                .forEach(leftover -> own(ItemDrops.drop(at, leftover), player, owner));
+                                .forEach(leftover -> onGround(ItemDrops.drop(at, leftover), player, source, ctx));
                     } else {
-                        own(ItemDrops.drop(at, item), player, owner);
+                        onGround(ItemDrops.drop(at, item), player, source, ctx);
                     }
                 }
             }
@@ -398,22 +398,13 @@ public final class MineListener implements Listener {
         });
     }
 
-    /**
-     * {@code owner:} on a drop: only {@code player} can pick the item up, for {@code time} (or until it despawns).
-     * Mobs and hoppers still can, like with vanilla owners.
-     */
-    private void own(Item item, Player player, java.time.@Nullable Duration time) {
-        if (time == null)
-            return;
-        java.util.UUID id = player.getUniqueId();
-        item.setOwner(id);
-        if (time.equals(me.catalysmrl.catamines.model.Drops.Item.OWNER_FOREVER))
-            return;
-        long ticks = Math.max(1, Math.min(time.toMillis() / 50, Integer.MAX_VALUE));
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (item.isValid() && id.equals(item.getOwner()))
-                item.setOwner(null);
-        }, ticks);
+    /** A custom drop that landed on the ground: its {@code owner} and its effects (glow, beam, name). */
+    private static void onGround(Item item, Player player, me.catalysmrl.catamines.model.Drops.Item source,
+            RuleContext ctx) {
+        me.catalysmrl.catamines.items.DropEffects effects =
+                me.catalysmrl.catamines.CataMines.getInstance().getDropEffects();
+        effects.apply(item, source.effects(), text -> ctx.resolveText(text, ctx.triggerTarget()));
+        effects.own(item, player.getUniqueId(), source.owner());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

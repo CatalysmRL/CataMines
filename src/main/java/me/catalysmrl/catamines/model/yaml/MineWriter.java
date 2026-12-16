@@ -263,7 +263,7 @@ public final class MineWriter {
     private static Object dropItem(Drops.Item item) {
         boolean simple = !item.table() && item.min() == 1 && item.max() == 1 && item.amountMath() == null
                 && item.chance() == Drops.Item.DEFAULT_CHANCE && item.chanceMath() == null && !item.fortune()
-                && item.owner() == null && item.conditions().isEmpty() && item.triggers().isEmpty();
+                && item.owner() == null && item.effects().isNone() && item.conditions().isEmpty() && item.triggers().isEmpty();
         if (simple)
             return item.item();
         Map<String, Object> map = new LinkedHashMap<>();
@@ -281,10 +281,20 @@ public final class MineWriter {
         if (item.owner() != null)
             map.put("owner", item.owner().equals(Drops.Item.OWNER_FOREVER) ? (Object) true
                     : Durations.format(item.owner()));
+        effect(map, "glow", item.effects().glow());
+        effect(map, "beam", item.effects().beam());
+        if (item.effects().pillar())
+            map.put("beam-style", "pillar");
+        effect(map, "show-name", item.effects().name());
         if (!item.conditions().isEmpty())
             map.put("if", new ArrayList<>(item.conditions()));
         triggers(map, item.triggers());
         return map;
+    }
+
+    private static void effect(Map<String, Object> map, String key, @Nullable String value) {
+        if (value != null)
+            map.put(key, value.equals(Drops.Effects.AUTO) ? (Object) true : value);
     }
 
     private static void triggers(Map<String, Object> map, Triggers triggers) {

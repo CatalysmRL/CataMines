@@ -75,12 +75,13 @@ public record Drops(boolean replace, RollMode roll, List<Item> items) {
      * @param fortune    whether Fortune multiplies the amount, like vanilla ores
      * @param owner      how long only the player who mined it can pick it up ({@link #OWNER_FOREVER} for always), or
      *                   null for anyone
+     * @param effects    how it shows on the ground: a glow, a beam, its name
      * @param conditions conditions (rule syntax) that must all hold for it to drop
      * @param triggers   {@code on-drop}: rules that run when it drops (a sound or title for a rare drop)
      */
     public record Item(String item, boolean table, int min, int max, @Nullable String amountMath, double chance,
-            @Nullable String chanceMath, boolean fortune, @Nullable Duration owner, List<String> conditions,
-            Triggers triggers) {
+            @Nullable String chanceMath, boolean fortune, @Nullable Duration owner, Effects effects,
+            List<String> conditions, Triggers triggers) {
 
         public static final double DEFAULT_CHANCE = 100;
 
@@ -92,13 +93,14 @@ public record Drops(boolean replace, RollMode roll, List<Item> items) {
 
         public Item {
             Objects.requireNonNull(item);
+            Objects.requireNonNull(effects);
             conditions = List.copyOf(conditions);
             Objects.requireNonNull(triggers);
         }
 
         public Item(String item, int min, int max, double chance, boolean fortune, List<String> conditions,
                 Triggers triggers) {
-            this(item, false, min, max, null, chance, null, fortune, null, conditions, triggers);
+            this(item, false, min, max, null, chance, null, fortune, null, Effects.NONE, conditions, triggers);
         }
 
         public Item(String item, int min, int max, double chance, boolean fortune, List<String> conditions) {
@@ -107,50 +109,95 @@ public record Drops(boolean replace, RollMode roll, List<Item> items) {
 
         /** A drop table, rolled once. */
         public static Item ofTable(String name) {
-            return new Item(name, true, 1, 1, null, DEFAULT_CHANCE, null, false, null, List.of(), Triggers.NONE);
+            return new Item(name, true, 1, 1, null, DEFAULT_CHANCE, null, false, null, Effects.NONE, List.of(),
+                    Triggers.NONE);
         }
 
         public Item withAmount(int min, int max) {
-            return new Item(item, table, min, max, null, chance, chanceMath, fortune, owner, conditions, triggers);
+            return new Item(item, table, min, max, null, chance, chanceMath, fortune, owner, effects, conditions,
+                    triggers);
         }
 
         public Item withAmountMath(String amountMath) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, conditions,
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
                     triggers);
         }
 
         public Item withChance(double chance) {
-            return new Item(item, table, min, max, amountMath, chance, null, fortune, owner, conditions, triggers);
+            return new Item(item, table, min, max, amountMath, chance, null, fortune, owner, effects, conditions,
+                    triggers);
         }
 
         public Item withChanceMath(String chanceMath) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, conditions,
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
                     triggers);
         }
 
         public Item withFortune(boolean fortune) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, conditions,
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
                     triggers);
         }
 
         public Item withOwner(@Nullable Duration owner) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, conditions,
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
+                    triggers);
+        }
+
+        public Item withEffects(Effects effects) {
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
                     triggers);
         }
 
         public Item withConditions(List<String> conditions) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, conditions,
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
                     triggers);
         }
 
         public Item withTriggers(Triggers triggers) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, conditions,
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
                     triggers);
         }
 
         /** The amount as written: {@code 2}, {@code 1-3} or the math. */
         public String amountText() {
             return amountMath != null ? amountMath : min == max ? String.valueOf(min) : min + "-" + max;
+        }
+    }
+
+    /**
+     * How a dropped item shows while it lies on the ground, to make rare drops easy to spot. Each is null for off,
+     * {@link #AUTO} for the color (or text) of the item's name, or the value as written.
+     *
+     * @param glow a glowing outline: {@link #AUTO} or a color ({@link #COLORS} or {@code #rrggbb}, which glows in the
+     *             nearest of those)
+     * @param beam a column of particles above the item: {@link #AUTO} or a color ({@link #COLORS} or {@code #rrggbb})
+     * @param name   a name floating above the item: {@link #AUTO} for the item's own name, or a text (MiniMessage)
+     * @param pillar whether the beam is a pillar like a beacon's ({@code beam-style: pillar}) instead of particles
+     */
+    public record Effects(@Nullable String glow, @Nullable String beam, @Nullable String name, boolean pillar) {
+
+        public static final Effects NONE = new Effects(null, null, null);
+
+        public Effects(@Nullable String glow, @Nullable String beam, @Nullable String name) {
+            this(glow, beam, name, false);
+        }
+
+        /** Written as {@code true}: the item's own color or name. */
+        public static final String AUTO = "true";
+
+        /** The colors a glow can have (team colors). */
+        public static final List<String> COLORS = List.of("black", "dark_blue", "dark_green", "dark_aqua", "dark_red",
+                "dark_purple", "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow",
+                "white");
+
+        public boolean isNone() {
+            return glow == null && beam == null && name == null;
+        }
+
+        /** Whether {@code value} is {@code true}, a glow color name or {@code #rrggbb}. */
+        public static boolean isColor(String value) {
+            return value.equals(AUTO) || COLORS.contains(value.toLowerCase(java.util.Locale.ROOT))
+                    || value.matches("#[0-9a-fA-F]{6}");
         }
     }
 }

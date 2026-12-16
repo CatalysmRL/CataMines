@@ -49,7 +49,8 @@ public final class MineReader {
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "refill", "replace");
     private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits", "xp");
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
-    private static final Set<String> DROP_KEYS = Set.of("item", "table", "amount", "chance", "fortune", "owner", "if", "on-drop");
+    private static final Set<String> DROP_KEYS = Set.of("item", "table", "amount", "chance", "fortune", "owner", "glow", "beam",
+            "beam-style", "show-name", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
     private static final Pattern MATH = Pattern.compile("[<%+*/()^]");
     private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "else", "final", "at", "every", "cooldown");
@@ -731,7 +732,7 @@ public final class MineReader {
         if (item != null && item.isBlank())
             problem(path + "." + key, "is empty");
         if (table) {
-            for (String itemOnly : List.of("fortune", "owner", "on-drop")) {
+            for (String itemOnly : List.of("fortune", "owner", "glow", "beam", "beam-style", "show-name", "on-drop")) {
                 if (map.containsKey(itemOnly))
                     problem(path + "." + itemOnly, "only works on items; put it on the items in the table");
             }
@@ -783,6 +784,15 @@ public final class MineReader {
             else
                 owner = parsed.get();
         }
+        String beam = effect(map, "beam", path, true);
+        Object style = map.get("beam-style");
+        boolean pillar = "pillar".equals(style);
+        if (style != null && !pillar && !"particles".equals(style))
+            problem(path + ".beam-style", "'" + style + "' must be particles or pillar");
+        else if (style != null && beam == null)
+            problem(path + ".beam-style", "needs a beam (beam: true or a color)");
+        Drops.Effects effects = new Drops.Effects(effect(map, "glow", path, true), beam,
+                effect(map, "show-name", path, false), pillar);
         List<String> conditions = map.containsKey("if") ? lines(map.get("if"), path + ".if") : List.of();
         Triggers triggers = Triggers.NONE;
         if (!table && map.containsKey("on-drop")) {
@@ -794,7 +804,29 @@ public final class MineReader {
         if (item == null || amount == null || fortune == null || conditions == null)
             return null;
         return new Drops.Item(item, table, amount[0], amount[1], amountMath, chance, chanceMath, fortune, owner,
-                conditions, triggers);
+                effects, conditions, triggers);
+    }
+
+    /**
+     * A drop's {@code glow}, {@code beam} or {@code show-name}: {@code true} ({@link Drops.Effects#AUTO}), {@code false}
+     * (null), or a color ({@code color}) or text.
+     */
+    private @Nullable String effect(Map<String, Object> map, String key, String path, boolean color) {
+        Object value = map.get(key);
+        if (value == null || Boolean.FALSE.equals(value))
+            return null;
+        if (Boolean.TRUE.equals(value))
+            return Drops.Effects.AUTO;
+        String text = String.valueOf(value).trim();
+        if (color && !Drops.Effects.isColor(text)) {
+            problem(path + "." + key, "'" + text + "' must be true, false, a color like gold or aqua, or #rrggbb");
+            return null;
+        }
+        if (text.isEmpty()) {
+            problem(path + "." + key, "is empty");
+            return null;
+        }
+        return text;
     }
 
     /** Whether a chance or amount is math (placeholders or operators) rather than a number or range. */

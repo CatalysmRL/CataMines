@@ -31,6 +31,7 @@ items in your inventory to add them. In the file:
 | `chance` | `100` | The percent chance it drops (`5` or `5%`), or [math](#chances-and-amounts-as-math). |
 | `fortune` | `false` | Fortune multiplies the amount like on vanilla ores. |
 | `owner` | none | `true` or a time like `30s`: only the player who mined it can pick it up. See [Owned drops](#owned-drops). |
+| `glow`, `beam`, `show-name` | none | Make it easy to spot on the ground, see [Rare drop effects](#rare-drop-effects). |
 | `if` | none | [Conditions](rules/conditions.md) that must all hold, like `enchant{e=silk_touch}` or `permission{p=vip}`. |
 | `on-drop` | none | [Rules](rules/index.md) that run when it drops. `<drop.item>` and `<drop.amount>` say what dropped. |
 
@@ -175,6 +176,30 @@ With `owner`, only the player who mined an item can pick it up, so nobody else i
 
 Mobs and hoppers can still pick it up. With `drops-to: inventory` items go straight into the inventory anyway; only
 what doesn't fit lands on the ground, then with the owner.
+
+## Rare drop effects
+
+A rare drop in a busy mine is easy to miss. These make it stand out while it lies on the ground:
+
+```yaml
+- item: "@legendary_key"
+  chance: 0.01
+  glow: gold                              # a glowing outline, seen through blocks
+  beam: gold                              # a column of particles above it
+  beam-style: pillar                      # or a tall pillar like a beacon beam
+  show-name: true                         # its name floats above it
+  owner: 30s
+```
+
+| Key | |
+|---|---|
+| `glow` | `true` glows in the color of the item's name (white for plain items), or a color: `gold`, `aqua`, `light_purple`, ... (the 16 chat colors; `#ff8800` glows in the nearest one). |
+| `beam` | `true` or a color, like `glow`, and any `#rrggbb` works. Shows while the item lies there, up to 100 beams at once. |
+| `beam-style` | `particles` (the default) or `pillar`: a tall, glowing pillar like a beacon beam that follows the item and is seen from far away. A pillar comes in the 16 glass colors, a `#rrggbb` uses the nearest. |
+| `show-name` | `true` shows the item's name, or your own text: `show-name: "<gold>Lucky <trigger.name>!"`. |
+
+The `drop` action takes the same as `glow=gold`, `beam=gold`, `beam-style=pillar`, `name=true` and `owner=30s`. Players whose scoreboard
+is replaced by another plugin see the glow in white.
 
 ## Boosters
 
