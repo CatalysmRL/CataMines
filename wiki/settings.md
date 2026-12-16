@@ -47,7 +47,8 @@ run in addition to these messages.
 |---|---|---|
 | `reset-teleport` | `top` | Players inside a region that refills: `top` puts them on top of it, `location` sends them to `reset-teleport-location`, `none` leaves them. |
 | `reset-teleport-location` | none | `{ world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }`. In the menu, switching to "location" uses where you stand. |
-| `drops-to` | `ground` | `inventory` puts the drops into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drops. |
+| `drops-to` | `ground` | `inventory` puts the drops into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drops. The experience goes straight to them too. |
+| `xp` | `vanilla` | The experience mine blocks drop: `vanilla`, a number like `5`, a range like `2-6` (random) or `0` for none. Blocks can have [their own](blocks.md#experience). |
 | `hit-display` | `text` | How players see the hits left of [blocks with hits](blocks.md#tougher-blocks): `text` (floating at the block, only they see it), `bossbar`, `actionbar` or `none` (only the cracks). |
 | `hit-text` | language file | Own text for that: `<hp>` hits left, `<max-hp>` all hits, `<bar>` a bar of them. |
 

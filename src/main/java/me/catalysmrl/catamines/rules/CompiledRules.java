@@ -39,7 +39,7 @@ public final class CompiledRules {
      * A block entry of a {@code blocks:} step: how broken blocks are recognized as it, its rules and drops.
      */
     public record Entry(BlockMatcher matcher, Map<String, List<CompiledRule>> rules, @Nullable CompiledDrops drops,
-            double hardness, int hits) {
+            double hardness, int hits, me.catalysmrl.catamines.model.@Nullable Xp xp) {
     }
 
     private final Map<String, List<CompiledRule>> mine;
@@ -196,7 +196,7 @@ public final class CompiledRules {
                                 + "write the states that tell them apart, or merge them");
                 }
                 list.add(new Entry(matcher, c.triggers(entry.triggers(), entryPath, null),
-                        c.drops(entry.drops(), entryPath + ".drops"), entry.hardness(), entry.hits()));
+                        c.drops(entry.drops(), entryPath + ".drops"), entry.hardness(), entry.hits(), entry.xp()));
             }
             // Most specific first: nbt, states, type, and within those the entries that name more states and NBT.
             // The sort is stable, so file order decides the rest.
@@ -207,7 +207,7 @@ public final class CompiledRules {
     }
 
     private static boolean hasRulesOrDrops(BlockEntry entry) {
-        return !entry.triggers().isEmpty() || !entry.drops().isEmpty();
+        return !entry.triggers().isEmpty() || !entry.drops().isEmpty() || entry.xp() != null;
     }
 
     private static String shortType(String type) {

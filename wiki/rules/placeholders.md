@@ -36,7 +36,7 @@ the [settings](../settings.md).
 | Placeholder | Where |
 |---|---|
 | `<warning.time>` (and `-short`, `-long`), `<warning.seconds>` | `on-warning` |
-| `<reset.cause>`: `timer`, `remaining`, `command` or `plugin` | `on-reset` |
+| `<reset.cause>`: `timer`, `remaining`, `command`, `plugin` or `rule` | `on-reset` |
 | `<hit.number>`, `<hit.left>`, `<hit.total>` | `on-hit` |
 | `<drop.item>`, `<drop.amount>` | `on-drop` |
 | `<repeat.number>`, `<repeat.total>` | Rules called with `repeat` |

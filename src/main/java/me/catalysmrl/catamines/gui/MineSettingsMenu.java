@@ -5,6 +5,7 @@ import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
+import me.catalysmrl.catamines.model.Xp;
 import me.catalysmrl.catamines.model.yaml.Durations;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.utils.undo.UndoManager;
@@ -146,7 +147,7 @@ public final class MineSettingsMenu extends Menu {
 
         // ---- Who may mine ----
         List<String> requires = effective.breakRequiresOrEmpty();
-        set(39, Icons.glow(Icons.item(Material.IRON_PICKAXE, Icons.SETTINGS_BREAK_REQUIRES, player, requires.size(),
+        set(38, Icons.glow(Icons.item(Material.IRON_PICKAXE, Icons.SETTINGS_BREAK_REQUIRES, player, requires.size(),
                 source(own.breakRequires())), !requires.isEmpty()), type -> {
             if (type.isRightClick())
                 edit("break-requires default", s -> s.withBreakRequires(null));
@@ -154,7 +155,7 @@ public final class MineSettingsMenu extends Menu {
                 breakRequires(effective.breakRequires());
         });
         String denied = effective.activeBreakDenied();
-        set(41, Icons.item(Material.OAK_SIGN, Icons.SETTINGS_BREAK_DENIED, player,
+        set(40, Icons.item(Material.OAK_SIGN, Icons.SETTINGS_BREAK_DENIED, player,
                 denied == null ? Message.GUI_SETTING_NONE.component(player)
                         : Lang.get().parseSettingText(denied, player), source(own.breakDenied())), type -> {
             if (type.isRightClick()) {
@@ -167,6 +168,23 @@ public final class MineSettingsMenu extends Menu {
                 }, this::reopenLater);
             }
         });
+        Xp xp = effective.xp() == null ? Xp.VANILLA : effective.xp();
+        set(42, Icons.item(Material.EXPERIENCE_BOTTLE, Icons.SETTINGS_XP, player, xp.toString(), source(own.xp())),
+                type -> {
+                    if (type.isRightClick()) {
+                        edit("xp default", s -> s.withXp(null));
+                    } else if (allowed("settings", name)) {
+                        ChatInput.ask(plugin, player, Message.GUI_PROMPT_XP, answer -> {
+                            try {
+                                Xp typed = Xp.parse(answer);
+                                edit("xp " + typed, s -> s.withXp(typed));
+                            } catch (IllegalArgumentException e) {
+                                Message.GUI_INVALID_XP.send(player, answer);
+                            }
+                            reopenLater();
+                        }, this::reopenLater);
+                    }
+                });
     }
 
     /**

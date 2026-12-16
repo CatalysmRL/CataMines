@@ -1,5 +1,7 @@
 package me.catalysmrl.catamines.model;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Objects;
 
 /**
@@ -11,9 +13,10 @@ import java.util.Objects;
  * @param matchBy  how a broken block is recognized as this entry
  * @param hardness how long one hit takes compared to normal: 2 = twice as long, 0.5 = half
  * @param hits     how many times the block must be mined before it breaks
+ * @param xp       the experience it drops; null = the mine's {@code xp} setting
  */
 public record BlockEntry(String block, double weight, Triggers triggers, Drops drops, MatchBy matchBy,
-        double hardness, int hits) {
+        double hardness, int hits, @Nullable Xp xp) {
 
     public static final double DEFAULT_HARDNESS = 1;
     public static final int DEFAULT_HITS = 1;
@@ -36,7 +39,7 @@ public record BlockEntry(String block, double weight, Triggers triggers, Drops d
     }
 
     public BlockEntry(String block, double weight, Triggers triggers, Drops drops, MatchBy matchBy) {
-        this(block, weight, triggers, drops, matchBy, DEFAULT_HARDNESS, DEFAULT_HITS);
+        this(block, weight, triggers, drops, matchBy, DEFAULT_HARDNESS, DEFAULT_HITS, null);
     }
 
     public BlockEntry(String block, double weight, Triggers triggers, Drops drops) {
@@ -48,30 +51,34 @@ public record BlockEntry(String block, double weight, Triggers triggers, Drops d
     }
 
     public BlockEntry withBlock(String block) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
     }
 
     public BlockEntry withWeight(double weight) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
     }
 
     public BlockEntry withDrops(Drops drops) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
     }
 
     public BlockEntry withTriggers(Triggers triggers) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
     }
 
     public BlockEntry withMatchBy(MatchBy matchBy) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
     }
 
     public BlockEntry withHardness(double hardness) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
     }
 
     public BlockEntry withHits(int hits) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
+    }
+
+    public BlockEntry withXp(@Nullable Xp xp) {
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
     }
 }

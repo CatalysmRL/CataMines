@@ -82,6 +82,28 @@ on-break:
 A cancelled break gives no drops and doesn't lower the blocks left. `final` keeps the rules after it (like rewards)
 from running. `cancel` works the same in `on-place`, for example to allow only some blocks to be placed in the mine.
 
+## Ore that fights back
+
+An ore that needs a diamond pickaxe or better. With a weaker tool it doesn't break: it hurts the player, throws
+them back and wears down their pickaxe.
+
+```yaml
+- block: deepslate_diamond_ore
+  weight: 2
+  on-break:
+    - if: [ "!tool{type=pickaxe, tier=diamond}" ]
+      final: true
+      do:
+        - cancel
+        - damage{amount=4} @trigger
+        - launch{away=1.2, y=0.5} @trigger
+        - damagetool{amount=20} @trigger
+        - explosion{power=1} @origin
+        - actionbar{m="<red>Your pickaxe is too weak for this!"} @trigger
+```
+
+`tier` also works in `break-requires` (`"tool{type=pickaxe, tier=iron}"`), but then the block is simply not mined.
+
 ## Silk Touch rewards
 
 ```yaml

@@ -1,0 +1,787 @@
+package me.catalysmrl.catamines.rules;
+
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
+import com.sk89q.worldedit.math.BlockVector3;
+import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.api.ResetCause;
+import me.catalysmrl.catamines.engine.rules.Ticks;
+import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.worldedit.CompiledMine;
+import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.FireworkEffect;
+import org.bukkit.Keyed;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Registry;
+import org.bukkit.Tag;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Firework;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.inventory.meta.FireworkMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+
+/**
+ * Components about the world and the mine: {@code setblock}, {@code reset}, {@code firework}, {@code summon},
+ * {@code explosion}; conditions on the place, the time, the mine and the block; targeters for more players and
+ * shapes of places.
+ */
+public final class WorldComponents {
+
+    private static final String[] AMOUNT = { "amount", "a" };
+    private static final String[] RADIUS = { "r", "radius" };
+    private static final String[] REGION = { "region", "r" };
+    private static final int MAX_PLACES = 200;
+
+    /** Blocks {@code setblock} changed for a while, with what to put back. Main thread only. */
+    private static final Map<Block, Temporary> TEMPORARY = new LinkedHashMap<>();
+
+    /** What {@code setblock} placed, and what goes back once its time is up. */
+    private record Temporary(BlockData placed, BlockData back) {
+    }
+    /** Mines a {@code reset} action asked for this tick, so many targets reset it once. */
+    private static final Set<String> RESETTING = new HashSet<>();
+    private static @Nullable NamespacedKey fireworkKey;
+
+    private WorldComponents() {
+    }
+
+    static void register(RuleRegistry registry) {
+        registerActions(registry);
+        registerConditions(registry);
+        registerTargeters(registry);
+    }
+
+    /** Puts back the blocks {@code setblock} changed for a while. Called when the plugin stops. */
+    public static void restoreBlocks() {
+        TEMPORARY.forEach((block, temporary) -> {
+            if (block.getBlockData().equals(temporary.placed()))
+                block.setBlockData(temporary.back());
+        });
+        TEMPORARY.clear();
+    }
+
+    // ---- Actions ----
+
+    private static void registerActions(RuleRegistry registry) {
+        registry.registerAction(new RuleComponents.Action() {
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                Block block = where(ctx, target, args).getBlock();
+                BlockData data = blockData(args.text(ctx, target, "block", "b"));
+                String thenText = args.text(ctx, target, "then");
+                BlockData then = thenText == null ? null
+                        : thenText.trim().equalsIgnoreCase("original") ? original(ctx, block) : blockData(thenText);
+                long duration = args.has("duration", "d")
+                        ? Ticks.parse(args.text(ctx, target, "duration", "d")).orElse(0) : 0;
+                if (data == null || (thenText != null && then == null))
+                    return;
+                Runnable place = () -> {
+                    BlockData before = TEMPORARY.containsKey(block) ? TEMPORARY.get(block).back() : block.getBlockData();
+                    block.setBlockData(data);
+                    if (duration <= 0)
+                        return;
+                    BlockData back = then != null ? then : before;
+                    Temporary temporary = new Temporary(data, back);
+                    TEMPORARY.put(block, temporary);
+                    Bukkit.getScheduler().runTaskLater(CataMines.getInstance(), () -> {
+                        // Only if nothing else changed it since (a reset, a player, another setblock)
+                        if (TEMPORARY.get(block) != temporary)
+                            return; // a later setblock on the same block puts it back
+                        TEMPORARY.remove(block);
+                        if (block.getBlockData().equals(data))
+                            block.setBlockData(back);
+                    }, duration);
+                };
+                // The block being broken is replaced by air after the rules: change it once it's gone
+                if (ctx.event() instanceof BlockBreakEvent event && event.getBlock().equals(block))
+                    Bukkit.getScheduler().runTask(CataMines.getInstance(), place);
+                else
+                    place.run();
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("block", "b", "duration", "d", "then", "at"));
+                args.require("block", "b");
+                requireBlock(args.raw("block", "b"));
+                String then = args.raw("then");
+                if (then == null || !then.trim().equalsIgnoreCase("original"))
+                    requireBlock(then);
+                PlayerComponents.requireTime(args, "duration", "d");
+                if (args.has("then") && !args.has("duration", "d"))
+                    throw new IllegalArgumentException("'then' needs a 'duration'");
+                requireAt(args);
+            }
+        }, "setblock");
+
+        registry.registerAction(new RuleComponents.Action() {
+            private boolean warned;
+
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                String name = args.text(ctx, target, "mine", "m");
+                Mine mine = name == null ? ctx.mine()
+                        : CataMines.getInstance().getMineRegistry().get(name.trim()).orElse(null);
+                if (mine == null)
+                    return;
+                if (mine == ctx.mine() && ctx.trigger().equals(RuleDispatcher.RESET)) {
+                    if (!warned) {
+                        warned = true;
+                        CataMines.getInstance().getLogger().warning("reset: an on-reset rule of " + mine.name()
+                                + " tried to reset the mine again; skipped so it doesn't reset forever");
+                    }
+                    return;
+                }
+                if (!RESETTING.add(mine.name()))
+                    return;
+                // Next tick: never while a break or the trigger is still being handled
+                Bukkit.getScheduler().runTask(CataMines.getInstance(), () -> {
+                    RESETTING.remove(mine.name());
+                    CataMines.getInstance().getResetter().reset(mine, ResetCause.RULE).exceptionally(e -> null);
+                });
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("mine", "m"));
+                String mine = args.raw("mine", "m");
+                if (mine != null && !PlayerComponents.placeholder(mine) && !mine.trim().matches("[A-Za-z0-9_-]+"))
+                    throw new IllegalArgumentException("'" + mine + "' isn't a mine name");
+            }
+        }, "reset", "resetmine");
+
+        registry.registerAction(new RuleComponents.Action() {
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                Location at = target.player() != null ? target.player().getLocation() : target.location();
+                FireworkEffect effect = FireworkEffect.builder()
+                        .with(fireworkType(args.text(ctx, target, "type", "t")))
+                        .withColor(colors(args.text(ctx, target, "colors", "color", "c"), Color.WHITE))
+                        .withFade(colors(args.text(ctx, target, "fade"), null))
+                        .flicker(PlayerComponents.isTrue(args.raw("flicker")))
+                        .trail(PlayerComponents.isTrue(args.raw("trail")))
+                        .build();
+                int power = (int) Math.clamp(args.number(ctx, target, 0, "power", "p"), 0, 3);
+                boolean harmless = !PlayerComponents.isTrue(args.raw("damage"));
+                Firework firework = at.getWorld().spawn(at, Firework.class, f -> {
+                    FireworkMeta meta = f.getFireworkMeta();
+                    meta.addEffect(effect);
+                    meta.setPower(power);
+                    f.setFireworkMeta(meta);
+                    if (harmless)
+                        f.getPersistentDataContainer().set(fireworkKey(), PersistentDataType.BYTE, (byte) 1);
+                });
+                if (power == 0) // burst right there
+                    Bukkit.getScheduler().runTask(CataMines.getInstance(), firework::detonate);
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("type", "t", "colors", "color", "c", "fade", "flicker", "trail", "power", "p",
+                        "damage"));
+                String type = args.raw("type", "t");
+                if (type != null && !PlayerComponents.placeholder(type) && Arrays.stream(FireworkEffect.Type.values())
+                        .noneMatch(t -> t.name().equalsIgnoreCase(type)))
+                    throw new IllegalArgumentException("'type' must be ball, ball_large, star, burst or creeper");
+                for (String key : new String[] { "colors", "color", "c", "fade" }) {
+                    String value = args.raw(key);
+                    if (value != null)
+                        PlayerComponents.eachOf(value, c -> color(c) != null, "isn't a color like #ff8800");
+                }
+                args.requireNumber(0, 3, "power", "p");
+                PlayerComponents.requireBoolean(args, "flicker");
+                PlayerComponents.requireBoolean(args, "trail");
+                PlayerComponents.requireBoolean(args, "damage");
+            }
+        }, "firework");
+
+        registry.registerAction(new RuleComponents.Action() {
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                EntityType type = entityType(args.text(ctx, target, "mob", "type", "t"));
+                if (type == null || !type.isSpawnable())
+                    return;
+                Location at = where(ctx, target, args);
+                int amount = (int) Math.clamp(args.number(ctx, target, 1, AMOUNT), 1, 50);
+                String name = args.raw("name", "n") == null ? null : args.message(ctx, target, "name", "n");
+                for (int i = 0; i < amount; i++) {
+                    Entity entity = at.getWorld().spawnEntity(at, type);
+                    if (name != null) {
+                        entity.customName(Lang.get().parseResolved(name, target.player()));
+                        entity.setCustomNameVisible(true);
+                    }
+                }
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("mob", "type", "t", "amount", "a", "name", "n", "at"));
+                args.require("mob", "type", "t");
+                args.requireNumber(1, 50, AMOUNT);
+                requireAt(args);
+                String mob = args.raw("mob", "type", "t");
+                if (PlayerComponents.placeholder(mob))
+                    return;
+                EntityType type = entityType(mob);
+                if (type == null || !type.isSpawnable())
+                    throw new IllegalArgumentException("'" + mob + "' isn't a mob that can be spawned, like zombie");
+            }
+        }, "summon", "spawn");
+
+        registry.registerAction(new RuleComponents.Action() {
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                Location at = target.player() != null ? EffectComponents.origin(ctx) : target.location();
+                float power = (float) Math.clamp(args.number(ctx, target, 2, "power", "p"), 0.5, 8);
+                if (PlayerComponents.isTrue(args.raw("damage"))) {
+                    // Hurts and knocks back, but never breaks blocks or sets fire
+                    at.getWorld().createExplosion(at, power, false, false);
+                    return;
+                }
+                at.getWorld().spawnParticle(power >= 4 ? Particle.EXPLOSION_EMITTER : Particle.EXPLOSION, at, 1);
+                at.getWorld().playSound(at, "entity.generic.explode", 4, 0.8f + (float) Math.random() * 0.3f);
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("power", "p", "damage"));
+                args.requireNumber(0.5, 8, "power", "p");
+                PlayerComponents.requireBoolean(args, "damage");
+            }
+        }, "explosion", "explode");
+    }
+
+    /** Where an action for places happens: at the place, or for players at the origin ({@code at=player}: them). */
+    private static Location where(RuleContext ctx, RuleContext.Target target, Args args) {
+        if (target.player() == null)
+            return target.location();
+        return "player".equalsIgnoreCase(args.raw("at")) ? target.player().getLocation()
+                : EffectComponents.origin(ctx);
+    }
+
+    /**
+     * {@code then=original}: the block that was broken (with its states), or what is there now for other triggers.
+     * After a delay the break is over: then the broken block's type.
+     */
+    private static @Nullable BlockData original(RuleContext ctx, Block block) {
+        if (ctx.event() instanceof BlockBreakEvent event && event.getBlock().equals(block))
+            return block.getBlockData();
+        Location broken = ctx.location();
+        if (ctx.blockType() != null && broken.getBlock().equals(block))
+            return blockData(ctx.blockType());
+        return block.getBlockData();
+    }
+
+    private static void requireAt(Args args) {
+        String at = args.raw("at");
+        if (at != null && !at.equalsIgnoreCase("origin") && !at.equalsIgnoreCase("player"))
+            throw new IllegalArgumentException("'at' must be origin or player, not '" + at + "'");
+    }
+
+    private static @Nullable BlockData blockData(@Nullable String block) {
+        if (block == null)
+            return null;
+        try {
+            BlockData data = Bukkit.createBlockData(block.trim().toLowerCase(Locale.ROOT));
+            return data.getMaterial().isBlock() ? data : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static void requireBlock(@Nullable String block) {
+        if (block != null && !PlayerComponents.placeholder(block) && blockData(block) == null)
+            throw new IllegalArgumentException("'" + block + "' isn't a block, like bedrock or oak_log[axis=y]");
+    }
+
+    private static @Nullable EntityType entityType(@Nullable String name) {
+        NamespacedKey key = name == null ? null : NamespacedKey.fromString(name.trim().toLowerCase(Locale.ROOT));
+        return key == null ? null : Registry.ENTITY_TYPE.get(key);
+    }
+
+    private static FireworkEffect.Type fireworkType(@Nullable String name) {
+        if (name != null)
+            for (FireworkEffect.Type type : FireworkEffect.Type.values())
+                if (type.name().equalsIgnoreCase(name.trim()))
+                    return type;
+        return FireworkEffect.Type.BALL;
+    }
+
+    /** Comma-separated colors; {@code fallback} (if any) when there are none. */
+    private static List<Color> colors(@Nullable String value, @Nullable Color fallback) {
+        List<Color> colors = new ArrayList<>();
+        if (value != null)
+            for (String part : value.split(",")) {
+                Color color = color(part);
+                if (color != null)
+                    colors.add(color);
+            }
+        if (colors.isEmpty() && fallback != null)
+            colors.add(fallback);
+        return colors;
+    }
+
+    /** {@code #ff8800} or {@code ff8800}. */
+    private static @Nullable Color color(String value) {
+        String hex = value.trim().startsWith("#") ? value.trim().substring(1) : value.trim();
+        return hex.matches("[0-9a-fA-F]{6}") ? Color.fromRGB(Integer.parseInt(hex, 16)) : null;
+    }
+
+    private static NamespacedKey fireworkKey() {
+        if (fireworkKey == null) {
+            fireworkKey = new NamespacedKey(CataMines.getInstance(), "harmless_firework");
+            Bukkit.getPluginManager().registerEvents(new Listener() {
+                @EventHandler(ignoreCancelled = true)
+                public void onDamage(EntityDamageByEntityEvent event) {
+                    if (event.getDamager() instanceof Firework firework && firework.getPersistentDataContainer()
+                            .has(fireworkKey, PersistentDataType.BYTE))
+                        event.setCancelled(true);
+                }
+            }, CataMines.getInstance());
+        }
+        return fireworkKey;
+    }
+
+    // ---- Conditions ----
+
+    private static void registerConditions(RuleRegistry registry) {
+        registry.registerCondition(placeCondition((ctx, args, at) -> PlayerComponents.anyOf(
+                args.text(ctx, null, "w", "world"), name -> name.equals(at.getWorld().getName())), args -> {
+            args.allowOnly(Set.of("w", "world"));
+            args.require("w", "world");
+        }), "world");
+
+        registry.registerCondition(placeCondition((ctx, args, at) -> at.getY() >= args.number(ctx, null,
+                Double.NEGATIVE_INFINITY, "min") && at.getY() <= args.number(ctx, null, Double.POSITIVE_INFINITY, "max"),
+                args -> {
+                    args.allowOnly(Set.of("min", "max"));
+                    PlayerComponents.requireMinOrMax(args, -10000, 10000);
+                }), "y", "height");
+
+        registry.registerCondition(placeCondition((ctx, args, at) -> {
+            NamespacedKey biome = ((Keyed) at.getBlock().getBiome()).getKey();
+            return PlayerComponents.anyOf(args.text(ctx, null, "b", "biome"), name -> {
+                NamespacedKey wanted = NamespacedKey.fromString(name.toLowerCase(Locale.ROOT));
+                return biome.equals(wanted);
+            });
+        }, args -> {
+            args.allowOnly(Set.of("b", "biome"));
+            args.require("b", "biome");
+            PlayerComponents.eachOf(args.raw("b", "biome"),
+                    name -> NamespacedKey.fromString(name.toLowerCase(Locale.ROOT)) != null, "isn't a biome id");
+        }), "biome");
+
+        registry.registerCondition(placeCondition((ctx, args, at) -> {
+            long time = at.getWorld().getTime() % 24000;
+            boolean day = time < 12300 || time > 23850;
+            return PlayerComponents.anyOf(args.text(ctx, null, "t", "time"), t -> t.equalsIgnoreCase(day ? "day" : "night"));
+        }, args -> {
+            args.allowOnly(Set.of("t", "time"));
+            args.require("t", "time");
+            PlayerComponents.eachOf(args.raw("t", "time"), t -> t.equalsIgnoreCase("day") || t.equalsIgnoreCase("night"),
+                    "must be day or night");
+        }), "daytime");
+
+        registry.registerCondition(placeCondition((ctx, args, at) -> {
+            World world = at.getWorld();
+            String weather = world.isThundering() ? "thunder" : world.hasStorm() ? "rain" : "clear";
+            // Thunder is rain too
+            return PlayerComponents.anyOf(args.text(ctx, null, "w", "weather"), w -> w.equalsIgnoreCase(weather)
+                    || (w.equalsIgnoreCase("rain") && weather.equals("thunder")));
+        }, args -> {
+            args.allowOnly(Set.of("w", "weather"));
+            args.require("w", "weather");
+            PlayerComponents.eachOf(args.raw("w", "weather"), w -> Set.of("clear", "rain", "thunder")
+                    .contains(w.toLowerCase(Locale.ROOT)), "must be clear, rain or thunder");
+        }), "weather");
+
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
+                long left = ctx.mine().state().remainingBlocks();
+                double percent = ctx.mine().state().remainingPercent();
+                return blocksAtLeast(args.text(ctx, target, "min"), left, percent)
+                        && blocksAtMost(args.text(ctx, target, "max"), left, percent);
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("min", "max"));
+                if (!args.has("min") && !args.has("max"))
+                    throw new IllegalArgumentException("needs 'min', 'max' or both");
+                for (String key : new String[] { "min", "max" }) {
+                    String value = args.raw(key);
+                    if (value != null && !PlayerComponents.placeholder(value) && blocks(value) == null)
+                        throw new IllegalArgumentException("'" + key + "' must be a number of blocks like 100 or a "
+                                + "percent like 50%");
+                }
+            }
+        }, "blocksleft", "remaining");
+
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
+                // The block's variant, else every variant of the last reset
+                Set<String> variants = ctx.variant() != null ? Set.of(ctx.variant())
+                        : ctx.mine().currentPlan().steps().stream().map(s -> s.variant()).collect(java.util.stream.Collectors.toSet());
+                return PlayerComponents.anyOf(args.text(ctx, target, "v", "variant"),
+                        name -> variants.stream().anyMatch(name::equalsIgnoreCase));
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("v", "variant"));
+                args.require("v", "variant");
+            }
+        }, "variant");
+
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
+                Location at = ctx.event() != null ? ctx.event().getBlock().getLocation() : place(ctx, target);
+                return PlayerComponents.anyOf(args.text(ctx, target, REGION), name -> {
+                    CompiledMine.CompiledRegion region = ctx.compiled().regions().get(name);
+                    return region != null && region.contains(at);
+                });
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of(REGION));
+                args.require(REGION);
+            }
+        }, "inregion");
+
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
+                Material type = ctx.blockType() == null ? null : Material.matchMaterial(ctx.blockType());
+                return type != null && PlayerComponents.anyOf(args.text(ctx, target, "b", "block"),
+                        name -> {
+                            Predicate<Material> matcher = blockMatcher(name);
+                            return matcher != null && matcher.test(type);
+                        });
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("b", "block"));
+                args.require("b", "block");
+                PlayerComponents.eachOf(args.raw("b", "block"), name -> blockMatcher(name) != null,
+                        "isn't a block like diamond_ore or a block tag like #minecraft:diamond_ores");
+            }
+        }, "blocktype", "block");
+
+        // The tool in hand is one that makes the broken block drop (vanilla rules: no stone pickaxe for diamond ore)
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
+                Player player = PlayerComponents.player(ctx, target);
+                if (player == null || ctx.event() == null)
+                    return false;
+                return ctx.event().getBlock().isPreferredTool(player.getInventory().getItemInMainHand());
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of());
+            }
+        }, "correcttool", "propertool");
+    }
+
+    @FunctionalInterface
+    private interface PlaceTest {
+        boolean test(RuleContext ctx, Args args, Location at);
+    }
+
+    /** A condition about where the target is (a player's feet or a place), else where it happened. */
+    private static RuleComponents.Condition placeCondition(PlaceTest test, java.util.function.Consumer<Args> validate) {
+        return new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
+                Location at = place(ctx, target);
+                return at.getWorld() != null && test.test(ctx, args, at);
+            }
+
+            @Override
+            public void validate(Args args) {
+                validate.accept(args);
+            }
+        };
+    }
+
+    private static Location place(RuleContext ctx, RuleContext.@Nullable Target target) {
+        if (target != null)
+            return target.player() != null ? target.player().getLocation() : target.location();
+        return ctx.player() != null ? ctx.player().getLocation() : ctx.location();
+    }
+
+    /** {@code 100} or {@code 50%} as {number, isPercent (1 or 0)}; null if neither. */
+    private static double @Nullable [] blocks(@Nullable String value) {
+        if (value == null)
+            return null;
+        String s = value.trim();
+        boolean percent = s.endsWith("%");
+        try {
+            double number = Double.parseDouble(percent ? s.substring(0, s.length() - 1).trim() : s);
+            return number < 0 ? null : new double[] { number, percent ? 1 : 0 };
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static boolean blocksAtLeast(@Nullable String min, long left, double percent) {
+        double[] parsed = blocks(min);
+        return parsed == null || (parsed[1] == 1 ? percent >= parsed[0] : left >= parsed[0]);
+    }
+
+    private static boolean blocksAtMost(@Nullable String max, long left, double percent) {
+        double[] parsed = blocks(max);
+        return parsed == null || (parsed[1] == 1 ? percent <= parsed[0] : left <= parsed[0]);
+    }
+
+    /** {@code diamond_ore} or a block tag {@code #minecraft:diamond_ores}. */
+    private static @Nullable Predicate<Material> blockMatcher(String name) {
+        String lower = name.trim().toLowerCase(Locale.ROOT);
+        if (lower.startsWith("#")) {
+            NamespacedKey key = NamespacedKey.fromString(lower.substring(1));
+            Tag<Material> tag = key == null ? null : Bukkit.getTag(Tag.REGISTRY_BLOCKS, key, Material.class);
+            return tag == null ? null : tag::isTagged;
+        }
+        Material material = Material.matchMaterial(lower);
+        return material == null || !material.isBlock() ? null : material::equals;
+    }
+
+    // ---- Targeters ----
+
+    private static void registerTargeters(RuleRegistry registry) {
+        registry.registerTargeter(players((ctx, args) -> List.copyOf(Bukkit.getOnlinePlayers())),
+                "server", "everyone", "all");
+
+        registry.registerTargeter(players((ctx, args) -> EffectComponents.origin(ctx).getWorld().getPlayers()),
+                "world");
+
+        registry.registerTargeter(new RuleComponents.Targeter() {
+            @Override
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                Location origin = EffectComponents.origin(ctx);
+                double radius = args.number(ctx, null, 100, RADIUS);
+                Player nearest = null;
+                double best = radius * radius;
+                for (Player player : origin.getWorld().getPlayers()) {
+                    double distance = player.getLocation().distanceSquared(origin);
+                    if (distance <= best && !player.isDead()) {
+                        best = distance;
+                        nearest = player;
+                    }
+                }
+                return nearest == null ? List.of() : List.of(new RuleContext.Target(nearest, nearest.getLocation()));
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of(RADIUS));
+                args.requireNumber(0, 10000, RADIUS);
+            }
+        }, "nearestplayer", "nearest");
+
+        registry.registerTargeter(new RuleComponents.Targeter() {
+            @Override
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                String from = args.raw("from");
+                double distance = args.number(ctx, null, 10, "d", "distance");
+                List<Player> pool = new ArrayList<>();
+                for (Player player : Bukkit.getOnlinePlayers()) {
+                    boolean in = switch (from == null ? "near" : from.toLowerCase(Locale.ROOT)) {
+                        case "mine" -> ctx.compiled().contains(player.getLocation());
+                        case "world" -> player.getWorld().equals(EffectComponents.origin(ctx).getWorld());
+                        case "server" -> true;
+                        default -> ctx.compiled().isNear(player.getLocation(), distance);
+                    };
+                    if (in)
+                        pool.add(player);
+                }
+                Collections.shuffle(pool);
+                int amount = (int) Math.max(1, args.number(ctx, null, 1, AMOUNT));
+                return pool.subList(0, Math.min(amount, pool.size())).stream()
+                        .map(p -> new RuleContext.Target(p, p.getLocation())).toList();
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("from", "amount", "a", "d", "distance"));
+                args.requireNumber(1, 1000, AMOUNT);
+                args.requireNumber(0, 1000, "d", "distance");
+                String from = args.raw("from");
+                if (from != null && !Set.of("mine", "near", "world", "server").contains(from.toLowerCase(Locale.ROOT)))
+                    throw new IllegalArgumentException("'from' must be mine, near, world or server");
+            }
+        }, "randomplayer", "rp");
+
+        registry.registerTargeter(new RuleComponents.Targeter() {
+            @Override
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                List<RuleContext.Target> targets = new ArrayList<>();
+                for (Player player : Bukkit.getOnlinePlayers()) {
+                    if (PlayerComponents.anyOf(args.text(ctx, null, REGION), name -> {
+                        CompiledMine.CompiledRegion region = ctx.compiled().regions().get(name);
+                        return region != null && region.contains(player.getLocation());
+                    }))
+                        targets.add(new RuleContext.Target(player, player.getLocation()));
+                }
+                return targets;
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of(REGION));
+                args.require(REGION);
+            }
+        }, "playersinregion", "pinr");
+
+        registry.registerTargeter(new RuleComponents.Targeter() {
+            @Override
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                List<RuleContext.Target> targets = new ArrayList<>();
+                for (String name : args.text(ctx, null, REGION).split(",")) {
+                    CompiledMine.CompiledRegion region = ctx.compiled().regions().get(name.trim());
+                    if (region == null)
+                        continue;
+                    BlockVector3 min = region.region().getMinimumPoint();
+                    BlockVector3 max = region.region().getMaximumPoint();
+                    targets.add(place(new Location(BukkitAdapter.adapt(region.world()), (min.x() + max.x() + 1) / 2.0,
+                            (min.y() + max.y() + 1) / 2.0, (min.z() + max.z() + 1) / 2.0)));
+                }
+                return targets;
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of(REGION));
+                args.require(REGION);
+            }
+        }, "regioncenter");
+
+        // Evenly over the surface of a sphere (a Fibonacci sphere)
+        registry.registerTargeter(shape((ctx, args, origin, amount) -> {
+            double radius = args.number(ctx, null, 2, RADIUS);
+            List<RuleContext.Target> targets = new ArrayList<>();
+            double golden = Math.PI * (3 - Math.sqrt(5));
+            for (int i = 0; i < amount; i++) {
+                double y = amount == 1 ? 0 : 1 - 2.0 * i / (amount - 1);
+                double ring = Math.sqrt(1 - y * y);
+                double angle = golden * i;
+                targets.add(place(origin.clone().add(Math.cos(angle) * ring * radius, y * radius,
+                        Math.sin(angle) * ring * radius)));
+            }
+            return targets;
+        }, 40, "r", "radius"), "sphere");
+
+        // From the origin to the trigger player (their eyes), or to the mine's middle without one
+        registry.registerTargeter(shape((ctx, args, origin, amount) -> {
+            Location end = "center".equalsIgnoreCase(args.raw("to")) || ctx.player() == null
+                    ? RuleDispatcher.center(ctx.compiled(), ctx.mine().currentPlan())
+                    : ctx.player().getEyeLocation();
+            if (!end.getWorld().equals(origin.getWorld()))
+                return List.of();
+            Vector step = end.toVector().subtract(origin.toVector()).multiply(amount == 1 ? 0 : 1.0 / (amount - 1));
+            List<RuleContext.Target> targets = new ArrayList<>();
+            for (int i = 0; i < amount; i++)
+                targets.add(place(origin.clone().add(step.clone().multiply(i))));
+            return targets;
+        }, 20, "to"), "line");
+
+        // Up around the origin like a spring
+        registry.registerTargeter(shape((ctx, args, origin, amount) -> {
+            double radius = args.number(ctx, null, 1, RADIUS);
+            double height = args.number(ctx, null, 2, "height", "h");
+            double turns = args.number(ctx, null, 2, "turns");
+            List<RuleContext.Target> targets = new ArrayList<>();
+            for (int i = 0; i < amount; i++) {
+                double part = amount == 1 ? 0 : (double) i / (amount - 1);
+                double angle = 2 * Math.PI * turns * part;
+                targets.add(place(origin.clone().add(Math.cos(angle) * radius, height * part,
+                        Math.sin(angle) * radius)));
+            }
+            return targets;
+        }, 40, "r", "radius", "height", "h", "turns"), "spiral", "helix");
+    }
+
+    private static RuleContext.Target place(Location location) {
+        return new RuleContext.Target(null, location);
+    }
+
+    @FunctionalInterface
+    private interface PlayerList {
+        java.util.Collection<? extends Player> players(RuleContext ctx, Args args);
+    }
+
+    private static RuleComponents.Targeter players(PlayerList list) {
+        return new RuleComponents.Targeter() {
+            @Override
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                return list.players(ctx, args).stream().map(p -> new RuleContext.Target(p, p.getLocation())).toList();
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of());
+            }
+        };
+    }
+
+    @FunctionalInterface
+    private interface Shape {
+        List<RuleContext.Target> places(RuleContext ctx, Args args, Location origin, int amount);
+    }
+
+    /** Places in a shape around the origin; {@code amount} of them (at most 200), and the shape's own arguments. */
+    private static RuleComponents.Targeter shape(Shape shape, int defaultAmount, String... extra) {
+        Set<String> allowed = new HashSet<>(List.of(extra));
+        allowed.addAll(List.of(AMOUNT));
+        return new RuleComponents.Targeter() {
+            @Override
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                int amount = (int) Math.clamp(Math.round(args.number(ctx, null, defaultAmount, AMOUNT)), 1, MAX_PLACES);
+                return shape.places(ctx, args, EffectComponents.origin(ctx), amount);
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(allowed);
+                args.requireNumber(1, MAX_PLACES, AMOUNT);
+                args.requireNumber(0, 100, RADIUS);
+                args.requireNumber(0, 100, "height", "h");
+                args.requireNumber(0, 50, "turns");
+                String to = args.raw("to");
+                if (to != null && !to.equalsIgnoreCase("trigger") && !to.equalsIgnoreCase("center"))
+                    throw new IllegalArgumentException("'to' must be trigger or center");
+            }
+        };
+    }
+}

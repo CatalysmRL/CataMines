@@ -17,6 +17,7 @@ import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
+import me.catalysmrl.catamines.model.Xp;
 import org.jetbrains.annotations.Nullable;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -45,13 +46,13 @@ public final class MineReader {
             "variants", "variants-roll", "reset", "settings");
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "icon", "steps", "steps-roll");
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "refill", "replace");
-    private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits");
+    private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits", "xp");
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
     private static final Set<String> DROP_KEYS = Set.of("item", "amount", "chance", "fortune", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
     private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "else", "final", "at", "every", "cooldown");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining", "remaining-below");
-    private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
+    private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to", "xp",
             "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text",
             "countdown", "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied",
             "hit-display", "hit-text");
@@ -323,11 +324,24 @@ public final class MineReader {
             failed |= hitDisplay == null;
         }
         String hitText = map.containsKey("hit-text") ? string(map, "hit-text", path, null) : null;
+        Xp xp = map.containsKey("xp") ? xp(map, path) : null;
+        failed |= map.containsKey("xp") && xp == null;
 
         if (failed || problemCount() > before)
             return null;
         return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
-                resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText, hitDisplay, hitText);
+                resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText, hitDisplay, hitText,
+                xp);
+    }
+
+    /** {@code xp:} vanilla, a number or a range; null (with a problem) if it's none of them. */
+    private @Nullable Xp xp(Map<String, Object> map, String path) {
+        try {
+            return Xp.parse(String.valueOf(map.get("xp")));
+        } catch (IllegalArgumentException e) {
+            problem(path + ".xp", e.getMessage());
+            return null;
+        }
     }
 
     /** null if not set; reports values that aren't true/false. */
@@ -568,8 +582,11 @@ public final class MineReader {
         }
         if (hits != null && hits == 1 && !triggers.get("hit").isEmpty())
             problem(path + ".on-hit", "only runs for blocks with hits: 2 or more (the last hit is on-break)");
+        Xp xp = map.containsKey("xp") ? xp(map, path) : null;
+        if (map.containsKey("xp") && xp == null)
+            return null;
         return block == null || weight == null || drops == null || matchBy == null || hardness == null || hits == null
-                ? null : new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits);
+                ? null : new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
     }
 
     /**

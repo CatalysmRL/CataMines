@@ -10,11 +10,14 @@ both for actions and their arguments.
 | `message` (`msg`) | `m` (`msg`, `message`, `text`): the text |
 | `actionbar` | `m` (`msg`, `message`, `text`): the text above the hotbar |
 | `title` | `t` (`title`): the title, `s` (`subtitle`): the subtitle, `in` (`fadein`), `stay`, `out` (`fadeout`): times in ticks, default 10, 40 and 10 |
+| `bossbar` | `m` (`text`): the text; `color`: pink, blue, red, green, yellow, purple or white (default); `style`: progress (default), notched_6, notched_10, notched_12 or notched_20; `duration` (`d`): default 5s; `progress`: 0 to 1, default 1; `drain=true` empties it over the duration |
+| `broadcast` (`bc`) | `m` (`text`): to everyone online. Runs once per target, so use it with `@trigger` (the default) |
 
 ```yaml
 - message{m="<gold><trigger.name> <gray>found a diamond!"} @playersNearMine
 - actionbar{m="<green>+5 coins"} @trigger
 - title{t="<red>5", s="<gray>until reset", in=0, stay=25, out=5} @playersInMine
+- bossbar{m="<gold>Jackpot!", color=yellow, duration=10s, drain=true} @playersNearMine
 ```
 
 Texts use MiniMessage (`<gold>`, `<gradient:...>`, hover and click) or `&` color codes. `<lang:key>` inserts a text
@@ -27,11 +30,14 @@ from the [language files](../messages.md), translated for each player.
 | `sound` | `s` (`sound`): the sound, like `block.note_block.pling` (resource pack sounds work), `v` (`volume`): default 1, `p` (`pitch`): 0.5 to 2, default 1 |
 | `particle` | `p` (`particle`): the particle, like `flame`, `happy_villager` or `dust`; `amount` (`a`): default 10, `spread` (`s`): default 0.3, `speed`: default 0. `color=#ff8800` and `size` for `dust`, `to=` (a second color) for `dust_color_transition`, `block=` for block particles, `item=` for `item` |
 | `lightning` | Only the effect, unless `damage=true` |
+| `firework` | `type` (`t`): ball (default), ball_large, star, burst or creeper; `colors` (`c`): `"#ff0000,#ffd700"`; `fade`: colors it fades to; `flicker=true`, `trail=true`; `power` (`p`): 0 to 3, 0 (default) bursts right away. It can't hurt anyone unless `damage=true` |
+| `explosion` (`explode`) | `power` (`p`): 0.5 to 8, default 2. Only the effect, unless `damage=true`: then it hurts and knocks back, but never breaks blocks or sets fire (it does destroy items on the ground) |
 
 ```yaml
 - sound{s=entity.player.levelup, p=1.5} @trigger
 - particle{p=dust, color=#ffd700, amount=5} @ring{r=2, amount=16}
 - particle{p=block, block=diamond_ore, amount=30} @origin
+- firework{type=star, colors="#ffd700,#ffffff", trail=true} @origin
 ```
 
 At a player, sounds play only for them. At a [place](targeters.md#places), everyone nearby hears them.
@@ -42,12 +48,15 @@ At a player, sounds play only for them. At a [place](targeters.md#places), every
 |---|---|
 | `money` | `amount` (`a`): `10`, `2.5`, a random amount `5-20`, math like `"<var.mine.jackpot> * 0.1"`, or negative to take money. Needs Vault and an economy plugin |
 | `give` | `item` (`i`): like in `/give`, or `@name` from the [item library](../drops.md#item-library); `amount` (`a`): 1 to 6400, default 1. What doesn't fit drops at the player |
+| `xp` (`exp`) | `amount` (`a`): experience points, `5`, a random amount `2-6`, math, or negative to take; `levels` (`l`): whole levels, negative to take. `mending=false` keeps Mending from using it. At a [place](targeters.md#places) it drops orbs there |
+| `take` (`takeitem`) | `item` (`i`), `amount` (`a`): takes these items from the player's inventory, only if they have that many. Without `[...]` only the type counts |
 | `drop` | `item` (`i`), `amount` (`a`): dropped at the broken block, or at the place. `at=player` drops it at each target player's feet instead: `drop{item=diamond, at=player} @playersNearMine{d=5}` gives every player near the mine a diamond on the ground |
 | `canceldrops` | Nothing drops from the broken block: no vanilla drops and no [custom drops](../drops.md). In `on-break` |
 | `command` (`cmd`) | `c` (`cmd`, `command`): the command, with or without `/`; `as=console` (default) or `as=player` |
 
 ```yaml
 - money{amount=5-20} @trigger
+- xp{amount=2-6} @trigger
 - give{item=diamond_pickaxe[enchantments={efficiency:5}]} @trigger
 - command{c="lp user <trigger.name> permission set mines.vip"}
 ```
@@ -64,12 +73,41 @@ At a player, sounds play only for them. At a [place](targeters.md#places), every
 | `potion` | `effect` (`e`, `type`): like `speed`, `haste`, `night_vision`; `duration` (`d`): ticks or a time, default 10s; `level` (`l`): default 1; `particles=false` hides them; `remove=true` takes the effect away |
 | `teleport` (`tp`) | `to=origin` (where it happened), `to=center` (the mine's middle), `to=out` (out of the mine), or `x`, `y`, `z` (`~` and `~5` are relative to the player), `world` (`w`), `yaw`, `pitch` |
 | `launch` (`velocity`) | `x`, `y`, `z`: added to their speed, -10 to 10; `forward` (`f`): where they look; `away`: away from the origin |
+| `heal` | `amount` (`a`): health points (2 = one heart); without it, full health |
+| `feed` | `amount` (`a`): food points, default 20 (full); `saturation` (`s`) |
+| `damage` (`hurt`) | `amount` (`a`): default 1. Armor protects, unless `ignorearmor=true` |
+| `ignite` (`burn`) | `duration` (`d`): how long they burn, default 3s |
+| `extinguish` | Puts out the fire |
+| `damagetool` (`tooldamage`) | `amount` (`a`): wears down the tool in their main hand, default 1. Unbreaking still counts |
+| `closeinventory` | Closes the menu or chest they have open |
 
 ```yaml
 - potion{effect=haste, duration=30s, level=2} @trigger
 - teleport{to=center} @trigger
 - launch{y=1.5} @trigger
+- damage{amount=4} @trigger
+- heal @playersInMine
 ```
+
+## The world
+
+| Action | Arguments |
+|---|---|
+| `setblock` | `block` (`b`): a block with states, like `bedrock` or `oak_log[axis=y]`; `duration` (`d`): put back what was there after this time; `then`: with a duration, this block instead, or `then=original` for the block that was broken (its states too, not its NBT). At the [place](targeters.md#places), or for players at the origin (`at=player`: their feet) |
+| `summon` (`spawn`) | `mob` (`type`): like `zombie`; `amount` (`a`): 1 to 50; `name` (`n`): a name over its head. At the place, or for players at the origin (`at=player`: at them) |
+| `reset` (`resetmine`) | `mine` (`m`): resets this mine, or the one named. Once, even with several targets. A mine's own `on-reset` can't reset it again |
+
+```yaml
+# The broken ore turns to bedrock for 10 seconds, then grows back
+- setblock{block=bedrock, duration=10s, then=original} @origin
+- summon{mob=silverfish, amount=3} @origin
+- reset{mine=Bonus}
+```
+
+On a broken block, `setblock` changes it once it's gone. A block put back by `then` is a mine block again: mining it
+runs its rules and drops, and it counts for the [blocks left](../mines.md#reset-conditions) once more, so `remaining` resets come a
+little sooner (the count is right again after the next reset). `setblock` only puts back what it changed itself,
+not after a reset or after someone else changed the block.
 
 ## Variables
 

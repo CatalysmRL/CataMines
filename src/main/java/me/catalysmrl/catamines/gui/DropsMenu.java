@@ -8,6 +8,7 @@ import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Variant;
+import me.catalysmrl.catamines.model.Xp;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -104,7 +105,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
                 .map(d -> RuleScope.step(d, variant, stepIndex))
                 .map(s -> s.content() instanceof Step.Blocks b ? b.totalWeight() : 0.0).orElse(0.0);
         double weight = entry().orElseThrow().weight();
-        set(bar() - 8, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_BLOCK, MineMenus.Odds.WEIGHT, weight, total),
+        set(bar() - 9, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_BLOCK, MineMenus.Odds.WEIGHT, weight, total),
                 type -> MineMenus.oddsButtonClick(this, player, mine, MineMenus.Odds.WEIGHT, weight, type, 1,
                         Double.MAX_VALUE, typed -> editMine(mine, "set", "variant " + variant + " step "
                                 + (stepIndex + 1) + " " + block + " " + MineMenus.number(typed),
@@ -114,7 +115,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
                 (replace ? Message.GUI_DROPS_REPLACED : Message.GUI_DROPS_KEPT).component(player)),
                 type -> editDrops("set", "vanilla drops", d -> d.withReplace(!d.replace())));
         BlockEntry.MatchBy matchBy = entry().orElseThrow().matchBy();
-        set(bar() - 6, Icons.item(Material.SPYGLASS, Icons.DROPS_MATCH_BY, player,
+        set(bar() - 7, Icons.item(Material.SPYGLASS, Icons.DROPS_MATCH_BY, player,
                 matchBy.name().toLowerCase(java.util.Locale.ROOT), switch (matchBy) {
                     case TYPE -> Message.GUI_MATCH_TYPE.component(player);
                     case STATES -> Message.GUI_MATCH_STATES.component(player);
@@ -128,7 +129,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
                             d -> RuleScope.withEntry(d, variant, stepIndex, block, e -> e.withMatchBy(next)));
                 });
         BlockEntry current = entry().orElseThrow();
-        set(bar() - 4, Icons.item(Material.IRON_PICKAXE, Icons.DROPS_HARDNESS, player,
+        set(bar() - 5, Icons.item(Material.IRON_PICKAXE, Icons.DROPS_HARDNESS, player,
                 MineMenus.number(current.hardness())), type -> {
                     if (type.isRightClick()) {
                         editEntry("hardness 1", e -> e.withHardness(BlockEntry.DEFAULT_HARDNESS));
@@ -142,7 +143,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
                         });
                     }
                 });
-        set(bar() - 2, Icons.item(Material.MACE, Icons.DROPS_HITS, player, String.valueOf(current.hits())), type -> {
+        set(bar() - 3, Icons.item(Material.MACE, Icons.DROPS_HITS, player, String.valueOf(current.hits())), type -> {
             if (type.isRightClick()) {
                 editEntry("hits 1", e -> e.withHits(BlockEntry.DEFAULT_HITS));
             } else if (allowed("set", mine)) {
@@ -155,6 +156,25 @@ public final class DropsMenu extends PagedMenu<Integer> {
                 });
             }
         });
+        Xp mineXp = plugin.getMineRegistry().get(mine).map(m -> plugin.getResetter().effective(m).settings().xp())
+                .orElse(null);
+        Component xpText = current.xp() != null ? Component.text(current.xp().toString())
+                : Message.GUI_XP_FROM_MINE.component(player, mineXp == null ? Xp.VANILLA.toString() : mineXp.toString());
+        set(bar() - 1, Icons.glow(Icons.item(Material.EXPERIENCE_BOTTLE, Icons.DROPS_XP, player, xpText),
+                current.xp() != null), type -> {
+                    if (type.isRightClick()) {
+                        editEntry("xp default", e -> e.withXp(null));
+                    } else if (allowed("set", mine)) {
+                        ask(Message.GUI_PROMPT_XP, answer -> {
+                            try {
+                                Xp typed = Xp.parse(answer);
+                                editEntry("xp " + typed, e -> e.withXp(typed));
+                            } catch (IllegalArgumentException e) {
+                                Message.GUI_INVALID_XP.send(player, answer);
+                            }
+                        });
+                    }
+                });
         RollMode roll = drops.roll();
         set(bar() + 7, Icons.item(Material.COMPARATOR, Icons.DROPS_ROLL, player, roll.toString(),
                 MineMenus.rollDescription(roll, MineMenus.Group.DROPS, player)), type -> {

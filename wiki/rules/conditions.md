@@ -36,16 +36,70 @@ case.
 
 ## Built-in conditions
 
+Conditions about a player check the action's target (inline, after `?`) or the trigger player (in `if:`). Without
+a player they're false.
+
+### The tool and items
+
+| Condition | Arguments |
+|---|---|
+| `tool` | `type` (`t`): `pickaxe`, `axe`, `shovel`, `hoe`, `sword`, `hand` (empty hand), an item (`shears`) or an item tag (`#minecraft:pickaxes`); several in quotes: `type="pickaxe,shears"`. `tier`: at least this good: `wood`, `gold` (mines like wood), `stone`, `copper`, `iron`, `diamond` or `netherite` |
+| `correcttool` (`propertool`) | The tool in the main hand makes the broken block drop, like in vanilla (no stone pickaxe for diamond ore). For `on-break`, `on-hit` and `break-requires` |
+| `enchant` (`enchantment`) | `e` (`enchant`, `enchantment`): the enchantment (`silk_touch`, `fortune`, `ns:id` for datapacks); `min` (default 1) and `max` (1 to 255): the tool in the main hand has it at that level |
+| `holding` | `item` (`i`): without `[...]` only the type counts, with `[...]` the item must be exactly that; `hand=main` (default), `off` or `any`. `@name` for library items |
+| `hasitem` (`inventory`) | `item` (`i`), `amount` (`a`): they have at least that many in their inventory (default 1). Same matching as `holding` |
+
+```yaml
+break-requires: [ "tool{type=pickaxe, tier=iron}", "enchant{e=efficiency, min=3}" ]
+```
+
+### Players
+
 | Condition | Arguments |
 |---|---|
 | `permission` (`perm`) | `p` (`perm`, `permission`): the permission |
+| `gamemode` | `m` (`mode`): `survival`, `adventure`, `creative` or `spectator`, several in quotes |
+| `sneaking`, `sprinting`, `flying`, `swimming`, `gliding`, `inwater`, `onground` | none |
+| `health` | `min`, `max`: health points (20 is full, 2 is one heart) |
+| `food` (`hunger`) | `min`, `max`: 0 to 20 |
+| `level` (`xplevel`) | `min`, `max`: their experience level |
+| `haseffect` (`effect`) | `effect` (`e`): like `speed`; `level` (`l`): at least this level, default 1 |
+| `money` (`balance`) | `min`, `max`. Needs Vault and an economy plugin |
+
+`min` and `max` include the number itself; give one or both: `health{max=6}` is three hearts or less.
+
+### Where and when
+
+These check where the target is: a player's feet, or a [place](targeters.md#places).
+
+| Condition | Arguments |
+|---|---|
+| `world` | `w` (`world`): world names, several in quotes |
+| `y` (`height`) | `min`, `max`: the height |
+| `biome` | `b` (`biome`): like `plains` or `minecraft:desert`, datapack biomes as `ns:id` |
+| `daytime` | `t` (`time`): `day` or `night` |
+| `weather` | `w` (`weather`): `clear`, `rain` (also true in a thunderstorm) or `thunder` |
+
+### The mine and the block
+
+| Condition | Arguments |
+|---|---|
+| `blocksleft` (`remaining`) | `min`, `max`: blocks left in the mine, a number (`100`) or a percent (`50%`) |
+| `variant` | `v` (`variant`): the broken block's variant, else any variant of the last reset. Several in quotes |
+| `inregion` | `r` (`region`): the broken or placed block is in these regions of the mine (else the target) |
+| `blocktype` (`block`) | `b` (`block`): the broken block is one of these: `diamond_ore`, or a block tag like `#minecraft:diamond_ores` |
+| `resetcause` (`cause`) | `c` (`cause`): `timer`, `remaining`, `command`, `plugin` or `rule`, several in quotes. Only in `on-reset` |
+
+### Others
+
+| Condition | Arguments |
+|---|---|
 | `chance` | `c` (`chance`): the percent chance, 0 to 100 |
-| `tool` | `type` (`t`): `pickaxe`, `axe`, `shovel`, `hoe`, `sword`, `hand` (empty hand), an item (`shears`) or an item tag (`#minecraft:pickaxes`); several in quotes: `type="pickaxe,shears"` |
-| `enchant` (`enchantment`) | `e` (`enchant`, `enchantment`): the enchantment (`silk_touch`, `fortune`, `ns:id` for datapacks); `min` (default 1) and `max` (1 to 255): the tool in the main hand has it at that level |
-| `holding` | `item` (`i`): without `[...]` only the type counts, with `[...]` the item must be exactly that; `hand=main` (default), `off` or `any`. `@name` for library items |
 | `compare` (`check`) | `v` (`value`): a comparison like `"<var.player.level> >= 5"`; in `if:` you can write it without `compare{...}` |
-| `resetcause` (`cause`) | `c` (`cause`): `timer`, `remaining`, `command` or `plugin`, several in quotes. Only in `on-reset` |
 
 ```yaml
-break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}" ]
+on-break:
+  - if: [ "blocksleft{max=10%}", "chance{c=5}" ]
+    do:
+      - message{m="<gold>Almost empty, and lucky!"} @trigger
 ```

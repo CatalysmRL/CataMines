@@ -81,6 +81,7 @@ public final class Icons {
     public static final Icon DROPS_MATCH_BY = of("gui.drops.match-by", "mode", "description");
     public static final Icon DROPS_HARDNESS = of("gui.drops.hardness", "hardness");
     public static final Icon DROPS_HITS = of("gui.drops.hits", "hits");
+    public static final Icon DROPS_XP = of("gui.drops.xp", "xp");
     public static final Icon DROPS_HELP = of("gui.drops.help");
 
     // ---- Rules ----
@@ -122,6 +123,7 @@ public final class Icons {
     public static final Icon SETTINGS_TELEPORT = of("gui.settings.reset-teleport", "mode", "source");
     public static final Icon SETTINGS_DROPS_TO = of("gui.settings.drops-to", "mode", "source");
     public static final Icon SETTINGS_HIT_DISPLAY = of("gui.settings.hit-display", "mode", "source");
+    public static final Icon SETTINGS_XP = of("gui.settings.xp", "xp", "source");
     public static final Icon SETTINGS_BREAK_REQUIRES = of("gui.settings.break-requires", "count", "source");
     public static final Icon SETTINGS_BREAK_DENIED = of("gui.settings.break-denied", "text", "source");
     public static final Icon STEP_REGION = of("gui.step.region", "region");

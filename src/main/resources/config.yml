@@ -25,6 +25,7 @@ mine-defaults:
   settings:
     reset-teleport: top            # top, location or none
     drops-to: ground               # ground or inventory
+    xp: vanilla                    # experience from mine blocks: vanilla, 5, a range like 2-6, or 0 for none
     warnings: false                # true or false: chat warnings before a timer reset
     warning-times: [60s, 20s, 5s]
     reset-message: false           # true or false: a message after each reset

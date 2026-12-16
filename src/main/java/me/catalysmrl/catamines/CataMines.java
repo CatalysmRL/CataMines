@@ -148,6 +148,7 @@ public final class CataMines extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        me.catalysmrl.catamines.rules.WorldComponents.restoreBlocks();
         if (blockHealth != null)
             blockHealth.clear();
         if (resetScheduler != null)

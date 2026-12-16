@@ -16,7 +16,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.SoundCategory;
 import org.bukkit.SoundGroup;
 import org.bukkit.World;
-import org.bukkit.attribute.Attribute;
+import me.catalysmrl.catamines.utils.Attributes;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.Block;
@@ -112,7 +112,8 @@ public final class BlockHealth {
         Double current = hardness.get(player.getUniqueId());
         if (current == null ? value == 1 : current == value)
             return;
-        AttributeInstance speed = player.getAttribute(Attribute.BLOCK_BREAK_SPEED);
+        AttributeInstance speed = Attributes.BLOCK_BREAK_SPEED == null ? null
+                : player.getAttribute(Attributes.BLOCK_BREAK_SPEED);
         if (speed == null)
             return;
         speed.removeModifier(hardnessKey);
@@ -129,7 +130,8 @@ public final class BlockHealth {
     public void clearHardness(Player player) {
         hardness.remove(player.getUniqueId());
         afterHit.remove(player.getUniqueId());
-        AttributeInstance speed = player.getAttribute(Attribute.BLOCK_BREAK_SPEED);
+        AttributeInstance speed = Attributes.BLOCK_BREAK_SPEED == null ? null
+                : player.getAttribute(Attributes.BLOCK_BREAK_SPEED);
         if (speed != null)
             speed.removeModifier(hardnessKey);
     }

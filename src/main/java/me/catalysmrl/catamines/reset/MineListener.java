@@ -6,6 +6,7 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.MineSettings;
+import me.catalysmrl.catamines.model.Xp;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
 import me.catalysmrl.catamines.rules.CompiledDrops;
 import me.catalysmrl.catamines.rules.CompiledRule;
@@ -185,8 +186,8 @@ public final class MineListener implements Listener {
             GameMode mode = player.getGameMode();
             if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR)
                 continue;
-            org.bukkit.attribute.AttributeInstance range = player.getAttribute(
-                    org.bukkit.attribute.Attribute.BLOCK_INTERACTION_RANGE);
+            org.bukkit.attribute.AttributeInstance range = me.catalysmrl.catamines.utils.Attributes.BLOCK_INTERACTION_RANGE
+                    == null ? null : player.getAttribute(me.catalysmrl.catamines.utils.Attributes.BLOCK_INTERACTION_RANGE);
             Block target = player.getTargetBlockExact((int) Math.ceil(range == null ? 4.5 : range.getValue()));
             java.util.UUID id = player.getUniqueId();
             if (java.util.Objects.equals(target, lookedAt.get(id))
@@ -228,12 +229,36 @@ public final class MineListener implements Listener {
         Hit hit = find(event);
         if (hit == null)
             return;
+        blockXp(event, hit);
         // Other plugins can skip the rules and drops of this break
         if (!new CataMineBlockBreakEvent(event.getPlayer(), hit.mine(), hit.step().variant(), event).callEvent())
             return;
         boolean drops = RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step(), hit.entry());
         if (drops && !event.isCancelled())
             customDrops(event, hit);
+    }
+
+    /** {@code xp:} of the block entry, else of the mine. Set before the rules, so they can still change it. */
+    private static void blockXp(BlockBreakEvent event, Hit hit) {
+        Xp xp = hit.entry() != null && hit.entry().xp() != null ? hit.entry().xp()
+                : hit.compiled().definition().settings().xp();
+        if (xp != null && !xp.vanilla() && event.getPlayer().getGameMode() != GameMode.CREATIVE)
+            event.setExpToDrop(xp.roll(ThreadLocalRandom.current()));
+    }
+
+    /**
+     * {@code drops-to: inventory}: the experience goes straight to the player (Mending repairs with it, like picking
+     * up orbs).
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void moveXp(BlockBreakEvent event) {
+        Hit hit = find(event);
+        int xp = event.getExpToDrop();
+        if (hit == null || xp <= 0
+                || hit.compiled().definition().settings().dropsTo() != MineSettings.DropsTo.INVENTORY)
+            return;
+        event.setExpToDrop(0);
+        event.getPlayer().giveExp(xp, true);
     }
 
     /**

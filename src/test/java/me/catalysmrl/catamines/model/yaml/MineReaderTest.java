@@ -9,6 +9,7 @@ import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
+import me.catalysmrl.catamines.model.Xp;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -309,5 +310,37 @@ class MineReaderTest {
         assertTrue(e.getMessage().startsWith("broken.yml: 2 problems"), e.getMessage());
         assertTrue(e.getMessage().contains("\n - regions: is required"), e.getMessage());
         assertTrue(e.getMessage().contains("\n - variants: is required"), e.getMessage());
+    }
+
+    @Test
+    void readsAndWritesXp() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                settings: { xp: 0 }
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        blocks:
+                          - { block: stone, weight: 1 }
+                          - { block: diamond_ore, weight: 1, xp: 2-6 }
+                          - { block: gold_ore, weight: 1, xp: vanilla }
+                """), "test");
+        assertEquals(new Xp(0, 0), mine.settings().xp());
+        List<BlockEntry> entries = ((Step.Blocks) mine.variants().get("v").steps().getFirst().content()).entries();
+        assertNull(entries.get(0).xp());
+        assertEquals(new Xp(2, 6), entries.get(1).xp());
+        assertEquals(Xp.VANILLA, entries.get(2).xp());
+        assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
+
+        assertProblem(problems(mine("""
+                settings: { xp: lots }
+                variants: { v: { steps: [] } }
+                """)), "settings.xp: must be vanilla");
+        assertProblem(problems(mine("""
+                variants:
+                  v:
+                    steps:
+                      - { fill: cube, blocks: [ { block: stone, weight: 1, xp: 6-2 } ] }
+                """)), "variants.v.steps[0].blocks[0].xp: the range 6-2 goes down");
     }
 }

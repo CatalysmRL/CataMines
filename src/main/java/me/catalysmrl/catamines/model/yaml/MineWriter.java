@@ -112,11 +112,18 @@ public final class MineWriter {
         if (settings.hitDisplay() != null)
             map.put("hit-display", choice(settings.hitDisplay()));
         putIfSet(map, "hit-text", settings.hitText());
+        if (settings.xp() != null)
+            map.put("xp", xp(settings.xp()));
         if (settings.breakRequires() != null)
             map.put("break-requires", new ArrayList<>(settings.breakRequires()));
         if (settings.breakDenied() != null)
             map.put("break-denied", settings.breakDenied());
         return map;
+    }
+
+    /** A number when it is one, else {@code vanilla} or {@code 2-6}. */
+    private static Object xp(me.catalysmrl.catamines.model.Xp xp) {
+        return !xp.vanilla() && xp.min() == xp.max() ? (Object) xp.min() : xp.toString();
     }
 
     private static String choice(Enum<?> value) {
@@ -197,6 +204,8 @@ public final class MineWriter {
             map.put("hardness", number(entry.hardness()));
         if (entry.hits() != BlockEntry.DEFAULT_HITS)
             map.put("hits", entry.hits());
+        if (entry.xp() != null)
+            map.put("xp", xp(entry.xp()));
         Drops drops = entry.drops();
         if (!drops.isEmpty()) {
             List<Object> items = drops.items().stream().map(MineWriter::dropItem).toList();

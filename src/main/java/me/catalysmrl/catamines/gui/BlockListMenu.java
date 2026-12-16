@@ -114,6 +114,8 @@ public final class BlockListMenu extends PagedMenu<String> {
             extras.add(Message.GUI_BLOCK_HITS.component(player, String.valueOf(entry.hits())));
         if (entry.hardness() != BlockEntry.DEFAULT_HARDNESS)
             extras.add(Message.GUI_BLOCK_HARDNESS.component(player, MineMenus.number(entry.hardness())));
+        if (entry.xp() != null)
+            extras.add(Message.GUI_BLOCK_XP.component(player, entry.xp().toString()));
         if (entry.matchBy() != BlockEntry.MatchBy.TYPE)
             extras.add(Message.GUI_BLOCK_MATCHED_BY.component(player,
                     entry.matchBy().name().toLowerCase(java.util.Locale.ROOT)));

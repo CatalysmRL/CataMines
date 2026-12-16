@@ -280,6 +280,8 @@ public final class BuiltInComponents {
         registry.registerAction(new RuleCallAction(), "rule", "call");
         registry.registerAction(new DelayAction(), me.catalysmrl.catamines.engine.rules.LineParser.DELAY, "wait");
         EffectComponents.register(registry);
+        PlayerComponents.register(registry);
+        WorldComponents.register(registry);
 
         // ---- Targeters ----
         registry.registerTargeter(new RuleComponents.Targeter() {
@@ -399,7 +401,7 @@ public final class BuiltInComponents {
                     if (java.util.Arrays.stream(me.catalysmrl.catamines.api.ResetCause.values())
                             .noneMatch(c -> c.name().equals(name)))
                         throw new IllegalArgumentException("'" + cause.trim() + "' isn't a reset cause (timer, "
-                                + "remaining, command, plugin)");
+                                + "remaining, command, plugin, rule)");
                 }
             }
         }, "resetcause", "cause");
@@ -435,7 +437,13 @@ public final class BuiltInComponents {
                 if (player == null)
                     return false;
                 Material held = player.getInventory().getItemInMainHand().getType();
-                for (String type : args.text(ctx, target, "t", "type").split(",")) {
+                String tier = args.text(ctx, target, "tier");
+                if (tier != null && tierOf(held) < TIERS.getOrDefault(tier.trim().toLowerCase(Locale.ROOT), 0))
+                    return false;
+                String types = args.text(ctx, target, "t", "type");
+                if (types == null)
+                    return true;
+                for (String type : types.split(",")) {
                     Predicate<Material> matcher = toolMatcher(type.trim());
                     if (matcher != null && matcher.test(held))
                         return true;
@@ -445,10 +453,14 @@ public final class BuiltInComponents {
 
             @Override
             public void validate(Args args) {
-                args.allowOnly(Set.of("t", "type"));
-                args.require("t", "type");
+                args.allowOnly(Set.of("t", "type", "tier"));
+                if (!args.has("t", "type") && !args.has("tier"))
+                    throw new IllegalArgumentException("needs 'type', 'tier' or both");
+                String tier = args.raw("tier");
+                if (tier != null && !hasPlaceholder(tier) && !TIERS.containsKey(tier.trim().toLowerCase(Locale.ROOT)))
+                    throw new IllegalArgumentException("'tier' must be " + String.join(", ", TIERS.keySet()));
                 String types = args.raw("t", "type");
-                if (hasPlaceholder(types))
+                if (types == null || hasPlaceholder(types))
                     return;
                 for (String type : types.split(",")) {
                     if (toolMatcher(type.trim()) == null)
@@ -504,6 +516,33 @@ public final class BuiltInComponents {
         TOOL_TAGS.put("shovel", Tag.ITEMS_SHOVELS);
         TOOL_TAGS.put("hoe", Tag.ITEMS_HOES);
         TOOL_TAGS.put("sword", Tag.ITEMS_SWORDS);
+    }
+
+    /** {@code tool{tier=...}}: how good a tool's material is. Gold mines like wood. */
+    private static final Map<String, Integer> TIERS = new LinkedHashMap<>();
+
+    static {
+        TIERS.put("wood", 1);
+        TIERS.put("gold", 1);
+        TIERS.put("stone", 2);
+        TIERS.put("copper", 3);
+        TIERS.put("iron", 4);
+        TIERS.put("diamond", 5);
+        TIERS.put("netherite", 6);
+    }
+
+    /** The tier of a tool by its name (diamond_pickaxe), 0 for anything else (no tool, the hand). */
+    private static int tierOf(Material material) {
+        String name = material.name();
+        int split = name.indexOf('_');
+        if (split < 0 || !List.of("PICKAXE", "AXE", "SHOVEL", "HOE", "SWORD").contains(name.substring(split + 1)))
+            return 0; // not a tool, like iron_ingot
+        String prefix = name.substring(0, split).toLowerCase(Locale.ROOT);
+        return TIERS.getOrDefault(switch (prefix) {
+            case "wooden" -> "wood";
+            case "golden" -> "gold";
+            default -> prefix;
+        }, 0);
     }
 
     /** Parsed {@code holding{item=...}} items. Main thread only. */

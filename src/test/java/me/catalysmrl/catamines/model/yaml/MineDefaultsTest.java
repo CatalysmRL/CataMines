@@ -58,7 +58,7 @@ class MineDefaultsTest {
 
         // The mine itself is unchanged, so saving it doesn't copy the defaults into its file
         assertEquals(new MineSettings(MineSettings.ResetTeleport.NONE, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null), own.settings());
+                null, null, null, null, null, null), own.settings());
         assertFalse(MineWriter.write(own).contains("default"));
     }
 

@@ -323,6 +323,8 @@ gui:
     amount: "<prefix> <gray>How many should drop? For example <aqua>2 <gray>or <aqua>1-3<gray>."
     hardness: "<prefix> <gray>How long should one hit take? <aqua>1 <gray>is normal, <aqua>2 <gray>twice as long, <aqua>0.5 <gray>half."
     hits: "<prefix> <gray>How many hits until it breaks? For example <aqua>5<gray>."
+    xp: "<prefix> <gray>How much experience? A number like <aqua>5<gray>, a range like <aqua>2-6<gray>, <aqua>0 <gray>for none or <aqua>vanilla<gray>."
+    invalid-xp: "<prefix> <gold><input> <red>isn't an amount of experience. Use e.g. 5, 2-6, 0 or vanilla."
     invalid-amount: "<prefix> <gold><input> <red>isn't an amount. Use e.g. 2 or 1-3."
     pattern: "<prefix> <gray>The WorldEdit pattern? Anything //set takes, for example <aqua>##ores <gray>or <aqua>50%stone,50%andesite<gray>."
     weight: "<prefix> <gray>The weight? Higher is picked more often, for example <aqua>90 <gray>and <aqua>10<gray>."
@@ -527,6 +529,17 @@ gui:
         - "<source>"
         - ""
         - "<yellow>Left click <gray>to switch"
+        - "<yellow>Right click <gray>for the default"
+    xp:
+      name: "<gold>Experience: <yellow><xp>"
+      lore:
+        - "<gray>The experience mine blocks drop:"
+        - "<gray>vanilla, a number like 5, a range"
+        - "<gray>like 2-6, or 0 for none. Blocks can"
+        - "<gray>have their own in their drops menu."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to type it"
         - "<yellow>Right click <gray>for the default"
     none: "none"
     break-requires-title: "<dark_gray>Needed to mine in <mine>"
@@ -750,6 +763,7 @@ gui:
     matched-by: "recognized by <mode>"
     hits: "<hits> <hits:hit:hits>"
     hardness: "hardness <hardness>"
+    xp: "<xp> xp"
     not-a-block: "<prefix> <red>Only blocks can go in a block list."
     exists: "<prefix> <gold><block> <red>is already in the list."
     block:
@@ -842,6 +856,16 @@ gui:
         - ""
         - "<yellow>Click <gray>to type it"
         - "<yellow>Right click <gray>for 1"
+    xp:
+      name: "<gold>Experience: <yellow><xp>"
+      lore:
+        - "<gray>The experience it drops: vanilla, a"
+        - "<gray>number like 5, a range like 2-6,"
+        - "<gray>or 0 for none."
+        - ""
+        - "<yellow>Click <gray>to type it"
+        - "<yellow>Right click <gray>for the mine's setting"
+    xp-from-mine: "<xp> (the mine's setting)"
     match-by:
       name: "<gold>Recognized by: <yellow><mode>"
       lore:

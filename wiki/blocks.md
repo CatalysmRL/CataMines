@@ -39,9 +39,10 @@ can tell them apart (see [below](#match-by)). Blocks with NBT need `catamines-ad
 | `match-by` | `type` | Which broken blocks count as this one, see [below](#match-by). |
 | `hardness` | `1` | How long one hit takes: `2` twice as long, `0.5` half. From `0.01` to `1000`. |
 | `hits` | `1` | How many times it must be mined before it breaks. Up to `10000`. |
+| `xp` | the mine's | The experience it drops, see [below](#experience). |
 | `on-...` | none | [Rules](rules/index.md) for this block, only where this step placed it. |
 
-In the menus, left click a block for its drops menu, which also sets `match-by`, `hardness` and `hits`.
+In the menus, left click a block for its drops menu, which also sets `match-by`, `hardness`, `hits` and `xp`.
 
 ## Blocks with NBT
 
@@ -79,6 +80,29 @@ damage stays until the block breaks or the mine resets. In creative mode blocks 
   on-hit:
     - sound{s=block.anvil.land, v=0.3} @trigger
 ```
+
+## Experience
+
+By default blocks drop the experience they drop in vanilla (ores do, stone doesn't). `xp` changes that, for one block
+or, in the [settings](settings.md), for the whole mine:
+
+```yaml
+settings:
+  xp: 0            # no experience from this mine
+variants:
+  normal:
+    steps:
+      - fill: main
+        blocks:
+          - { block: stone, weight: 90 }
+          - { block: diamond_ore, weight: 10, xp: 5-10 }   # but 5 to 10 points from diamond ore
+```
+
+`xp` is `vanilla`, a number of points, a range like `2-6` (random each time) or `0` for none. A block's own `xp`
+goes before the mine's. Silk Touch and Fortune don't change a set amount. With `drops-to: inventory` the experience
+goes straight to the player, and Mending repairs with it like with picked up orbs.
+
+To give experience from [rules](rules/index.md), for example only with some tool, use the `xp` action.
 
 ## match-by
 

@@ -27,6 +27,12 @@ final class VaultHook {
         return response.transactionSuccess();
     }
 
+    /** The player's money; 0 without an economy plugin. */
+    static double balance(OfflinePlayer player) {
+        RegisteredServiceProvider<Economy> provider = Bukkit.getServicesManager().getRegistration(Economy.class);
+        return provider == null ? 0 : provider.getProvider().getBalance(player);
+    }
+
     static boolean hasEconomy() {
         return Bukkit.getServicesManager().getRegistration(Economy.class) != null;
     }

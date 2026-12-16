@@ -26,13 +26,14 @@ import java.util.Objects;
  * @param countdownText         own text for the countdown instead of the language file's
  * @param hitDisplay            how the hits left of a block with {@code hits:} are shown to the player hitting it
  * @param hitText               own text for that display instead of the language file's
+ * @param xp                    the experience mine blocks drop (block entries can set their own)
  */
 public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Position resetTeleportLocation,
         @Nullable DropsTo dropsTo, @Nullable List<String> breakRequires, @Nullable String breakDenied,
         @Nullable Boolean warnings, @Nullable List<Duration> warningTimes, @Nullable Boolean resetMessage,
         @Nullable Countdown countdown, @Nullable Double broadcastDistance, @Nullable String warningText,
         @Nullable String resetText, @Nullable String countdownText, @Nullable HitDisplay hitDisplay,
-        @Nullable String hitText) {
+        @Nullable String hitText, @Nullable Xp xp) {
 
     public enum HitDisplay {
         /** Floating text at the block, only for the player hitting it. */
@@ -76,7 +77,7 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
 
     /** Nothing set: everything comes from {@code mine-defaults} or the built-in defaults. */
     public static final MineSettings NONE = new MineSettings(null, null, null, null, null, null, null, null, null,
-            null, null, null, null, null, null);
+            null, null, null, null, null, null, null);
 
     /**
      * What applies when neither the mine nor {@code mine-defaults} set something. Messages are off, so a new mine
@@ -84,7 +85,7 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
      */
     public static final MineSettings BUILT_IN = new MineSettings(ResetTeleport.TOP, null, DropsTo.GROUND, List.of(),
             "", false, List.of(Duration.ofSeconds(60), Duration.ofSeconds(20), Duration.ofSeconds(5)),
-            false, Countdown.NONE, 5.0, null, null, null, HitDisplay.TEXT, null);
+            false, Countdown.NONE, 5.0, null, null, null, HitDisplay.TEXT, null, Xp.VANILLA);
 
     public MineSettings {
         breakRequires = breakRequires == null ? null : List.copyOf(breakRequires);
@@ -108,7 +109,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
                 or(resetText, fallback.resetText),
                 or(countdownText, fallback.countdownText),
                 or(hitDisplay, fallback.hitDisplay),
-                or(hitText, fallback.hitText));
+                or(hitText, fallback.hitText),
+                or(xp, fallback.xp));
     }
 
     // ---- Copies with one setting changed (null = not set here, use mine-defaults) ----
@@ -116,61 +118,67 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     public MineSettings withResetTeleport(@Nullable ResetTeleport mode, @Nullable Position location) {
         return new MineSettings(mode, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
                 resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText);
+                hitDisplay, hitText, xp);
     }
 
     public MineSettings withDropsTo(@Nullable DropsTo dropsTo) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText);
+                hitDisplay, hitText, xp);
     }
 
     public MineSettings withBreakRequires(@Nullable List<String> breakRequires) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText);
+                hitDisplay, hitText, xp);
     }
 
     public MineSettings withBreakDenied(@Nullable String breakDenied) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText);
+                hitDisplay, hitText, xp);
     }
 
     public MineSettings withWarnings(@Nullable Boolean warnings) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText);
+                hitDisplay, hitText, xp);
     }
 
     public MineSettings withWarningTimes(@Nullable List<Duration> warningTimes) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText);
+                hitDisplay, hitText, xp);
     }
 
     public MineSettings withResetMessage(@Nullable Boolean resetMessage) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText);
+                hitDisplay, hitText, xp);
     }
 
     public MineSettings withCountdown(@Nullable Countdown countdown) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText);
+                hitDisplay, hitText, xp);
     }
 
     public MineSettings withBroadcastDistance(@Nullable Double broadcastDistance) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText);
+                hitDisplay, hitText, xp);
     }
 
     public MineSettings withHitDisplay(@Nullable HitDisplay hitDisplay) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText);
+                hitDisplay, hitText, xp);
+    }
+
+    public MineSettings withXp(@Nullable Xp xp) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+                warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
+                hitDisplay, hitText, xp);
     }
 
     private static <T> @Nullable T or(@Nullable T value, @Nullable T fallback) {

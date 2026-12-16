@@ -290,6 +290,7 @@ public final class Message {
     public static final Message GUI_BLOCK_MATCHED_BY = of("gui.blocks.matched-by", "mode");
     public static final Message GUI_BLOCK_HITS = of("gui.blocks.hits", "hits");
     public static final Message GUI_BLOCK_HARDNESS = of("gui.blocks.hardness", "hardness");
+    public static final Message GUI_BLOCK_XP = of("gui.blocks.xp", "xp");
     public static final Message GUI_NOT_A_BLOCK = of("gui.blocks.not-a-block");
     public static final Message GUI_TITLE_DROPS = of("gui.drops.title", "block");
     public static final Message GUI_DROPS_REPLACED = of("gui.drops.replaced");
@@ -302,6 +303,9 @@ public final class Message {
     public static final Message GUI_PROMPT_AMOUNT = of("gui.input.amount");
     public static final Message GUI_PROMPT_HARDNESS = of("gui.input.hardness");
     public static final Message GUI_PROMPT_HITS = of("gui.input.hits");
+    public static final Message GUI_PROMPT_XP = of("gui.input.xp");
+    public static final Message GUI_INVALID_XP = of("gui.input.invalid-xp", "input");
+    public static final Message GUI_XP_FROM_MINE = of("gui.drops.xp-from-mine", "xp");
     public static final Message GUI_INVALID_AMOUNT = of("gui.input.invalid-amount", "input");
     public static final Message GUI_ROLL_VARIANTS_WEIGHTED = of("gui.roll.variants-weighted", "count");
     public static final Message GUI_ROLL_VARIANTS_EACH = of("gui.roll.variants-each");

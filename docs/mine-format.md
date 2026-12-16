@@ -150,6 +150,7 @@ as `blocks:`.
 | `match-by` | `type`, `states`, `nbt` | `type` | Which broken blocks count as this entry (for its rules, drops and the blocks left), see below. |
 | `hardness` | number 0.01-1000 | `1` | How long one hit takes compared to normal: `2` twice as long, `0.5` half. Efficiency, Haste and the tool still count. |
 | `hits` | whole number 1-10000 | `1` | How many times the block must be mined before it breaks, see below. |
+| `xp` | `vanilla`, `N` or `N-M` | the mine's `xp` setting | The experience it drops: what vanilla drops, a number of points, a random amount in a range, or `0` for none. Silk Touch and Fortune don't change a set amount. |
 
 In the block list menu, a block can be added from an item in the inventory (the item components the game turns
 into block data when placing it: `profile`, `container`, `block_entity_data`, `block_state`) or from the block the
@@ -323,7 +324,8 @@ settings:
 |---|---|---|
 | `reset-teleport` | `top` | Players inside a region that gets refilled: `top` puts them on top of that region, `location` sends them to `reset-teleport-location`, `none` leaves them. |
 | `reset-teleport-location` | none | Required for `reset-teleport: location`. `yaw`/`pitch` default to 0. |
-| `drops-to` | `ground` | `inventory` puts the drops of mine blocks into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drop changes. |
+| `drops-to` | `ground` | `inventory` puts the drops of mine blocks into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drop changes. | The experience goes straight to the player too (Mending repairs with it).
+| `xp` | `vanilla` | The experience mine blocks drop: `vanilla`, a number (`5`), a range (`2-6`) or `0` for none. A block entry's own `xp` goes first. Blocks of `pattern:` steps use this. |
 | `warnings` | `false` | Chat countdown at each of `warning-times` before a timer reset. |
 | `warning-times` | 60s, 20s, 5s | When the warnings come. |
 | `reset-message` | `false` | A message after each reset (any cause). |
@@ -495,7 +497,7 @@ Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<min
 `<mine.remaining-percent>`, `<mine.players>` (players inside the mine), `<mine.next-reset>` (`4:10`; `-short`
 and `-long` too; `-` without a timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`,
 `<block.x>`/`.y`/`.z`, the trigger's own
-(like `<warning.time>`; `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command` or `plugin`; `<drop.item>`,
+(like `<warning.time>`; `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command`, `plugin` or `rule`; `<drop.item>`,
 `<drop.amount>` in `on-drop`; `<hit.number>`, `<hit.left>`, `<hit.total>` in `on-hit`), and PlaceholderAPI `%...%`
 when installed (for the target's player).
 
@@ -682,6 +684,22 @@ on-warning:
 | Action | `teleport` (`tp`) | `to=origin` (where the event happened), `to=center` (the mine's middle), `to=out` (out of the mine like after a reset), or `x`, `y`, `z` (`~` and `~5` are relative to the player), `world`, `yaw`, `pitch` |
 | Action | `launch` (`velocity`) | `x`, `y`, `z` (added to the player's speed, -10 to 10), `forward` (where they look), `away` (away from the origin) |
 | Action | `lightning` | at the target; only the effect unless `damage=true` |
+| Action | `heal` | `amount` (health points, 2 = one heart); without it, full health |
+| Action | `feed` | `amount` (food points, default 20 = full), `saturation` |
+| Action | `damage` (`hurt`) | `amount` (default 1; armor counts unless `ignorearmor=true`) |
+| Action | `ignite` (`burn`) | `duration` (ticks or a time, default 3s): sets the player on fire |
+| Action | `extinguish` | none: puts out the fire |
+| Action | `xp` (`exp`, `experience`) | `amount`: points (`5`, a range `2-6`, math, negative takes), and/or `levels` (negative takes); `mending=false` doesn't repair with it. At a place it drops orbs |
+| Action | `bossbar` | `m` (the text), `color` (pink, blue, red, green, yellow, purple, white), `style` (progress, notched_6/10/12/20), `progress` (0-1, default 1), `duration` (default 5s); `drain=true` empties it over that time |
+| Action | `broadcast` (`bc`) | `m`: to everyone online and the console, once per target (use it with `@trigger`) |
+| Action | `take` (`takeitem`) | `item`, `amount` (default 1): takes them from the inventory, only if the player has that many. Without `[...]` only the type counts |
+| Action | `damagetool` (`tooldamage`) | `amount` (default 1): wears down the tool in the main hand (Unbreaking counts) |
+| Action | `closeinventory` | none |
+| Action | `setblock` | `block` (with states, like `oak_log[axis=y]`; no NBT), `duration` (a time: put back after it), `then` (with a duration: this block instead of what was there; `then=original`: the broken block, with its states but not its NBT); at the place, or the origin for players (`at=player`: their feet). On the broken block it changes it once it's gone. Only puts back what it changed itself (not after a reset or another change) |
+| Action | `reset` (`resetmine`) | `mine` (default this mine): resets it on the next tick with cause `rule`, once even with several targets. Skipped in a mine's own `on-reset` |
+| Action | `firework` | `type` (ball, ball_large, star, burst, creeper), `colors` (`"#ff0000,#ffd700"`), `fade`, `flicker=true`, `trail=true`, `power` (0-3, 0 bursts right away); `damage=true` lets it hurt. At the player or the place |
+| Action | `summon` (`spawn`) | `mob` (like `zombie`), `amount` (1-50), `name` (MiniMessage); at the place, or the origin for players (`at=player`: at them) |
+| Action | `explosion` (`explode`) | `power` (0.5-8, default 2): the effect only, unless `damage=true` (hurts and knocks back; never breaks blocks or sets fire, but destroys dropped items). At the place, or the origin for players |
 | Targeter | `@trigger` | the player that caused the event |
 | Targeter | `@playersInMine` | players inside any region of the mine (not players standing on top of it) |
 | Targeter | `@playersNearMine` (`@pnm`) | `d` (default 10): players inside the mine or within `d` blocks of any region's bounding box |
@@ -691,13 +709,40 @@ on-warning:
 | Targeter | `@randomInMine` (`@rim`) | `amount` (default 1, max 200): random blocks in the mine; `air=true` only picks mined-out (air) blocks |
 | Targeter | `@randomNear` (`@rnear`) | `amount` (default 1), `r` (default 5): random places within `r` blocks of the origin |
 | Targeter | `@ring` | `amount` (default 12), `r` (default 3): places in a flat circle around the origin |
+| Targeter | `@server` (`@everyone`, `@all`) | everyone online |
+| Targeter | `@world` | players in the origin's world |
+| Targeter | `@nearestPlayer` (`@nearest`) | `r` (default 100): the player closest to the origin |
+| Targeter | `@randomPlayer` (`@rp`) | `amount` (default 1), `from=near` (default, with `d`, default 10), `mine`, `world` or `server` |
+| Targeter | `@playersInRegion` (`@pinr`) | `r`/`region`: players inside these regions of the mine (comma-separated) |
+| Targeter | `@regionCenter` | `r`/`region`: the middle of these regions' bounding boxes |
+| Targeter | `@sphere` | `r` (default 2), `amount` (default 40): places evenly on a sphere around the origin |
+| Targeter | `@line` | `amount` (default 20): places from the origin to the trigger player's eyes (`to=center`: the mine's middle) |
+| Targeter | `@spiral` (`@helix`) | `r` (default 1), `height` (default 2), `turns` (default 2), `amount` (default 40): places winding up around the origin |
 | Condition | `permission` (`perm`) | `p` |
 | Condition | `chance` | `c` (0-100) |
-| Condition | `resetcause` (`cause`) | `c`: `timer`, `remaining`, `command` or `plugin`, several comma-separated in quotes. Only in `on-reset` |
+| Condition | `resetcause` (`cause`) | `c`: `timer`, `remaining`, `command`, `plugin` or `rule`, several comma-separated in quotes. Only in `on-reset` |
 | Condition | `enchant` (`enchantment`) | `e` (e.g. `silk_touch`, `fortune`, datapack enchantments as `ns:id`), `min` (default 1), `max`: the tool in the main hand has it at that level |
-| Condition | `tool` | `t`/`type`: `pickaxe`, `axe`, `shovel`, `hoe`, `sword`, `hand` (empty hand), an item id (`shears`) or an item tag (`#minecraft:pickaxes`); several comma-separated in quotes (`type="pickaxe,shears"`) |
+| Condition | `tool` | `t`/`type`: `pickaxe`, `axe`, `shovel`, `hoe`, `sword`, `hand` (empty hand), an item id (`shears`) or an item tag (`#minecraft:pickaxes`); several comma-separated in quotes (`type="pickaxe,shears"`). `tier`: the tool is at least `wood`, `gold` (the same as wood), `stone`, `copper`, `iron`, `diamond` or `netherite` |
 | Condition | `compare` (`check`) | `v`: a comparison like `"<var.player.level> >= 5"`; in `if:` it can be written without `compare{...}` |
 | Condition | `holding` | `item` (vanilla syntax; without `[...]` only the type must match, with `[...]` the item must match exactly), `hand=main\|off\|any` (default main) |
+| Condition | `correcttool` (`propertool`) | none: the tool in the main hand makes the broken block drop (no stone pickaxe for diamond ore). Only for block triggers |
+| Condition | `gamemode` | `m`: `survival`, `adventure`, `creative`, `spectator`, several comma-separated |
+| Condition | `sneaking`, `sprinting`, `flying`, `swimming`, `gliding`, `inwater`, `onground` | none |
+| Condition | `health` | `min`, `max` (health points) |
+| Condition | `food` (`hunger`) | `min`, `max` (0-20) |
+| Condition | `level` (`xplevel`) | `min`, `max` |
+| Condition | `haseffect` (`effect`) | `effect`, `level` (at least, default 1) |
+| Condition | `hasitem` (`inventory`) | `item`, `amount` (at least, default 1): in the inventory or the off hand. Without `[...]` only the type counts |
+| Condition | `money` (`balance`) | `min`, `max`. Needs Vault and an economy plugin |
+| Condition | `world` | `w`: world names, comma-separated. Where the target is (a player's feet or the place) |
+| Condition | `y` (`height`) | `min`, `max`: the target's height |
+| Condition | `biome` | `b`: biome ids like `plains`, `minecraft:desert`, datapack ones as `ns:id` |
+| Condition | `daytime` | `t`: `day` or `night` |
+| Condition | `weather` | `w`: `clear`, `rain` (also true in a thunderstorm) or `thunder` |
+| Condition | `blocksleft` (`remaining`) | `min`, `max`: blocks left in the mine, as a number (`100`) or percent (`50%`) |
+| Condition | `variant` | `v`: the block's variant; without a block, any variant of the last reset. Several comma-separated |
+| Condition | `inregion` | `r`/`region`: the broken or placed block (else the target) is in these regions |
+| Condition | `blocktype` (`block`) | `b`: the broken block is one of these (`diamond_ore`, a block tag like `#minecraft:diamond_ores`) |
 
 Examples: `break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}" ]` (v2's min-efficiency),
 `if: [ "enchant{e=silk_touch}" ]` / `if: [ "!enchant{e=silk_touch}" ]` for Silk Touch rewards.
