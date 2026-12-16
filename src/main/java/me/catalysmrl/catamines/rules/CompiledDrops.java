@@ -38,8 +38,9 @@ public record CompiledDrops(boolean replace, RollMode roll, List<Item> items) {
      * An item that dropped.
      *
      * @param stacks the amount split into stacks the item allows
+     * @param tries  for drops with {@code pity}: the try it dropped on (1 = right away); 0 otherwise
      */
-    public record Rolled(Item item, int amount, List<ItemStack> stacks) {
+    public record Rolled(Item item, int amount, List<ItemStack> stacks, int tries) {
     }
 
     // Math that failed while rolling, logged once each
@@ -59,6 +60,29 @@ public record CompiledDrops(boolean replace, RollMode roll, List<Item> items) {
         List<Item> picked = roll.kind() == RollMode.Kind.WEIGHTED
                 ? Roller.roll(roll, possible, chances::get, 0, random).indices().stream().map(possible::get).toList()
                 : possible.stream().filter(item -> DropRoller.rollsChance(chances.get(item), random)).toList();
+        // Pity: every try of an item counts, the ones that missed may drop anyway
+        Map<Item, Integer> tries = new IdentityHashMap<>();
+        org.bukkit.entity.Player player = ctx.player();
+        if (player != null && roll.kind() == RollMode.Kind.EACH) {
+            me.catalysmrl.catamines.runtime.PityCounters pity = CataMines.getInstance().getPity();
+            Set<Item> hits = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+            hits.addAll(picked);
+            List<Item> withPity = new ArrayList<>();
+            for (Item item : possible) {
+                boolean hit = hits.contains(item);
+                if (item.source().pity() > 0) {
+                    int tryNumber = pity.roll(player.getUniqueId(), item.source().pityKey(), item.source().pity(),
+                            hit);
+                    if (tryNumber > 0) {
+                        tries.put(item, tryNumber);
+                        withPity.add(item);
+                    }
+                } else if (hit) {
+                    withPity.add(item);
+                }
+            }
+            picked = withPity;
+        }
         List<Rolled> result = new ArrayList<>();
         for (Item item : picked) {
             int amount = amount(item, ctx, fortuneLevel, random);
@@ -78,7 +102,7 @@ public record CompiledDrops(boolean replace, RollMode roll, List<Item> items) {
                 left -= stack.getAmount();
                 stacks.add(stack);
             }
-            result.add(new Rolled(item, amount, stacks));
+            result.add(new Rolled(item, amount, stacks, tries.getOrDefault(item, 0)));
         }
         return result;
     }

@@ -263,7 +263,8 @@ public final class MineWriter {
     private static Object dropItem(Drops.Item item) {
         boolean simple = !item.table() && item.min() == 1 && item.max() == 1 && item.amountMath() == null
                 && item.chance() == Drops.Item.DEFAULT_CHANCE && item.chanceMath() == null && !item.fortune()
-                && item.owner() == null && item.effects().isNone() && item.conditions().isEmpty() && item.triggers().isEmpty();
+                && item.owner() == null && item.pity() == 0 && item.effects().isNone() && item.conditions().isEmpty()
+                && item.triggers().isEmpty();
         if (simple)
             return item.item();
         Map<String, Object> map = new LinkedHashMap<>();
@@ -278,6 +279,8 @@ public final class MineWriter {
             map.put("chance", number(item.chance()));
         if (item.fortune())
             map.put("fortune", true);
+        if (item.pity() > 0)
+            map.put("pity", item.pity());
         if (item.owner() != null)
             map.put("owner", item.owner().equals(Drops.Item.OWNER_FOREVER) ? (Object) true
                     : Durations.format(item.owner()));

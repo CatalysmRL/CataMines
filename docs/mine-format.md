@@ -246,13 +246,14 @@ blocks:
 | `amount` | `N`, `N-M` or math | `1` | Random within the range. Math with placeholders (`"1 + <var.player.luck>"`) is worked out for the player who mined; a fraction is a chance for one more, 0 or less drops nothing. |
 | `chance` | 0-100 or math | `100` | Percent chance this item drops (every item rolls on its own). With `roll: weighted` it is the weight. `5%` works too. Math with placeholders (`"0.5 * (1 + <var.player.luck>)"`) is worked out on every break: 100 or more always drops, 0 or less never. |
 | `owner` | `true` or a time | none | Only the player who mined it can pick it up: until it's gone (`true`) or for a while (`30s`, `5m`). Mobs and hoppers still can. Only for items on the ground (`drops-to: inventory` puts them in the inventory). |
+| `pity` | tries | none | Bad luck protection: drops at the latest on this try (2 to 1000000). A try is every roll of this item (its `if` held); a drop (by chance or pity) starts the count over. Counted per player and `item` (or `table:<name>`), the same in every mine, kept in `pity.yml`. Only in lists that roll `each`. `<drop.tries>` in `on-drop` is the try it dropped on. |
 | `glow` | `true` or a color | none | A glowing outline while it lies on the ground: `true` for the color of its name (white for plain items), one of the 16 chat colors (`gold`, `light_purple`, ...) or `#rrggbb` (glows in the nearest of those). Uses teams on the main scoreboard (`catamines_glow_<color>`): players shown another scoreboard see white. |
 | `beam` | `true` or a color | none | A column of particles above it while it lies there (64 blocks around), any `#rrggbb`. At most 100 at once, the oldest stops. |
 | `beam-style` | `particles` or `pillar` | `particles` | `pillar`: instead of particles, a full-bright stained glass pillar 40 blocks tall (a block display riding the item, the nearest of the 16 glass colors, seen about 250 blocks away). Needs `beam`. |
 | `show-name` | `true` or text | none | A name floating above it: `true` for the item's own, or MiniMessage with rule placeholders (no command clicks). |
 | `fortune` | boolean | `false` | Fortune multiplies the amount like vanilla ores (1 to level + 1, Fortune III averages 2.2x). |
 | `if` | conditions | none | All must hold, e.g. `enchant{e=silk_touch}`, `tool{type=pickaxe}`, `permission{p=vip}`. |
-| `on-drop` | rules | none | Run when this item drops, after it was handed out (like `on-break`, `@trigger` is the player). `<drop.item>` and `<drop.amount>` say what dropped. No `match:`. |
+| `on-drop` | rules | none | Run when this item drops, after it was handed out (like `on-break`, `@trigger` is the player). `<drop.item>` and `<drop.amount>` say what dropped, `<drop.tries>` the try it dropped on (with `pity`, else 1). No `match:`. |
 
 `roll` in the section form picks the items: `each` (default) rolls every item's `chance` on its own, so several
 or none can drop; `weighted` (or `weighted{count=N}`) drops exactly one (N) of the items whose `if` holds, with

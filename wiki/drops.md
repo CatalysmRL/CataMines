@@ -31,9 +31,10 @@ items in your inventory to add them. In the file:
 | `chance` | `100` | The percent chance it drops (`5` or `5%`), or [math](#chances-and-amounts-as-math). |
 | `fortune` | `false` | Fortune multiplies the amount like on vanilla ores. |
 | `owner` | none | `true` or a time like `30s`: only the player who mined it can pick it up. See [Owned drops](#owned-drops). |
+| `pity` | none | Drops at the latest on this try, like `pity: 1000`. See [Bad luck protection](#bad-luck-protection). |
 | `glow`, `beam`, `show-name` | none | Make it easy to spot on the ground, see [Rare drop effects](#rare-drop-effects). |
 | `if` | none | [Conditions](rules/conditions.md) that must all hold, like `enchant{e=silk_touch}` or `permission{p=vip}`. |
-| `on-drop` | none | [Rules](rules/index.md) that run when it drops. `<drop.item>` and `<drop.amount>` say what dropped. |
+| `on-drop` | none | [Rules](rules/index.md) that run when it drops. `<drop.item>` and `<drop.amount>` say what dropped, `<drop.tries>` after how many tries (with `pity`). |
 
 ### Keeping the vanilla drops
 
@@ -176,6 +177,26 @@ With `owner`, only the player who mined an item can pick it up, so nobody else i
 
 Mobs and hoppers can still pick it up. With `drops-to: inventory` items go straight into the inventory anyway; only
 what doesn't fit lands on the ground, then with the owner.
+
+## Bad luck protection
+
+With a chance of 0.01%, players get the item after 10,000 blocks on average, but about 1 in 20 is still waiting after
+30,000. `pity` sets the most tries it can take:
+
+```yaml
+- item: "@legendary_key"
+  chance: 0.01
+  pity: 15000              # at the latest on the 15,000th try
+  on-drop:
+    - message{m="<gold>Legendary key after <yellow><drop.tries> <gold>blocks!"} @trigger
+```
+
+Every block a player breaks where this drop could come counts as a try (if its `if:` conditions hold). When it
+drops, by luck or by pity, their count starts over. Counts are per player and per item, so the same item counts
+together in every mine, and they're kept through restarts in `pity.yml`. A pity a bit above the usual number of tries
+keeps the drop just as rare for most players and only helps the unlucky ones.
+
+Pity works on `table:` lines too, and only in lists that roll `each` (a `weighted` list always drops something).
 
 ## Rare drop effects
 

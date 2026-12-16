@@ -49,8 +49,8 @@ public final class MineReader {
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "refill", "replace");
     private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits", "xp");
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
-    private static final Set<String> DROP_KEYS = Set.of("item", "table", "amount", "chance", "fortune", "owner", "glow", "beam",
-            "beam-style", "show-name", "if", "on-drop");
+    private static final Set<String> DROP_KEYS = Set.of("item", "table", "amount", "chance", "fortune", "owner", "pity",
+            "glow", "beam", "beam-style", "show-name", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
     private static final Pattern MATH = Pattern.compile("[<%+*/()^]");
     private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "else", "final", "at", "every", "cooldown");
@@ -656,6 +656,7 @@ public final class MineReader {
         if (roll.kind() != RollMode.Kind.EACH && roll.kind() != RollMode.Kind.WEIGHTED)
             problem(path + ".roll", "drops can only roll each or weighted");
         List<Drops.Item> items = map.containsKey("items") ? list(map, "items", path, this::dropItem) : List.of();
+        checkPity(roll, items, path);
         return replace == null || items == null ? null : new Drops(replace, roll, items);
     }
 
@@ -679,7 +680,19 @@ public final class MineReader {
         if (roll.kind() != RollMode.Kind.EACH && roll.kind() != RollMode.Kind.WEIGHTED)
             problem(path + ".roll", "drops can only roll each or weighted");
         List<Drops.Item> items = map.containsKey("items") ? list(map, "items", path, this::dropItem) : List.of();
+        checkPity(roll, items, path);
         return items == null ? null : new Drops(false, roll, items);
+    }
+
+    /** Pity guarantees an item that rolls on its own; a weighted pick always gives something. */
+    private void checkPity(RollMode roll, @Nullable List<Drops.Item> items, String path) {
+        if (items == null || roll.kind() != RollMode.Kind.WEIGHTED)
+            return;
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).pity() > 0)
+                problem(path + ".items[" + i + "].pity",
+                        "only works when the items roll each (a weighted pick always drops one)");
+        }
     }
 
     /**
@@ -771,6 +784,14 @@ public final class MineReader {
             problem(path + ".chance", "must be a percentage above 0 and at most 100");
 
         Boolean fortune = bool(map, "fortune", path, false);
+        Integer pity = integer(map, "pity", path, 0);
+        if (pity != null && (pity < 0 || pity > 1_000_000)) {
+            problem(path + ".pity", "must be a number of tries from 2 to 1000000 (or 0 for none)");
+            pity = 0;
+        } else if (pity != null && pity == 1) {
+            problem(path + ".pity", "1 would drop it every time, leave out pity and use chance: 100");
+            pity = 0;
+        }
         Duration owner = null;
         Object rawOwner = map.get("owner");
         if (rawOwner instanceof Boolean b) {
@@ -801,9 +822,9 @@ public final class MineReader {
             if (rules != null && !rules.isEmpty())
                 triggers = new Triggers(Map.of(Drops.Item.DROP, rules));
         }
-        if (item == null || amount == null || fortune == null || conditions == null)
+        if (item == null || amount == null || fortune == null || pity == null || conditions == null)
             return null;
-        return new Drops.Item(item, table, amount[0], amount[1], amountMath, chance, chanceMath, fortune, owner,
+        return new Drops.Item(item, table, amount[0], amount[1], amountMath, chance, chanceMath, fortune, owner, pity,
                 effects, conditions, triggers);
     }
 

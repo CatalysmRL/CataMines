@@ -75,12 +75,13 @@ public record Drops(boolean replace, RollMode roll, List<Item> items) {
      * @param fortune    whether Fortune multiplies the amount, like vanilla ores
      * @param owner      how long only the player who mined it can pick it up ({@link #OWNER_FOREVER} for always), or
      *                   null for anyone
+     * @param pity       drops at the latest on this try (per player and item, see {@link #pityKey()}), 0 for no pity
      * @param effects    how it shows on the ground: a glow, a beam, its name
      * @param conditions conditions (rule syntax) that must all hold for it to drop
      * @param triggers   {@code on-drop}: rules that run when it drops (a sound or title for a rare drop)
      */
     public record Item(String item, boolean table, int min, int max, @Nullable String amountMath, double chance,
-            @Nullable String chanceMath, boolean fortune, @Nullable Duration owner, Effects effects,
+            @Nullable String chanceMath, boolean fortune, @Nullable Duration owner, int pity, Effects effects,
             List<String> conditions, Triggers triggers) {
 
         public static final double DEFAULT_CHANCE = 100;
@@ -100,7 +101,7 @@ public record Drops(boolean replace, RollMode roll, List<Item> items) {
 
         public Item(String item, int min, int max, double chance, boolean fortune, List<String> conditions,
                 Triggers triggers) {
-            this(item, false, min, max, null, chance, null, fortune, null, Effects.NONE, conditions, triggers);
+            this(item, false, min, max, null, chance, null, fortune, null, 0, Effects.NONE, conditions, triggers);
         }
 
         public Item(String item, int min, int max, double chance, boolean fortune, List<String> conditions) {
@@ -109,53 +110,63 @@ public record Drops(boolean replace, RollMode roll, List<Item> items) {
 
         /** A drop table, rolled once. */
         public static Item ofTable(String name) {
-            return new Item(name, true, 1, 1, null, DEFAULT_CHANCE, null, false, null, Effects.NONE, List.of(),
+            return new Item(name, true, 1, 1, null, DEFAULT_CHANCE, null, false, null, 0, Effects.NONE, List.of(),
                     Triggers.NONE);
         }
 
         public Item withAmount(int min, int max) {
-            return new Item(item, table, min, max, null, chance, chanceMath, fortune, owner, effects, conditions,
-                    triggers);
+            return new Item(item, table, min, max, null, chance, chanceMath, fortune, owner, pity, effects,
+                    conditions, triggers);
         }
 
         public Item withAmountMath(String amountMath) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
-                    triggers);
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, pity, effects,
+                    conditions, triggers);
         }
 
         public Item withChance(double chance) {
-            return new Item(item, table, min, max, amountMath, chance, null, fortune, owner, effects, conditions,
-                    triggers);
+            return new Item(item, table, min, max, amountMath, chance, null, fortune, owner, pity, effects,
+                    conditions, triggers);
         }
 
         public Item withChanceMath(String chanceMath) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
-                    triggers);
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, pity, effects,
+                    conditions, triggers);
         }
 
         public Item withFortune(boolean fortune) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
-                    triggers);
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, pity, effects,
+                    conditions, triggers);
         }
 
         public Item withOwner(@Nullable Duration owner) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
-                    triggers);
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, pity, effects,
+                    conditions, triggers);
+        }
+
+        public Item withPity(int pity) {
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, pity, effects,
+                    conditions, triggers);
         }
 
         public Item withEffects(Effects effects) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
-                    triggers);
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, pity, effects,
+                    conditions, triggers);
         }
 
         public Item withConditions(List<String> conditions) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
-                    triggers);
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, pity, effects,
+                    conditions, triggers);
         }
 
         public Item withTriggers(Triggers triggers) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, effects, conditions,
-                    triggers);
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, pity, effects,
+                    conditions, triggers);
+        }
+
+        /** What pity is counted by: the item as written, or {@code table:<name>}. The same in every mine. */
+        public String pityKey() {
+            return table ? "table:" + item : item;
         }
 
         /** The amount as written: {@code 2}, {@code 1-3} or the math. */

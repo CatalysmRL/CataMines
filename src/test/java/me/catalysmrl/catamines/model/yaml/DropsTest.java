@@ -361,4 +361,42 @@ class DropsTest {
         assertProblem(problems, entry + "[2].beam-style: needs a beam");
         assertProblem(problems, entry + "[3].beam-style: 'laser' must be particles or pillar");
     }
+
+    @Test
+    void readsAndWritesPity() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        blocks:
+                          - block: stone
+                            weight: 1
+                            drops:
+                              - { item: "@legendary_key", chance: 0.01, pity: 1000 }
+                """), "test");
+        Drops.Item key = firstEntry(mine).drops().items().getFirst();
+        assertEquals(1000, key.pity());
+        assertEquals("@legendary_key", key.pityKey());
+        assertEquals("table:gems", Drops.Item.ofTable("gems").pityKey());
+        assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
+
+        List<String> problems = problems(mine("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        blocks:
+                          - block: stone
+                            weight: 1
+                            drops:
+                              roll: weighted
+                              items:
+                                - { item: coal, pity: 10 }
+                                - { item: iron_ingot, pity: 1 }
+                """));
+        String entry = "variants.v.steps[0].blocks[0].drops.items";
+        assertProblem(problems, entry + "[0].pity: only works when the items roll each");
+        assertProblem(problems, entry + "[1].pity: 1 would drop it every time");
+    }
 }

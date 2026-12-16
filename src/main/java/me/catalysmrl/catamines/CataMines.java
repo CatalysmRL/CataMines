@@ -46,6 +46,7 @@ public final class CataMines extends JavaPlugin {
     private me.catalysmrl.catamines.rules.RuleLibrary ruleLibrary;
     private me.catalysmrl.catamines.items.DropTables dropTables;
     private me.catalysmrl.catamines.items.DropEffects dropEffects;
+    private me.catalysmrl.catamines.runtime.PityCounters pity;
     private final me.catalysmrl.catamines.rules.RuleTasks ruleTasks = new me.catalysmrl.catamines.rules.RuleTasks(this);
     private MineResetter resetter;
     private me.catalysmrl.catamines.runtime.Variables variables;
@@ -100,6 +101,12 @@ public final class CataMines extends JavaPlugin {
             getLogger().log(Level.SEVERE, "Could not load variables.yml", e);
         }
         mineRegistry.setVariables(variables);
+        pity = new me.catalysmrl.catamines.runtime.PityCounters(getDataFolder().toPath().resolve("pity.yml"));
+        try {
+            pity.load();
+        } catch (IOException | RuntimeException e) {
+            getLogger().log(Level.SEVERE, "Could not load pity.yml", e);
+        }
         // Rules change variables often (every block): save them every minute instead
         getServer().getScheduler().runTaskTimerAsynchronously(this, this::saveVariables, 1200, 1200);
 
@@ -255,6 +262,12 @@ public final class CataMines extends JavaPlugin {
         } catch (IOException e) {
             getLogger().log(Level.WARNING, "Could not save variables.yml", e);
         }
+        try {
+            if (pity != null)
+                pity.saveIfChanged();
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "Could not save pity.yml", e);
+        }
     }
 
     /** Register custom actions, targeters and conditions here (in your plugin's onEnable). */
@@ -318,6 +331,11 @@ public final class CataMines extends JavaPlugin {
 
     public ItemLibrary getItemLibrary() {
         return itemLibrary;
+    }
+
+    /** Tries without a drop, for drops with pity. */
+    public me.catalysmrl.catamines.runtime.PityCounters getPity() {
+        return pity;
     }
 
     /** Glows, beams and names of dropped items. */

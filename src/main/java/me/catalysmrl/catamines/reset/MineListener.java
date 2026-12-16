@@ -393,7 +393,8 @@ public final class MineListener implements Listener {
                 if (!drop.item().rules().isEmpty())
                     RuleEvaluator.run(drop.item().rules(), ctx.withExtra(java.util.Map.of(
                             "drop.item", drop.item().source().item(),
-                            "drop.amount", String.valueOf(drop.amount()))));
+                            "drop.amount", String.valueOf(drop.amount()),
+                            "drop.tries", String.valueOf(Math.max(1, drop.tries())))));
             }
         });
     }
