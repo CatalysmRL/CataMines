@@ -74,6 +74,7 @@ public final class WorldComponents {
         registerActions(registry);
         registerConditions(registry);
         registerTargeters(registry);
+        AreaBreaking.register(registry);
     }
 
     /** Puts back the blocks {@code setblock} changed for a while. Called when the plugin stops. */

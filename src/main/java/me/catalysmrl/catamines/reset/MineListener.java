@@ -17,6 +17,7 @@ import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
 import me.catalysmrl.catamines.runtime.MineState;
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.rules.CompiledRules;
 import me.catalysmrl.catamines.worldedit.BlockMatcher;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
@@ -38,6 +39,7 @@ import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.WorldLoadEvent;
@@ -103,6 +105,14 @@ public final class MineListener implements Listener {
         if (hit == null)
             return;
         Player player = event.getPlayer();
+        MineSettings settings = hit.compiled().definition().settings();
+        if (settings.dropsTo() == MineSettings.DropsTo.INVENTORY
+                && settings.fullInventory() == MineSettings.FullInventory.STOP
+                && player.getGameMode() != GameMode.CREATIVE && player.getInventory().firstEmpty() < 0) {
+            event.setCancelled(true);
+            warnFull(player, settings);
+            return;
+        }
         if (!hit.compiled().breakRequires().isEmpty() && !player.hasPermission(BYPASS_REQUIREMENTS)) {
             RuleContext ctx = RuleDispatcher.blockContext(event, hit.mine(), hit.compiled(), hit.step().variant());
             for (CompiledRule.Condition condition : hit.compiled().breakRequires()) {
@@ -317,7 +327,7 @@ public final class MineListener implements Listener {
         Location at = location.clone().add(0.5, 0.5, 0.5);
         for (ItemStack stack : extra) {
             if (toInventory)
-                event.getPlayer().getInventory().addItem(stack).values().forEach(left -> ItemDrops.drop(at, left));
+                give(event.getPlayer(), hit.compiled().definition().settings(), at, stack, landed -> { });
             else
                 ItemDrops.drop(at, stack);
         }
@@ -381,8 +391,8 @@ public final class MineListener implements Listener {
                         .flatMap(stack -> multiplier == 1 ? java.util.stream.Stream.of(stack) : multiply(stack, multiplier).stream())
                         .toList()) {
                     if (toInventory && player.isOnline()) {
-                        player.getInventory().addItem(item).values()
-                                .forEach(leftover -> onGround(ItemDrops.drop(at, leftover), player, source, ctx));
+                        give(player, hit.compiled().definition().settings(), at, item,
+                                landed -> onGround(landed, player, source, ctx));
                     } else {
                         onGround(ItemDrops.drop(at, item), player, source, ctx);
                     }
@@ -408,6 +418,32 @@ public final class MineListener implements Listener {
         effects.own(item, player.getUniqueId(), source.owner());
     }
 
+    /**
+     * With FastAsyncWorldEdit a mine fills in the background and players inside are moved out right after, a moment
+     * later: no suffocation damage while a mine they're in is resetting.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void noSuffocationWhileResetting(EntityDamageEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.SUFFOCATION
+                || !(event.getEntity() instanceof Player player))
+            return;
+        Location feet = player.getLocation();
+        Location eyes = player.getEyeLocation();
+        for (Mine mine : registry.all()) {
+            if (!mine.isResetting())
+                continue;
+            try {
+                CompiledMine compiled = resetter.compile(mine);
+                if (compiled.contains(feet) || compiled.contains(eyes)) {
+                    event.setCancelled(true);
+                    return;
+                }
+            } catch (CompiledMine.CompileException e) {
+                // a broken mine doesn't reset
+            }
+        }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void countBlocks(BlockBreakEvent event) {
         if (forgetPlaced(event.getBlock()))
@@ -418,6 +454,9 @@ public final class MineListener implements Listener {
         if (hit == null)
             return;
         Mine mine = hit.mine();
+        if (event.getPlayer().getGameMode() != GameMode.CREATIVE)
+            me.catalysmrl.catamines.CataMines.getInstance().getStats().blockMined(event.getPlayer().getUniqueId(),
+                    event.getPlayer().getName(), mine.name());
         long before = mine.state().remainingBlocks();
         double beforePercent = mine.state().remainingPercent();
         long after = mine.state().blockBroken();
@@ -445,11 +484,42 @@ public final class MineListener implements Listener {
         for (Iterator<Item> it = event.getItems().iterator(); it.hasNext(); ) {
             Item item = it.next();
             Map<Integer, ItemStack> leftover = player.getInventory().addItem(item.getItemStack());
-            if (leftover.isEmpty())
+            if (leftover.isEmpty()) {
                 it.remove();
-            else
-                item.setItemStack(leftover.values().iterator().next());
+                continue;
+            }
+            item.setItemStack(leftover.values().iterator().next());
+            if (hit.compiled().definition().settings().fullInventory() == MineSettings.FullInventory.OWNED)
+                item.setOwner(player.getUniqueId());
+            warnFull(player, hit.compiled().definition().settings());
         }
+    }
+
+    /**
+     * {@code drops-to: inventory}: into the player's inventory. What doesn't fit drops at {@code at} (owned by
+     * them with {@code full-inventory: owned}), and they get the full inventory warning.
+     */
+    private static void give(Player player, MineSettings settings, Location at, ItemStack stack,
+            java.util.function.Consumer<Item> landed) {
+        Map<Integer, ItemStack> left = player.getInventory().addItem(stack);
+        if (left.isEmpty())
+            return;
+        for (ItemStack leftover : left.values()) {
+            Item item = ItemDrops.drop(at, leftover);
+            landed.accept(item);
+            if (settings.fullInventory() == MineSettings.FullInventory.OWNED)
+                item.setOwner(player.getUniqueId());
+        }
+        warnFull(player, settings);
+    }
+
+    /** The full inventory warning in the action bar: {@code full-inventory-text}, or the language file's. */
+    private static void warnFull(Player player, MineSettings settings) {
+        String text = settings.fullInventoryText();
+        if (text == null)
+            player.sendActionBar(Message.MINE_FULL_INVENTORY.component(player));
+        else if (!text.isEmpty())
+            player.sendActionBar(Lang.get().parseSettingText(text, player));
     }
 
     private @Nullable Hit find(BlockBreakEvent event) {

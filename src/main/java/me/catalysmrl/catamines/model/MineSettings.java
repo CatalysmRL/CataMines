@@ -28,13 +28,16 @@ import java.util.Objects;
  * @param hitText               own text for that display instead of the language file's
  * @param xp                    the experience mine blocks drop (block entries can set their own)
  * @param dropMultiplier        math (with placeholders) the item drops of mine blocks are multiplied by; null = 1
+ * @param fullInventory         {@code drops-to: inventory}: what happens to drops that don't fit
+ * @param fullInventoryText     own text for the full inventory warning instead of the language file's; empty = none
  */
 public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Position resetTeleportLocation,
         @Nullable DropsTo dropsTo, @Nullable List<String> breakRequires, @Nullable String breakDenied,
         @Nullable Boolean warnings, @Nullable List<Duration> warningTimes, @Nullable Boolean resetMessage,
         @Nullable Countdown countdown, @Nullable Double broadcastDistance, @Nullable String warningText,
         @Nullable String resetText, @Nullable String countdownText, @Nullable HitDisplay hitDisplay,
-        @Nullable String hitText, @Nullable Xp xp, @Nullable String dropMultiplier) {
+        @Nullable String hitText, @Nullable Xp xp, @Nullable String dropMultiplier,
+        @Nullable FullInventory fullInventory, @Nullable String fullInventoryText) {
 
     public enum HitDisplay {
         /** Floating text at the block, only for the player hitting it. */
@@ -70,6 +73,15 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
         INVENTORY
     }
 
+    public enum FullInventory {
+        /** What doesn't fit drops on the ground, for anyone to pick up. */
+        DROP,
+        /** What doesn't fit drops on the ground, and only this player can pick it up. */
+        OWNED,
+        /** Mine blocks can't be broken while the inventory has no free slot. */
+        STOP
+    }
+
     public record Position(String world, double x, double y, double z, float yaw, float pitch) {
         public Position {
             Objects.requireNonNull(world);
@@ -78,7 +90,7 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
 
     /** Nothing set: everything comes from {@code mine-defaults} or the built-in defaults. */
     public static final MineSettings NONE = new MineSettings(null, null, null, null, null, null, null, null, null,
-            null, null, null, null, null, null, null, null);
+            null, null, null, null, null, null, null, null, null, null);
 
     /**
      * What applies when neither the mine nor {@code mine-defaults} set something. Messages are off, so a new mine
@@ -86,7 +98,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
      */
     public static final MineSettings BUILT_IN = new MineSettings(ResetTeleport.TOP, null, DropsTo.GROUND, List.of(),
             "", false, List.of(Duration.ofSeconds(60), Duration.ofSeconds(20), Duration.ofSeconds(5)),
-            false, Countdown.NONE, 5.0, null, null, null, HitDisplay.TEXT, null, Xp.VANILLA, null);
+            false, Countdown.NONE, 5.0, null, null, null, HitDisplay.TEXT, null, Xp.VANILLA, null,
+            FullInventory.DROP, null);
 
     public MineSettings {
         breakRequires = breakRequires == null ? null : List.copyOf(breakRequires);
@@ -112,7 +125,9 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
                 or(hitDisplay, fallback.hitDisplay),
                 or(hitText, fallback.hitText),
                 or(xp, fallback.xp),
-                or(dropMultiplier, fallback.dropMultiplier));
+                or(dropMultiplier, fallback.dropMultiplier),
+                or(fullInventory, fallback.fullInventory),
+                or(fullInventoryText, fallback.fullInventoryText));
     }
 
     // ---- Copies with one setting changed (null = not set here, use mine-defaults) ----
@@ -120,73 +135,79 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     public MineSettings withResetTeleport(@Nullable ResetTeleport mode, @Nullable Position location) {
         return new MineSettings(mode, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
                 resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText, xp, dropMultiplier);
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     public MineSettings withDropsTo(@Nullable DropsTo dropsTo) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText, xp, dropMultiplier);
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     public MineSettings withBreakRequires(@Nullable List<String> breakRequires) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText, xp, dropMultiplier);
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     public MineSettings withBreakDenied(@Nullable String breakDenied) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText, xp, dropMultiplier);
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     public MineSettings withWarnings(@Nullable Boolean warnings) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText, xp, dropMultiplier);
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     public MineSettings withWarningTimes(@Nullable List<Duration> warningTimes) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText, xp, dropMultiplier);
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     public MineSettings withResetMessage(@Nullable Boolean resetMessage) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText, xp, dropMultiplier);
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     public MineSettings withCountdown(@Nullable Countdown countdown) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText, xp, dropMultiplier);
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     public MineSettings withBroadcastDistance(@Nullable Double broadcastDistance) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText, xp, dropMultiplier);
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     public MineSettings withHitDisplay(@Nullable HitDisplay hitDisplay) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText, xp, dropMultiplier);
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     public MineSettings withXp(@Nullable Xp xp) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText, xp, dropMultiplier);
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     public MineSettings withDropMultiplier(@Nullable String dropMultiplier) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
-                hitDisplay, hitText, xp, dropMultiplier);
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
+    }
+
+    public MineSettings withFullInventory(@Nullable FullInventory fullInventory) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+                warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,
+                hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     private static <T> @Nullable T or(@Nullable T value, @Nullable T fallback) {

@@ -55,7 +55,8 @@ public final class MineReader {
     private static final Pattern MATH = Pattern.compile("[<%+*/()^]");
     private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "else", "final", "at", "every", "cooldown");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining", "remaining-below");
-    private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to", "xp", "drop-multiplier",
+    private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
+            "full-inventory", "full-inventory-text", "xp", "drop-multiplier",
             "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text",
             "countdown", "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied",
             "hit-display", "hit-text");
@@ -338,12 +339,19 @@ public final class MineReader {
                 ? string(map, "drop-multiplier", path, null) : null;
         if (dropMultiplier != null && dropMultiplier.isBlank())
             problem(path + ".drop-multiplier", "is empty");
+        MineSettings.FullInventory fullInventory = null;
+        if (map.containsKey("full-inventory")) {
+            fullInventory = choice(map, "full-inventory", path, MineSettings.FullInventory.class, null);
+            failed |= fullInventory == null;
+        }
+        String fullInventoryText = map.containsKey("full-inventory-text")
+                ? string(map, "full-inventory-text", path, null) : null;
 
         if (failed || problemCount() > before)
             return null;
         return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
                 resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText, hitDisplay, hitText,
-                xp, dropMultiplier);
+                xp, dropMultiplier, fullInventory, fullInventoryText);
     }
 
     /** {@code xp:} vanilla, a number or a range; null (with a problem) if it's none of them. */

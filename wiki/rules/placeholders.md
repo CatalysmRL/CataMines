@@ -9,6 +9,8 @@ the [settings](../settings.md).
 |---|---|
 | `<trigger.name>`, `<trigger.uuid>` | The player who caused it |
 | `<target.name>` | The player the action runs for |
+| `<stats.blocks>`, `<stats.mine-blocks>` | Blocks the player who caused it mined, everywhere and in this mine |
+| `<stats.mine-total>` | Blocks everyone mined in this mine |
 
 ## The mine
 

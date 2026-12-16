@@ -25,6 +25,7 @@ mine-defaults:
   settings:
     reset-teleport: top            # top, location or none
     drops-to: ground               # ground or inventory
+    full-inventory: drop           # with drops-to: inventory: drop, owned (only they can pick it up) or stop
     xp: vanilla                    # experience from mine blocks: vanilla, 5, a range like 2-6, or 0 for none
     # Items from mine blocks are multiplied by this. Boosters: "cm var set global.booster 1 for 1h" doubles drops
     # for everyone for an hour, "cm var set player.booster 0.5 for 30m Steve" gives Steve 50% more. 1 = no boosters.

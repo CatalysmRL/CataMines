@@ -162,6 +162,31 @@ on-break:
       - setvar{var=mine.jackpot, value=0}
 ```
 
+## Explosive pickaxes
+
+Pickaxes that sometimes blow up the blocks around the one mined, bigger with a better pickaxe. Save the pickaxes in
+the [item library](../drops.md#item-library) (`/cm item save explosive_pickaxe_2`), then in `config.yml`, so it works in
+every mine:
+
+```yaml
+mine-defaults:
+  on-break:
+    - if: [ "holding{item=@explosive_pickaxe_2}", "chance{c=10}" ]
+      final: true
+      do:
+        - breakblocks{shape=sphere, radius=2}
+        - explosion{power=1} @origin
+    - if: [ "holding{item=@explosive_pickaxe}", "chance{c=10}" ]
+      do:
+        - breakblocks{radius=1}
+        - explosion{power=1} @origin
+```
+
+Every block that breaks counts like a mined one: its drops, its rules, Fortune and the blocks left. Other shapes:
+`breakblocks{shape=layer}` clears the whole layer of the mine (a jackhammer), `breakblocks{shape=line, length=8}` a
+line where the player looks (a laser). The size can also come from a variable, like
+`breakblocks{radius=<var.player.explosive>}` for levels players buy.
+
 ## A message after every reset, for all mines
 
 In `config.yml`:

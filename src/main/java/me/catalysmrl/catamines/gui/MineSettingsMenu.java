@@ -57,10 +57,10 @@ public final class MineSettingsMenu extends Menu {
         MineSettings own = mine.definition().settings();
         MineSettings effective = plugin.getResetter().effective(mine).settings();
 
-        // ---- Messages ----
+        // Top row: chat messages (10-12), countdown, their reach and the reset teleport (14-16)
         set(10, toggle(Material.BELL, Icons.SETTINGS_WARNINGS, effective.warnings(), own.warnings()),
                 type -> edit("warnings", s -> s.withWarnings(flip(type, effective.warnings()))));
-        set(12, Icons.item(Material.CLOCK, Icons.SETTINGS_WARNING_TIMES, player, times(effective.warningTimes()),
+        set(11, Icons.item(Material.CLOCK, Icons.SETTINGS_WARNING_TIMES, player, times(effective.warningTimes()),
                 source(own.warningTimes())), type -> {
             if (type.isRightClick()) {
                 edit("warning-times default", s -> s.withWarningTimes(null));
@@ -81,11 +81,11 @@ public final class MineSettingsMenu extends Menu {
                 : Material.OAK_SIGN, Icons.SETTINGS_COUNTDOWN, player, countdown(player, countdown),
                 source(own.countdown())), countdown != MineSettings.Countdown.NONE), type -> edit("countdown", s -> s.withCountdown(type.isRightClick() ? null
                 : MineSettings.Countdown.values()[(countdown.ordinal() + 1) % MineSettings.Countdown.values().length])));
-        set(16, toggle(Material.PAPER, Icons.SETTINGS_RESET_MESSAGE, effective.resetMessage(), own.resetMessage()),
+        set(12, toggle(Material.PAPER, Icons.SETTINGS_RESET_MESSAGE, effective.resetMessage(), own.resetMessage()),
                 type -> edit("reset-message", s -> s.withResetMessage(flip(type, effective.resetMessage()))));
 
         double distance = effective.broadcastDistance() == null ? 0 : effective.broadcastDistance();
-        set(28, Icons.item(Material.SPYGLASS, Icons.SETTINGS_DISTANCE, player, MineMenus.number(distance),
+        set(15, Icons.item(Material.SPYGLASS, Icons.SETTINGS_DISTANCE, player, MineMenus.number(distance),
                 source(own.broadcastDistance())), type -> {
             if (type == ClickType.DROP || type == ClickType.CONTROL_DROP) {
                 edit("broadcast-distance default", s -> s.withBroadcastDistance(null));
@@ -102,9 +102,9 @@ public final class MineSettingsMenu extends Menu {
                 edit("broadcast-distance " + MineMenus.number(value), s -> s.withBroadcastDistance(value));
         });
 
-        // ---- Settings ----
+        // Bottom row: mining (28-30), drops (32-34)
         MineSettings.ResetTeleport mode = effective.resetTeleport();
-        set(30, Icons.item(Material.ENDER_EYE, Icons.SETTINGS_TELEPORT, player, modeText(mode, effective),
+        set(16, Icons.item(Material.ENDER_EYE, Icons.SETTINGS_TELEPORT, player, modeText(mode, effective),
                 source(own.resetTeleport())), type -> {
             if (type.isRightClick()) {
                 edit("reset-teleport default", s -> s.withResetTeleport(null, null));
@@ -132,7 +132,7 @@ public final class MineSettingsMenu extends Menu {
                 : inventory ? MineSettings.DropsTo.GROUND : MineSettings.DropsTo.INVENTORY)));
         MineSettings.HitDisplay display = effective.hitDisplay() == null ? MineSettings.HitDisplay.TEXT
                 : effective.hitDisplay();
-        set(34, Icons.item(switch (display) {
+        set(30, Icons.item(switch (display) {
                     case BOSSBAR -> Material.DRAGON_HEAD;
                     case ACTIONBAR -> Material.OAK_SIGN;
                     default -> Material.NAME_TAG;
@@ -145,9 +145,22 @@ public final class MineSettingsMenu extends Menu {
                         type.isRightClick() ? null : MineSettings.HitDisplay.values()[(display.ordinal() + 1)
                                 % MineSettings.HitDisplay.values().length])));
 
-        // ---- Who may mine ----
+        MineSettings.FullInventory full = effective.fullInventory() == null ? MineSettings.FullInventory.DROP
+                : effective.fullInventory();
+        set(33, Icons.item(switch (full) {
+                    case DROP -> Material.HOPPER;
+                    case OWNED -> Material.ENDER_CHEST;
+                    case STOP -> Material.BARRIER;
+                }, Icons.SETTINGS_FULL_INVENTORY, player, (switch (full) {
+                    case DROP -> Message.GUI_FULL_INVENTORY_DROP;
+                    case OWNED -> Message.GUI_FULL_INVENTORY_OWNED;
+                    case STOP -> Message.GUI_FULL_INVENTORY_STOP;
+                }).component(player), source(own.fullInventory())), type -> edit("full-inventory",
+                        s -> s.withFullInventory(type.isRightClick() ? null : MineSettings.FullInventory.values()[
+                                (full.ordinal() + 1) % MineSettings.FullInventory.values().length])));
+
         List<String> requires = effective.breakRequiresOrEmpty();
-        set(38, Icons.glow(Icons.item(Material.IRON_PICKAXE, Icons.SETTINGS_BREAK_REQUIRES, player, requires.size(),
+        set(28, Icons.glow(Icons.item(Material.IRON_PICKAXE, Icons.SETTINGS_BREAK_REQUIRES, player, requires.size(),
                 source(own.breakRequires())), !requires.isEmpty()), type -> {
             if (type.isRightClick())
                 edit("break-requires default", s -> s.withBreakRequires(null));
@@ -155,7 +168,7 @@ public final class MineSettingsMenu extends Menu {
                 breakRequires(effective.breakRequires());
         });
         String denied = effective.activeBreakDenied();
-        set(40, Icons.item(Material.OAK_SIGN, Icons.SETTINGS_BREAK_DENIED, player,
+        set(29, Icons.item(Material.OAK_SIGN, Icons.SETTINGS_BREAK_DENIED, player,
                 denied == null ? Message.GUI_SETTING_NONE.component(player)
                         : Lang.get().parseSettingText(denied, player), source(own.breakDenied())), type -> {
             if (type.isRightClick()) {
@@ -169,7 +182,7 @@ public final class MineSettingsMenu extends Menu {
             }
         });
         Xp xp = effective.xp() == null ? Xp.VANILLA : effective.xp();
-        set(42, Icons.item(Material.EXPERIENCE_BOTTLE, Icons.SETTINGS_XP, player, xp.toString(), source(own.xp())),
+        set(34, Icons.item(Material.EXPERIENCE_BOTTLE, Icons.SETTINGS_XP, player, xp.toString(), source(own.xp())),
                 type -> {
                     if (type.isRightClick()) {
                         edit("xp default", s -> s.withXp(null));

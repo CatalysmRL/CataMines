@@ -123,6 +123,7 @@ public final class Icons {
     public static final Icon SETTINGS_DISTANCE = of("gui.settings.broadcast-distance", "distance", "source");
     public static final Icon SETTINGS_TELEPORT = of("gui.settings.reset-teleport", "mode", "source");
     public static final Icon SETTINGS_DROPS_TO = of("gui.settings.drops-to", "mode", "source");
+    public static final Icon SETTINGS_FULL_INVENTORY = of("gui.settings.full-inventory", "mode", "source");
     public static final Icon SETTINGS_HIT_DISPLAY = of("gui.settings.hit-display", "mode", "source");
     public static final Icon SETTINGS_XP = of("gui.settings.xp", "xp", "source");
     public static final Icon SETTINGS_BREAK_REQUIRES = of("gui.settings.break-requires", "count", "source");

@@ -132,6 +132,10 @@ public final class MineWriter {
             map.put("xp", xp(settings.xp()));
         if (settings.dropMultiplier() != null)
             map.put("drop-multiplier", numberOrText(settings.dropMultiplier()));
+        if (settings.fullInventory() != null)
+            map.put("full-inventory", choice(settings.fullInventory()));
+        if (settings.fullInventoryText() != null)
+            map.put("full-inventory-text", settings.fullInventoryText());
         if (settings.breakRequires() != null)
             map.put("break-requires", new ArrayList<>(settings.breakRequires()));
         if (settings.breakDenied() != null)

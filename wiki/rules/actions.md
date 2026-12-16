@@ -94,6 +94,7 @@ At a player, sounds play only for them. At a [place](targeters.md#places), every
 | Action | Arguments |
 |---|---|
 | `setblock` | `block` (`b`): a block with states, like `bedrock` or `oak_log[axis=y]`; `duration` (`d`): put back what was there after this time; `then`: with a duration, this block instead, or `then=original` for the block that was broken (its states too, not its NBT). At the [place](targeters.md#places), or for players at the origin (`at=player`: their feet) |
+| `breakblocks` (`breakarea`) | The player who caused it breaks more blocks of the mine around the broken one, each as if they mined it (drops, rules, Fortune, blocks left). `shape` (`s`): `cube` (default), `sphere`, `layer` (the whole layer of the mine at this height) or `line` (where the player looks); `radius` (`r`): 0 to 10, default 1 (1 = 3x3x3); `length` (`l`): for lines, 1 to 100, default 5; `chance` (`c`): each block breaks with this percent chance, default 100; `max`: at most this many blocks, default 1000; `damage-tool=true`: every block wears down the tool (default: only the first). Blocks broken this way don't run `breakblocks` again. See [Explosive pickaxes](examples.md#explosive-pickaxes) |
 | `summon` (`spawn`) | `mob` (`type`): like `zombie`; `amount` (`a`): 1 to 50; `name` (`n`): a name over its head. At the place, or for players at the origin (`at=player`: at them) |
 | `reset` (`resetmine`) | `mine` (`m`): resets this mine, or the one named. Once, even with several targets. A mine's own `on-reset` can't reset it again |
 

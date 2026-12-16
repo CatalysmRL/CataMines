@@ -253,3 +253,24 @@ Servers often have many mines that only differ in their blocks. Build one, then 
   region is a schematic, and when the new place has no selection yet.
 
 The copy is filled right away. Then change its blocks with `/cm set iron ...` or in the menus.
+
+## Mining stats
+
+CataMines counts the blocks every player mines, in total and per mine (not in creative mode). Counts are kept in
+`stats.yml` and follow a mine when it's renamed.
+
+- `/cm stats [player]`: your or a player's blocks, per mine.
+- `/cm top [mine]`: the 10 players who mined the most, everywhere or in one mine.
+- [Placeholders](integrations.md#placeholderapi) for scoreboards and leaderboard holograms, like
+  `%catamines_top_1_name%` and `%catamines_top_1_blocks%`, and `<stats.blocks>` in [rules](rules/placeholders.md), for
+  rewards like "every 1000 blocks".
+
+The lines of a [hologram](#holograms) with the top 3 of a mine (with PlaceholderAPI):
+
+```yaml
+lines:
+  - "<gold>Top miners"
+  - "<yellow>1. %catamines_top_1_name_gold% <gray>%catamines_top_1_blocks_gold%"
+  - "<yellow>2. %catamines_top_2_name_gold% <gray>%catamines_top_2_blocks_gold%"
+  - "<yellow>3. %catamines_top_3_name_gold% <gray>%catamines_top_3_blocks_gold%"
+```

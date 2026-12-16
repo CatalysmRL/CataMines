@@ -122,6 +122,11 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
         return switch (key) {
             case "trigger.name" -> player == null ? null : player.getName();
             case "trigger.uuid" -> player == null ? null : player.getUniqueId().toString();
+            case "stats.blocks" -> player == null ? null
+                    : String.valueOf(CataMines.getInstance().getStats().blocks(player.getUniqueId(), null));
+            case "stats.mine-blocks" -> player == null ? null
+                    : String.valueOf(CataMines.getInstance().getStats().blocks(player.getUniqueId(), mine.name()));
+            case "stats.mine-total" -> String.valueOf(CataMines.getInstance().getStats().total(mine.name()));
             case "target.name" -> target == null || target.player() == null ? null : target.player().getName();
             case "mine.name" -> mine.name();
             case "mine.display-name" -> mine.definition().displayName();

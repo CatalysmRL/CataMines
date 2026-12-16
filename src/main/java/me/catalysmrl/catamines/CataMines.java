@@ -47,6 +47,7 @@ public final class CataMines extends JavaPlugin {
     private me.catalysmrl.catamines.items.DropTables dropTables;
     private me.catalysmrl.catamines.items.DropEffects dropEffects;
     private me.catalysmrl.catamines.runtime.PityCounters pity;
+    private me.catalysmrl.catamines.runtime.MiningStats stats;
     private final me.catalysmrl.catamines.rules.RuleTasks ruleTasks = new me.catalysmrl.catamines.rules.RuleTasks(this);
     private MineResetter resetter;
     private me.catalysmrl.catamines.runtime.Variables variables;
@@ -101,6 +102,19 @@ public final class CataMines extends JavaPlugin {
             getLogger().log(Level.SEVERE, "Could not load variables.yml", e);
         }
         mineRegistry.setVariables(variables);
+        stats = new me.catalysmrl.catamines.runtime.MiningStats(getDataFolder().toPath().resolve("stats.yml"));
+        try {
+            stats.load();
+        } catch (IOException | RuntimeException e) {
+            getLogger().log(Level.SEVERE, "Could not load stats.yml", e);
+        }
+        mineRegistry.addListener(new MineRegistry.ChangeListener() {
+            @Override
+            public void renamed(me.catalysmrl.catamines.runtime.Mine mine,
+                    me.catalysmrl.catamines.model.MineDefinition before) {
+                stats.renameMine(before.name(), mine.name());
+            }
+        });
         pity = new me.catalysmrl.catamines.runtime.PityCounters(getDataFolder().toPath().resolve("pity.yml"));
         try {
             pity.load();
@@ -263,6 +277,12 @@ public final class CataMines extends JavaPlugin {
             getLogger().log(Level.WARNING, "Could not save variables.yml", e);
         }
         try {
+            if (stats != null)
+                stats.saveIfChanged();
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "Could not save stats.yml", e);
+        }
+        try {
             if (pity != null)
                 pity.saveIfChanged();
         } catch (IOException e) {
@@ -331,6 +351,11 @@ public final class CataMines extends JavaPlugin {
 
     public ItemLibrary getItemLibrary() {
         return itemLibrary;
+    }
+
+    /** Blocks mined per player. */
+    public me.catalysmrl.catamines.runtime.MiningStats getStats() {
+        return stats;
     }
 
     /** Tries without a drop, for drops with pity. */

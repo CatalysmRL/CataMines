@@ -258,7 +258,7 @@ public final class V2Migrator {
         return new MineSettings(teleport, location, null, breakRequires, null, messages,
                 messages ? times : null, messages,
                 actionbar ? MineSettings.Countdown.ACTIONBAR : MineSettings.Countdown.NONE, distance,
-                warningText, resetText, actionbarText, null, null, null, null);
+                warningText, resetText, actionbarText, null, null, null, null, null, null);
     }
 
     private static MineSettings.@Nullable Position position(Object raw) {

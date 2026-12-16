@@ -50,6 +50,20 @@ public final class Message {
     public static final Message LIST_DESCRIPTION = of("command.list.description");
     public static final Message LIST_USAGE = of("command.list.usage");
 
+    public static final Message STATS_HEADER = of("command.stats.header", "player", "blocks");
+    public static final Message STATS_ENTRY = of("command.stats.entry", "mine", "blocks");
+    public static final Message STATS_NONE = of("command.stats.none", "player");
+    public static final Message STATS_UNKNOWN_PLAYER = of("command.stats.unknown-player", "player");
+    public static final Message STATS_DESCRIPTION = of("command.stats.description");
+    public static final Message STATS_USAGE = of("command.stats.usage");
+
+    public static final Message TOP_HEADER = of("command.top.header", "blocks");
+    public static final Message TOP_HEADER_MINE = of("command.top.header-mine", "mine", "blocks");
+    public static final Message TOP_ENTRY = of("command.top.entry", "place", "player", "blocks");
+    public static final Message TOP_EMPTY = of("command.top.empty");
+    public static final Message TOP_DESCRIPTION = of("command.top.description");
+    public static final Message TOP_USAGE = of("command.top.usage");
+
     public static final Message RELOAD_SUCCESS = of("command.reload.success", "count");
     public static final Message UPDATE_AVAILABLE = of("update.available", "version", "current");
     public static final Message RELOAD_PROBLEMS = of("command.reload.problems", "count", "files");
@@ -273,6 +287,9 @@ public final class Message {
     public static final Message GUI_TELEPORT_LOCATION = of("gui.value.teleport-location", "location");
     public static final Message GUI_DROPS_GROUND = of("gui.value.drops-ground");
     public static final Message GUI_DROPS_INVENTORY = of("gui.value.drops-inventory");
+    public static final Message GUI_FULL_INVENTORY_DROP = of("gui.value.full-inventory-drop");
+    public static final Message GUI_FULL_INVENTORY_OWNED = of("gui.value.full-inventory-owned");
+    public static final Message GUI_FULL_INVENTORY_STOP = of("gui.value.full-inventory-stop");
     public static final Message GUI_HIT_DISPLAY_TEXT = of("gui.value.hit-display-text");
     public static final Message GUI_HIT_DISPLAY_BOSSBAR = of("gui.value.hit-display-bossbar");
     public static final Message GUI_HIT_DISPLAY_ACTIONBAR = of("gui.value.hit-display-actionbar");
@@ -415,6 +432,7 @@ public final class Message {
     public static final Message MINE_RESET = of("mine.reset");
     public static final Message MINE_COUNTDOWN = of("mine.countdown");
     public static final Message MINE_HIT = of("mine.hit");
+    public static final Message MINE_FULL_INVENTORY = of("mine.full-inventory");
 
     private final String key;
     private final List<String> placeholders;

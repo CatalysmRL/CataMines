@@ -8,13 +8,14 @@ import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 
 /**
  * {@code %catamines_<value>_<mine>%}: {@code name}, {@code displayname}, {@code remaining}, {@code total},
  * {@code mined}, {@code remainingpercent}, {@code players}, {@code nextreset} (and {@code short}, {@code long},
- * {@code seconds}), and the names CataMines 2 used. Mine names may contain underscores; everything after the first
+ * {@code seconds}), stats (see {@link #stats}), and the names CataMines 2 used. Mine names may contain underscores; everything after the first
  * {@code _} is the mine.
  */
 public class CataMinePlaceHolders extends PlaceholderExpansion {
@@ -70,6 +71,9 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
             return Lang.legacy(Lang.get().text("prefix", player == null ? null : player.getPlayer()));
         if (identifier.startsWith("var_"))
             return variable(player, identifier.substring(4));
+        String stats = stats(player, identifier);
+        if (stats != null)
+            return stats;
         int split = identifier.indexOf('_');
         if (split <= 0)
             return null;
@@ -97,6 +101,54 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
             case "resetpercentage" -> resetPercentage(mine);
             default -> null;
         };
+    }
+
+    /**
+     * Blocks mined: {@code blocks} and {@code blocks_<mine>} (the player's), {@code allblocks} and
+     * {@code allblocks_<mine>} (everyone's), {@code top_<place>_name} and {@code top_<place>_blocks} (and
+     * {@code _<mine>} after them for one mine).
+     */
+    private @Nullable String stats(@Nullable OfflinePlayer player, String identifier) {
+        me.catalysmrl.catamines.runtime.MiningStats stats = plugin.getStats();
+        if (identifier.equals("blocks") || identifier.startsWith("blocks_")) {
+            String mine = identifier.equals("blocks") ? null : mineName(identifier.substring(7));
+            if (player == null || (mine == null && !identifier.equals("blocks")))
+                return identifier.equals("blocks") ? "0" : null;
+            return String.valueOf(stats.blocks(player.getUniqueId(), mine));
+        }
+        if (identifier.equals("allblocks"))
+            return String.valueOf(stats.total(null));
+        if (identifier.startsWith("allblocks_")) {
+            String mine = mineName(identifier.substring(10));
+            return mine == null ? null : String.valueOf(stats.total(mine));
+        }
+        if (!identifier.startsWith("top_"))
+            return null;
+        // top_<place>_<name|blocks>[_<mine>]
+        String[] parts = identifier.split("_", 4);
+        if (parts.length < 3)
+            return null;
+        int place;
+        try {
+            place = Integer.parseInt(parts[1]);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        String mine = parts.length == 4 ? mineName(parts[3]) : null;
+        if (place < 1 || place > 100 || (parts.length == 4 && mine == null))
+            return null;
+        List<me.catalysmrl.catamines.runtime.MiningStats.Entry> top =
+                stats.top(mine, place, System.currentTimeMillis());
+        boolean name = parts[2].equals("name");
+        if (!name && !parts[2].equals("blocks"))
+            return null;
+        if (top.size() < place)
+            return name ? "-" : "0";
+        return name ? top.get(place - 1).name() : String.valueOf(top.get(place - 1).blocks());
+    }
+
+    private @Nullable String mineName(String written) {
+        return plugin.getMineRegistry().get(written).map(Mine::name).orElse(null);
     }
 
     /** The time until the timer reset in a style of {@link Lang#time}, or in seconds; {@code -} without a timer. */

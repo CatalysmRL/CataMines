@@ -355,6 +355,7 @@ settings:
   reset-teleport: top                  # top | none | location
   reset-teleport-location: { world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }
   drops-to: ground                     # ground | inventory
+  full-inventory: drop                 # drop | owned | stop (drops-to: inventory)
   warnings: true                       # chat countdown before a timer reset
   warning-times: [60s, 20s, 5s]
   reset-message: true                  # a message after each reset
@@ -370,6 +371,8 @@ settings:
 | `reset-teleport` | `top` | Players inside a region that gets refilled: `top` puts them on top of that region, `location` sends them to `reset-teleport-location`, `none` leaves them. |
 | `reset-teleport-location` | none | Required for `reset-teleport: location`. `yaw`/`pitch` default to 0. |
 | `drops-to` | `ground` | `inventory` puts the drops of mine blocks into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drop changes. | The experience goes straight to the player too (Mending repairs with it).
+| `full-inventory` | `drop` | With `drops-to: inventory`, what doesn't fit: `drop` (on the ground), `owned` (on the ground, owned by the player), `stop` (breaks are cancelled while the inventory has no free slot). The player gets the warning in the action bar (`mine.full-inventory`). |
+| `full-inventory-text` | none | Own text for that warning instead of the language file's; `""` = none. |
 | `xp` | `vanilla` | The experience mine blocks drop: `vanilla`, a number (`5`), a range (`2-6`) or `0` for none. A block entry's own `xp` goes first. Blocks of `pattern:` steps use this. |
 | `drop-multiplier` | `1` | Multiplies the item drops of mine blocks (vanilla after Fortune, and `drops:`), 0 to 100; fractions are a chance for one more. Math with placeholders is worked out for the player who mined (unset variables are 0). Rule actions' items aren't multiplied. |
 | `warnings` | `false` | Chat countdown at each of `warning-times` before a timer reset. |
@@ -539,7 +542,7 @@ do:
 Wrap a line in `'...'` if it contains `: ` or ` #`, starts with `!`, `@`, `&` or `*`, or sits in a `[ ... ]`
 list. Inside a line, values can be quoted with `"` or `'`. CataMines writes lines this way when it saves a file.
 
-Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
+Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<stats.blocks>`, `<stats.mine-blocks>`, `<stats.mine-total>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
 `<var.scope.name>` (a variable, `0` if not set), `<mine.remaining>`, `<mine.total>`, `<mine.mined>`,
 `<mine.remaining-percent>`, `<mine.players>` (players inside the mine), `<mine.next-reset>` (`4:10`; `-short`
 and `-long` too; `-` without a timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`,
@@ -747,6 +750,7 @@ on-warning:
 | Action | `firework` | `type` (ball, ball_large, star, burst, creeper), `colors` (`"#ff0000,#ffd700"`), `fade`, `flicker=true`, `trail=true`, `power` (0-3, 0 bursts right away); `damage=true` lets it hurt. At the player or the place |
 | Action | `summon` (`spawn`) | `mob` (like `zombie`), `amount` (1-50), `name` (MiniMessage); at the place, or the origin for players (`at=player`: at them) |
 | Action | `explosion` (`explode`) | `power` (0.5-8, default 2): the effect only, unless `damage=true` (hurts and knocks back; never breaks blocks or sets fire, but destroys dropped items). At the place, or the origin for players |
+| Action | `breakblocks` (`breakarea`) | The trigger player breaks more mine blocks (`Player#breakBlock`: a real break event each, so drops, rules, blocks left and protection plugins apply): `shape` cube (default) | sphere | layer (all of the mine's regions at the broken block's y) | line (from the block where the player looks: up, down or a side); `radius` 0-10 (default 1), `length` 1-100 (default 5), `chance` 0-100 per block, `max` 1-5000 (default 1000), `damage-tool` (default false: the extra breaks don't wear the tool). Only blocks inside the mine, not air, liquids or unbreakable ones; nearest first. Nested area breaks (from the breaks it causes) do nothing. Needs a player |
 | Targeter | `@trigger` | the player that caused the event |
 | Targeter | `@playersInMine` | players inside any region of the mine (not players standing on top of it) |
 | Targeter | `@playersNearMine` (`@pnm`) | `d` (default 10): players inside the mine or within `d` blocks of any region's bounding box |

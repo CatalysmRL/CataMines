@@ -18,6 +18,10 @@ CataMines adds its own for scoreboards, holograms and other plugins. Replace `<m
 | `%catamines_nextresetshort_<mine>%`, `%catamines_nextresetlong_<mine>%` | The same as `4m10s` and `4 minutes 10 seconds` |
 | `%catamines_nextresetseconds_<mine>%` | The same in seconds |
 | `%catamines_resetpercentage_<mine>%` | The percent of blocks left at which it resets (`0` if it doesn't) |
+| `%catamines_blocks%`, `%catamines_blocks_<mine>%` | Blocks the player mined, everywhere or in the mine |
+| `%catamines_allblocks%`, `%catamines_allblocks_<mine>%` | Blocks everyone mined, everywhere or in the mine |
+| `%catamines_top_<place>_name%`, `%catamines_top_<place>_blocks%` | The player on that [top list](mines.md#mining-stats) place (1 to 100) and their blocks, like `%catamines_top_1_name%`. `-` and `0` if nobody is there yet |
+| `%catamines_top_<place>_name_<mine>%`, `%catamines_top_<place>_blocks_<mine>%` | The same for one mine |
 | `%catamines_prefix%` | The prefix |
 | `%catamines_var_...%` | [Variables](rules/variables.md#placeholderapi) |
 

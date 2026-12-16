@@ -10,6 +10,8 @@ import me.catalysmrl.catamines.commands.generic.HelpCommand;
 import me.catalysmrl.catamines.commands.generic.ItemCommand;
 import me.catalysmrl.catamines.commands.generic.VarCommand;
 import me.catalysmrl.catamines.commands.generic.ListCommand;
+import me.catalysmrl.catamines.commands.generic.StatsCommand;
+import me.catalysmrl.catamines.commands.generic.TopCommand;
 import me.catalysmrl.catamines.commands.generic.RedoCommand;
 import me.catalysmrl.catamines.commands.generic.ReloadCommand;
 import me.catalysmrl.catamines.commands.generic.UndoCommand;
@@ -32,6 +34,8 @@ public final class CataCommand {
         this.subCommands = List.of(
                 help,
                 new ListCommand(plugin),
+                new StatsCommand(plugin),
+                new TopCommand(plugin),
                 new InfoCommand(plugin),
                 new CreateCommand(plugin),
                 new DeleteCommand(plugin),

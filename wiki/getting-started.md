@@ -17,6 +17,8 @@ CataMines creates `plugins/CataMines/` with:
 | `items.yml` | Saved items, see [Item library](drops.md#item-library) |
 | `rules.yml` | Shared rules, see [Rule library](rules/rule-library.md) |
 | `drop-tables.yml` | Shared drop lists, see [Drop tables](drops.md#drop-tables) |
+| `stats.yml` | Blocks mined per player, see [Mining stats](mines.md#mining-stats) |
+| `pity.yml` | Tries per player for drops with `pity`, see [Bad luck protection](drops.md#bad-luck-protection) |
 | `schematics/` | Schematics for mines |
 
 By default only operators can use CataMines. To let others build mines, see

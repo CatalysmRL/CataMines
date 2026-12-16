@@ -18,6 +18,8 @@ mine:
   reset: "<prefix> <aqua><mine> <gray>has been reset!"
   countdown: "<green><time>"
   hit: "<bar> <gray><hp>/<max-hp>"
+  # The action bar when drops don't fit in the inventory (drops-to: inventory)
+  full-inventory: "<red>Your inventory is full!"
   # Holograms without their own text (/cm hologram). Placeholders: <mine.display-name>, <mine.next-reset>,
   # <mine.remaining-percent>, <mine.remaining>, <mine.total>, <mine.players>, <var...> and PlaceholderAPI.
   hologram:
@@ -80,6 +82,22 @@ command:
     entry-broken: "<gray>- <red>✖ <mine> <dark_gray>| <red>file has errors, not loaded <gray>- /cm reload <mine>"
     description: "Lists all mines."
     usage: "/cm list"
+
+  stats:
+    header: "<prefix> <aqua><player> <gray>mined <green><blocks> <gray>blocks:"
+    entry: "<gray>- <aqua><mine><gray>: <green><blocks>"
+    none: "<prefix> <aqua><player> <gray>hasn't mined in any mine yet."
+    unknown-player: "<prefix> <red>No player called <player> has played here."
+    description: "Shows how many blocks a player mined, in total and per mine."
+    usage: "/cm stats [player]"
+
+  top:
+    header: "<dark_gray><strikethrough>----------</strikethrough> <gold>Top miners <gray>(<blocks> blocks) <dark_gray><strikethrough>----------"
+    header-mine: "<dark_gray><strikethrough>----------</strikethrough> <gold>Top miners in <aqua><mine> <gray>(<blocks> blocks) <dark_gray><strikethrough>----------"
+    entry: "<gold>#<place> <aqua><player> <dark_gray>| <green><blocks> <gray>blocks"
+    empty: "<prefix> <gray>Nobody has mined here yet."
+    description: "Lists the players who mined the most blocks, everywhere or in one mine."
+    usage: "/cm top [mine]"
 
   version:
     header: "<dark_gray><strikethrough>-------------</strikethrough> <gold>CataMines versions <dark_gray><strikethrough>-------------"
@@ -357,6 +375,9 @@ gui:
     teleport-location: "to <location>"
     drops-ground: "on the ground"
     drops-inventory: "into the inventory"
+    full-inventory-drop: "drop on the ground"
+    full-inventory-owned: "drop, only for the player"
+    full-inventory-stop: "no mining until there's room"
     hit-display-text: "floating text"
     hit-display-bossbar: "boss bar"
     hit-display-actionbar: "action bar"
@@ -578,6 +599,15 @@ gui:
       name: "<gold>Drops go: <yellow><mode>"
       lore:
         - "<gray>Where blocks mined here drop."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to switch"
+        - "<yellow>Right click <gray>for the default"
+    full-inventory:
+      name: "<gold>Full inventory: <yellow><mode>"
+      lore:
+        - "<gray>What happens to drops that don't fit,"
+        - "<gray>when drops go into the inventory."
         - "<source>"
         - ""
         - "<yellow>Left click <gray>to switch"

@@ -30,6 +30,8 @@ class SettingsAndWarningsTest {
                   reset-teleport: location
                   reset-teleport-location: { world: world, x: 110.5, y: 125, z: 110.5, yaw: 90 }
                   drops-to: inventory
+                  full-inventory: owned
+                  full-inventory-text: "<red>Full!"
                   warnings: true
                   warning-times: [2m, 30s]
                   reset-message: false
@@ -45,6 +47,9 @@ class SettingsAndWarningsTest {
         assertEquals(MineSettings.ResetTeleport.LOCATION, s.resetTeleport());
         assertEquals(new MineSettings.Position("world", 110.5, 125, 110.5, 90, 0), s.resetTeleportLocation());
         assertEquals(MineSettings.DropsTo.INVENTORY, s.dropsTo());
+        assertEquals(MineSettings.FullInventory.OWNED, s.fullInventory());
+        assertEquals("<red>Full!", s.fullInventoryText());
+        assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
         assertEquals(true, s.warnings());
         assertEquals(List.of(java.time.Duration.ofMinutes(2), java.time.Duration.ofSeconds(30)), s.warningTimes());
         assertEquals(false, s.resetMessage());
@@ -82,6 +87,7 @@ class SettingsAndWarningsTest {
                 settings:
                   reset-teleport: location
                   drops-to: chest
+                  full-inventory: keep
                   actionbar: { distance: 10, text: old }
                   warnings: yes please
                   warning-times: [soon]
@@ -89,6 +95,7 @@ class SettingsAndWarningsTest {
                   autopickup: true
                 """));
         assertProblem(problems, "settings.drops-to: 'chest' isn't one of ground, inventory");
+        assertProblem(problems, "settings.full-inventory: 'keep' isn't one of drop, owned, stop");
         assertProblem(problems, "settings.actionbar: is now countdown: actionbar");
         assertProblem(problems, "settings.warnings: must be true or false");
         assertProblem(problems, "settings.warning-times[0]: 'soon' isn't a duration");

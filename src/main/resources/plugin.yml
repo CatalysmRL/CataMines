@@ -20,6 +20,8 @@ permissions:
       catamines.admin: true
       catamines.help: true
       catamines.list: true
+      catamines.stats: true
+      catamines.top: true
       catamines.info: true
       catamines.create: true
       catamines.delete: true
@@ -63,6 +65,12 @@ permissions:
     default: op
   catamines.list:
     description: Lets you list all mines.
+    default: op
+  catamines.stats:
+    description: Lets you see how many blocks players mined.
+    default: op
+  catamines.top:
+    description: Lets you see the players who mined the most blocks.
     default: op
   catamines.info:
     description: Lets you see a mine's regions, variants and state.
