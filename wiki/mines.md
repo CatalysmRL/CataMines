@@ -181,6 +181,7 @@ How `variants-roll` and `steps-roll` pick:
 |---|---|
 | `weighted` | Exactly one, picked by weight. |
 | `weighted{count=N}` | N different ones, picked by weight. |
+| `weighted{count=N-M}` | N to M different ones (as many as there are at most), picked by weight. Steps can start at 0; a reset always picks at least one variant. |
 | `each` | Every one rolls its own chance (the weight as a percent). |
 | `all` | All of them, in order. Steps still roll their `chance`. |
 | `cycle` | The next one each reset, in turn. |

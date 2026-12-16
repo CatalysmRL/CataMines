@@ -46,7 +46,11 @@ public final class Roller {
                 }
                 yield new Result(picked, cycle);
             }
-            case WEIGHTED -> new Result(weightedWithoutReplacement(entries, weight, mode.count(), random), cycle);
+            case WEIGHTED -> {
+                int count = mode.isRange() ? mode.count() + random.nextInt(mode.maxCount() - mode.count() + 1)
+                        : mode.count();
+                yield new Result(weightedWithoutReplacement(entries, weight, count, random), cycle);
+            }
         };
     }
 

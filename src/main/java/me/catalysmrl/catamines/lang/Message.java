@@ -355,10 +355,12 @@ public final class Message {
     public static final Message GUI_XP_FROM_MINE = of("gui.drops.xp-from-mine", "xp");
     public static final Message GUI_INVALID_AMOUNT = of("gui.input.invalid-amount", "input");
     public static final Message GUI_ROLL_VARIANTS_WEIGHTED = of("gui.roll.variants-weighted", "count");
+    public static final Message GUI_ROLL_VARIANTS_WEIGHTED_RANGE = of("gui.roll.variants-weighted-range", "min", "max");
     public static final Message GUI_ROLL_VARIANTS_EACH = of("gui.roll.variants-each");
     public static final Message GUI_ROLL_VARIANTS_ALL = of("gui.roll.variants-all");
     public static final Message GUI_ROLL_VARIANTS_CYCLE = of("gui.roll.variants-cycle");
     public static final Message GUI_ROLL_STEPS_WEIGHTED = of("gui.roll.steps-weighted", "count");
+    public static final Message GUI_ROLL_STEPS_WEIGHTED_RANGE = of("gui.roll.steps-weighted-range", "min", "max");
     public static final Message GUI_ROLL_STEPS_ALL = of("gui.roll.steps-all");
     public static final Message GUI_ROLL_STEPS_CYCLE = of("gui.roll.steps-cycle");
     public static final Message GUI_EDIT_INVALID = of("gui.input.edit-invalid");
@@ -392,6 +394,7 @@ public final class Message {
     public static final Message GUI_RULES_OF_STEP = of("gui.rules.of-step", "variant", "number");
     public static final Message GUI_ROLL_DROPS_EACH = of("gui.roll.drops-each");
     public static final Message GUI_ROLL_DROPS_WEIGHTED = of("gui.roll.drops-weighted", "count");
+    public static final Message GUI_ROLL_DROPS_WEIGHTED_RANGE = of("gui.roll.drops-weighted-range", "min", "max");
     public static final Message GUI_ODDS_WEIGHT = of("gui.odds.weight", "weight", "percent");
     public static final Message GUI_ODDS_CHANCE = of("gui.odds.chance", "percent");
     public static final Message GUI_ODDS_ALWAYS = of("gui.odds.always");

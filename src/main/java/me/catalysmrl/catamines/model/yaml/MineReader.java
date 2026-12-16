@@ -238,6 +238,8 @@ public final class MineReader {
         Map<String, Variant> variants = namedMap(map, "variants", "",
                 (value, path) -> variant(value, path, regions));
         RollMode variantsRoll = rollMode(map, "variants-roll", "", RollMode.WEIGHTED);
+        if (variantsRoll.count() == 0)
+            problem("variants-roll", "a reset needs a variant, start the count at 1 or more");
         ResetConditions reset = map.containsKey("reset") ? reset(map.get("reset"), "reset") : ResetConditions.NONE;
         Triggers triggers = triggers(map, "", Triggers.Level.MINE);
         MineSettings settings = map.containsKey("settings") ? settings(map.get("settings"), "settings")
@@ -1211,7 +1213,7 @@ public final class MineReader {
         Object raw = map.get(key);
         Optional<RollMode> mode = RollMode.parse(String.valueOf(raw));
         if (mode.isEmpty())
-            problem(join(path, key), "'" + raw + "' isn't a roll mode (weighted, weighted{count=N}, each, all, cycle)");
+            problem(join(path, key), "'" + raw + "' isn't a roll mode (weighted, weighted{count=N}, weighted{count=N-M}, each, all, cycle)");
         return mode.orElse(def);
     }
 

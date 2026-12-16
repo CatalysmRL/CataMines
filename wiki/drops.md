@@ -55,8 +55,8 @@ In the menus, the **Vanilla drops** button of the block's drops menu switches th
 ### Exactly one item
 
 `roll: each` (the default) rolls every item on its own, so several or none can drop. `roll: weighted` drops exactly
-one of them (or `weighted{count=N}` for N), with the chances as weights. A beacon that drops itself 90% of the time
-and an enchanted one otherwise:
+one of them (or `weighted{count=3}` for three, `weighted{count=2-4}` for 2 to 4), with the chances as weights. A beacon
+that drops itself 90% of the time and an enchanted one otherwise:
 
 ```yaml
 drops:
@@ -65,6 +65,9 @@ drops:
     - { item: beacon, chance: 90 }
     - { item: "@enchanted_beacon", chance: 10 }
 ```
+
+A random number of different items from a list: `weighted{count=1-3}` gives 1 to 3 of them, `weighted{count=0-2}` up to
+two, maybe none. Each number in the range is as likely.
 
 ### Good to know
 

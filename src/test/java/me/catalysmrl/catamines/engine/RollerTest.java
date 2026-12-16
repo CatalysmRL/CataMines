@@ -90,4 +90,17 @@ class RollerTest {
         for (RollMode mode : List.of(RollMode.WEIGHTED, RollMode.EACH, RollMode.ALL, RollMode.CYCLE))
             assertEquals(List.of(), roll(mode, List.of(), 0, new SplittableRandom()).indices());
     }
+
+    @Test
+    void weightedRangePicksARandomCount() {
+        SplittableRandom random = new SplittableRandom(3);
+        List<Double> five = List.of(1.0, 1.0, 1.0, 1.0, 1.0);
+        int[] seen = new int[6];
+        for (int i = 0; i < 30_000; i++)
+            seen[roll(new RollMode(RollMode.Kind.WEIGHTED, 0, 2), five, 0, random).indices().size()]++;
+        assertTrue(seen[0] > 9_000 && seen[1] > 9_000 && seen[2] > 9_000);
+        assertEquals(0, seen[3]);
+        // Never more than there are entries
+        assertEquals(2, roll(new RollMode(RollMode.Kind.WEIGHTED, 3, 4), WEIGHTS, 0, random).indices().size());
+    }
 }

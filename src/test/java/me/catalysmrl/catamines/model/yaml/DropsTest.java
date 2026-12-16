@@ -399,4 +399,30 @@ class DropsTest {
         assertProblem(problems, entry + "[0].pity: only works when the items roll each");
         assertProblem(problems, entry + "[1].pity: 1 would drop it every time");
     }
+
+    @Test
+    void readsCountRanges() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        blocks:
+                          - block: stone
+                            weight: 1
+                            drops:
+                              roll: weighted{count=0-2}
+                              items: [ coal, iron_ingot, gold_ingot ]
+                """), "test");
+        assertEquals(new me.catalysmrl.catamines.model.RollMode(me.catalysmrl.catamines.model.RollMode.Kind.WEIGHTED,
+                0, 2), firstEntry(mine).drops().roll());
+        assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
+
+        assertProblem(problems(mine("""
+                variants-roll: weighted{count=0-1}
+                variants:
+                  v:
+                    steps: [ { fill: cube, pattern: stone } ]
+                """)), "variants-roll: a reset needs a variant");
+    }
 }

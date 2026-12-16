@@ -5,13 +5,16 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 
 /**
- * How entries of a group are picked: {@code weighted}, {@code weighted{count=N}}, {@code each}, {@code all},
- * {@code cycle}.
+ * How entries of a group are picked: {@code weighted}, {@code weighted{count=N}}, {@code weighted{count=N-M}},
+ * {@code each}, {@code all}, {@code cycle}.
+ *
+ * @param count    for {@code weighted}: how many entries are picked, or the fewest for a range
+ * @param maxCount for {@code weighted}: the most entries picked (equal to {@code count} for a fixed number)
  */
-public record RollMode(Kind kind, int count) {
+public record RollMode(Kind kind, int count, int maxCount) {
 
     public enum Kind {
-        /** Exactly {@code count} different entries, picked by weight. */
+        /** {@code count} (to {@code maxCount}) different entries, picked by weight. */
         WEIGHTED,
         /** Every entry rolls its own chance. */
         EACH,
@@ -26,14 +29,28 @@ public record RollMode(Kind kind, int count) {
     public static final RollMode ALL = new RollMode(Kind.ALL, 1);
     public static final RollMode CYCLE = new RollMode(Kind.CYCLE, 1);
 
-    private static final java.util.regex.Pattern SYNTAX =
-            java.util.regex.Pattern.compile("(weighted|each|all|cycle)(?:\\{count=(\\d+)})?");
+    /** The most a count can be. */
+    public static final int MAX_COUNT = 1000;
+
+    private static final java.util.regex.Pattern SYNTAX = java.util.regex.Pattern
+            .compile("(weighted|each|all|cycle)(?:\\{count=(\\d{1,4})(?:\\s*-\\s*(\\d{1,4}))?})?");
 
     public RollMode {
-        if (count < 1)
-            throw new IllegalArgumentException("count must be at least 1");
-        if (count != 1 && kind != Kind.WEIGHTED)
+        if (maxCount < count)
+            throw new IllegalArgumentException("the most must be at least the fewest");
+        if (count < (maxCount > count ? 0 : 1) || maxCount > MAX_COUNT)
+            throw new IllegalArgumentException("count must be from 1 to " + MAX_COUNT + " (a range may start at 0)");
+        if (maxCount != 1 && kind != Kind.WEIGHTED)
             throw new IllegalArgumentException("count is only supported for weighted");
+    }
+
+    /** A fixed count. */
+    public RollMode(Kind kind, int count) {
+        this(kind, count, count);
+    }
+
+    public boolean isRange() {
+        return maxCount != count;
     }
 
     public static Optional<RollMode> parse(String input) {
@@ -42,14 +59,19 @@ public record RollMode(Kind kind, int count) {
             return Optional.empty();
         Kind kind = Kind.valueOf(m.group(1).toUpperCase(Locale.ROOT));
         int count = m.group(2) == null ? 1 : Integer.parseInt(m.group(2));
-        if (count < 1 || (count != 1 && kind != Kind.WEIGHTED))
+        int max = m.group(3) == null ? count : Integer.parseInt(m.group(3));
+        try {
+            return Optional.of(new RollMode(kind, count, max));
+        } catch (IllegalArgumentException e) {
             return Optional.empty();
-        return Optional.of(new RollMode(kind, count));
+        }
     }
 
     @Override
     public String toString() {
         String name = kind.name().toLowerCase(Locale.ROOT);
+        if (isRange())
+            return name + "{count=" + count + "-" + maxCount + "}";
         return count == 1 ? name : name + "{count=" + count + "}";
     }
 }

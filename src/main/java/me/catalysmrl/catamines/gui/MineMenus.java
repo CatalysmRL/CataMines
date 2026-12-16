@@ -188,17 +188,23 @@ final class MineMenus {
     static Component rollDescription(RollMode mode, Group group, Player viewer) {
         return switch (group) {
             case VARIANTS -> switch (mode.kind()) {
-                case WEIGHTED -> Message.GUI_ROLL_VARIANTS_WEIGHTED.component(viewer, mode.count());
+                case WEIGHTED -> mode.isRange()
+                        ? Message.GUI_ROLL_VARIANTS_WEIGHTED_RANGE.component(viewer, mode.count(), mode.maxCount())
+                        : Message.GUI_ROLL_VARIANTS_WEIGHTED.component(viewer, mode.count());
                 case EACH -> Message.GUI_ROLL_VARIANTS_EACH.component(viewer);
                 case ALL -> Message.GUI_ROLL_VARIANTS_ALL.component(viewer);
                 case CYCLE -> Message.GUI_ROLL_VARIANTS_CYCLE.component(viewer);
             };
             case STEPS -> switch (mode.kind()) {
-                case WEIGHTED -> Message.GUI_ROLL_STEPS_WEIGHTED.component(viewer, mode.count());
+                case WEIGHTED -> mode.isRange()
+                        ? Message.GUI_ROLL_STEPS_WEIGHTED_RANGE.component(viewer, mode.count(), mode.maxCount())
+                        : Message.GUI_ROLL_STEPS_WEIGHTED.component(viewer, mode.count());
                 case EACH, ALL -> Message.GUI_ROLL_STEPS_ALL.component(viewer);
                 case CYCLE -> Message.GUI_ROLL_STEPS_CYCLE.component(viewer);
             };
-            case DROPS -> mode.kind() == RollMode.Kind.WEIGHTED
+            case DROPS -> mode.kind() == RollMode.Kind.WEIGHTED && mode.isRange()
+                    ? Message.GUI_ROLL_DROPS_WEIGHTED_RANGE.component(viewer, mode.count(), mode.maxCount())
+                    : mode.kind() == RollMode.Kind.WEIGHTED
                     ? Message.GUI_ROLL_DROPS_WEIGHTED.component(viewer, mode.count())
                     : Message.GUI_ROLL_DROPS_EACH.component(viewer);
         };
@@ -206,7 +212,8 @@ final class MineMenus {
 
     /**
      * The roll mode after a click on its button: left/right click switches the mode, shift click changes how many
-     * {@code weighted} picks (at most {@code entries}).
+     * {@code weighted} picks (at most {@code entries}). A range ({@code count=2-4}) becomes a fixed number, starting
+     * from its most.
      */
     static RollMode nextRoll(RollMode mode, ClickType type, Group group, int entries) {
         RollMode.Kind kind = group.kinds.contains(mode.kind()) ? mode.kind() : group.kinds.getFirst();
@@ -216,7 +223,8 @@ final class MineMenus {
                 yield new RollMode(group.kinds.get(Math.floorMod(index, group.kinds.size())), 1);
             }
             case SHIFT_LEFT, SHIFT_RIGHT -> kind != RollMode.Kind.WEIGHTED ? mode : new RollMode(kind,
-                    Math.clamp(mode.count() + (type == ClickType.SHIFT_LEFT ? 1 : -1), 1, Math.max(1, entries)));
+                    Math.clamp(mode.maxCount() + (type == ClickType.SHIFT_LEFT ? 1 : -1), 1,
+                            Math.max(1, Math.min(entries, RollMode.MAX_COUNT))));
             default -> mode;
         };
     }

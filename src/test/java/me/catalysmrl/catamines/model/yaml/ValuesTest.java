@@ -22,10 +22,17 @@ class ValuesTest {
         assertEquals(Optional.of(new RollMode(RollMode.Kind.WEIGHTED, 3)), RollMode.parse("weighted{count=3}"));
         assertEquals("weighted{count=3}", new RollMode(RollMode.Kind.WEIGHTED, 3).toString());
         assertEquals("cycle", RollMode.CYCLE.toString());
+        RollMode range = new RollMode(RollMode.Kind.WEIGHTED, 2, 4);
+        assertEquals(Optional.of(range), RollMode.parse("weighted{count=2-4}"));
+        assertEquals(Optional.of(range), RollMode.parse("weighted{count=2 - 4}"));
+        assertEquals("weighted{count=2-4}", range.toString());
+        assertEquals(Optional.of(new RollMode(RollMode.Kind.WEIGHTED, 0, 2)), RollMode.parse("weighted{count=0-2}"));
+        assertEquals(Optional.of(new RollMode(RollMode.Kind.WEIGHTED, 3)), RollMode.parse("weighted{count=3-3}"));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "random", "weighted{count=0}", "each{count=2}", "weighted{count=}", "" })
+    @ValueSource(strings = { "random", "weighted{count=0}", "each{count=2}", "weighted{count=}", "", "weighted{count=4-2}",
+            "weighted{count=0-0}", "each{count=1-2}", "weighted{count=1-5000}" })
     void rejectsInvalidRollModes(String input) {
         assertTrue(RollMode.parse(input).isEmpty(), input);
     }

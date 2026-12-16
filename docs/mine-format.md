@@ -256,7 +256,7 @@ blocks:
 | `on-drop` | rules | none | Run when this item drops, after it was handed out (like `on-break`, `@trigger` is the player). `<drop.item>` and `<drop.amount>` say what dropped, `<drop.tries>` the try it dropped on (with `pity`, else 1). No `match:`. |
 
 `roll` in the section form picks the items: `each` (default) rolls every item's `chance` on its own, so several
-or none can drop; `weighted` (or `weighted{count=N}`) drops exactly one (N) of the items whose `if` holds, with
+or none can drop; `weighted` (or `weighted{count=N}`, `weighted{count=N-M}`) drops exactly one (N, N to M) of the items whose `if` holds, with
 the chances as weights. A beacon that drops itself 90% of the time and an enchanted beacon otherwise:
 
 ```yaml
@@ -331,6 +331,7 @@ Used by `variants-roll` and `steps-roll`.
 |---|---|
 | `weighted` | Pick exactly one entry by `weight`. |
 | `weighted{count=N}` | Pick N different entries by `weight`. |
+| `weighted{count=N-M}` | Pick a random number from N to M (each as likely, at most the number of entries), then that many by `weight`. N can be 0, except for `variants-roll`. Counts go up to 1000. |
 | `each` | Every entry rolls its own `chance` independently. |
 | `all` | Every entry, in order. For steps: each still rolls its `chance` (default 100, so always). |
 | `cycle` | The next entry each time, round-robin. |

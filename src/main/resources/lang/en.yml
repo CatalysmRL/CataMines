@@ -699,14 +699,17 @@ gui:
 
   roll:
     variants-weighted: "<count> <count:variant:variants> per reset, picked by weight"
+    variants-weighted-range: "<min> to <max> variants per reset, picked by weight"
     variants-each: "every variant whose weight (as a percent chance) hits"
     variants-all: "all variants, one after another"
     variants-cycle: "the next variant each reset, in order"
     steps-weighted: "<count> <count:step:steps> per reset, picked by their chance"
+    steps-weighted-range: "<min> to <max> steps per reset, picked by their chance"
     steps-all: "every step, each in its chance of resets"
     steps-cycle: "the next step each reset, in order"
     drops-each: "every item rolls its own chance"
     drops-weighted: "<count> <count:item:items> per break, picked with their chances as weights"
+    drops-weighted-range: "<min> to <max> items per break, picked with their chances as weights"
 
   odds:
     weight: "<yellow><weight> <gray>weight, <yellow><percent>%<gray> of the picks"
