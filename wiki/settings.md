@@ -53,7 +53,7 @@ run in addition to these messages.
 | `xp` | `vanilla` | The experience mine blocks drop: `vanilla`, a number like `5`, a range like `2-6` (random) or `0` for none. Blocks can have [their own](blocks.md#experience). |
 | `drop-multiplier` | `1` (boosters in a new `config.yml`) | Multiplies the items mine blocks drop, vanilla (after Fortune) and [custom drops](drops.md#custom-drops): `2` doubles them, `1.5` gives 1.5 times as many on average. Math with [placeholders](rules/placeholders.md) works, worked out for the player who mined, for [boosters](drops.md#boosters). |
 | `hit-display` | `text` | How players see the hits left of [blocks with hits](blocks.md#tougher-blocks): `text` (floating at the block, only they see it), `bossbar`, `actionbar` or `none` (only the cracks). |
-| `hit-text` | language file | Own text for that: `<hp>` hits left, `<max-hp>` all hits, `<bar>` a bar of them. |
+| `hit-text` | language file | Own text for that: `<hp>` hits left, `<max-hp>` all hits, `<bar>` a bar of them. Without it, players see the bar (one square per hit), plus the count like `27/50` for blocks with more than 10 hits. |
 
 ## Who can mine
 

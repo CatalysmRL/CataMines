@@ -308,7 +308,7 @@ public final class BlockHealth {
                 Placeholder.unparsed("max-hp", String.valueOf(maxHits)),
                 Placeholder.component("bar", bar(hitsLeft, maxHits)));
         return own != null ? Lang.get().parseSettingText(LegacyColors.toMiniMessage(own), player, placeholders)
-                : Message.MINE_HIT.component(player, placeholders);
+                : (maxHits > BAR_LENGTH ? Message.MINE_HIT_MANY : Message.MINE_HIT).component(player, placeholders);
     }
 
     /** {@code ■■■■■■□□□□}-style bar of the hits left, at most {@value BAR_LENGTH} long. */

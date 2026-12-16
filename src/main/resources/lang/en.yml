@@ -6,7 +6,7 @@
 # Counts: <count:rule:rules> gives "rule" for 1, "rules" otherwise. More forms: <count:'1=reguła':'2-4=reguły':'reguł'>
 #
 # mine:   messages to players near a mine. Switch them on in config.yml or a mine's settings.
-#         hit: <hp> hits left, <max-hp> all hits, <bar> a bar of them.
+#         hit, hit-many: <hp> hits left, <max-hp> all hits, <bar> a bar of them.
 # time:   <time> 7:45 (just 5 under a minute), <time-short> 7m45s, <time-long> 7 minutes 45 seconds.
 #         Words per number ("1"), range ("2-4") or for all others (other). <n> is the number.
 # custom: your own texts, used in mine files as <lang:custom.your-key>.
@@ -17,7 +17,9 @@ mine:
   warning: "<prefix> <aqua><mine> <gray>resets in <green><time><gray>!"
   reset: "<prefix> <aqua><mine> <gray>has been reset!"
   countdown: "<green><time>"
-  hit: "<bar> <gray><hp>/<max-hp>"
+  # Hits left: blocks with up to 10 hits show one square per hit, blocks with more also need the count
+  hit: "<bar>"
+  hit-many: "<bar> <gray><hp>/<max-hp>"
   # The action bar when drops don't fit in the inventory (drops-to: inventory)
   full-inventory: "<red>Your inventory is full!"
   # Holograms without their own text (/cm hologram). Placeholders: <mine.display-name>, <mine.next-reset>,

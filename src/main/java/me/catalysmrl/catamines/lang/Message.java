@@ -432,6 +432,7 @@ public final class Message {
     public static final Message MINE_RESET = of("mine.reset");
     public static final Message MINE_COUNTDOWN = of("mine.countdown");
     public static final Message MINE_HIT = of("mine.hit");
+    public static final Message MINE_HIT_MANY = of("mine.hit-many");
     public static final Message MINE_FULL_INVENTORY = of("mine.full-inventory");
 
     private final String key;

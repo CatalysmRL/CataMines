@@ -384,7 +384,7 @@ settings:
 | `broadcast-distance` | `5` | These three go to players inside the mine or within this many blocks of it. |
 | `warning-text`, `reset-text`, `countdown-text` | language file | Own texts instead of the language file's `mine.*` texts (the same for every player). `<mine>` is the display name, `<time>`/`<time-short>`/`<time-long>` the time left (see "Times"); rule placeholders like `<mine.next-reset>` work too. |
 | `hit-display` | `text` | How the hits left of a block with `hits` are shown to the player hitting it: `text` (floating at the block, only they see it), `bossbar`, `actionbar` or `none` (only the cracks). |
-| `hit-text` | language file | Own text for that display instead of `mine.hit`. `<hp>` is the hits left, `<max-hp>` all hits, `<bar>` a bar of them. |
+| `hit-text` | language file | Own text for that display instead of `mine.hit` (blocks with up to 10 hits) and `mine.hit-many` (more, where the bar of at most 10 squares needs the count). `<hp>` is the hits left, `<max-hp>` all hits, `<bar>` a bar of them. |
 | `break-requires` | none | Conditions (rule syntax) that must all hold to break a mine block, checked after protection plugins. Bypass: `catamines-admin.bypass` (not in `catamines.*`). |
 | `break-denied` | none | Message when `break-requires` denies a break. |
 
