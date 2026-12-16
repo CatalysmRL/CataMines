@@ -79,6 +79,7 @@ on-reset:
 | `on-<trigger>` | rules | none | Mine-level triggers, see [Triggers](#triggers). |
 | `settings` | settings | defaults | See [Settings](#settings). |
 | `holograms` | list | none | Floating texts (text displays, not saved in the world): `{ world, x, y, z, lines }`. `lines` are MiniMessage with rule placeholders (worked out without a player), left out for the language file's `mine.hologram`. Updated every second. Set with `/cm hologram`. |
+| `drops` | list or section | none | Extra drops for every block of the mine (also pattern and schematic steps), on top of the blocks' own: like a block's `drops`, but they never replace the vanilla drops (no `replace`). See "Drops". |
 
 ## Regions
 
@@ -241,8 +242,10 @@ blocks:
 | Item key | Type | Default | |
 |---|---|---|---|
 | `item` | item | required | Vanilla `/give` syntax: `diamond`, `diamond_sword[enchantments={sharpness:5}]`. A plain string works for `item` alone. |
-| `amount` | `N` or `N-M` | `1` | Random within the range. |
-| `chance` | 0-100 | `100` | Percent chance this item drops (every item rolls on its own). With `roll: weighted` it is the weight. |
+| `table` | name | instead of `item` | A table of `drop-tables.yml` (see "Drop tables"): its items are rolled like they were here. `amount` is how often it rolls. No `fortune`, `owner` or `on-drop` (the table's items have their own). |
+| `amount` | `N`, `N-M` or math | `1` | Random within the range. Math with placeholders (`"1 + <var.player.luck>"`) is worked out for the player who mined; a fraction is a chance for one more, 0 or less drops nothing. |
+| `chance` | 0-100 or math | `100` | Percent chance this item drops (every item rolls on its own). With `roll: weighted` it is the weight. `5%` works too. Math with placeholders (`"0.5 * (1 + <var.player.luck>)"`) is worked out on every break: 100 or more always drops, 0 or less never. |
+| `owner` | `true` or a time | none | Only the player who mined it can pick it up: until it's gone (`true`) or for a while (`30s`, `5m`). Mobs and hoppers still can. Only for items on the ground (`drops-to: inventory` puts them in the inventory). |
 | `fortune` | boolean | `false` | Fortune multiplies the amount like vanilla ores (1 to level + 1, Fortune III averages 2.2x). |
 | `if` | conditions | none | All must hold, e.g. `enchant{e=silk_touch}`, `tool{type=pickaxe}`, `permission{p=vip}`. |
 | `on-drop` | rules | none | Run when this item drops, after it was handed out (like `on-break`, `@trigger` is the player). `<drop.item>` and `<drop.amount>` say what dropped. No `match:`. |
@@ -279,6 +282,41 @@ item exactly.
 
 Drops follow `settings.drops-to`, don't drop in creative mode, and don't depend on the tool (use `if:` or
 `break-requires`). Vanilla XP still drops. The `drop`/`give`/`canceldrops` actions still work for rewards in rules.
+
+### Drops for the whole mine
+
+A mine's own `drops:` (at the top of the file) and `drops:` under `mine-defaults` in `config.yml` drop from every
+block of the mine, also of pattern and schematic steps, on top of the block's own drops. The block's own roll first,
+then the mine's, then the defaults'. They never replace the vanilla drops; `canceldrops` stops them too. A list rolls
+`each`; the section form takes `roll` and `items`.
+
+```yaml
+drops:
+  - { item: "@mine_key", chance: 0.5, owner: 30s }
+```
+
+### Drop tables
+
+`plugins/CataMines/drop-tables.yml` holds named drop lists, written like a mine's `drops:`. Any drops use one with
+`table: <name>`; tables can use other tables (not themselves). Mines are checked with the tables they use, and
+`/cm reload` re-reads the file.
+
+```yaml
+# drop-tables.yml
+keys:
+  - { item: "@vote_key", chance: 1, owner: 30s }
+  - { item: "@rare_key", chance: 0.1, owner: true }
+gems:
+  roll: weighted
+  items:
+    - { item: emerald, chance: 70 }
+    - { item: diamond, chance: 30 }
+
+# config.yml: keys from every block of every mine
+mine-defaults:
+  drops:
+    - table: keys
+```
 
 ## Roll modes
 
@@ -343,8 +381,9 @@ All settings are optional. What a mine doesn't set comes from `mine-defaults`, t
 
 ## Mine defaults
 
-`config.yml` has a `mine-defaults` section with `settings:` and mine-level triggers (`on-reset`, `on-warning`,
-`on-break`), written like in a mine file. They apply to every mine that doesn't set them itself:
+`config.yml` has a `mine-defaults` section with `settings:`, mine-level triggers (`on-reset`, `on-warning`,
+`on-break`) and `drops:`, written like in a mine file. Settings and triggers apply to every mine that doesn't set
+them itself; drops come on top of every mine's own (see "Drops for the whole mine"):
 
 - settings key by key: a mine with only `drops-to: inventory` still gets the default countdown;
 - triggers per trigger: a mine with its own `on-reset` doesn't get the default one. `on-warning: []` turns the

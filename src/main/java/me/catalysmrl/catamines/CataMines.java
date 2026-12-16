@@ -44,6 +44,7 @@ public final class CataMines extends JavaPlugin {
     private ItemLibrary itemLibrary;
     private me.catalysmrl.catamines.reset.BlockHealth blockHealth;
     private me.catalysmrl.catamines.rules.RuleLibrary ruleLibrary;
+    private me.catalysmrl.catamines.items.DropTables dropTables;
     private final me.catalysmrl.catamines.rules.RuleTasks ruleTasks = new me.catalysmrl.catamines.rules.RuleTasks(this);
     private MineResetter resetter;
     private me.catalysmrl.catamines.runtime.Variables variables;
@@ -75,6 +76,11 @@ public final class CataMines extends JavaPlugin {
         // Before the mines: converted CataMines 2 mines save their custom items in it
         itemLibrary = new ItemLibrary(new File(getDataFolder(), "items.yml"), getLogger());
         itemLibrary.load();
+        if (!new File(getDataFolder(), me.catalysmrl.catamines.items.DropTables.FILE).exists())
+            saveResource(me.catalysmrl.catamines.items.DropTables.FILE, false);
+        dropTables = new me.catalysmrl.catamines.items.DropTables(
+                getDataFolder().toPath().resolve(me.catalysmrl.catamines.items.DropTables.FILE), getLogger());
+        dropTables.load();
         mineRegistry = new MineRegistry(getDataFolder().toPath().resolve("mines"),
                 getDataFolder().toPath().resolve("data"), getLogger());
         mineRegistry.setV2Items(itemLibrary::importV2);
@@ -307,6 +313,11 @@ public final class CataMines extends JavaPlugin {
 
     public ItemLibrary getItemLibrary() {
         return itemLibrary;
+    }
+
+    /** The named drop lists of drop-tables.yml. */
+    public me.catalysmrl.catamines.items.DropTables getDropTables() {
+        return dropTables;
     }
 
     /** The named rules of rules.yml. */

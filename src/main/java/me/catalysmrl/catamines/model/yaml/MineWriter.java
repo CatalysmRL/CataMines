@@ -70,6 +70,8 @@ public final class MineWriter {
         Map<String, Object> settings = settings(mine.settings());
         if (!settings.isEmpty())
             map.put("settings", settings);
+        if (!mine.drops().isEmpty())
+            map.put("drops", drops(mine.drops(), true));
         if (!mine.holograms().isEmpty()) {
             List<Object> holograms = new ArrayList<>();
             for (me.catalysmrl.catamines.model.Hologram h : mine.holograms()) {
@@ -235,38 +237,50 @@ public final class MineWriter {
             map.put("hits", entry.hits());
         if (entry.xp() != null)
             map.put("xp", xp(entry.xp()));
-        Drops drops = entry.drops();
-        if (!drops.isEmpty()) {
-            List<Object> items = drops.items().stream().map(MineWriter::dropItem).toList();
-            if (drops.replace() && drops.roll().equals(RollMode.EACH)) {
-                map.put("drops", items);
-            } else {
-                Map<String, Object> dropsMap = new LinkedHashMap<>();
-                if (!drops.replace())
-                    dropsMap.put("replace", false);
-                if (!drops.roll().equals(RollMode.EACH))
-                    dropsMap.put("roll", drops.roll().toString());
-                dropsMap.put("items", items);
-                map.put("drops", dropsMap);
-            }
-        }
+        if (!entry.drops().isEmpty())
+            map.put("drops", drops(entry.drops(), false));
         triggers(map, entry.triggers());
         return map;
     }
 
+    /**
+     * The short list form for drops that roll {@code each} and replace the vanilla drops (a block's own) or are
+     * {@code extra} (a mine's, a table: those never replace); the long form otherwise.
+     */
+    public static Object drops(Drops drops, boolean extra) {
+        List<Object> items = drops.items().stream().map(MineWriter::dropItem).toList();
+        if (drops.roll().equals(RollMode.EACH) && (drops.replace() || extra))
+            return items;
+        Map<String, Object> map = new LinkedHashMap<>();
+        if (!drops.replace() && !extra)
+            map.put("replace", false);
+        if (!drops.roll().equals(RollMode.EACH))
+            map.put("roll", drops.roll().toString());
+        map.put("items", items);
+        return map;
+    }
+
     private static Object dropItem(Drops.Item item) {
-        boolean simple = item.min() == 1 && item.max() == 1 && item.chance() == Drops.Item.DEFAULT_CHANCE
-                && !item.fortune() && item.conditions().isEmpty() && item.triggers().isEmpty();
+        boolean simple = !item.table() && item.min() == 1 && item.max() == 1 && item.amountMath() == null
+                && item.chance() == Drops.Item.DEFAULT_CHANCE && item.chanceMath() == null && !item.fortune()
+                && item.owner() == null && item.conditions().isEmpty() && item.triggers().isEmpty();
         if (simple)
             return item.item();
         Map<String, Object> map = new LinkedHashMap<>();
-        map.put("item", item.item());
-        if (item.min() != 1 || item.max() != 1)
+        map.put(item.table() ? "table" : "item", item.item());
+        if (item.amountMath() != null)
+            map.put("amount", item.amountMath());
+        else if (item.min() != 1 || item.max() != 1)
             map.put("amount", item.min() == item.max() ? (Object) item.min() : item.min() + "-" + item.max());
-        if (item.chance() != Drops.Item.DEFAULT_CHANCE)
+        if (item.chanceMath() != null)
+            map.put("chance", item.chanceMath());
+        else if (item.chance() != Drops.Item.DEFAULT_CHANCE)
             map.put("chance", number(item.chance()));
         if (item.fortune())
             map.put("fortune", true);
+        if (item.owner() != null)
+            map.put("owner", item.owner().equals(Drops.Item.OWNER_FOREVER) ? (Object) true
+                    : Durations.format(item.owner()));
         if (!item.conditions().isEmpty())
             map.put("if", new ArrayList<>(item.conditions()));
         triggers(map, item.triggers());

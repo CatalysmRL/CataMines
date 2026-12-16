@@ -9,6 +9,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.engine.rules.ActionLine;
 import me.catalysmrl.catamines.engine.rules.ConditionTree;
+import me.catalysmrl.catamines.engine.rules.Expression;
 import me.catalysmrl.catamines.engine.rules.LineParser;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
@@ -132,6 +133,16 @@ public final class CompiledRules {
         return new Compiler(registry, logger, problems).rule(rule, path, null);
     }
 
+    /**
+     * Compiles drops that come on top of the blocks' own: a mine's {@code drops:} or {@code mine-defaults.drops}.
+     *
+     * @return null if there are none
+     */
+    public static @Nullable CompiledDrops compileDrops(Drops drops, String path, RuleRegistry registry,
+            Logger logger, List<String> problems) {
+        return new Compiler(registry, logger, problems).drops(drops, path, true, List.of());
+    }
+
     /** Compiles a list of condition lines, like {@code settings.break-requires}. */
     public static List<CompiledRule.Condition> compileConditions(List<String> lines, String path,
             RuleRegistry registry, Logger logger, List<String> problems) {
@@ -196,7 +207,7 @@ public final class CompiledRules {
                                 + "write the states that tell them apart, or merge them");
                 }
                 list.add(new Entry(matcher, c.triggers(entry.triggers(), entryPath, null),
-                        c.drops(entry.drops(), entryPath + ".drops"), entry.hardness(), entry.hits(), entry.xp()));
+                        c.drops(entry.drops(), entryPath + ".drops", false, List.of()), entry.hardness(), entry.hits(), entry.xp()));
             }
             // Most specific first: nbt, states, type, and within those the entries that name more states and NBT.
             // The sort is stable, so file order decides the rest.
@@ -383,28 +394,88 @@ public final class CompiledRules {
             return new CompiledRule.Line(source, action, actionArgs, targeter, targeterArgs, conditions);
         }
 
-        @Nullable CompiledDrops drops(Drops drops, String path) {
+        /**
+         * @param extra  drops on top of the block's own (a mine's, a table): written as a list when they roll each
+         * @param tables the tables being compiled around these drops, to catch tables that use themselves
+         */
+        @Nullable CompiledDrops drops(Drops drops, String path, boolean extra, List<String> tables) {
             if (drops.isEmpty())
                 return null;
+            boolean listForm = drops.roll().equals(RollMode.EACH) && (drops.replace() || extra);
             List<CompiledDrops.Item> items = new ArrayList<>();
             for (int i = 0; i < drops.items().size(); i++) {
                 Drops.Item item = drops.items().get(i);
                 // Same path as in the file: "drops[0]" for the list form, "drops.items[0]" otherwise
-                String itemPath = path + (drops.replace() && drops.roll().equals(RollMode.EACH) ? "" : ".items") + "[" + i + "]";
+                String itemPath = path + (listForm ? "" : ".items") + "[" + i + "]";
                 ItemStack stack = null;
-                try {
-                    stack = CataMines.getInstance().getItemLibrary().create(item.item());
-                } catch (IllegalArgumentException e) {
-                    problems.add(itemPath + ".item: '" + item.item() + "' isn't a valid item (" + e.getMessage() + ")");
+                CompiledDrops table = null;
+                boolean ok = true;
+                if (item.table()) {
+                    table = table(item.item(), itemPath + ".table", tables);
+                    ok = table != null;
+                } else {
+                    try {
+                        stack = CataMines.getInstance().getItemLibrary().create(item.item());
+                    } catch (IllegalArgumentException e) {
+                        problems.add(itemPath + ".item: '" + item.item() + "' isn't a valid item (" + e.getMessage() + ")");
+                        ok = false;
+                    }
                 }
+                Expression chance = math(item.chanceMath(), itemPath + ".chance");
+                Expression amount = math(item.amountMath(), itemPath + ".amount");
                 List<CompiledRule.Condition> conditions = conditionLines(item.conditions(),
                         k -> itemPath + ".if[" + k + "]");
                 List<CompiledRule> rules = triggers(item.triggers(), itemPath, null)
                         .getOrDefault(Drops.Item.DROP, List.of());
-                if (stack != null)
-                    items.add(new CompiledDrops.Item(item, stack, conditions, rules));
+                ok &= (item.chanceMath() == null || chance != null) && (item.amountMath() == null || amount != null);
+                if (ok)
+                    items.add(new CompiledDrops.Item(item, stack, table, chance, amount, conditions, rules));
             }
             return new CompiledDrops(drops.replace(), drops.roll(), items);
+        }
+
+        /** A table of {@code drop-tables.yml}, compiled for use here; null (and a problem) if it can't be. */
+        private @Nullable CompiledDrops table(String name, String path, List<String> tables) {
+            if (tables.contains(name)) {
+                problems.add(path + ": table '" + name + "' uses itself (" + String.join(" > ", tables) + " > "
+                        + name + ")");
+                return null;
+            }
+            me.catalysmrl.catamines.items.DropTables library = CataMines.getInstance().getDropTables();
+            Drops table = library.get(name);
+            if (table == null) {
+                List<String> names = library.names();
+                problems.add(path + ": there's no table '" + name + "' in "
+                        + me.catalysmrl.catamines.items.DropTables.FILE
+                        + (names.isEmpty() ? "" : " (" + String.join(", ", names) + ")"));
+                return null;
+            }
+            List<String> chain = new ArrayList<>(tables);
+            chain.add(name);
+            int before = problems.size();
+            CompiledDrops compiled = drops(table, me.catalysmrl.catamines.items.DropTables.FILE + " " + name, true,
+                    chain);
+            if (problems.size() > before)
+                return null;
+            // An empty table drops nothing
+            return compiled != null ? compiled : new CompiledDrops(false, RollMode.EACH, List.of());
+        }
+
+        /** Math of a drop's chance or amount; null if there's none or it's broken (then a problem is added). */
+        private @Nullable Expression math(@Nullable String source, String path) {
+            if (source == null)
+                return null;
+            try {
+                Expression math = Expression.parse(source);
+                if (math.isCondition()) {
+                    problems.add(path + ": '" + source + "' must be a number or math, not a comparison");
+                    return null;
+                }
+                return math;
+            } catch (Expression.ExpressionException e) {
+                problems.add(path + ": '" + source + "' isn't valid math (" + e.getMessage() + ")");
+                return null;
+            }
         }
 
         @Nullable CompiledRule.Condition condition(ActionLine.InlineCondition inline, String path) {

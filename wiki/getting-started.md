@@ -16,6 +16,7 @@ CataMines creates `plugins/CataMines/` with:
 | `lang/` | All texts, see [Messages and languages](messages.md) |
 | `items.yml` | Saved items, see [Item library](drops.md#item-library) |
 | `rules.yml` | Shared rules, see [Rule library](rules/rule-library.md) |
+| `drop-tables.yml` | Shared drop lists, see [Drop tables](drops.md#drop-tables) |
 | `schematics/` | Schematics for mines |
 
 By default only operators can use CataMines. To let others build mines, see

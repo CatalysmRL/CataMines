@@ -62,6 +62,7 @@ public class ReloadCommand extends SubCommand {
         List<String> langProblems = Lang.get().problems();
         plugin.getItemLibrary().load(); // before the mines compile, they use its items
         plugin.getRuleLibrary().load(); // same for the rules they call
+        plugin.getDropTables().load(); // and the drop tables they use
         List<String> defaultsProblems = plugin.loadMineDefaults();
         MineRegistry.LoadResult result;
         try {
@@ -84,14 +85,15 @@ public class ReloadCommand extends SubCommand {
         Map<String, MineFormatException> broken = registry().broken();
         List<String> itemProblems = plugin.getItemLibrary().problems();
         List<String> ruleProblems = plugin.getRuleLibrary().problems();
-        if (suspended.isEmpty() && broken.isEmpty() && itemProblems.isEmpty() && ruleProblems.isEmpty()
+        List<String> tableProblems = plugin.getDropTables().problems();
+        if (suspended.isEmpty() && broken.isEmpty() && itemProblems.isEmpty() && ruleProblems.isEmpty() && tableProblems.isEmpty()
                 && defaultsProblems.isEmpty()
                 && langProblems.isEmpty()) {
             Message.RELOAD_SUCCESS.send(sender, result.loaded());
             return Command.SINGLE_SUCCESS;
         }
         Message.RELOAD_PROBLEMS.send(sender, result.loaded(),
-                suspended.size() + broken.size() + (itemProblems.isEmpty() ? 0 : 1) + (ruleProblems.isEmpty() ? 0 : 1)
+                suspended.size() + broken.size() + (itemProblems.isEmpty() ? 0 : 1) + (ruleProblems.isEmpty() ? 0 : 1) + (tableProblems.isEmpty() ? 0 : 1)
                         + (defaultsProblems.isEmpty() ? 0 : 1) + (langProblems.isEmpty() ? 0 : 1));
         if (!langProblems.isEmpty()) {
             Message.RELOAD_LANG.send(sender);
@@ -108,6 +110,10 @@ public class ReloadCommand extends SubCommand {
         if (!ruleProblems.isEmpty()) {
             Message.RELOAD_RULES.send(sender);
             sendProblems(sender, ruleProblems);
+        }
+        if (!tableProblems.isEmpty()) {
+            Message.RELOAD_TABLES.send(sender);
+            sendProblems(sender, tableProblems);
         }
         broken.forEach((name, e) -> {
             Message.RELOAD_BROKEN.send(sender, name);

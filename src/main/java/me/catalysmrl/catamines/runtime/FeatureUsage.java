@@ -41,6 +41,11 @@ public final class FeatureUsage {
                 if (region instanceof RegionDefinition.Schematic)
                     used.add(SCHEMATICS);
             triggers(mine.triggers(), used);
+            if (!mine.drops().isEmpty()) {
+                used.add(DROPS);
+                for (Drops.Item item : mine.drops().items())
+                    triggers(item.triggers(), used);
+            }
             for (Variant variant : mine.variants().values()) {
                 triggers(variant.triggers(), used);
                 for (Step step : variant.steps()) {

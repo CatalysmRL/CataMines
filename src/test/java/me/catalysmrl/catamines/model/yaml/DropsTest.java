@@ -216,4 +216,109 @@ class DropsTest {
         }
         assertEquals(0.1, drops / 100_000.0, 0.005);
     }
+
+    @Test
+    void readsAndWritesTablesMathAndOwners() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        blocks:
+                          - block: stone
+                            weight: 1
+                            drops:
+                              replace: false
+                              items:
+                                - { table: keys, chance: 50, amount: 2 }
+                                - { item: emerald, chance: "0.5 * (1 + <var.player.luck>)", amount: "1 + <var.x>" }
+                                - { item: "@rare_key", chance: "5%", owner: true }
+                                - { item: diamond, owner: 30s }
+                drops:
+                  - table: keys
+                  - { item: gold_nugget, chance: 10 }
+                """), "test");
+        List<Drops.Item> items = firstEntry(mine).drops().items();
+        assertTrue(items.get(0).table());
+        assertEquals("keys", items.get(0).item());
+        assertEquals(2, items.get(0).min());
+        assertEquals("0.5 * (1 + <var.player.luck>)", items.get(1).chanceMath());
+        assertEquals("1 + <var.x>", items.get(1).amountMath());
+        assertEquals(5, items.get(2).chance());
+        assertNull(items.get(2).chanceMath());
+        assertEquals(Drops.Item.OWNER_FOREVER, items.get(2).owner());
+        assertEquals(java.time.Duration.ofSeconds(30), items.get(3).owner());
+
+        assertFalse(mine.drops().replace());
+        assertEquals(List.of(Drops.Item.ofTable("keys"), new Drops.Item("gold_nugget", 1, 1, 10, false, List.of())),
+                mine.drops().items());
+        assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
+    }
+
+    @Test
+    void reportsTableAndMathProblems() {
+        List<String> problems = problems(mine("""
+                variants:
+                  v:
+                    steps:
+                      - fill: cube
+                        blocks:
+                          - block: stone
+                            weight: 1
+                            drops:
+                              - { item: coal, table: keys }
+                              - { table: keys, fortune: true, owner: true }
+                              - { item: coal, owner: soon }
+                              - { item: coal, chance: lots }
+                              - { amount: 2 }
+                drops: { replace: true, items: [ coal ] }
+                """));
+        String entry = "variants.v.steps[0].blocks[0].drops";
+        assertProblem(problems, entry + "[0]: has both item and table");
+        assertProblem(problems, entry + "[1].fortune: only works on items");
+        assertProblem(problems, entry + "[1].owner: only works on items");
+        assertProblem(problems, entry + "[2].owner: 'soon' must be true, false or a time");
+        assertProblem(problems, entry + "[3].chance: 'lots' must be a percentage or math");
+        assertProblem(problems, entry + "[4]: needs an item (or a table)");
+        assertProblem(problems, "drops.replace: only a block's own drops can replace");
+    }
+
+    @Test
+    void readsDropTables() throws Exception {
+        var tables = MineReader.readDropTables("""
+                keys:
+                  - { item: "@vote_key", chance: 1, owner: 30s }
+                  - table: gems
+                gems:
+                  roll: weighted
+                  items:
+                    - { item: emerald, chance: 70 }
+                    - { item: diamond, chance: 30 }
+                """);
+        assertEquals(List.of("keys", "gems"), List.copyOf(tables.keySet()));
+        assertTrue(tables.get("keys").items().get(1).table());
+        assertEquals(me.catalysmrl.catamines.model.RollMode.Kind.WEIGHTED, tables.get("gems").roll().kind());
+        assertTrue(MineReader.readDropTables("").isEmpty());
+
+        MineFormatException e = assertThrows(MineFormatException.class,
+                () -> MineReader.readDropTables("Bad Name: [ coal ]\nok: { replace: false, items: [] }"));
+        assertProblem(e.getProblems(), "Bad Name: a table name may only contain");
+        assertProblem(e.getProblems(), "ok.replace: only a block's own drops");
+    }
+
+    @Test
+    void rollsAmountsFromMath() {
+        SplittableRandom random = new SplittableRandom(2);
+        int[] seen = new int[3];
+        for (int i = 0; i < 100_000; i++)
+            seen[DropRoller.amount(1.5, false, 0, random)]++;
+        assertEquals(0, seen[0]);
+        assertEquals(0.5, seen[2] / 100_000.0, 0.01); // 1.5 is 1 or 2, half the time each
+        assertEquals(0, DropRoller.amount(0, false, 0, random));
+        assertEquals(0, DropRoller.amount(-3, true, 3, random));
+        assertEquals(0, DropRoller.amount(Double.NaN, false, 0, random));
+        assertEquals(DropRoller.MAX_AMOUNT, DropRoller.amount(1e9, false, 0, random));
+        assertFalse(DropRoller.rollsChance(0, random));
+        assertTrue(DropRoller.rollsChance(250, random));
+    }
 }

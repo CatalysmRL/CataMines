@@ -63,6 +63,7 @@ public final class Message {
     public static final Message RELOAD_DEFAULTS = of("command.reload.defaults");
     public static final Message RELOAD_ITEMS = of("command.reload.items");
     public static final Message RELOAD_RULES = of("command.reload.rules");
+    public static final Message RELOAD_TABLES = of("command.reload.tables");
     public static final Message RELOAD_LANG = of("command.reload.lang");
     public static final Message VERSION_HEADER = of("command.version.header");
     public static final Message VERSION_LINE = of("command.version.line", "name", "value");
@@ -345,6 +346,7 @@ public final class Message {
     public static final Message GUI_MATCH_NBT = of("gui.drops.match-nbt");
     public static final Message GUI_DROP_NO_CONDITIONS = of("gui.drops.no-conditions");
     public static final Message GUI_DROP_SAVED = of("gui.drops.saved", "name");
+    public static final Message GUI_DROP_TABLE = of("gui.drops.table", "table");
     public static final Message GUI_PROMPT_AMOUNT = of("gui.input.amount");
     public static final Message GUI_PROMPT_HARDNESS = of("gui.input.hardness");
     public static final Message GUI_PROMPT_HITS = of("gui.input.hits");

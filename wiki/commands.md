@@ -34,7 +34,7 @@ takes.
 | `/cm hologram text <mine> <line 1>\|<line 2>...` | Changes the text of the hologram nearest to you; `default` for the language file's. |
 | `/cm item <save\|give\|list\|delete> [name]` | The [item library](drops.md#item-library). |
 | `/cm var set\|add\|delete\|get <variable> ...` | Changes [variables](rules/variables.md#from-commands) from the console, other plugins or a store, like `/cm var set global.booster 1 for 1h`. |
-| `/cm reload [mine]` | Reloads mine files, `config.yml`, `items.yml`, `rules.yml` and the language files. |
+| `/cm reload [mine]` | Reloads mine files, `config.yml`, `items.yml`, `rules.yml`, `drop-tables.yml` and the language files. |
 | `/cm version` | Shows the versions of CataMines, the server, WorldEdit, Java and the plugins CataMines works with. Click the last line to copy them all, then paste them into a bug report. |
 | `/cm undo`, `/cm redo` | Undoes or redoes your last change, from commands or the menus. |
 | `/cm confirm` | Confirms a change to many mines at once. |

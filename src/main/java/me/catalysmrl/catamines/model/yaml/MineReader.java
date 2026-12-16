@@ -44,13 +44,14 @@ public final class MineReader {
     public static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-]+");
 
     private static final Set<String> MINE_KEYS = Set.of("format-version", "name", "display-name", "icon", "regions",
-            "variants", "variants-roll", "reset", "settings", "holograms");
+            "variants", "variants-roll", "reset", "settings", "holograms", "drops");
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "icon", "steps", "steps-roll");
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "refill", "replace");
     private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits", "xp");
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
-    private static final Set<String> DROP_KEYS = Set.of("item", "amount", "chance", "fortune", "if", "on-drop");
+    private static final Set<String> DROP_KEYS = Set.of("item", "table", "amount", "chance", "fortune", "owner", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
+    private static final Pattern MATH = Pattern.compile("[<%+*/()^]");
     private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "else", "final", "at", "every", "cooldown");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining", "remaining-below");
     private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to", "xp", "drop-multiplier",
@@ -200,11 +201,12 @@ public final class MineReader {
         Map<String, Object> map = map(value, path);
         if (map == null)
             return null;
-        checkKeys(map, path, Set.of("settings"), true);
+        checkKeys(map, path, Set.of("settings", "drops"), true);
         Triggers triggers = triggers(map, path, Triggers.Level.MINE);
         MineSettings settings = map.containsKey("settings") ? settings(map.get("settings"), path + ".settings")
                 : MineSettings.NONE;
-        return settings == null ? null : new MineDefaults(settings, triggers);
+        Drops drops = map.containsKey("drops") ? extraDrops(map.get("drops"), path + ".drops") : Drops.NONE;
+        return settings == null || drops == null ? null : new MineDefaults(settings, triggers, drops);
     }
 
     // ---- Mine ----
@@ -240,12 +242,13 @@ public final class MineReader {
         MineSettings settings = map.containsKey("settings") ? settings(map.get("settings"), "settings")
                 : MineSettings.NONE;
         List<Hologram> holograms = map.containsKey("holograms") ? list(map, "holograms", "", this::hologram) : List.of();
+        Drops drops = map.containsKey("drops") ? extraDrops(map.get("drops"), "drops") : Drops.NONE;
 
         if (name == null || displayName == null || regions == null || variants == null || reset == null
-                || settings == null || holograms == null)
+                || settings == null || holograms == null || drops == null)
             return null;
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings,
-                icon, holograms);
+                icon, holograms, drops);
     }
 
     // ---- Settings ----
@@ -655,6 +658,62 @@ public final class MineReader {
         return replace == null || items == null ? null : new Drops(replace, roll, items);
     }
 
+    /**
+     * Drops that come on top of a block's own: a mine's {@code drops:}, {@code mine-defaults.drops} and the tables
+     * of {@code drop-tables.yml}. {@code [items]} or {@code {roll: weighted, items: [...]}}; they never replace the
+     * vanilla drops.
+     */
+    private @Nullable Drops extraDrops(Object value, String path) {
+        if (value instanceof List<?>) {
+            List<Drops.Item> items = list(value, path, this::dropItem);
+            return items == null ? null : new Drops(false, items);
+        }
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        if (map.containsKey("replace"))
+            problem(path + ".replace", "only a block's own drops can replace its vanilla drops");
+        checkKeys(map, path, DROPS_KEYS, false);
+        RollMode roll = rollMode(map, "roll", path, RollMode.EACH);
+        if (roll.kind() != RollMode.Kind.EACH && roll.kind() != RollMode.Kind.WEIGHTED)
+            problem(path + ".roll", "drops can only roll each or weighted");
+        List<Drops.Item> items = map.containsKey("items") ? list(map, "items", path, this::dropItem) : List.of();
+        return items == null ? null : new Drops(false, roll, items);
+    }
+
+    /**
+     * Reads {@code drop-tables.yml}: named drop lists that drops use with {@code table: name}.
+     *
+     * @return name → table, in file order; empty for an empty file
+     */
+    public static Map<String, Drops> readDropTables(String yaml) throws MineFormatException {
+        Object root;
+        try {
+            root = new Yaml(new SafeConstructor(new LoaderOptions())).load(yaml);
+        } catch (YAMLException e) {
+            throw new MineFormatException("drop-tables.yml", List.of("invalid YAML: " + e.getMessage()));
+        }
+        Map<String, Drops> tables = new LinkedHashMap<>();
+        if (root == null)
+            return tables;
+        MineReader reader = new MineReader();
+        Map<String, Object> map = reader.map(root, "");
+        if (map != null) {
+            map.forEach((name, value) -> {
+                if (!LIBRARY_NAME.matcher(name).matches()) {
+                    reader.problem(name, "a table name may only contain a-z, 0-9, - and _");
+                    return;
+                }
+                Drops table = reader.extraDrops(value, name);
+                if (table != null)
+                    tables.put(name, table);
+            });
+        }
+        if (!reader.problems.isEmpty())
+            throw new MineFormatException("drop-tables.yml", reader.problems);
+        return tables;
+    }
+
     private @Nullable Drops.Item dropItem(Object value, String path) {
         if (value instanceof String s && !s.isBlank())
             return new Drops.Item(s, 1, 1, Drops.Item.DEFAULT_CHANCE, false, List.of());
@@ -662,25 +721,85 @@ public final class MineReader {
         if (map == null)
             return null;
         checkKeys(map, path, DROP_KEYS, false);
-        String item = string(map, "item", path, null);
+        boolean table = map.containsKey("table");
+        if (table == map.containsKey("item")) {
+            problem(path, table ? "has both item and table, use one" : "needs an item (or a table)");
+            return null;
+        }
+        String key = table ? "table" : "item";
+        String item = string(map, key, path, null);
         if (item != null && item.isBlank())
-            problem(path + ".item", "is empty");
-        int[] amount = amount(map.getOrDefault("amount", 1), path + ".amount");
-        Double chance = number(map, "chance", path, Drops.Item.DEFAULT_CHANCE);
-        if (chance != null && (chance <= 0 || chance > 100))
+            problem(path + "." + key, "is empty");
+        if (table) {
+            for (String itemOnly : List.of("fortune", "owner", "on-drop")) {
+                if (map.containsKey(itemOnly))
+                    problem(path + "." + itemOnly, "only works on items; put it on the items in the table");
+            }
+        }
+
+        Object rawAmount = map.getOrDefault("amount", 1);
+        String amountMath = null;
+        int[] amount = { 1, 1 };
+        if (rawAmount instanceof String s && isMath(s)) {
+            amountMath = s.trim(); // checked when the mine is compiled
+        } else {
+            amount = amount(rawAmount, path + ".amount");
+        }
+
+        Object rawChance = map.getOrDefault("chance", Drops.Item.DEFAULT_CHANCE);
+        String chanceMath = null;
+        Double chance = Drops.Item.DEFAULT_CHANCE;
+        if (rawChance instanceof Number n) {
+            chance = n.doubleValue();
+        } else {
+            String s = String.valueOf(rawChance).trim();
+            if (s.matches("\\d+(\\.\\d+)?\\s*%"))
+                s = s.substring(0, s.indexOf('%')).trim(); // 5% is 5
+            if (isMath(s)) {
+                chanceMath = s; // checked when the mine is compiled
+            } else {
+                try {
+                    chance = Double.parseDouble(s);
+                } catch (NumberFormatException e) {
+                    problem(path + ".chance", "'" + s + "' must be a percentage or math like 0.5 * <var.player.luck>");
+                    chance = Drops.Item.DEFAULT_CHANCE;
+                }
+            }
+        }
+        if (chanceMath == null && (chance <= 0 || chance > 100))
             problem(path + ".chance", "must be a percentage above 0 and at most 100");
+
         Boolean fortune = bool(map, "fortune", path, false);
+        Duration owner = null;
+        Object rawOwner = map.get("owner");
+        if (rawOwner instanceof Boolean b) {
+            owner = b ? Drops.Item.OWNER_FOREVER : null;
+        } else if (rawOwner != null) {
+            Optional<Duration> parsed = rawOwner instanceof Number n
+                    ? Optional.of(Duration.ofSeconds(n.longValue()))
+                    : Durations.parse(String.valueOf(rawOwner));
+            if (parsed.isEmpty() || parsed.get().isNegative() || parsed.get().isZero())
+                problem(path + ".owner", "'" + rawOwner + "' must be true, false or a time like 30s or 5m");
+            else
+                owner = parsed.get();
+        }
         List<String> conditions = map.containsKey("if") ? lines(map.get("if"), path + ".if") : List.of();
         Triggers triggers = Triggers.NONE;
-        if (map.containsKey("on-drop")) {
+        if (!table && map.containsKey("on-drop")) {
             List<Triggers.Rule> rules = list(map.get("on-drop"), path + ".on-drop",
                     (v, p) -> rule(v, p, Drops.Item.DROP));
             if (rules != null && !rules.isEmpty())
                 triggers = new Triggers(Map.of(Drops.Item.DROP, rules));
         }
-        if (item == null || amount == null || chance == null || fortune == null || conditions == null)
+        if (item == null || amount == null || fortune == null || conditions == null)
             return null;
-        return new Drops.Item(item, amount[0], amount[1], chance, fortune, conditions, triggers);
+        return new Drops.Item(item, table, amount[0], amount[1], amountMath, chance, chanceMath, fortune, owner,
+                conditions, triggers);
+    }
+
+    /** Whether a chance or amount is math (placeholders or operators) rather than a number or range. */
+    private static boolean isMath(String value) {
+        return MATH.matcher(value).find() && !AMOUNT.matcher(value.trim()).matches();
     }
 
     /** {@code 3} or {@code 1-3}. */
@@ -688,7 +807,7 @@ public final class MineReader {
         String raw = String.valueOf(value).trim();
         java.util.regex.Matcher m = AMOUNT.matcher(raw);
         if (!(value instanceof Integer || value instanceof String) || !m.matches()) {
-            problem(path, "'" + raw + "' must be an amount like 2 or a range like 1-3");
+            problem(path, "'" + raw + "' must be an amount like 2, a range like 1-3 or math like 1 + <var.player.luck>");
             return null;
         }
         int min = Integer.parseInt(m.group(1));

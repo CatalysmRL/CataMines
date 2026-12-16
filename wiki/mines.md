@@ -76,6 +76,7 @@ reset:
 | `on-...` | none | [Rules](rules/index.md) for the whole mine. |
 | `settings` | from `config.yml` | See [Settings](settings.md). |
 | `holograms` | none | Floating text at the mine, see [Holograms](#holograms). |
+| `drops` | none | Extra drops for every block of the mine, see [Drops for the whole mine](drops.md#drops-for-the-whole-mine). |
 
 ## Regions
 

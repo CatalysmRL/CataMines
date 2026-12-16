@@ -26,9 +26,11 @@ items in your inventory to add them. In the file:
 | Key | Default | |
 |---|---|---|
 | `item` | required | Like in `/give`: `diamond`, `diamond_sword[enchantments={sharpness:5}]`, or a [library item](#item-library) `@name`. |
-| `amount` | `1` | A number, or a random amount in a range: `1-3`. |
-| `chance` | `100` | The percent chance it drops. |
+| `table` | | Instead of `item`: a [drop table](#drop-tables). `amount` is how often it rolls. |
+| `amount` | `1` | A number, a random amount in a range (`1-3`), or [math](#chances-and-amounts-as-math). |
+| `chance` | `100` | The percent chance it drops (`5` or `5%`), or [math](#chances-and-amounts-as-math). |
 | `fortune` | `false` | Fortune multiplies the amount like on vanilla ores. |
+| `owner` | none | `true` or a time like `30s`: only the player who mined it can pick it up. See [Owned drops](#owned-drops). |
 | `if` | none | [Conditions](rules/conditions.md) that must all hold, like `enchant{e=silk_touch}` or `permission{p=vip}`. |
 | `on-drop` | none | [Rules](rules/index.md) that run when it drops. `<drop.item>` and `<drop.amount>` say what dropped. |
 
@@ -86,6 +88,93 @@ list, like `*oak_log` (logs turned every way), has none, but [rules](rules/index
 ```
 
 `match:` takes anything `//replace` does, here every kind of log. Without `canceldrops`, the vanilla drop stays too.
+
+## Drops for the whole mine
+
+Drops that every block of a mine should have, like a key with a small chance, don't need to be added to each block.
+Put them at the top of the mine file:
+
+```yaml
+drops:
+  - { item: "@mine_key", chance: 0.5 }
+```
+
+For every mine at once, put them in `config.yml` under `mine-defaults`:
+
+```yaml
+mine-defaults:
+  drops:
+    - { item: "@vote_key", chance: 1 }
+```
+
+These come on top of the block's own drops, from every block of the mine, also from [patterns](mines.md#steps) and
+schematics. They never replace the vanilla drops, and `roll: weighted` works like for a block. `canceldrops` in a
+rule stops them too, and conditions in `if:` work like everywhere else (`permission{p=keys}`, `world{w=mines}`).
+
+## Drop tables
+
+A drop table is a list of drops with a name, that any drops can use. Write them in `plugins/CataMines/drop-tables.yml`,
+like a block's drops:
+
+```yaml
+keys:
+  - { item: "@vote_key", chance: 1, owner: 30s }
+  - { item: "@rare_key", chance: 0.1, owner: true }
+
+gems:
+  roll: weighted
+  items:
+    - { item: emerald, chance: 70 }
+    - { item: diamond, chance: 25 }
+    - { item: "@ruby", chance: 5 }
+```
+
+Use one with `table:` wherever drops go, also next to other items:
+
+```yaml
+drops:
+  - item: diamond
+    fortune: true
+  - table: gems
+    chance: 10        # one gem from the table, 10% of the time
+  - table: keys
+```
+
+`amount: 3` rolls a table three times, and `if:` works on a table too. Tables can use other tables. A change to the
+file needs `/cm reload`. The keys from the example go into every mine with:
+
+```yaml
+mine-defaults:
+  drops:
+    - table: keys
+```
+
+## Chances and amounts as math
+
+`chance` and `amount` can be math with [variables](rules/variables.md) and PlaceholderAPI, worked out for the player
+on every block they break:
+
+```yaml
+- item: "@rare_key"
+  chance: "0.5 * (1 + <var.player.luck>)"     # 0.5% plus 0.5% for each point of luck
+- item: emerald
+  amount: "1 + <var.player.prestige>"         # one more for each prestige
+```
+
+A chance of 100 or more always drops and 0 or less never does. A fraction in the amount is a chance for one more:
+1.5 is 1 or 2 items. Quotes are needed around math.
+
+## Owned drops
+
+With `owner`, only the player who mined an item can pick it up, so nobody else in the mine grabs their rare drop:
+
+```yaml
+- { item: "@rare_key", chance: 0.1, owner: true }     # theirs until it's picked up or despawns
+- { item: diamond, chance: 5, owner: 30s }            # theirs for 30 seconds, then anyone's
+```
+
+Mobs and hoppers can still pick it up. With `drops-to: inventory` items go straight into the inventory anyway; only
+what doesn't fit lands on the ground, then with the owner.
 
 ## Boosters
 

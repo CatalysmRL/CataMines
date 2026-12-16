@@ -40,3 +40,7 @@ mine-defaults:
     # reset-text: "<aqua><mine> <gray>has been reset!"
     # countdown-text: "<green><time>"
     # hit-text: "<bar> <gray><hp>/<max-hp>"
+  # Extra drops for every block of every mine, on top of the blocks' own drops. Tables come from drop-tables.yml.
+  # drops:
+  #   - table: keys
+  #   - { item: "@vote_key", chance: 0.5, owner: 30s }

@@ -1,0 +1,22 @@
+# Drop tables: named drop lists that any drops can use, so the same drops don't have to be copied into every block.
+# Use one in a drops list with: - table: <name>
+# A table is written like a block's drops: a list, or roll: weighted with items. Tables can use other tables.
+# "chance", "amount" and "if" work on a table line too: amount: 2 rolls the table twice.
+# Reload with /cm reload.
+#
+# Every block of every mine can drop from a table: in config.yml under mine-defaults, add
+#   drops:
+#     - table: keys
+#
+# Example:
+#
+# keys:
+#   - { item: "@vote_key", chance: 1, owner: 30s }
+#   - { item: "@rare_key", chance: 0.1, owner: true }
+#
+# gems:
+#   roll: weighted
+#   items:
+#     - { item: emerald, chance: 70 }
+#     - { item: diamond, chance: 25 }
+#     - { item: "@ruby", chance: 5 }

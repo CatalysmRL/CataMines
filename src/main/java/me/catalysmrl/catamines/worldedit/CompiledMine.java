@@ -17,10 +17,12 @@ import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.world.World;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.MineSettings;
+import me.catalysmrl.catamines.rules.CompiledDrops;
 import me.catalysmrl.catamines.rules.CompiledRule;
 import me.catalysmrl.catamines.rules.CompiledRules;
 import me.catalysmrl.catamines.rules.RuleRegistry;
@@ -81,16 +83,19 @@ public final class CompiledMine {
     private final CompiledRules rules;
     private final List<CompiledRule.Condition> breakRequires;
     private final @Nullable Location resetTeleportLocation;
+    private final List<CompiledDrops> extraDrops;
 
     private CompiledMine(MineDefinition definition, Map<String, CompiledRegion> regions,
             Map<ResetPlan.StepRef, CompiledStep> steps, CompiledRules rules,
-            List<CompiledRule.Condition> breakRequires, @Nullable Location resetTeleportLocation) {
+            List<CompiledRule.Condition> breakRequires, @Nullable Location resetTeleportLocation,
+            List<CompiledDrops> extraDrops) {
         this.definition = definition;
         this.regions = regions;
         this.steps = steps;
         this.rules = rules;
         this.breakRequires = breakRequires;
         this.resetTeleportLocation = resetTeleportLocation;
+        this.extraDrops = extraDrops;
     }
 
     public MineDefinition definition() {
@@ -99,6 +104,11 @@ public final class CompiledMine {
 
     public CompiledRules rules() {
         return rules;
+    }
+
+    /** The mine's own {@code drops:} and {@code mine-defaults.drops}: for every block of the mine. */
+    public List<CompiledDrops> extraDrops() {
+        return extraDrops;
     }
 
     /** {@code settings.break-requires}, compiled. */
@@ -185,10 +195,11 @@ public final class CompiledMine {
      * Builds the WorldEdit objects. Must run on the main thread (looks up worlds).
      *
      * @param schematicsDir folder that {@code schematic} regions' files are relative to
+     * @param defaultDrops  {@code mine-defaults.drops}, on top of the mine's own
      * @param ruleRegistry  actions, targeters and conditions that rules may use
      */
-    public static CompiledMine compile(MineDefinition mine, File schematicsDir, RuleRegistry ruleRegistry,
-            Logger logger) throws CompileException {
+    public static CompiledMine compile(MineDefinition mine, Drops defaultDrops, File schematicsDir,
+            RuleRegistry ruleRegistry, Logger logger) throws CompileException {
         List<String> problems = new ArrayList<>();
 
         Map<String, CompiledRegion> regions = new LinkedHashMap<>();
@@ -230,6 +241,14 @@ public final class CompiledMine {
                 problems);
         List<CompiledRule.Condition> breakRequires = CompiledRules.compileConditions(
                 mine.settings().breakRequiresOrEmpty(), "settings.break-requires", ruleRegistry, logger, problems);
+        List<CompiledDrops> extraDrops = new ArrayList<>();
+        CompiledDrops own = CompiledRules.compileDrops(mine.drops(), "drops", ruleRegistry, logger, problems);
+        if (own != null)
+            extraDrops.add(own);
+        CompiledDrops defaults = CompiledRules.compileDrops(defaultDrops, "mine-defaults.drops (config.yml)",
+                ruleRegistry, logger, problems);
+        if (defaults != null)
+            extraDrops.add(defaults);
 
         Location teleport = null;
         String multiplier = mine.settings().dropMultiplier();
@@ -255,7 +274,7 @@ public final class CompiledMine {
 
         if (!problems.isEmpty())
             throw new CompileException(mine.name(), problems);
-        return new CompiledMine(mine, regions, steps, rules, breakRequires, teleport);
+        return new CompiledMine(mine, regions, steps, rules, breakRequires, teleport, List.copyOf(extraDrops));
     }
 
     private static @Nullable Pattern pattern(Step.Content content, World world, List<String> problems, String path) {

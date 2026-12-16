@@ -353,14 +353,20 @@ public final class MineListener implements Listener {
     private void customDrops(BlockBreakEvent event, Hit hit, double multiplier) {
         Block block = event.getBlock();
         CompiledDrops drops = hit.entry() == null ? null : hit.entry().drops();
+        List<CompiledDrops> extra = hit.compiled().extraDrops();
         Player player = event.getPlayer();
-        if (drops == null || player.getGameMode() == GameMode.CREATIVE)
+        if (drops == null && extra.isEmpty() || player.getGameMode() == GameMode.CREATIVE)
             return;
-        if (drops.replace())
+        if (drops != null && drops.replace())
             event.setDropItems(false);
         RuleContext ctx = RuleDispatcher.blockContext(event, hit.mine(), hit.compiled(), hit.step().variant());
         int fortune = player.getInventory().getItemInMainHand().getEnchantmentLevel(Enchantment.FORTUNE);
-        List<CompiledDrops.Rolled> rolled = drops.roll(ctx, fortune, ThreadLocalRandom.current());
+        // The block's own drops, then the mine's, then mine-defaults'
+        List<CompiledDrops.Rolled> rolled = new java.util.ArrayList<>();
+        if (drops != null)
+            rolled.addAll(drops.roll(ctx, fortune, ThreadLocalRandom.current()));
+        for (CompiledDrops more : extra)
+            rolled.addAll(more.roll(ctx, fortune, ThreadLocalRandom.current()));
         if (rolled.isEmpty())
             return;
         boolean toInventory = hit.compiled().definition().settings().dropsTo() == MineSettings.DropsTo.INVENTORY;
@@ -369,14 +375,17 @@ public final class MineListener implements Listener {
             if (block.getType() == before)
                 return; // another plugin cancelled the break after us
             Location at = block.getLocation().add(0.5, 0.5, 0.5);
-            for (ItemStack item : rolled.stream().flatMap(r -> r.stacks().stream())
-                    .flatMap(stack -> multiplier == 1 ? java.util.stream.Stream.of(stack) : multiply(stack, multiplier).stream())
-                    .toList()) {
-                if (toInventory && player.isOnline()) {
-                    player.getInventory().addItem(item).values()
-                            .forEach(leftover -> ItemDrops.drop(at, leftover));
-                } else {
-                    ItemDrops.drop(at, item);
+            for (CompiledDrops.Rolled drop : rolled) {
+                java.time.Duration owner = drop.item().source().owner();
+                for (ItemStack item : drop.stacks().stream()
+                        .flatMap(stack -> multiplier == 1 ? java.util.stream.Stream.of(stack) : multiply(stack, multiplier).stream())
+                        .toList()) {
+                    if (toInventory && player.isOnline()) {
+                        player.getInventory().addItem(item).values()
+                                .forEach(leftover -> own(ItemDrops.drop(at, leftover), player, owner));
+                    } else {
+                        own(ItemDrops.drop(at, item), player, owner);
+                    }
                 }
             }
             // on-drop rules, once the items are out
@@ -387,6 +396,24 @@ public final class MineListener implements Listener {
                             "drop.amount", String.valueOf(drop.amount()))));
             }
         });
+    }
+
+    /**
+     * {@code owner:} on a drop: only {@code player} can pick the item up, for {@code time} (or until it despawns).
+     * Mobs and hoppers still can, like with vanilla owners.
+     */
+    private void own(Item item, Player player, java.time.@Nullable Duration time) {
+        if (time == null)
+            return;
+        java.util.UUID id = player.getUniqueId();
+        item.setOwner(id);
+        if (time.equals(me.catalysmrl.catamines.model.Drops.Item.OWNER_FOREVER))
+            return;
+        long ticks = Math.max(1, Math.min(time.toMillis() / 50, Integer.MAX_VALUE));
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (item.isValid() && id.equals(item.getOwner()))
+                item.setOwner(null);
+        }, ticks);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

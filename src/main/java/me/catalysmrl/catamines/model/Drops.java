@@ -1,15 +1,20 @@
 package me.catalysmrl.catamines.model;
 
+import org.jetbrains.annotations.Nullable;
+
+import java.time.Duration;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Custom drops of a block entry.
+ * Custom drops of a block entry, of a whole mine, or a drop table of {@code drop-tables.yml}.
  *
- * @param replace whether the vanilla drops are replaced (true) or kept (false)
+ * @param replace whether the vanilla drops are replaced (true) or kept (false); only block entries replace
  * @param roll    how items are picked: {@code each} (every item rolls its own chance) or {@code weighted} (that many
  *                items, picked with their chances as weights)
- * @param items   the items that may drop
+ * @param items   the items (and tables) that may drop
  */
 public record Drops(boolean replace, RollMode roll, List<Item> items) {
 
@@ -38,37 +43,43 @@ public record Drops(boolean replace, RollMode roll, List<Item> items) {
 
     /** With {@code item} added at the end. A first custom drop replaces the vanilla drops, like a {@code drops:} list. */
     public Drops withAdded(Item item) {
-        java.util.List<Item> copy = new java.util.ArrayList<>(items);
+        List<Item> copy = new ArrayList<>(items);
         copy.add(item);
         return new Drops(isEmpty() || replace, roll, copy);
     }
 
     public Drops withItem(int index, Item item) {
-        java.util.List<Item> copy = new java.util.ArrayList<>(items);
+        List<Item> copy = new ArrayList<>(items);
         copy.set(index, item);
         return new Drops(replace, roll, copy);
     }
 
     /** Without the item at {@code index}; with no items and vanilla drops kept, there are no custom drops anymore. */
     public Drops without(int index) {
-        java.util.List<Item> copy = new java.util.ArrayList<>(items);
+        List<Item> copy = new ArrayList<>(items);
         copy.remove(index);
         return copy.isEmpty() && !replace ? NONE : new Drops(replace, roll, copy);
     }
 
-
     /**
-     * One item that may drop.
+     * One item (or drop table) that may drop.
      *
-     * @param item       vanilla item syntax ({@code diamond}, {@code diamond_sword[enchantments={sharpness:5}]})
+     * @param item       vanilla item syntax ({@code diamond}, {@code diamond_sword[enchantments={sharpness:5}]}), or
+     *                   the name of a drop table if {@code table}
+     * @param table      whether {@code item} names a drop table, rolled {@code amount} times
      * @param min        least amount dropped
      * @param max        most amount dropped (equal to {@code min} for a fixed amount)
+     * @param amountMath the amount as math with placeholders instead of {@code min}/{@code max}, or null
      * @param chance     percent chance (0-100] that it drops at all
+     * @param chanceMath the chance as math with placeholders instead of {@code chance}, or null
      * @param fortune    whether Fortune multiplies the amount, like vanilla ores
+     * @param owner      how long only the player who mined it can pick it up ({@link #OWNER_FOREVER} for always), or
+     *                   null for anyone
      * @param conditions conditions (rule syntax) that must all hold for it to drop
      * @param triggers   {@code on-drop}: rules that run when it drops (a sound or title for a rare drop)
      */
-    public record Item(String item, int min, int max, double chance, boolean fortune, List<String> conditions,
+    public record Item(String item, boolean table, int min, int max, @Nullable String amountMath, double chance,
+            @Nullable String chanceMath, boolean fortune, @Nullable Duration owner, List<String> conditions,
             Triggers triggers) {
 
         public static final double DEFAULT_CHANCE = 100;
@@ -76,34 +87,70 @@ public record Drops(boolean replace, RollMode roll, List<Item> items) {
         /** The only trigger of a drop. */
         public static final String DROP = "drop";
 
+        /** {@code owner: true}: the item stays the miner's until it's picked up or despawns. */
+        public static final Duration OWNER_FOREVER = ChronoUnit.FOREVER.getDuration();
+
         public Item {
             Objects.requireNonNull(item);
             conditions = List.copyOf(conditions);
             Objects.requireNonNull(triggers);
         }
 
+        public Item(String item, int min, int max, double chance, boolean fortune, List<String> conditions,
+                Triggers triggers) {
+            this(item, false, min, max, null, chance, null, fortune, null, conditions, triggers);
+        }
+
         public Item(String item, int min, int max, double chance, boolean fortune, List<String> conditions) {
             this(item, min, max, chance, fortune, conditions, Triggers.NONE);
         }
 
+        /** A drop table, rolled once. */
+        public static Item ofTable(String name) {
+            return new Item(name, true, 1, 1, null, DEFAULT_CHANCE, null, false, null, List.of(), Triggers.NONE);
+        }
+
         public Item withAmount(int min, int max) {
-            return new Item(item, min, max, chance, fortune, conditions, triggers);
+            return new Item(item, table, min, max, null, chance, chanceMath, fortune, owner, conditions, triggers);
+        }
+
+        public Item withAmountMath(String amountMath) {
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, conditions,
+                    triggers);
         }
 
         public Item withChance(double chance) {
-            return new Item(item, min, max, chance, fortune, conditions, triggers);
+            return new Item(item, table, min, max, amountMath, chance, null, fortune, owner, conditions, triggers);
+        }
+
+        public Item withChanceMath(String chanceMath) {
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, conditions,
+                    triggers);
         }
 
         public Item withFortune(boolean fortune) {
-            return new Item(item, min, max, chance, fortune, conditions, triggers);
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, conditions,
+                    triggers);
+        }
+
+        public Item withOwner(@Nullable Duration owner) {
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, conditions,
+                    triggers);
         }
 
         public Item withConditions(List<String> conditions) {
-            return new Item(item, min, max, chance, fortune, conditions, triggers);
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, conditions,
+                    triggers);
         }
 
         public Item withTriggers(Triggers triggers) {
-            return new Item(item, min, max, chance, fortune, conditions, triggers);
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, conditions,
+                    triggers);
+        }
+
+        /** The amount as written: {@code 2}, {@code 1-3} or the math. */
+        public String amountText() {
+            return amountMath != null ? amountMath : min == max ? String.valueOf(min) : min + "-" + max;
         }
     }
 }

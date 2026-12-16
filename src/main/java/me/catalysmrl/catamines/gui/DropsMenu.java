@@ -190,16 +190,17 @@ public final class DropsMenu extends PagedMenu<Integer> {
         Drops.Item drop = drops().items().get(index);
         ItemStack item;
         try {
-            item = plugin.getItemLibrary().create(drop.item());
+            item = drop.table() ? new ItemStack(Material.CHEST) : plugin.getItemLibrary().create(drop.item());
         } catch (IllegalArgumentException e) {
             item = new ItemStack(Material.BARRIER);
         }
-        String amount = drop.min() == drop.max() ? String.valueOf(drop.min()) : drop.min() + "-" + drop.max();
+        String amount = drop.amountText();
         Component conditions = drop.conditions().isEmpty() ? Message.GUI_DROP_NO_CONDITIONS.component(player)
                 : Component.text(String.join(", ", drop.conditions()));
         Drops drops = drops();
         double total = drops.items().stream().mapToDouble(Drops.Item::chance).sum();
-        Component odds = MineMenus.Odds.of(drops.roll(), MineMenus.Group.DROPS).text(drop.chance(), total, player);
+        Component odds = drop.chanceMath() != null ? Component.text(drop.chanceMath())
+                : MineMenus.Odds.of(drops.roll(), MineMenus.Group.DROPS).text(drop.chance(), total, player);
         ItemStack icon = Icons.item(item, Icons.DROP, player, name(item, drop), amount, odds,
                 (drop.fortune() ? Message.GUI_ON : Message.GUI_OFF).component(player), conditions,
                 MineMenus.ruleCount(drop.triggers()));
@@ -209,6 +210,8 @@ public final class DropsMenu extends PagedMenu<Integer> {
 
     /** The item's own name (custom or the translated vanilla one), with its library name if it has one. */
     private Component name(ItemStack item, Drops.Item drop) {
+        if (drop.table())
+            return Message.GUI_DROP_TABLE.component(player, drop.item());
         ItemMeta meta = item.getItemMeta();
         Component name = meta != null && meta.hasDisplayName() ? meta.displayName() : Component.translatable(item);
         return drop.item().startsWith(ItemLibrary.PREFIX)
@@ -236,11 +239,17 @@ public final class DropsMenu extends PagedMenu<Integer> {
                 }
                 case LEFT -> MineMenus.askOdds(this, mine, MineMenus.Odds.of(drops().roll(), MineMenus.Group.DROPS),
                         100, chance -> editItem(index, "chance " + MineMenus.number(chance), drop.withChance(chance)));
-                case SHIFT_LEFT -> editItem(index, "fortune", drop.withFortune(!drop.fortune()));
+                case SHIFT_LEFT -> {
+                    if (!drop.table()) // tables have no Fortune, their items do
+                        editItem(index, "fortune", drop.withFortune(!drop.fortune()));
+                }
                 case SHIFT_RIGHT -> conditions(index, drop);
-                case SWAP_OFFHAND -> new RuleListMenu(plugin, player, this, mine,
-                        RuleScope.drop(variant, stepIndex, block, index), Drops.Item.DROP,
-                        Component.text(drop.item())).open();
+                case SWAP_OFFHAND -> {
+                    if (!drop.table())
+                        new RuleListMenu(plugin, player, this, mine,
+                                RuleScope.drop(variant, stepIndex, block, index), Drops.Item.DROP,
+                                Component.text(drop.item())).open();
+                }
                 case DROP, CONTROL_DROP -> editDrops("unset", "remove " + drop.item(), d -> d.without(index));
                 default -> {
                 }
