@@ -67,8 +67,25 @@ drops:
 - Drops go where the mine's `drops-to` setting says: on the ground, or into the inventory.
 - Nothing drops in creative mode.
 - Drops don't depend on the tool unless you say so with `if:` or the mine's `break-requires`.
-- Vanilla XP still drops.
+- Vanilla XP still drops, unless the block or mine sets its own [experience](blocks.md#experience).
 - Blocks that players placed in the mine drop only their vanilla drops.
+
+### Drops for patterns
+
+Custom drops belong to the blocks of a block list. A step with a [pattern](mines.md#steps) that can't be a block
+list, like `*oak_log` (logs turned every way), has none, but [rules](rules/index.md) can do the same with `match:`:
+
+```yaml
+- fill: forest
+  pattern: "*oak_log"
+  on-break:
+    - match: "##logs"
+      do:
+        - canceldrops
+        - drop{item=@enchanted_log}
+```
+
+`match:` takes anything `//replace` does, here every kind of log. Without `canceldrops`, the vanilla drop stays too.
 
 ## Item library
 

@@ -7,7 +7,7 @@ import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.Step;
-import me.catalysmrl.catamines.model.yaml.PercentPattern;
+import me.catalysmrl.catamines.worldedit.PatternContent;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import net.kyori.adventure.text.Component;
@@ -77,7 +77,7 @@ final class StepEdits {
                 case BLOCKS -> {
                     if (!(step.content() instanceof Step.Blocks)) {
                         List<BlockEntry> blocks = step.content() instanceof Step.Pattern pattern
-                                ? PercentPattern.toBlocks(pattern.pattern()).orElse(null) : List.of();
+                                ? PatternContent.blocks(pattern.pattern()).orElse(null) : List.of();
                         if (blocks == null) {
                             Message.GUI_STEP_PATTERN_DROPPED.send(player);
                             blocks = List.of();
@@ -88,7 +88,7 @@ final class StepEdits {
                     menu().open();
                 }
                 case PATTERN -> askPattern(from, step, pattern -> {
-                    edit(from, "pattern " + pattern, s -> s.withContent(new Step.Pattern(pattern)));
+                    edit(from, "pattern " + pattern, s -> s.withContent(PatternContent.of(pattern)));
                     menu().open();
                 });
                 case SCHEMATIC -> {

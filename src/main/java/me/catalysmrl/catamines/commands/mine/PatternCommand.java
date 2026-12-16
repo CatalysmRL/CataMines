@@ -17,6 +17,7 @@ import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
+import me.catalysmrl.catamines.worldedit.PatternContent;
 
 import java.util.List;
 
@@ -62,7 +63,7 @@ public class PatternCommand extends SubCommand {
                 check(sender, definition, located.step().region(), pattern);
                 Variant variant = result.variants().get(located.variant());
                 result = result.withVariant(located.variant(), variant.withStep(located.index(),
-                        located.step().withContent(new Step.Pattern(pattern))));
+                        located.step().withContent(PatternContent.of(pattern))));
             }
             Message.PATTERN_SUCCESS.send(sender, target.raw(), pattern);
             return result;
@@ -82,7 +83,7 @@ public class PatternCommand extends SubCommand {
         check(sender, definition, region, pattern);
         Message.PATTERN_ADDED.send(sender, mineName, variantName, region, pattern);
         return definition.withVariant(variantName, variant.withAddedStep(
-                new Step(region, new Step.Pattern(pattern), Step.DEFAULT_CHANCE, Triggers.NONE)));
+                new Step(region, PatternContent.of(pattern), Step.DEFAULT_CHANCE, Triggers.NONE)));
     }
 
     private static void check(org.bukkit.command.CommandSender sender, MineDefinition definition, String region,

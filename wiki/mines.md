@@ -159,8 +159,14 @@ In the menus (**Blocks**), click a variant to open its steps, right click it to 
 | `refill` | `all` | `air` only refills mined-out spots and keeps the blocks still there. |
 | `on-...` | none | [Rules](rules/index.md) for this step. |
 
-Set a step's pattern with `/cm pattern <mine[:variant[:region]]> <pattern>`. A pattern that's only
-`N%block,N%block,...` is turned into a block list, so you can edit it in the menus.
+Set a step's pattern with `/cm pattern <mine[:variant[:region]]> <pattern>`. Patterns that a block list can do as
+well become one, so you can give their blocks drops, rules, hits and experience in the menus:
+
+- `65%stone,35%andesite`: those blocks, with those weights
+- `##oak_logs` (a block tag): every block of the tag, all equally common, like WorldEdit places them
+
+Anything else (`*oak_log` with random rotations, masks, noise, ...) stays a pattern. To give its blocks drops, see
+[Drops for patterns](drops.md#drops-for-patterns).
 
 In the menus, shift click a step to move it up or down (steps run in order). Its menu also changes the region it
 fills and switches it between a block list, a pattern and the schematic.
