@@ -70,6 +70,20 @@ public final class MineWriter {
         Map<String, Object> settings = settings(mine.settings());
         if (!settings.isEmpty())
             map.put("settings", settings);
+        if (!mine.holograms().isEmpty()) {
+            List<Object> holograms = new ArrayList<>();
+            for (me.catalysmrl.catamines.model.Hologram h : mine.holograms()) {
+                Map<String, Object> hologram = new LinkedHashMap<>();
+                hologram.put("world", h.world());
+                hologram.put("x", number(h.x()));
+                hologram.put("y", number(h.y()));
+                hologram.put("z", number(h.z()));
+                if (!h.lines().isEmpty())
+                    hologram.put("lines", new ArrayList<>(h.lines()));
+                holograms.add(hologram);
+            }
+            map.put("holograms", holograms);
+        }
         triggers(map, mine.triggers());
         return map;
     }

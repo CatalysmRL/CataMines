@@ -78,6 +78,7 @@ on-reset:
 | `reset` | reset conditions | none | Without any, the mine only resets manually. |
 | `on-<trigger>` | rules | none | Mine-level triggers, see [Triggers](#triggers). |
 | `settings` | settings | defaults | See [Settings](#settings). |
+| `holograms` | list | none | Floating texts (text displays, not saved in the world): `{ world, x, y, z, lines }`. `lines` are MiniMessage with rule placeholders (worked out without a player), left out for the language file's `mine.hologram`. Updated every second. Set with `/cm hologram`. |
 
 ## Regions
 

@@ -13,6 +13,21 @@ public sealed interface RegionDefinition {
     /** The {@code type:} key in the file. */
     String type();
 
+    /** The same shape in {@code world}, moved by {@code dx, dy, dz} blocks. */
+    default RegionDefinition moved(String world, int dx, int dy, int dz) {
+        return switch (this) {
+            case Cuboid c -> new Cuboid(world, c.min().plus(dx, dy, dz), c.max().plus(dx, dy, dz));
+            case Poly2d p -> new Poly2d(world, p.points().stream().map(v -> new Vec2(v.x() + dx, v.z() + dz)).toList(),
+                    p.minY() + dy, p.maxY() + dy);
+            case Ellipsoid e -> new Ellipsoid(world, e.center().plus(dx, dy, dz), e.radius(),
+                    e.minY() == null ? null : e.minY() + dy, e.maxY() == null ? null : e.maxY() + dy);
+            case Cylinder c -> new Cylinder(world, c.center().plus(dx, dy, dz), c.radius(), c.minY() + dy,
+                    c.maxY() + dy);
+            case Convex c -> new Convex(world, c.points().stream().map(v -> v.plus(dx, dy, dz)).toList());
+            case Schematic s -> new Schematic(world, s.file(), s.origin().plus(dx, dy, dz), s.rotate());
+        };
+    }
+
     record Cuboid(String world, Vec3 min, Vec3 max) implements RegionDefinition {
         public Cuboid {
             Objects.requireNonNull(world);
@@ -123,6 +138,9 @@ public sealed interface RegionDefinition {
     }
 
     record Vec3(int x, int y, int z) {
+        public Vec3 plus(int dx, int dy, int dz) {
+            return new Vec3(x + dx, y + dy, z + dz);
+        }
     }
 
     record Vec2(int x, int z) {

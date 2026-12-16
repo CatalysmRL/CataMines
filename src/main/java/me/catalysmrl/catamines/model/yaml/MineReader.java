@@ -3,6 +3,7 @@ package me.catalysmrl.catamines.model.yaml;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.Drops;
+import me.catalysmrl.catamines.model.Hologram;
 import me.catalysmrl.catamines.model.LibraryRule;
 import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
@@ -43,7 +44,7 @@ public final class MineReader {
     public static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-]+");
 
     private static final Set<String> MINE_KEYS = Set.of("format-version", "name", "display-name", "icon", "regions",
-            "variants", "variants-roll", "reset", "settings");
+            "variants", "variants-roll", "reset", "settings", "holograms");
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "icon", "steps", "steps-roll");
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "refill", "replace");
     private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits", "xp");
@@ -238,12 +239,13 @@ public final class MineReader {
         Triggers triggers = triggers(map, "", Triggers.Level.MINE);
         MineSettings settings = map.containsKey("settings") ? settings(map.get("settings"), "settings")
                 : MineSettings.NONE;
+        List<Hologram> holograms = map.containsKey("holograms") ? list(map, "holograms", "", this::hologram) : List.of();
 
         if (name == null || displayName == null || regions == null || variants == null || reset == null
-                || settings == null)
+                || settings == null || holograms == null)
             return null;
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings,
-                icon);
+                icon, holograms);
     }
 
     // ---- Settings ----
@@ -361,6 +363,33 @@ public final class MineReader {
 
     private int problemCount() {
         return problems.size();
+    }
+
+    /** {@code { world: w, x: 1.5, y: 70, z: 1.5, lines: [...] }}: lines may be left out (the language file's). */
+    private @Nullable Hologram hologram(Object value, String path) {
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        checkKeys(map, path, Set.of("world", "x", "y", "z", "lines"), false);
+        String world = string(map, "world", path, null);
+        Double x = number(map, "x", path, null);
+        Double y = number(map, "y", path, null);
+        Double z = number(map, "z", path, null);
+        List<String> lines = List.of();
+        if (map.containsKey("lines")) {
+            Object raw = map.get("lines");
+            lines = raw instanceof String s ? List.of(s) : list(raw, path + ".lines", (v, p) -> {
+                if (v instanceof String || v instanceof Number || v instanceof Boolean)
+                    return String.valueOf(v);
+                if (v == null)
+                    return "";
+                problem(p, "must be a line of text");
+                return null;
+            });
+        }
+        if (world == null || x == null || y == null || z == null || lines == null)
+            return null;
+        return new Hologram(world, x, y, z, lines);
     }
 
     private @Nullable MineSettings.Position position(Object value, String path) {

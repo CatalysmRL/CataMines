@@ -47,6 +47,7 @@ public final class CataMines extends JavaPlugin {
     private final me.catalysmrl.catamines.rules.RuleTasks ruleTasks = new me.catalysmrl.catamines.rules.RuleTasks(this);
     private MineResetter resetter;
     private me.catalysmrl.catamines.runtime.Variables variables;
+    private me.catalysmrl.catamines.hologram.Holograms holograms;
     private Metrics metrics;
     private ResetScheduler resetScheduler;
     private @org.jetbrains.annotations.Nullable me.catalysmrl.catamines.worldguard.MineRegions mineRegions;
@@ -116,6 +117,8 @@ public final class CataMines extends JavaPlugin {
         }
         resetScheduler = new ResetScheduler(this, mineRegistry, resetter);
         resetScheduler.start();
+        holograms = new me.catalysmrl.catamines.hologram.Holograms(this, mineRegistry, resetter);
+        holograms.start();
         blockHealth = new me.catalysmrl.catamines.reset.BlockHealth(this);
         getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter, blockHealth), this);
         getServer().getPluginManager().registerEvents(
@@ -148,6 +151,8 @@ public final class CataMines extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (holograms != null)
+            holograms.stop();
         me.catalysmrl.catamines.rules.WorldComponents.restoreBlocks();
         if (blockHealth != null)
             blockHealth.clear();
@@ -316,6 +321,10 @@ public final class CataMines extends JavaPlugin {
     /** The WorldGuard regions of mines, or null without WorldGuard. */
     public @org.jetbrains.annotations.Nullable me.catalysmrl.catamines.worldguard.MineRegions getMineRegions() {
         return mineRegions;
+    }
+
+    public me.catalysmrl.catamines.hologram.Holograms getHolograms() {
+        return holograms;
     }
 
     public MineResetter getResetter() {

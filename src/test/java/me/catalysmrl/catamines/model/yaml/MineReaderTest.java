@@ -367,4 +367,36 @@ class MineReaderTest {
                 variants: { v: { steps: [] } }
                 """), "regions.dome: min-y/max-y cut away the whole ellipsoid");
     }
+
+    @Test
+    void readsAndWritesHolograms() throws Exception {
+        MineDefinition mine = MineReader.read("""
+                format-version: 1
+                regions:
+                  main: { type: cuboid, world: w, min: [0, 0, 0], max: [4, 4, 4] }
+                variants: { v: { steps: [] } }
+                holograms:
+                  - { world: w, x: 2.5, y: 7, z: 2.5 }
+                  - world: w
+                    x: 0
+                    y: 6.25
+                    z: 0
+                    lines: ["<aqua><mine.display-name>", "", "Left: <mine.remaining-percent>%"]
+                """, "test");
+        assertEquals(2, mine.holograms().size());
+        assertEquals(List.of(), mine.holograms().get(0).lines());
+        assertEquals(3, mine.holograms().get(1).lines().size());
+        assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
+    }
+
+    @Test
+    void movesRegions() {
+        RegionDefinition.Ellipsoid dome = new RegionDefinition.Ellipsoid("w", new RegionDefinition.Vec3(0, 64, 0),
+                new RegionDefinition.Radius3(5, 5, 5), 64, null);
+        assertEquals(new RegionDefinition.Ellipsoid("x", new RegionDefinition.Vec3(10, 74, 0),
+                new RegionDefinition.Radius3(5, 5, 5), 74, null), dome.moved("x", 10, 10, 0));
+        assertEquals(new RegionDefinition.Cuboid("w", new RegionDefinition.Vec3(1, 2, 3), new RegionDefinition.Vec3(2, 3, 4)),
+                new RegionDefinition.Cuboid("w", new RegionDefinition.Vec3(0, 0, 0), new RegionDefinition.Vec3(1, 1, 1))
+                        .moved("w", 1, 2, 3));
+    }
 }

@@ -18,6 +18,12 @@ mine:
   reset: "<prefix> <aqua><mine> <gray>has been reset!"
   countdown: "<green><time>"
   hit: "<bar> <gray><hp>/<max-hp>"
+  # Holograms without their own text (/cm hologram). Placeholders: <mine.display-name>, <mine.next-reset>,
+  # <mine.remaining-percent>, <mine.remaining>, <mine.total>, <mine.players>, <var...> and PlaceholderAPI.
+  hologram:
+    - "<aqua><bold><mine.display-name>"
+    - ""
+    - "<gray>Resets in <green><mine.next-reset>"
 
 update:
   available: "<prefix> <gray>CataMines <green><version><gray> is out, you have <current>. <click:open_url:'https://modrinth.com/plugin/catamines/versions'><hover:show_text:'<gray>Open Modrinth'><aqua><u>Download</u></hover></click>"
@@ -250,6 +256,22 @@ command:
     success: "<prefix> <gray>Region <aqua><region> <gray>now uses your selection."
     description: "Sets a region to your WorldEdit selection."
     usage: "/cm redefine \\<mine[:region]>"
+
+  copy:
+    success: "<prefix> <gray>Copied <aqua><mine> <gray>to <aqua><copy><gray>. It's being filled now."
+    failed: "<prefix> <red>Can't copy <gold><mine><red>: <gray><reason>"
+    schematic: "<prefix> <red>The first region of <gold><mine> <red>is a schematic: stand where it should go and use <gold>/cm copy <mine> \\<name> here<red>."
+    description: "Makes a new mine as a copy of another, at your selection or where you stand."
+    usage: "/cm copy \\<mine> \\<new-name> [here]"
+
+  hologram:
+    added: "<prefix> <gray>Added a hologram to <aqua><mine><gray>. Change its text with <aqua>/cm hologram text <mine> \\<line 1>|\\<line 2><gray>."
+    removed: "<prefix> <gray>Removed the hologram of <aqua><mine><gray>."
+    none-near: "<prefix> <red>No hologram of <gold><mine> <red>within <distance> blocks."
+    text: "<prefix> <gray>Changed the text of the hologram of <aqua><mine><gray>."
+    text-default: "<prefix> <gray>The hologram of <aqua><mine> <gray>shows the default text again."
+    description: "Adds floating text with a mine's reset time and blocks left."
+    usage: "/cm hologram add|remove \\<mine> | text \\<mine> \\<line 1>|\\<line 2>|... | text \\<mine> default"
 
   select:
     success: "<prefix> <gray>Selected region <aqua><region> <gray>of <aqua><mine> <gray>with WorldEdit."

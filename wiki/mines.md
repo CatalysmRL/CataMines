@@ -75,6 +75,7 @@ reset:
 | `reset` | none | When the mine resets, see [Reset conditions](#reset-conditions). |
 | `on-...` | none | [Rules](rules/index.md) for the whole mine. |
 | `settings` | from `config.yml` | See [Settings](settings.md). |
+| `holograms` | none | Floating text at the mine, see [Holograms](#holograms). |
 
 ## Regions
 
@@ -201,3 +202,52 @@ menu.
 
 The blocks left are counted on each reset and go down with every block a player breaks. Blocks players placed
 don't count.
+
+## Holograms
+
+Floating text at a mine that shows when it resets next. Stand where the text should be and
+run `/cm hologram add <mine>`; it appears at your eye height, facing whoever looks at it. A mine can have several.
+
+Without their own text, holograms show the `mine.hologram` lines of the language file:
+
+```
+Gold mine
+
+Resets in 4m 12s
+```
+
+To give the hologram nearest to you its own text, separate the lines with `|`:
+
+```
+/cm hologram text gold <gold><bold>Gold mine|<gray>Next reset: <green><mine.next-reset>|<gray><mine.players> mining
+```
+
+`/cm hologram text gold default` goes back to the language file's lines, `/cm hologram remove gold` removes the
+hologram nearest to you. Any [placeholder](rules/placeholders.md) of the mine works, `<var...>` and PlaceholderAPI
+too. `<mine.next-reset>` shows `-` for mines without a timer. The text updates every second.
+
+In the mine file:
+
+```yaml
+holograms:
+  - { world: world, x: 100.5, y: 72, z: 100.5 }
+  - world: world
+    x: 120.5
+    y: 70
+    z: 100.5
+    lines: ["<aqua><mine.display-name>", "<gray><mine.remaining> blocks left"]
+```
+
+Holograms need no other plugin. They're not saved in the world, so removing CataMines leaves nothing behind.
+
+## Copying a mine
+
+Servers often have many mines that only differ in their blocks. Build one, then copy it:
+
+- `/cm copy gold iron`: a new mine `iron` with everything of `gold` (blocks, variants, rules, settings, timer,
+  holograms) at your WorldEdit selection. Its first region becomes the selection; other regions and holograms move
+  along.
+- `/cm copy gold iron here`: the whole mine moves so the middle of its floor is where you stand. For mines whose first
+  region is a schematic, and when the new place has no selection yet.
+
+The copy is filled right away. Then change its blocks with `/cm set iron ...` or in the menus.

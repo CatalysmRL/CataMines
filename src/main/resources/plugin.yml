@@ -27,6 +27,8 @@ permissions:
       catamines.displayname: true
       catamines.redefine: true
       catamines.select: true
+      catamines.hologram: true
+      catamines.copy: true
       catamines.show: true
       catamines.region: true
       catamines.pattern: true
@@ -79,6 +81,12 @@ permissions:
     default: op
   catamines.redefine:
     description: Lets you set a region to your selection.
+    default: op
+  catamines.copy:
+    description: Lets you make a new mine as a copy of another.
+    default: op
+  catamines.hologram:
+    description: Lets you add, remove and change the holograms of mines.
     default: op
   catamines.select:
     description: Lets you select a mine's region with WorldEdit.
