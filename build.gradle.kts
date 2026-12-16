@@ -29,7 +29,12 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://maven.enginehub.org/repo/")
     maven("https://repo.extendedclip.com/releases/")
-    maven("https://jitpack.io") { content { includeGroup("com.github.MilkBowl") } }
+    maven("https://jitpack.io") { content { includeGroup("com.github.MilkBowl"); includeGroup("com.github.LoneDev6") } }
+    maven("https://repo.oraxen.com/releases") { content { includeGroup("io.th0rgal") } }
+    maven("https://repo.nexomc.com/releases") { content { includeGroup("com.nexomc") } }
+    maven("https://nexus.phoenixdevt.fr/repository/maven-public/") {
+        content { includeGroup("net.Indyuce"); includeGroup("io.lumine") }
+    }
     maven("https://repo.skriptlang.org/releases") { content { includeGroup("com.github.SkriptLang") } }
 }
 
@@ -46,6 +51,12 @@ dependencies {
     compileOnly("me.clip:placeholderapi:2.12.3")
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") { isTransitive = false }
     compileOnly("com.github.SkriptLang:Skript:2.17.2") { isTransitive = false }
+    // Custom item plugins (items/hooks), only used when installed
+    compileOnly("com.github.LoneDev6:API-ItemsAdder:3.6.3-beta-14") { isTransitive = false }
+    compileOnly("io.th0rgal:oraxen:1.222.1") { isTransitive = false }
+    compileOnly("com.nexomc:nexo:1.31.0") { isTransitive = false }
+    compileOnly("net.Indyuce:MMOItems-API:6.10.1-SNAPSHOT") { isTransitive = false }
+    compileOnly("io.lumine:MythicLib-dist:1.7.1-SNAPSHOT") { isTransitive = false }
 
     implementation("org.bstats:bstats-bukkit:3.2.1")
 

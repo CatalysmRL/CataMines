@@ -131,7 +131,8 @@ public final class ItemLibrary {
     }
 
     /**
-     * An item from {@code /give} syntax or a library reference ({@code @name}). Always a fresh copy with amount 1.
+     * An item from {@code /give} syntax, a library reference ({@code @name}) or another plugin's item
+     * ({@code nexo:ruby}, see {@link ItemHooks}). Always a fresh copy with amount 1.
      *
      * @throws IllegalArgumentException if the syntax is invalid or there's no such library item
      */
@@ -150,6 +151,8 @@ public final class ItemLibrary {
             copy.setAmount(1);
             return copy;
         }
+        if (ItemHooks.hookOf(trimmed) != null)
+            return ItemHooks.create(trimmed);
         return Bukkit.getItemFactory().createItemStack(trimmed);
     }
 

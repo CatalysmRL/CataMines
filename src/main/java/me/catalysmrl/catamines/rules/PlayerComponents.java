@@ -449,8 +449,10 @@ final class PlayerComponents {
     // ---- Items in the inventory ----
 
     /** An item to look for: without {@code [...]} only its type counts, with it (or from the library) all of it. */
-    private record Wanted(ItemStack item, boolean exact) {
+    private record Wanted(ItemStack item, boolean exact, @Nullable String hooked) {
         boolean matches(@Nullable ItemStack stack) {
+            if (hooked != null) // another plugin's item: by its id
+                return me.catalysmrl.catamines.items.ItemHooks.matches(stack, hooked);
             return stack != null && (exact ? stack.isSimilar(item) : stack.getType() == item.getType());
         }
     }
@@ -460,7 +462,8 @@ final class PlayerComponents {
         try {
             ItemStack item = CataMines.getInstance().getItemLibrary().create(input);
             String raw = args.raw(ITEM);
-            return new Wanted(item, raw.contains("[") || raw.trim().startsWith(ItemLibrary.PREFIX));
+            return new Wanted(item, raw.contains("[") || raw.trim().startsWith(ItemLibrary.PREFIX),
+                    me.catalysmrl.catamines.items.ItemHooks.hookOf(input) != null ? input : null);
         } catch (IllegalArgumentException e) {
             return null;
         }

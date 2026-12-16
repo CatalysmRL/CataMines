@@ -25,7 +25,7 @@ items in your inventory to add them. In the file:
 
 | Key | Default | |
 |---|---|---|
-| `item` | required | Like in `/give`: `diamond`, `diamond_sword[enchantments={sharpness:5}]`, or a [library item](#item-library) `@name`. |
+| `item` | required | Like in `/give`: `diamond`, `diamond_sword[enchantments={sharpness:5}]`, or a [library item](#item-library) `@name`, or an item of [ItemsAdder, Oraxen, Nexo or MMOItems](integrations.md#itemsadder-oraxen-nexo-and-mmoitems) like `nexo:ruby`. |
 | `table` | | Instead of `item`: a [drop table](#drop-tables). `amount` is how often it rolls. |
 | `amount` | `1` | A number, a random amount in a range (`1-3`), or [math](#chances-and-amounts-as-math). |
 | `chance` | `100` | The percent chance it drops (`5` or `5%`), or [math](#chances-and-amounts-as-math). |

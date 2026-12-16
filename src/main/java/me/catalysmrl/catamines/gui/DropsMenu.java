@@ -273,7 +273,8 @@ public final class DropsMenu extends PagedMenu<Integer> {
 
     /**
      * How a drop refers to the item: a plain item by its id ({@code diamond}); anything with extra data is saved to
-     * the item library first and referred to as {@code @<mine>-drop-<n>}.
+     * the item library first and referred to as {@code @<mine>-drop-<n>}. Items of ItemsAdder, Oraxen, Nexo and MMOItems
+     * use their own id ({@code nexo:ruby}).
      */
     private @Nullable String itemId(ItemStack item) {
         ItemStack plain = new ItemStack(item.getType());
@@ -281,6 +282,9 @@ public final class DropsMenu extends PagedMenu<Integer> {
         one.setAmount(1);
         if (one.isSimilar(plain))
             return item.getType().getKey().asMinimalString();
+        String hooked = me.catalysmrl.catamines.items.ItemHooks.idOf(one);
+        if (hooked != null) // another plugin's item: by its own id, so changes in that plugin carry over
+            return hooked;
         ItemLibrary library = plugin.getItemLibrary();
         String base = mine.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_") + "-drop-";
         int n = 1;

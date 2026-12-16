@@ -91,6 +91,32 @@ renamed with the mine and removed when the mine is deleted. Its flags stay as yo
     WorldGuard regions are boxes or flat polygons. A cylinder, sphere or schematic mine gets the box around it, so
     players can also break the few blocks in the corners of that box.
 
+## ItemsAdder, Oraxen, Nexo and MMOItems
+
+Items of these plugins can be used by their own id anywhere CataMines takes an item: drops, `give`, `drop`,
+`holding`, `hasitem` and mine icons.
+
+| Plugin | Write |
+|---|---|
+| ItemsAdder | `itemsadder:namespace:id`, like `itemsadder:myitems:ruby` |
+| Oraxen | `oraxen:id`, like `oraxen:ruby` |
+| Nexo | `nexo:id`, like `nexo:ruby` |
+| MMOItems | `mmoitems:TYPE:ID`, like `mmoitems:SWORD:CUTLASS` |
+
+```yaml
+drops:
+  - item: "nexo:ruby"
+    chance: 2
+```
+
+The item always comes fresh from its plugin, so when you change it there, the drops change too. In the drops menu,
+clicking such an item in your inventory adds it by its id. `holding{item=nexo:ruby_pickaxe}` checks for that item
+whatever its damage or name.
+
+These plugins load their items a little after the server starts. Until then, mines that use them wait, and they start
+by themselves once the items are there. Their blocks work too, see
+[Custom blocks of other plugins](blocks.md#custom-blocks-of-other-plugins).
+
 ## For developers
 
 Events in `me.catalysmrl.catamines.api.event`, all on the main thread. Every one has `getMine()` and `getMineName()`.

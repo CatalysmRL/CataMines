@@ -241,7 +241,7 @@ blocks:
 
 | Item key | Type | Default | |
 |---|---|---|---|
-| `item` | item | required | Vanilla `/give` syntax: `diamond`, `diamond_sword[enchantments={sharpness:5}]`. A plain string works for `item` alone. |
+| `item` | item | required | Vanilla `/give` syntax: `diamond`, `diamond_sword[enchantments={sharpness:5}]`. Also `@name` (item library) and other plugins' items: `itemsadder:namespace:id` (the namespace may be left out), `oraxen:id`, `nexo:id`, `mmoitems:TYPE:ID` (items/ItemHooks, one class per plugin in items/hooks; only used when that plugin is enabled). The same everywhere an item goes (`give`, `drop`, `holding`, `hasitem`, `icon`); `holding`/`hasitem` match them by their id, not exactly. Mines are compiled again once ItemsAdder, Oraxen or Nexo finished loading their items. A plain string works for `item` alone. |
 | `table` | name | instead of `item` | A table of `drop-tables.yml` (see "Drop tables"): its items are rolled like they were here. `amount` is how often it rolls. No `fortune`, `owner`, `glow`, `beam`, `beam-style`, `show-name` or `on-drop` (the table's items have their own). |
 | `amount` | `N`, `N-M` or math | `1` | Random within the range. Math with placeholders (`"1 + <var.player.luck>"`) is worked out for the player who mined; a fraction is a chance for one more, 0 or less drops nothing. |
 | `chance` | 0-100 or math | `100` | Percent chance this item drops (every item rolls on its own). With `roll: weighted` it is the weight. `5%` works too. Math with placeholders (`"0.5 * (1 + <var.player.luck>)"`) is worked out on every break: 100 or more always drops, 0 or less never. |

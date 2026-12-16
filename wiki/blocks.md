@@ -133,4 +133,5 @@ set `match-by: states`:
 ```
 
 WorldEdit places it, the plugin gives it its texture and drops, and CataMines tells it apart for rules. Furniture
-(entities) can't be placed in a mine.
+(entities) can't be placed in a mine. For their items in drops and rules, see
+[ItemsAdder, Oraxen, Nexo and MMOItems](integrations.md#itemsadder-oraxen-nexo-and-mmoitems).

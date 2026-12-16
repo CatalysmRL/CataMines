@@ -497,6 +497,16 @@ public final class BuiltInComponents {
                 if (player == null)
                     return false;
                 String input = args.text(ctx, target, ITEM);
+                if (me.catalysmrl.catamines.items.ItemHooks.hookOf(input) != null) {
+                    // Another plugin's item: by its id, whatever its damage or name
+                    PlayerInventory inventory = player.getInventory();
+                    String hand = args.raw("hand");
+                    boolean main = !"off".equalsIgnoreCase(hand)
+                            && me.catalysmrl.catamines.items.ItemHooks.matches(inventory.getItemInMainHand(), input);
+                    boolean off = ("off".equalsIgnoreCase(hand) || "any".equalsIgnoreCase(hand))
+                            && me.catalysmrl.catamines.items.ItemHooks.matches(inventory.getItemInOffHand(), input);
+                    return main || off;
+                }
                 // Library items are cached by the library itself and may change with /cm item save
                 ItemStack wanted = input.trim().startsWith(ItemLibrary.PREFIX) ? parseItem(input)
                         : itemCache.computeIfAbsent(input, BuiltInComponents::parseItem);
