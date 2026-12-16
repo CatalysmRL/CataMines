@@ -333,7 +333,10 @@ public final class CompiledRules {
             return failed ? null : parts;
         }
 
-        /** Action lines in order; {@code cancel} and {@code canceldrops} can't come after a {@code delay}. */
+        /**
+         * Action lines in order; {@code cancel} and {@code canceldrops} can't come after a {@code delay}, and a delay
+         * can't be the last line.
+         */
         private List<CompiledRule.Line> actionLines(List<String> sources, java.util.function.IntFunction<String> pathOf) {
             List<CompiledRule.Line> lines = new ArrayList<>();
             boolean afterDelay = false;
@@ -356,6 +359,10 @@ public final class CompiledRules {
                     problems.add(linePath + ": " + e.getMessage());
                 }
             }
+            // Each "- line" of a trigger is a rule of its own, so a delay there has nothing to wait for
+            if (!lines.isEmpty() && lines.getLast().action() instanceof DelayAction)
+                problems.add(pathOf.apply(sources.size() - 1) + ": a delay at the end of a rule does nothing. Put the "
+                        + "lines it should hold back after it, in the same rule's do: list");
             return lines;
         }
 
