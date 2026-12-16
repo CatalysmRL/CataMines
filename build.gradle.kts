@@ -35,11 +35,14 @@ repositories {
     maven("https://nexus.phoenixdevt.fr/repository/maven-public/") {
         content { includeGroup("net.Indyuce"); includeGroup("io.lumine") }
     }
+    maven("https://mvn.lumine.io/repository/maven-public/") { content { includeModule("io.lumine", "Mythic-Dist") } }
     maven("https://repo.skriptlang.org/releases") { content { includeGroup("com.github.SkriptLang") } }
 }
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:$paperApiVersion")
+    // First on the classpath: Mythic-Dist bundles an old copy that lacks type-use @Nullable
+    compileOnly("org.jetbrains:annotations:26.0.2-1")
 
     compileOnly("com.sk89q.worldedit:worldedit-core:$worldEditVersion")
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:$worldEditVersion") { isTransitive = false }
@@ -57,6 +60,7 @@ dependencies {
     compileOnly("com.nexomc:nexo:1.31.0") { isTransitive = false }
     compileOnly("net.Indyuce:MMOItems-API:6.10.1-SNAPSHOT") { isTransitive = false }
     compileOnly("io.lumine:MythicLib-dist:1.7.1-SNAPSHOT") { isTransitive = false }
+    compileOnly("io.lumine:Mythic-Dist:5.14.0") { isTransitive = false }
 
     implementation("org.bstats:bstats-bukkit:3.2.1")
 

@@ -119,6 +119,38 @@ by themselves once the items are there.
 Their blocks can be put in mines by id too, like `- block: "oraxen:ruby_ore"`, see
 [Custom blocks of other plugins](blocks.md#custom-blocks-of-other-plugins).
 
+## MythicMobs
+
+With [MythicMobs](https://mythiccraft.io/index.php?pages/official-mythicmobs/) installed, rules can spawn its mobs and
+cast its skills.
+
+`summon` takes MythicMobs mobs with `mythic:` in front of their name, and their level:
+
+```yaml
+on-break:
+  - if: [ "chance{c=0.1}" ]
+    do:
+      - summon{mob=mythic:SkeletonKing, level=3}
+      - message{m="<red>The Skeleton King rises!"} @playersNearMine
+```
+
+`level` can be math, like `level="1 + <stats.mine-blocks> / 10000"` for a boss that gets stronger the more a player
+mined there. Mobs keep their own MythicMobs drops and skills.
+
+`mythicskill` casts one of your MythicMobs skills, so all its effects can be used in mines. The player is the caster,
+and the broken block is where it happens:
+
+```yaml
+on-break:
+  - if: [ "chance{c=1}" ]
+    do:
+      - mythicskill{skill=MeteorStrike}
+```
+
+A skill always needs a player to cast it: it works in `on-break` and with player targeters like `@playersInMine`,
+and is skipped in `on-reset` lines that only target places. In the skill, `@origin` and `@targetlocation` are the broken
+block (or with `at=player`, the player), and `@trigger` is the player.
+
 ## For developers
 
 Events in `me.catalysmrl.catamines.api.event`, all on the main thread. Every one has `getMine()` and `getMineName()`.

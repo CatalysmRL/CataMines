@@ -6,6 +6,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.api.ResetCause;
 import me.catalysmrl.catamines.engine.rules.Ticks;
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.rules.mythic.MythicMobs;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Bukkit;
@@ -53,7 +54,10 @@ import java.util.function.Predicate;
 public final class WorldComponents {
 
     private static final String[] AMOUNT = { "amount", "a" };
+
     private static final String[] RADIUS = { "r", "radius" };
+    /** Highest MythicMobs mob level {@code summon} takes. */
+    private static final int MAX_LEVEL = 10_000;
     private static final String[] REGION = { "region", "r" };
     private static final int MAX_PLACES = 200;
 
@@ -224,14 +228,20 @@ public final class WorldComponents {
         registry.registerAction(new RuleComponents.Action() {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
-                EntityType type = entityType(args.text(ctx, target, "mob", "type", "t"));
-                if (type == null || !type.isSpawnable())
+                String mob = args.text(ctx, target, "mob", "type", "t");
+                String mythic = MythicMobs.mobName(mob);
+                EntityType type = mythic != null ? null : entityType(mob);
+                if (mythic == null && (type == null || !type.isSpawnable()))
                     return;
                 Location at = where(ctx, target, args);
                 int amount = (int) Math.clamp(args.number(ctx, target, 1, AMOUNT), 1, 50);
+                int level = (int) Math.clamp(args.number(ctx, target, 1, "level", "l"), 1, MAX_LEVEL);
                 String name = args.raw("name", "n") == null ? null : args.message(ctx, target, "name", "n");
                 for (int i = 0; i < amount; i++) {
-                    Entity entity = at.getWorld().spawnEntity(at, type);
+                    Entity entity = mythic != null ? MythicMobs.spawn(mythic, at, level)
+                            : at.getWorld().spawnEntity(at, type);
+                    if (entity == null)
+                        return; // MythicMobs is gone or no longer has that mob
                     if (name != null) {
                         entity.customName(Lang.get().parseResolved(name, target.player()));
                         entity.setCustomNameVisible(true);
@@ -241,18 +251,55 @@ public final class WorldComponents {
 
             @Override
             public void validate(Args args) {
-                args.allowOnly(Set.of("mob", "type", "t", "amount", "a", "name", "n", "at"));
+                args.allowOnly(Set.of("mob", "type", "t", "amount", "a", "name", "n", "at", "level", "l"));
                 args.require("mob", "type", "t");
                 args.requireNumber(1, 50, AMOUNT);
+                args.requireNumber(1, MAX_LEVEL, "level", "l");
                 requireAt(args);
                 String mob = args.raw("mob", "type", "t");
+                String mythic = MythicMobs.mobName(mob);
+                if (mythic == null && args.has("level", "l"))
+                    throw new IllegalArgumentException("'level' only works for MythicMobs mobs, like mob=mythic:Name");
                 if (PlayerComponents.placeholder(mob))
                     return;
+                if (mythic != null) {
+                    MythicMobs.requireMob(mythic);
+                    return;
+                }
                 EntityType type = entityType(mob);
                 if (type == null || !type.isSpawnable())
                     throw new IllegalArgumentException("'" + mob + "' isn't a mob that can be spawned, like zombie");
             }
         }, "summon", "spawn");
+
+        registry.registerAction(new RuleComponents.Action() {
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                String skill = args.text(ctx, target, "skill", "s");
+                // MythicMobs skills need an entity to cast them: the target player, or the player who caused it
+                Player caster = target.player() != null ? target.player() : ctx.player();
+                if (skill == null || caster == null)
+                    return;
+                Location at = where(ctx, target, args);
+                float power = (float) Math.clamp(args.number(ctx, target, 1, "power", "p"), 0, 1000);
+                List<Entity> entities = target.player() != null ? List.of(target.player()) : List.of();
+                MythicMobs.cast(caster, skill, ctx.player(), at, entities, List.of(at), power);
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("skill", "s", "power", "p", "at"));
+                args.require("skill", "s");
+                args.requireNumber(0, 1000, "power", "p");
+                requireAt(args);
+                String skill = args.raw("skill", "s");
+                if (PlayerComponents.placeholder(skill))
+                    MythicMobs.requireEnabled();
+                else
+                    MythicMobs.requireSkill(skill);
+            }
+        }, "mythicskill", "mmskill");
+
 
         registry.registerAction(new RuleComponents.Action() {
             @Override

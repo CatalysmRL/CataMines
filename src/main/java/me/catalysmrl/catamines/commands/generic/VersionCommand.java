@@ -25,7 +25,7 @@ public class VersionCommand extends SubCommand {
 
     /** Optional plugins CataMines works with. */
     private static final List<String> HOOKS = List.of("PlaceholderAPI", "WorldGuard", "Vault", "Skript",
-            "Multiverse-Core");
+            "Multiverse-Core", "ItemsAdder", "Oraxen", "Nexo", "MMOItems", "MythicMobs");
 
     public VersionCommand(CataMines plugin) {
         super(plugin, "version", Message.VERSION_USAGE, Message.VERSION_DESCRIPTION, "ver");
