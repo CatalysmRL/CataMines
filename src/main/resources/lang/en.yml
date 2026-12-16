@@ -28,7 +28,7 @@ mine:
     - "<gray>Resets in <green><mine.next-reset>"
 
 update:
-  available: "<prefix> <gray>CataMines <green><version><gray> is out, you have <current>. <click:open_url:'https://modrinth.com/plugin/catamines/versions'><hover:show_text:'<gray>Open Modrinth'><aqua><u>Download</u></hover></click>"
+  available: "<prefix> <gray>CataMines <green><version><gray> is out, you have <current>. Download: <click:open_url:'https://hangar.papermc.io/Catalysm/CataMines/versions'><hover:show_text:'<gray>Open Hangar'><aqua><u>Hangar</u></hover></click> <dark_gray>| <click:open_url:'https://modrinth.com/plugin/catamines/versions'><hover:show_text:'<gray>Open Modrinth'><aqua><u>Modrinth</u></hover></click>"
 
 time:
   short:
