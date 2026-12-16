@@ -1,0 +1,159 @@
+name: Release
+
+# Push a tag like v3.0.0-beta.6 to publish that version. Before that, commit:
+#   - the version in build.gradle.kts (without the v)
+#   - its changelog as changelogs/<version>.md (Markdown, used on every site)
+# Betas and alphas (a version with "beta" or "alpha" in it) go out as such, anything else as a release.
+#
+# Secrets (repository settings > Secrets and variables > Actions). A site without its secret is skipped.
+#   MODRINTH_TOKEN  a Modrinth personal access token with the "Create versions" scope
+#   HANGAR_TOKEN    a Hangar API key with the "create_version" permission
+
+on:
+  push:
+    tags: [ "v*" ]
+
+permissions:
+  contents: write # for the GitHub release
+
+env:
+  MODRINTH_PROJECT: catamines
+  HANGAR_PROJECT: CataMines
+  # Minecraft versions it runs on: what the latest FastAsyncWorldEdit supports
+  GAME_VERSIONS: "1.21 1.21.1 1.21.2 1.21.3 1.21.4 1.21.5 1.21.6 1.21.7 1.21.8 1.21.9 1.21.10 1.21.11 26.1 26.1.1 26.1.2 26.2 26.3"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Check version and changelog
+        id: meta
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          built=$(sed -n 's/^version = "\(.*\)"$/\1/p' build.gradle.kts)
+          if [ "$version" != "$built" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but build.gradle.kts says $built"
+            exit 1
+          fi
+          changelog="changelogs/$version.md"
+          if [ ! -s "$changelog" ]; then
+            echo "::error::$changelog is missing"
+            exit 1
+          fi
+          case "$version" in
+            *alpha*) type=alpha; channel=Alpha ;;
+            *beta*)  type=beta;  channel=Beta ;;
+            *)       type=release; channel=Release ;;
+          esac
+          {
+            echo "version=$version"
+            echo "changelog=$changelog"
+            echo "type=$type"
+            echo "channel=$channel"
+            echo "jar=build/libs/catamines-$version.jar"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        id: build
+        run: bash ./gradlew build
+
+      - name: Modrinth
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "No MODRINTH_TOKEN secret: skipped"
+            exit 0
+          fi
+          api=https://api.modrinth.com/v2
+          agent="CatalysmRL/CataMines release workflow (github.com/CatalysmRL/CataMines)"
+          project=$(curl -sf -A "$agent" -H "Authorization: $TOKEN" "$api/project/$MODRINTH_PROJECT" | jq -r .id) || {
+            echo "::error::Modrinth has no project '$MODRINTH_PROJECT', or the token can't see it"
+            exit 1
+          }
+          worldedit=$(curl -sf -A "$agent" "$api/project/worldedit" | jq -r .id)
+          fawe=$(curl -sf -A "$agent" "$api/project/fastasyncworldedit" | jq -r .id)
+          jq -n \
+            --arg project "$project" \
+            --arg version "${{ steps.meta.outputs.version }}" \
+            --arg type "${{ steps.meta.outputs.type }}" \
+            --rawfile changelog "${{ steps.meta.outputs.changelog }}" \
+            --arg games "$GAME_VERSIONS" \
+            --arg worldedit "$worldedit" --arg fawe "$fawe" \
+            '{
+              project_id: $project,
+              name: ("CataMines " + $version),
+              version_number: $version,
+              changelog: $changelog,
+              version_type: $type,
+              game_versions: ($games | split(" ")),
+              loaders: ["paper", "purpur"],
+              dependencies: [
+                { project_id: $worldedit, dependency_type: "optional" },
+                { project_id: $fawe, dependency_type: "optional" }
+              ],
+              featured: true,
+              file_parts: ["file"],
+              primary_file: "file"
+            }' > modrinth.json
+          curl -sS --fail-with-body -A "$agent" -H "Authorization: $TOKEN" \
+            -F "data=<modrinth.json;type=application/json" \
+            -F "file=@${{ steps.meta.outputs.jar }};type=application/java-archive" \
+            "$api/version" -o response.json || { cat response.json; exit 1; }
+          echo "Published on Modrinth"
+
+      - name: Hangar
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          TOKEN: ${{ secrets.HANGAR_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "No HANGAR_TOKEN secret: skipped"
+            exit 0
+          fi
+          api=https://hangar.papermc.io/api/v1
+          agent="CatalysmRL/CataMines release workflow (github.com/CatalysmRL/CataMines)"
+          jwt=$(curl -sS --fail-with-body -A "$agent" -X POST "$api/authenticate?apiKey=$TOKEN" | jq -r .token)
+          jq -n \
+            --arg version "${{ steps.meta.outputs.version }}" \
+            --arg channel "${{ steps.meta.outputs.channel }}" \
+            --rawfile description "${{ steps.meta.outputs.changelog }}" \
+            --arg games "$GAME_VERSIONS" \
+            '{
+              version: $version,
+              channel: $channel,
+              description: $description,
+              files: [ { platforms: ["PAPER"] } ],
+              platformDependencies: { PAPER: ($games | split(" ")) },
+              pluginDependencies: { PAPER: [
+                { name: "WorldEdit", required: false, platform: "PAPER" },
+                { name: "FastAsyncWorldEdit", required: false, platform: "PAPER" }
+              ] }
+            }' > hangar.json
+          curl -sS --fail-with-body -A "$agent" -H "Authorization: $jwt" \
+            -F "versionUpload=<hangar.json;type=application/json" \
+            -F "files=@${{ steps.meta.outputs.jar }};type=application/java-archive" \
+            "$api/projects/$HANGAR_PROJECT/upload" -o response.json || { cat response.json; exit 1; }
+          echo "Published on Hangar"
+
+      - name: GitHub release
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          [ "${{ steps.meta.outputs.type }}" != release ] && prerelease="--prerelease"
+          gh release create "$GITHUB_REF_NAME" "${{ steps.meta.outputs.jar }}" \
+            --title "CataMines ${{ steps.meta.outputs.version }}" \
+            --notes-file "${{ steps.meta.outputs.changelog }}" $prerelease
+
