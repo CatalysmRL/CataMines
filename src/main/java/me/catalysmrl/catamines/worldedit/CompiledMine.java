@@ -232,6 +232,15 @@ public final class CompiledMine {
                 mine.settings().breakRequiresOrEmpty(), "settings.break-requires", ruleRegistry, logger, problems);
 
         Location teleport = null;
+        String multiplier = mine.settings().dropMultiplier();
+        if (multiplier != null) {
+            try {
+                if (me.catalysmrl.catamines.engine.rules.Expression.parse(multiplier).isCondition())
+                    problems.add("settings.drop-multiplier: '" + multiplier + "' must be a number or math, not a comparison");
+            } catch (me.catalysmrl.catamines.engine.rules.Expression.ExpressionException e) {
+                problems.add("settings.drop-multiplier: '" + multiplier + "' isn't valid math (" + e.getMessage() + ")");
+            }
+        }
         MineSettings.Position position = mine.settings().resetTeleportLocation();
         boolean toLocation = mine.settings().resetTeleport() == MineSettings.ResetTeleport.LOCATION;
         if (toLocation && position == null)

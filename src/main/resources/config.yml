@@ -26,6 +26,9 @@ mine-defaults:
     reset-teleport: top            # top, location or none
     drops-to: ground               # ground or inventory
     xp: vanilla                    # experience from mine blocks: vanilla, 5, a range like 2-6, or 0 for none
+    # Items from mine blocks are multiplied by this. Boosters: "cm var set global.booster 1 for 1h" doubles drops
+    # for everyone for an hour, "cm var set player.booster 0.5 for 30m Steve" gives Steve 50% more. 1 = no boosters.
+    drop-multiplier: "(1 + <var.global.booster>) * (1 + <var.player.booster>)"
     warnings: false                # true or false: chat warnings before a timer reset
     warning-times: [60s, 20s, 5s]
     reset-message: false           # true or false: a message after each reset

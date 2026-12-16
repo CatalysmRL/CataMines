@@ -102,6 +102,11 @@ public final class RegionsMenu extends PagedMenu<String> {
                         waitForSelection(schematic ? Message.GUI_SELECT_MOVE_SCHEMATIC : Message.GUI_SELECT_REDEFINE,
                                 name, "redefine " + mine + ":" + name);
                 }
+                case SHIFT_LEFT -> {
+                    player.closeInventory();
+                    command("select", mine, "select " + mine + ":" + name);
+                    command("show", mine, "show " + mine + ":" + name);
+                }
                 case SHIFT_RIGHT -> {
                     // Spheres: cut at the player's feet, or make whole again
                     if (definition().map(d -> d.regions().get(name)).orElse(null) instanceof RegionDefinition.Ellipsoid sphere) {

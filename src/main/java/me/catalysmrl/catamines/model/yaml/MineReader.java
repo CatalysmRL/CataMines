@@ -52,7 +52,7 @@ public final class MineReader {
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
     private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "else", "final", "at", "every", "cooldown");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining", "remaining-below");
-    private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to", "xp",
+    private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to", "xp", "drop-multiplier",
             "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text",
             "countdown", "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied",
             "hit-display", "hit-text");
@@ -326,12 +326,16 @@ public final class MineReader {
         String hitText = map.containsKey("hit-text") ? string(map, "hit-text", path, null) : null;
         Xp xp = map.containsKey("xp") ? xp(map, path) : null;
         failed |= map.containsKey("xp") && xp == null;
+        String dropMultiplier = map.containsKey("drop-multiplier")
+                ? string(map, "drop-multiplier", path, null) : null;
+        if (dropMultiplier != null && dropMultiplier.isBlank())
+            problem(path + ".drop-multiplier", "is empty");
 
         if (failed || problemCount() > before)
             return null;
         return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
                 resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText, hitDisplay, hitText,
-                xp);
+                xp, dropMultiplier);
     }
 
     /** {@code xp:} vanilla, a number or a range; null (with a problem) if it's none of them. */

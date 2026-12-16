@@ -99,6 +99,24 @@ command:
     description: "Reloads all mine files, or one mine."
     usage: "/cm reload [mine]"
 
+  var:
+    set: "<prefix> <aqua><variable> <gray>is now <aqua><value><gray>."
+    set-for: "<prefix> <aqua><variable> <gray>is now <aqua><value> <gray>for <aqua><time><gray>."
+    value: "<prefix> <aqua><variable> <gray>is <aqua><value><gray>."
+    value-for: "<prefix> <aqua><variable> <gray>is <aqua><value> <gray>for <aqua><time> <gray>more."
+    not-set: "<prefix> <aqua><variable> <gray>isn't set (counts as 0)."
+    deleted: "<prefix> <gray>Removed <aqua><variable><gray>."
+    invalid: "<prefix> <red><reason>"
+    needs-mine: "<prefix> <gold><variable> <red>is per mine: put the mine at the end."
+    needs-player: "<prefix> <gold><variable> <red>is per player: put the player at the end."
+    needs-both: "<prefix> <gold><variable> <red>is per player in each mine: put the mine and the player at the end."
+    too-many: "<prefix> <red>Too much after <gold><variable><red>: global. needs nothing, mine. a mine, player. a player, mine.player. a mine and a player."
+    unknown-player: "<prefix> <gold><player> <red>hasn't played on this server."
+    bad-time: "<prefix> <gold><time> <red>isn't a time, like 30m, 1h or 1d12h."
+    not-a-number: "<prefix> <gold><variable> <red>is <gold><value><red>, not a number."
+    description: "Sets, changes, removes or shows a variable."
+    usage: "/cm var set \\<variable> \\<value> [for \\<time>] [mine] [player] | add \\<variable> \\<amount> [mine] [player] | delete|get \\<variable> [mine] [player]"
+
   item:
     list-header: "<dark_gray><strikethrough>----------------</strikethrough> <gold>Items <dark_gray><strikethrough>----------------"
     list-entry: "<gray>- <aqua>@<name> <dark_gray>| <gray><item>"
@@ -232,6 +250,21 @@ command:
     success: "<prefix> <gray>Region <aqua><region> <gray>now uses your selection."
     description: "Sets a region to your WorldEdit selection."
     usage: "/cm redefine \\<mine[:region]>"
+
+  select:
+    success: "<prefix> <gray>Selected region <aqua><region> <gray>of <aqua><mine> <gray>with WorldEdit."
+    box: "<prefix> <gray>Selected the box around region <aqua><region> <gray>of <aqua><mine> <gray>with WorldEdit."
+    cut: "<prefix> <gray>Selected the whole sphere of region <aqua><region> <gray>of <aqua><mine><gray>. The mine uses y <aqua><from> <gray>to <aqua><to> <gray>of it."
+    failed: "<prefix> <red>Can't select <gold><mine><red>: <gray><reason>"
+    description: "Selects a mine's region with WorldEdit."
+    usage: "/cm select \\<mine[:region]>"
+
+  show:
+    shown: "<prefix> <gray>Showing the outline of <aqua><target> <gray>for <aqua><seconds> <gray>seconds. Run it again to hide it."
+    hidden: "<prefix> <gray>Stopped showing the outline."
+    failed: "<prefix> <red>Can't show <gold><mine><red>: <gray><reason>"
+    description: "Shows the outline of a mine's regions with particles."
+    usage: "/cm show \\<mine[:region]>"
 
   timer:
     invalid-time: "<prefix> <gold><time> <red>isn't a time. Use e.g. 30s, 10m or 1h30m."
@@ -737,6 +770,7 @@ gui:
         - "<gray>Used by: <white><used-by>"
         - ""
         - "<yellow>Click <gray>to move it to a new WorldEdit selection"
+        - "<yellow>Shift left click <gray>to select it with WorldEdit and show its outline"
         - "<yellow><key:key.drop> <gray>to remove it (only if no step uses it)"
     sphere:
       name: "<aqua><region>"
@@ -745,6 +779,7 @@ gui:
         - "<gray>Used by: <white><used-by>"
         - ""
         - "<yellow>Click <gray>to move it to a new WorldEdit selection"
+        - "<yellow>Shift left click <gray>to select it with WorldEdit and show its outline"
         - "<yellow>Shift right click <gray>to cut off everything below"
         - "<gray>your feet (a dome on the ground), or to"
         - "<gray>make it whole again"
@@ -760,6 +795,7 @@ gui:
         - ""
         - "<yellow>Left click <gray>to paste it where you stand"
         - "<yellow>Right click <gray>to rotate it by 90°"
+        - "<yellow>Shift left click <gray>to select it with WorldEdit and show its outline"
         - "<yellow><key:key.drop> <gray>to remove it (only if no step uses it)"
     add:
       name: "<green>New region"

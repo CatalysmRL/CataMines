@@ -114,11 +114,22 @@ public final class MineWriter {
         putIfSet(map, "hit-text", settings.hitText());
         if (settings.xp() != null)
             map.put("xp", xp(settings.xp()));
+        if (settings.dropMultiplier() != null)
+            map.put("drop-multiplier", numberOrText(settings.dropMultiplier()));
         if (settings.breakRequires() != null)
             map.put("break-requires", new ArrayList<>(settings.breakRequires()));
         if (settings.breakDenied() != null)
             map.put("break-denied", settings.breakDenied());
         return map;
+    }
+
+    /** {@code 2} and {@code 1.5} as numbers, math as text. */
+    private static Object numberOrText(String value) {
+        if (value.matches("\\d{1,9}"))
+            return Integer.parseInt(value);
+        if (value.matches("\\d{1,9}\\.\\d{1,6}"))
+            return Double.parseDouble(value);
+        return value;
     }
 
     /** A number when it is one, else {@code vanilla} or {@code 2-6}. */

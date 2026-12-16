@@ -87,6 +87,39 @@ list, like `*oak_log` (logs turned every way), has none, but [rules](rules/index
 
 `match:` takes anything `//replace` does, here every kind of log. Without `canceldrops`, the vanilla drop stays too.
 
+## Boosters
+
+The [setting](settings.md#players-and-drops) `drop-multiplier` multiplies everything mine blocks drop: their vanilla
+drops (after Fortune) and their custom drops. Items from rule actions like `drop` and `give` aren't multiplied.
+
+```yaml
+settings:
+  drop-multiplier: 2
+```
+
+Under `mine-defaults` in `config.yml` it's for every mine. It can be math with [variables](rules/variables.md) or
+PlaceholderAPI, worked out for the player who mined. A new `config.yml` comes with boosters ready:
+
+```yaml
+mine-defaults:
+  settings:
+    drop-multiplier: "(1 + <var.global.booster>) * (1 + <var.player.booster>)"
+```
+
+Variables that aren't set count as 0, so the boosters hold the extra: `1` is double drops, `0.5` is 50% more, and
+without any it's 1. Start one from the console, a store or another plugin:
+
+```
+cm var set global.booster 1 for 1h               # double drops for everyone, for an hour
+cm var set player.booster 0.5 for 30m Steve      # 50% more for Steve, for 30 minutes
+```
+
+The time keeps running through restarts. `/cm var get global.booster` shows how long is left, and
+`<var.global.booster>` works in messages, so a rule or a scoreboard can show it. Other plugins' boosters work through
+their PlaceholderAPI placeholders, like `drop-multiplier: "%myboosters_multiplier%"`.
+
+The multiplier can be anything from 0 to 100. Fractions are a chance for one more: 1.5 times 1 item is 1 or 2 items.
+
 ## Item library
 
 Items with names, lore, enchantments or custom data don't need to be written out. Hold the item and run

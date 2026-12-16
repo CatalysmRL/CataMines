@@ -51,6 +51,44 @@ public final class Regions {
         };
     }
 
+    /**
+     * Makes {@code region} the player's WorldEdit selection, with the same selection type (a cut sphere: the whole
+     * sphere; other shapes: the box around them).
+     */
+    public static void select(Player player, Region region) {
+        com.sk89q.worldedit.entity.Player actor = BukkitAdapter.adapt(player);
+        com.sk89q.worldedit.LocalSession session = WorldEdit.getInstance().getSessionManager().get(actor);
+        World world = region.getWorld();
+        Region shape = region instanceof CutRegion cut ? cut.inner() : region;
+        com.sk89q.worldedit.regions.RegionSelector selector = switch (shape) {
+            case CuboidRegion c -> new com.sk89q.worldedit.regions.selector.CuboidRegionSelector(world, c.getPos1(),
+                    c.getPos2());
+            case EllipsoidRegion e -> new com.sk89q.worldedit.regions.selector.EllipsoidRegionSelector(world,
+                    e.getCenter().toBlockPoint(), e.getRadius());
+            case CylinderRegion c -> new com.sk89q.worldedit.regions.selector.CylinderRegionSelector(world,
+                    c.getCenter().toVector2().toBlockPoint(), c.getRadius(), c.getMinimumY(), c.getMaximumY());
+            case Polygonal2DRegion p -> new com.sk89q.worldedit.regions.selector.Polygonal2DRegionSelector(world,
+                    p.getPoints(), p.getMinimumY(), p.getMaximumY());
+            case ConvexPolyhedralRegion c -> {
+                var convex = new com.sk89q.worldedit.regions.selector.ConvexPolyhedralRegionSelector(world);
+                var limits = com.sk89q.worldedit.regions.selector.limit.PermissiveSelectorLimits.getInstance();
+                boolean first = true;
+                for (BlockVector3 vertex : c.getVertices()) {
+                    if (first)
+                        convex.selectPrimary(vertex, limits);
+                    else
+                        convex.selectSecondary(vertex, limits);
+                    first = false;
+                }
+                yield convex;
+            }
+            default -> new com.sk89q.worldedit.regions.selector.CuboidRegionSelector(world,
+                    region.getMinimumPoint(), region.getMaximumPoint());
+        };
+        session.setRegionSelector(world, selector);
+        session.dispatchCUISelection(actor);
+    }
+
     /** The player's current WorldEdit selection. */
     public static Region selection(Player player) throws IncompleteRegionException {
         return WorldEdit.getInstance().getSessionManager().get(BukkitAdapter.adapt(player))

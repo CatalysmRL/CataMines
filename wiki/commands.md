@@ -22,12 +22,15 @@ takes.
 | `/cm region remove <mine:region>` | Removes a region no step uses. |
 | `/cm region cut <mine:region> below\|above <y\|here>` | Cuts a sphere region: `below 64` keeps y 64 and up (a [dome](mines.md#domes-and-bowls)), `above 63` keeps 63 and down. `here` is where you stand. `/cm region cut <mine:region> none` makes it whole again. |
 | `/cm redefine <mine[:region]>` | Moves a region to your WorldEdit selection. |
+| `/cm select <mine[:region]>` | Selects a region with WorldEdit (`/cm sel`), to change it and `/cm redefine` it, or to build around it. A cut sphere selects the whole sphere, a schematic region the box around it. |
+| `/cm show <mine[:region]>` | Shows the outline of a mine's regions (or one region) with particles for a minute, each region in its own color. Only you see it. Run it again to hide it. |
 | `/cm reset <mine>` | Resets a mine. |
 | `/cm timer <mine> <time\|off>` | Resets the mine this often: `10m`, `1h30m`, or `90` for seconds (`/cm delay`). |
 | `/cm remaining <mine> <amount\|off>` | Resets the mine once this many blocks or fewer are left: a percent (`25%`) or a number of blocks (`100`, `0` = fully mined). The old name `/cm resetpercentage` works too. |
 | `/cm worldguard <mine> [remove]` | Creates a [WorldGuard region](integrations.md#worldguard-and-other-protection) for the mine so players can mine it, or removes it (`/cm wg`). |
 | `/cm teleport <mine> [player]` | Teleports you or a player to the top of a mine (`/cm tp`). |
 | `/cm item <save\|give\|list\|delete> [name]` | The [item library](drops.md#item-library). |
+| `/cm var set\|add\|delete\|get <variable> ...` | Changes [variables](rules/variables.md#from-commands) from the console, other plugins or a store, like `/cm var set global.booster 1 for 1h`. |
 | `/cm reload [mine]` | Reloads mine files, `config.yml`, `items.yml`, `rules.yml` and the language files. |
 | `/cm version` | Shows the versions of CataMines, the server, WorldEdit, Java and the plugins CataMines works with. Click the last line to copy them all, then paste them into a bug report. |
 | `/cm undo`, `/cm redo` | Undoes or redoes your last change, from commands or the menus. |

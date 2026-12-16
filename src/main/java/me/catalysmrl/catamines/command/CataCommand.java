@@ -8,6 +8,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.commands.generic.ConfirmCommand;
 import me.catalysmrl.catamines.commands.generic.HelpCommand;
 import me.catalysmrl.catamines.commands.generic.ItemCommand;
+import me.catalysmrl.catamines.commands.generic.VarCommand;
 import me.catalysmrl.catamines.commands.generic.ListCommand;
 import me.catalysmrl.catamines.commands.generic.RedoCommand;
 import me.catalysmrl.catamines.commands.generic.ReloadCommand;
@@ -37,6 +38,8 @@ public final class CataCommand {
                 new RenameCommand(plugin),
                 new DisplayNameCommand(plugin),
                 new RedefineCommand(plugin),
+                new SelectCommand(plugin),
+                new ShowCommand(plugin),
                 new RegionCommand(plugin),
                 new PatternCommand(plugin),
                 new SetCommand(plugin),
@@ -50,6 +53,7 @@ public final class CataCommand {
                 new ReloadCommand(plugin),
                 new me.catalysmrl.catamines.commands.generic.VersionCommand(plugin),
                 new ItemCommand(plugin),
+                new VarCommand(plugin),
                 new ConfirmCommand(plugin),
                 new UndoCommand(plugin),
                 new RedoCommand(plugin));

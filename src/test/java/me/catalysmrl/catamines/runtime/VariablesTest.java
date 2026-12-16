@@ -67,4 +67,33 @@ class VariablesTest {
         assertEquals("Miner", again.get(Variables.parse("player.title"), null, STEVE));
         assertEquals(yaml, again.write());
     }
+
+    @Test
+    void timedValuesEnd() {
+        long[] now = { 1_000 };
+        Variables vars = new Variables(Path.of("unused.yml"));
+        vars.clock(() -> now[0]);
+        Variables.Ref booster = Variables.parse("player.booster");
+        vars.setFor(booster, null, ALEX, "2", java.time.Duration.ofMinutes(30));
+        vars.set(booster, null, ALEX, "3"); // rules keep the end
+        assertEquals(java.time.Duration.ofMinutes(30), vars.timeLeft(booster, null, ALEX));
+
+        // The end survives saving and loading
+        Variables loaded = new Variables(Path.of("unused.yml"));
+        loaded.clock(() -> now[0]);
+        loaded.read(vars.write());
+        assertEquals("3", loaded.get(booster, null, ALEX));
+
+        now[0] += java.time.Duration.ofMinutes(30).toMillis();
+        assertNull(vars.get(booster, null, ALEX));
+        assertNull(vars.timeLeft(booster, null, ALEX));
+        assertNull(loaded.get(booster, null, ALEX));
+        assertFalse(vars.write().contains("ends"));
+
+        // Setting it again without a time makes it last
+        vars.setFor(booster, null, STEVE, "2", java.time.Duration.ofMinutes(1));
+        vars.setFor(booster, null, STEVE, "2", null);
+        now[0] += java.time.Duration.ofHours(1).toMillis();
+        assertEquals("2", vars.get(booster, null, STEVE));
+    }
 }

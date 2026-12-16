@@ -7,6 +7,7 @@ import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.Xp;
+import me.catalysmrl.catamines.engine.rules.Expression;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
 import me.catalysmrl.catamines.rules.CompiledDrops;
 import me.catalysmrl.catamines.rules.CompiledRule;
@@ -89,6 +90,11 @@ public final class MineListener implements Listener {
     /** The last counted break, for the drop event that follows it (the block is gone by then). */
     private @Nullable Location lastBrokenAt;
     private @Nullable Hit lastBrokenHit;
+    /** Where the last break's drops get {@code drop-multiplier}, and by how much (for its drop event). */
+    private @Nullable Location multipliedAt;
+    private double multiplier = 1;
+    /** Multipliers that failed, so each is logged once. */
+    private final java.util.Set<String> badMultipliers = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** HIGH: after protection plugins, before rules, so a denied break never pays out. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -226,6 +232,7 @@ public final class MineListener implements Listener {
     /** HIGHEST: after protection plugins decided, but early enough that rules can still change drops. */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void runRules(BlockBreakEvent event) {
+        multipliedAt = null;
         Hit hit = find(event);
         if (hit == null)
             return;
@@ -234,8 +241,86 @@ public final class MineListener implements Listener {
         if (!new CataMineBlockBreakEvent(event.getPlayer(), hit.mine(), hit.step().variant(), event).callEvent())
             return;
         boolean drops = RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step(), hit.entry());
-        if (drops && !event.isCancelled())
-            customDrops(event, hit);
+        if (drops && !event.isCancelled()) {
+            double m = dropMultiplier(event, hit);
+            if (m != 1) {
+                multipliedAt = event.getBlock().getLocation();
+                multiplier = m;
+            }
+            customDrops(event, hit, m);
+        }
+    }
+
+    /**
+     * {@code settings.drop-multiplier}, worked out for the player who broke the block (0 to 100). Errors count as 1
+     * and are logged once.
+     */
+    private double dropMultiplier(BlockBreakEvent event, Hit hit) {
+        String source = hit.compiled().definition().settings().dropMultiplier();
+        if (source == null)
+            return 1;
+        RuleContext ctx = RuleDispatcher.blockContext(event, hit.mine(), hit.compiled(), hit.step().variant());
+        try {
+            double m = Expression.parse(source).number(p -> ctx.resolve(p, ctx.triggerTarget()));
+            return Double.isFinite(m) ? Math.clamp(m, 0, 100) : 1;
+        } catch (Expression.ExpressionException e) {
+            if (badMultipliers.add(hit.mine().name() + source))
+                plugin.getLogger().warning("Mine " + hit.mine().name() + ": drop-multiplier '" + source
+                        + "' failed (" + e.getMessage() + "), drops aren't multiplied");
+            return 1;
+        }
+    }
+
+    /**
+     * {@code amount * multiplier} in stacks of at most the item's max size; a fraction is a chance for one more
+     * (2 x 1.5 = 3, 1 x 1.5 = 1 or 2).
+     */
+    static List<ItemStack> multiply(ItemStack item, double multiplier) {
+        double exact = item.getAmount() * multiplier;
+        long total = (long) Math.floor(exact);
+        if (ThreadLocalRandom.current().nextDouble() < exact - total)
+            total++;
+        List<ItemStack> stacks = new java.util.ArrayList<>();
+        int max = Math.max(1, item.getMaxStackSize());
+        while (total > 0) {
+            ItemStack stack = item.clone();
+            stack.setAmount((int) Math.min(total, max));
+            total -= stack.getAmount();
+            stacks.add(stack);
+        }
+        return stacks;
+    }
+
+    /** {@code drop-multiplier} for the block's own (vanilla) drops. Before {@link #moveDrops}. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void multiplyDrops(BlockDropItemEvent event) {
+        Location location = event.getBlock().getLocation();
+        if (!location.equals(multipliedAt))
+            return;
+        multipliedAt = null;
+        List<ItemStack> extra = new java.util.ArrayList<>();
+        for (Iterator<Item> it = event.getItems().iterator(); it.hasNext(); ) {
+            Item item = it.next();
+            List<ItemStack> stacks = multiply(item.getItemStack(), multiplier);
+            if (stacks.isEmpty()) {
+                it.remove();
+                continue;
+            }
+            item.setItemStack(stacks.getFirst());
+            extra.addAll(stacks.subList(1, stacks.size()));
+        }
+        if (extra.isEmpty())
+            return;
+        Hit hit = lastBrokenHit;
+        boolean toInventory = hit != null && location.equals(lastBrokenAt)
+                && hit.compiled().definition().settings().dropsTo() == MineSettings.DropsTo.INVENTORY;
+        Location at = location.clone().add(0.5, 0.5, 0.5);
+        for (ItemStack stack : extra) {
+            if (toInventory)
+                event.getPlayer().getInventory().addItem(stack).values().forEach(left -> ItemDrops.drop(at, left));
+            else
+                ItemDrops.drop(at, stack);
+        }
     }
 
     /** {@code xp:} of the block entry, else of the mine. Set before the rules, so they can still change it. */
@@ -265,7 +350,7 @@ public final class MineListener implements Listener {
      * The block entry's {@code drops:}. Rolled now (the tool is still in hand), handed out next tick once the block
      * is gone, so items don't spawn inside it. Nothing drops in creative mode, like vanilla.
      */
-    private void customDrops(BlockBreakEvent event, Hit hit) {
+    private void customDrops(BlockBreakEvent event, Hit hit, double multiplier) {
         Block block = event.getBlock();
         CompiledDrops drops = hit.entry() == null ? null : hit.entry().drops();
         Player player = event.getPlayer();
@@ -284,7 +369,9 @@ public final class MineListener implements Listener {
             if (block.getType() == before)
                 return; // another plugin cancelled the break after us
             Location at = block.getLocation().add(0.5, 0.5, 0.5);
-            for (ItemStack item : rolled.stream().flatMap(r -> r.stacks().stream()).toList()) {
+            for (ItemStack item : rolled.stream().flatMap(r -> r.stacks().stream())
+                    .flatMap(stack -> multiplier == 1 ? java.util.stream.Stream.of(stack) : multiply(stack, multiplier).stream())
+                    .toList()) {
                 if (toInventory && player.isOnline()) {
                     player.getInventory().addItem(item).values()
                             .forEach(leftover -> ItemDrops.drop(at, leftover));

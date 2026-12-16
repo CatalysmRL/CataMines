@@ -326,6 +326,7 @@ settings:
 | `reset-teleport-location` | none | Required for `reset-teleport: location`. `yaw`/`pitch` default to 0. |
 | `drops-to` | `ground` | `inventory` puts the drops of mine blocks into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drop changes. | The experience goes straight to the player too (Mending repairs with it).
 | `xp` | `vanilla` | The experience mine blocks drop: `vanilla`, a number (`5`), a range (`2-6`) or `0` for none. A block entry's own `xp` goes first. Blocks of `pattern:` steps use this. |
+| `drop-multiplier` | `1` | Multiplies the item drops of mine blocks (vanilla after Fortune, and `drops:`), 0 to 100; fractions are a chance for one more. Math with placeholders is worked out for the player who mined (unset variables are 0). Rule actions' items aren't multiplied. |
 | `warnings` | `false` | Chat countdown at each of `warning-times` before a timer reset. |
 | `warning-times` | 60s, 20s, 5s | When the warnings come. |
 | `reset-message` | `false` | A message after each reset (any cause). |
