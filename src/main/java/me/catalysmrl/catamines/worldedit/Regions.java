@@ -33,8 +33,12 @@ public final class Regions {
             case RegionDefinition.Cuboid c -> new CuboidRegion(world, vec(c.min()), vec(c.max()));
             case RegionDefinition.Poly2d p -> new Polygonal2DRegion(world,
                     p.points().stream().map(v -> BlockVector2.at(v.x(), v.z())).toList(), p.minY(), p.maxY());
-            case RegionDefinition.Ellipsoid e -> new EllipsoidRegion(world, vec(e.center()),
-                    Vector3.at(e.radius().x(), e.radius().y(), e.radius().z()));
+            case RegionDefinition.Ellipsoid e -> {
+                Region sphere = new EllipsoidRegion(world, vec(e.center()),
+                        Vector3.at(e.radius().x(), e.radius().y(), e.radius().z()));
+                yield e.cut() ? new CutRegion(sphere, e.minY() == null ? Integer.MIN_VALUE : e.minY(),
+                        e.maxY() == null ? Integer.MAX_VALUE : e.maxY()) : sphere;
+            }
             case RegionDefinition.Cylinder c -> new CylinderRegion(world, vec(c.center()),
                     Vector2.at(c.radius().x(), c.radius().z()), c.minY(), c.maxY());
             case RegionDefinition.Convex c -> {

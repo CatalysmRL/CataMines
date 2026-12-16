@@ -20,6 +20,7 @@ takes.
 | `/cm pattern <mine[:variant[:region]]> <pattern>` | Fills a step with a WorldEdit pattern. |
 | `/cm region add <mine> <name> [clipboard\|schematic]` | Adds a region: your selection, your clipboard or a [schematic](mines.md#schematics). |
 | `/cm region remove <mine:region>` | Removes a region no step uses. |
+| `/cm region cut <mine:region> below\|above <y\|here>` | Cuts a sphere region: `below 64` keeps y 64 and up (a [dome](mines.md#domes-and-bowls)), `above 63` keeps 63 and down. `here` is where you stand. `/cm region cut <mine:region> none` makes it whole again. |
 | `/cm redefine <mine[:region]>` | Moves a region to your WorldEdit selection. |
 | `/cm reset <mine>` | Resets a mine. |
 | `/cm timer <mine> <time\|off>` | Resets the mine this often: `10m`, `1h30m`, or `90` for seconds (`/cm delay`). |

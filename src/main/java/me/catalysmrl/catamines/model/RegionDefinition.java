@@ -1,5 +1,7 @@
 package me.catalysmrl.catamines.model;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -36,11 +38,39 @@ public sealed interface RegionDefinition {
         }
     }
 
-    record Ellipsoid(String world, Vec3 center, Radius3 radius) implements RegionDefinition {
+    /**
+     * A sphere or ellipsoid. {@code minY}/{@code maxY} cut it: only the part between them (both included) belongs to
+     * it, like a dome on the ground with {@code minY} at ground level. Null = not cut there.
+     */
+    record Ellipsoid(String world, Vec3 center, Radius3 radius, @Nullable Integer minY, @Nullable Integer maxY)
+            implements RegionDefinition {
         public Ellipsoid {
             Objects.requireNonNull(world);
             Objects.requireNonNull(center);
             Objects.requireNonNull(radius);
+        }
+
+        public Ellipsoid(String world, Vec3 center, Radius3 radius) {
+            this(world, center, radius, null, null);
+        }
+
+        public boolean cut() {
+            return minY != null || maxY != null;
+        }
+
+        public Ellipsoid withCut(@Nullable Integer minY, @Nullable Integer maxY) {
+            return new Ellipsoid(world, center, radius, minY, maxY);
+        }
+
+        /** The lowest and highest layer it has, with the cut. */
+        public int lowestY() {
+            int bottom = (int) Math.floor(center.y() - radius.y());
+            return minY == null ? bottom : Math.max(bottom, minY);
+        }
+
+        public int highestY() {
+            int top = (int) Math.ceil(center.y() + radius.y());
+            return maxY == null ? top : Math.min(top, maxY);
         }
 
         @Override

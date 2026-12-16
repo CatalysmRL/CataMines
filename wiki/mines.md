@@ -85,7 +85,7 @@ also has a `world`.
 |---|---|
 | `cuboid` | `min`, `max` |
 | `poly2d` | `points: [[x, z], ...]`, `min-y`, `max-y` |
-| `ellipsoid` | `center`, `radius: [rx, ry, rz]` (a sphere has equal radii) |
+| `ellipsoid` | `center`, `radius: [rx, ry, rz]` (a sphere has equal radii), optional `min-y`, `max-y` (see [Domes](#domes-and-bowls)) |
 | `cylinder` | `center`, `radius: [rx, rz]`, `min-y`, `max-y` |
 | `convex` | `points: [[x, y, z], ...]` |
 | `schematic` | `file` (in `plugins/CataMines/schematics/`), `origin`, optional `rotate: 0/90/180/270` |
@@ -93,6 +93,28 @@ also has a `world`.
 Add regions with `/cm region add <mine> <name> [clipboard|schematic]` (your selection, or a
 [schematic](#schematics)), move one to your selection with `/cm redefine <mine:region>` and remove one with
 `/cm region remove <mine:region>`. The **Regions** menu does the same.
+
+### Domes and bowls
+
+A sphere region can be cut, so only its top or bottom part is the mine: a dome on the ground, or a bowl dug into
+it.
+
+1. Select a sphere with WorldEdit: `//sel sphere`, left click the middle (on the ground), right click a block as far
+   out as the dome should go.
+2. Create the mine (`/cm create dome`) or add the region to one.
+3. Stand on the ground and run `/cm region cut dome below here`. Or shift right click the region in the **Regions**
+   menu.
+
+`below` keeps that height and up, `above` that height and down (for a bowl, `above here` keeps the block you stand on
+and below). Instead of `here`, give a height: `/cm region cut dome below 64`. In the mine file it's `min-y` and
+`max-y`:
+
+```yaml
+regions:
+  dome: { type: ellipsoid, world: world, center: [0, 64, 0], radius: [10, 10, 10], min-y: 64 }
+```
+
+The cut stays when you move the sphere with `/cm redefine`. `/cm region cut dome none` makes it whole again.
 
 ### Schematics
 

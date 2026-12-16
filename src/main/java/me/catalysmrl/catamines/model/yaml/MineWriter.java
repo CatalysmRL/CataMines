@@ -147,6 +147,10 @@ public final class MineWriter {
             case RegionDefinition.Ellipsoid e -> {
                 map.put("center", vec(e.center()));
                 map.put("radius", new Inline(List.of(number(e.radius().x()), number(e.radius().y()), number(e.radius().z()))));
+                if (e.minY() != null)
+                    map.put("min-y", e.minY());
+                if (e.maxY() != null)
+                    map.put("max-y", e.maxY());
             }
             case RegionDefinition.Cylinder c -> {
                 map.put("center", vec(c.center()));

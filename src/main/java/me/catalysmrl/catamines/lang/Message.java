@@ -172,6 +172,10 @@ public final class Message {
     public static final Message REGION_EXISTS = of("command.region.exists", "mine", "region");
     public static final Message REGION_LAST = of("command.region.last", "mine");
     public static final Message REGION_IN_USE = of("command.region.in-use", "region", "variants");
+    public static final Message REGION_CUT = of("command.region.cut", "mine", "region", "from", "to");
+    public static final Message REGION_UNCUT = of("command.region.uncut", "mine", "region");
+    public static final Message REGION_CUT_NOT_SPHERE = of("command.region.cut-not-sphere");
+    public static final Message REGION_CUT_EVERYTHING = of("command.region.cut-everything", "region", "from", "to");
     public static final Message REGION_DESCRIPTION = of("command.region.description");
     public static final Message REGION_USAGE = of("command.region.usage");
     public static final Message PATTERN_SUCCESS = of("command.pattern.success", "target", "pattern");
@@ -250,6 +254,8 @@ public final class Message {
     public static final Message GUI_TITLE_REGIONS = of("gui.regions.title", "mine");
     public static final Message GUI_TITLE_REGIONS_EDIT = of("gui.regions.title-edit", "mine");
     public static final Message GUI_PROMPT_REGION_NAME = of("gui.input.region-name");
+    public static final Message GUI_REGION_CUT = of("gui.regions.cut", "from", "to");
+    public static final Message GUI_REGION_WHOLE = of("gui.regions.whole");
     public static final Message GUI_PROMPT_PATTERN = of("gui.input.pattern");
     public static final Message GUI_TITLE_STEP_TYPE = of("gui.step-type.title", "region");
     public static final Message GUI_SELECT_NEW_REGION = of("gui.regions.select-new", "region", "confirm", "clipboard", "back");

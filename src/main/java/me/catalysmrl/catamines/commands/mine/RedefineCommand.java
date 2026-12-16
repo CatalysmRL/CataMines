@@ -47,6 +47,13 @@ public class RedefineCommand extends SubCommand {
                             } catch (IncompleteRegionException e) {
                                 throw fail(sender, Message.CREATE_INCOMPLETE_REGION);
                             }
+                            // A cut sphere stays cut, moved up or down with it
+                            if (current instanceof RegionDefinition.Ellipsoid old && old.cut()
+                                    && redefined instanceof RegionDefinition.Ellipsoid sphere) {
+                                int dy = sphere.center().y() - old.center().y();
+                                redefined = sphere.withCut(old.minY() == null ? null : old.minY() + dy,
+                                        old.maxY() == null ? null : old.maxY() + dy);
+                            }
                         }
                         Message.REDEFINE_SUCCESS.send(sender, mine.name() + ":" + regionName);
                         return definition.withRegion(regionName, redefined);

@@ -214,8 +214,12 @@ command:
     exists: "<prefix> <gold><mine> <red>already has a region <gold><region><red>."
     last: "<prefix> <red>The last region of <gold><mine> <red>can't be removed."
     in-use: "<prefix> <red>Region <gold><region> <red>is still used by: <gray><variants>"
-    description: "Adds or removes a region of a mine."
-    usage: "/cm region add \\<mine> \\<name> [clipboard|schematic] | remove \\<mine:region>"
+    cut: "<prefix> <gray>Region <aqua><region> <gray>of <aqua><mine> <gray>now goes from y <aqua><from> <gray>to <aqua><to><gray>."
+    uncut: "<prefix> <gray>Region <aqua><region> <gray>of <aqua><mine> <gray>is whole again."
+    cut-not-sphere: "<prefix> <red>Only sphere regions can be cut. <gray>For other shapes, select the height you want and use /cm redefine."
+    cut-everything: "<prefix> <red>That would cut away all of <gold><region><red>: it goes from y <from> to <to>."
+    description: "Adds, removes or cuts regions of a mine."
+    usage: "/cm region add \\<mine> \\<name> [clipboard|schematic] | remove \\<mine:region> | cut \\<mine:region> below|above \\<y|here> | cut \\<mine:region> none"
 
   pattern:
     success: "<prefix> <gold><target> <gray>now fills with <aqua><pattern><gray>."
@@ -734,6 +738,19 @@ gui:
         - ""
         - "<yellow>Click <gray>to move it to a new WorldEdit selection"
         - "<yellow><key:key.drop> <gray>to remove it (only if no step uses it)"
+    sphere:
+      name: "<aqua><region>"
+      lore:
+        - "<gray>Sphere in <world>: <white><cut>"
+        - "<gray>Used by: <white><used-by>"
+        - ""
+        - "<yellow>Click <gray>to move it to a new WorldEdit selection"
+        - "<yellow>Shift right click <gray>to cut off everything below"
+        - "<gray>your feet (a dome on the ground), or to"
+        - "<gray>make it whole again"
+        - "<yellow><key:key.drop> <gray>to remove it (only if no step uses it)"
+    cut: "cut to y <from> - <to>"
+    whole: "whole"
     schematic:
       name: "<aqua><region>"
       lore:

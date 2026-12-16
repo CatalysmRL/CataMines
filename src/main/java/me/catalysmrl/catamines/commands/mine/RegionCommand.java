@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.commands.mine;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -23,6 +24,7 @@ import java.util.List;
 /**
  * {@code /cm region add <mine> <name> [schematic]}: a new region from your WorldEdit selection (or a schematic placed
  * where you stand). {@code /cm region remove <mine:region>}: removes a region no step uses.
+ * {@code /cm region cut <mine:region> below|above <y|here>}: cuts a sphere region, like a dome on the ground.
  */
 public class RegionCommand extends SubCommand {
 
@@ -41,7 +43,52 @@ public class RegionCommand extends SubCommand {
                                             return builder.buildFuture();
                                         })
                                         .executes(ctx -> add(ctx, StringArgumentType.getString(ctx, "schematic")))))))
-                .then(Commands.literal("remove").then(target(MineTargetArgument.Kind.REGION).executes(this::remove)));
+                .then(Commands.literal("remove").then(target(MineTargetArgument.Kind.REGION).executes(this::remove)))
+                .then(Commands.literal("cut").then(target(MineTargetArgument.Kind.REGION)
+                        .then(Commands.literal("none").executes(ctx -> cut(ctx, null, 0)))
+                        .then(side("below"))
+                        .then(side("above"))));
+    }
+
+    /**
+     * {@code below <y>} keeps y and up, {@code above <y>} keeps y and down. {@code here}: from the player's feet up,
+     * or from the block they stand on down.
+     */
+    private LiteralArgumentBuilder<CommandSourceStack> side(String side) {
+        boolean below = side.equals("below");
+        return Commands.literal(side)
+                .then(Commands.literal("here").executes(ctx -> {
+                    int feet = player(ctx).getLocation().getBlockY();
+                    return cut(ctx, side, below ? feet : feet - 1);
+                }))
+                .then(argument("y", IntegerArgumentType.integer(-2048, 4096))
+                        .executes(ctx -> cut(ctx, side, IntegerArgumentType.getInteger(ctx, "y"))));
+    }
+
+    /** Cuts a sphere region: {@code side} null removes the cut. */
+    private int cut(CommandContext<CommandSourceStack> ctx, @Nullable String side, int y) throws CommandSyntaxException {
+        return forEachTarget(ctx, (sender, mine, target) -> {
+            MineDefinition definition = mine.definition();
+            String name = target.second() != null ? target.second() : definition.regions().keySet().iterator().next();
+            RegionDefinition region = definition.regions().get(name);
+            if (region == null)
+                throw fail(sender, Message.INVALID_TARGET, target.raw());
+            if (!(region instanceof RegionDefinition.Ellipsoid sphere))
+                throw fail(sender, Message.REGION_CUT_NOT_SPHERE);
+            RegionDefinition.Ellipsoid cut = side == null ? sphere.withCut(null, null)
+                    : side.equals("below") ? sphere.withCut(y, sphere.maxY()) : sphere.withCut(sphere.minY(), y);
+            if (cut.lowestY() > cut.highestY()) {
+                RegionDefinition.Ellipsoid whole = sphere.withCut(null, null);
+                throw fail(sender, Message.REGION_CUT_EVERYTHING, name, String.valueOf(whole.lowestY()),
+                        String.valueOf(whole.highestY()));
+            }
+            if (cut.cut())
+                Message.REGION_CUT.send(sender, mine.name(), name, String.valueOf(cut.lowestY()),
+                        String.valueOf(cut.highestY()));
+            else
+                Message.REGION_UNCUT.send(sender, mine.name(), name);
+            return definition.withRegion(name, cut);
+        });
     }
 
     private int add(CommandContext<CommandSourceStack> ctx, @Nullable String schematic) throws CommandSyntaxException {

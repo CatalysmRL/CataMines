@@ -420,11 +420,23 @@ public final class MineReader {
                         : new RegionDefinition.Poly2d(world, points, minY, maxY);
             }
             case "ellipsoid" -> {
-                checkKeys(map, path, Set.of("type", "world", "center", "radius"), false);
+                checkKeys(map, path, Set.of("type", "world", "center", "radius", "min-y", "max-y"), false);
                 Vec3 center = vec3(map, "center", path);
                 List<Double> r = numbers(map, "radius", path, 3);
-                yield center == null || r == null ? null
-                        : new RegionDefinition.Ellipsoid(world, center, new Radius3(r.get(0), r.get(1), r.get(2)));
+                // Optional: cut off below min-y / above max-y
+                Integer minY = map.containsKey("min-y") ? integer(map, "min-y", path, null) : null;
+                Integer maxY = map.containsKey("max-y") ? integer(map, "max-y", path, null) : null;
+                if (center == null || r == null || (map.containsKey("min-y") && minY == null)
+                        || (map.containsKey("max-y") && maxY == null))
+                    yield null;
+                RegionDefinition.Ellipsoid ellipsoid = new RegionDefinition.Ellipsoid(world, center,
+                        new Radius3(r.get(0), r.get(1), r.get(2)), minY, maxY);
+                if (minY != null && maxY != null && minY > maxY)
+                    problem(path + ".min-y", "is above max-y");
+                else if (ellipsoid.lowestY() > ellipsoid.highestY())
+                    problem(path, "min-y/max-y cut away the whole ellipsoid (it goes from y "
+                            + (int) Math.floor(center.y() - r.get(1)) + " to " + (int) Math.ceil(center.y() + r.get(1)) + ")");
+                yield ellipsoid;
             }
             case "cylinder" -> {
                 checkKeys(map, path, Set.of("type", "world", "center", "radius", "min-y", "max-y"), false);

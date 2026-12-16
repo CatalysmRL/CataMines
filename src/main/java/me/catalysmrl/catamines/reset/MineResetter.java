@@ -3,6 +3,7 @@ package me.catalysmrl.catamines.reset;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.rules.RuleRegistry;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
+import me.catalysmrl.catamines.worldedit.CutRegion;
 
 import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.WorldEdit;
@@ -520,6 +521,12 @@ public final class MineResetter {
                     paste(session, region);
                 } else if (step.pattern() != null && region.shape() != null) {
                     fillShape(session, step, region.shape());
+                } else if (step.pattern() != null && region.region() instanceof CutRegion cut) {
+                    // Through a mask: FAWE only knows its own region types
+                    Mask mask = new RegionMask(cut);
+                    if (step.refill() == Step.Refill.AIR)
+                        mask = new MaskIntersection(mask, Masks.negate(new ExistingBlockMask(session)));
+                    session.replaceBlocks(cut.getBoundingBox(), mask, step.pattern());
                 } else if (step.pattern() != null && step.refill() == Step.Refill.AIR) {
                     // Only refill mined-out spots, keep blocks that are still there
                     session.replaceBlocks(region.region(), Masks.negate(new ExistingBlockMask(session)),

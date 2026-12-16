@@ -80,6 +80,7 @@ public class InfoCommand extends SubCommand {
         return switch (region) {
             case RegionDefinition.Cuboid c -> "cuboid " + (Math.abs(c.max().x() - c.min().x()) + 1) + "x"
                     + (Math.abs(c.max().y() - c.min().y()) + 1) + "x" + (Math.abs(c.max().z() - c.min().z()) + 1);
+            case RegionDefinition.Ellipsoid e when e.cut() -> "ellipsoid, cut to y " + e.lowestY() + " to " + e.highestY();
             case RegionDefinition.Schematic s -> "schematic " + s.file();
             default -> region.type();
         };

@@ -87,7 +87,7 @@ Any WorldEdit selection type, plus schematics. Coordinates are `[x, y, z]` (or `
 |---|---|
 | `cuboid` | `min`, `max` |
 | `poly2d` | `points: [[x, z], ...]`, `min-y`, `max-y` |
-| `ellipsoid` | `center`, `radius: [rx, ry, rz]` (a sphere is an ellipsoid with equal radii) |
+| `ellipsoid` | `center`, `radius: [rx, ry, rz]` (a sphere is an ellipsoid with equal radii); optional `min-y`, `max-y` cut it: only the layers from `min-y` to `max-y` (both included) belong to it, like a dome on the ground. Set with `/cm region cut <mine:region> below\|above <y\|here>` or `none` |
 | `cylinder` | `center`, `radius: [rx, rz]`, `min-y`, `max-y` |
 | `convex` | `points: [[x, y, z], ...]` |
 | `schematic` | `file` (in `plugins/CataMines/schematics/`), `origin`, optional `rotate: 0/90/180/270` |

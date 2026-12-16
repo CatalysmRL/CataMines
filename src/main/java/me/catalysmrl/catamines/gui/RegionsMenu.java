@@ -82,6 +82,10 @@ public final class RegionsMenu extends PagedMenu<String> {
         if (region instanceof RegionDefinition.Schematic schematic)
             return Icons.item(Material.STRUCTURE_BLOCK, Icons.REGION_SCHEMATIC, player, name, schematic.file(),
                     region.world(), usedBy, schematic.rotate());
+        if (region instanceof RegionDefinition.Ellipsoid sphere)
+            return Icons.item(Material.SLIME_BALL, Icons.REGION_SPHERE, player, name, region.world(), usedBy,
+                    sphere.cut() ? Message.GUI_REGION_CUT.component(player, String.valueOf(sphere.lowestY()),
+                            String.valueOf(sphere.highestY())) : Message.GUI_REGION_WHOLE.component(player));
         return Icons.item(Material.MAP, Icons.REGION_EDIT, player, name, region.type(), region.world(), usedBy);
     }
 
@@ -97,6 +101,13 @@ public final class RegionsMenu extends PagedMenu<String> {
                     else if (allowed("redefine", mine))
                         waitForSelection(schematic ? Message.GUI_SELECT_MOVE_SCHEMATIC : Message.GUI_SELECT_REDEFINE,
                                 name, "redefine " + mine + ":" + name);
+                }
+                case SHIFT_RIGHT -> {
+                    // Spheres: cut at the player's feet, or make whole again
+                    if (definition().map(d -> d.regions().get(name)).orElse(null) instanceof RegionDefinition.Ellipsoid sphere) {
+                        command("region", mine, "region cut " + mine + ":" + name + (sphere.cut() ? " none" : " below here"));
+                        refresh();
+                    }
                 }
                 case DROP, CONTROL_DROP -> {
                     command("region", mine, "region remove " + mine + ":" + name);

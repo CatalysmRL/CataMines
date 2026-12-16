@@ -69,6 +69,7 @@ public final class Icons {
     public static final Icon STEP_TYPE_SCHEMATIC = of("gui.step-type.schematic");
     public static final Icon REGION = of("gui.regions.region", "region", "type", "world");
     public static final Icon REGION_EDIT = of("gui.regions.edit", "region", "type", "world", "used-by");
+    public static final Icon REGION_SPHERE = of("gui.regions.sphere", "region", "world", "used-by", "cut");
     public static final Icon REGION_SCHEMATIC = of("gui.regions.schematic", "region", "file", "world", "used-by",
             "rotate");
     public static final Icon REGION_ADD = of("gui.regions.add");

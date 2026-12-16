@@ -343,4 +343,28 @@ class MineReaderTest {
                       - { fill: cube, blocks: [ { block: stone, weight: 1, xp: 6-2 } ] }
                 """)), "variants.v.steps[0].blocks[0].xp: the range 6-2 goes down");
     }
+
+    @Test
+    void readsAndWritesCutSpheres() throws Exception {
+        MineDefinition mine = MineReader.read("""
+                format-version: 1
+                regions:
+                  dome: { type: ellipsoid, world: w, center: [0, 64, 0], radius: [10, 10, 10], min-y: 64 }
+                variants: { v: { steps: [] } }
+                """, "test");
+        RegionDefinition.Ellipsoid dome = (RegionDefinition.Ellipsoid) mine.regions().get("dome");
+        assertEquals(64, dome.minY());
+        assertNull(dome.maxY());
+        assertEquals(64, dome.lowestY());
+        assertEquals(74, dome.highestY());
+        assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
+        assertFalse(MineWriter.write(mine.withRegion("dome", dome.withCut(null, null))).contains("min-y"));
+
+        assertProblem(problems("""
+                format-version: 1
+                regions:
+                  dome: { type: ellipsoid, world: w, center: [0, 64, 0], radius: [10, 10, 10], min-y: 80 }
+                variants: { v: { steps: [] } }
+                """), "regions.dome: min-y/max-y cut away the whole ellipsoid");
+    }
 }
