@@ -180,4 +180,19 @@ class MineRegistryTest {
         assertEquals(0.0, state.remainingPercent());
         assertEquals(100.0, new MineState().remainingPercent());
     }
+
+    @Test
+    void listsTheNewestMineFirst() throws Exception {
+        registry.create(definition("first")).state().setCreated(1_000);
+        registry.create(definition("third")).state().setCreated(3_000);
+        registry.create(definition("second")).state().setCreated(2_000);
+        assertEquals(List.of("third", "second", "first"), registry.newestFirst());
+        assertTrue(registry.get("first").orElseThrow().state().created() > 0);
+
+        // The time is kept in the state file
+        registry.saveAllStates();
+        MineRegistry fresh = new MineRegistry(mines, data, Logger.getLogger("test"));
+        fresh.loadAll();
+        assertEquals(List.of("third", "second", "first"), fresh.newestFirst());
+    }
 }

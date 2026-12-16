@@ -19,6 +19,7 @@ public final class MineState {
     private final Map<String, Integer> cycles = new HashMap<>();
     private ResetPlan lastPlan = ResetPlan.EMPTY;
     private long lastReset;
+    private long created;
     private long totalBlocks;
     private long remainingBlocks;
 
@@ -33,6 +34,15 @@ public final class MineState {
 
     public synchronized ResetPlan lastPlan() {
         return lastPlan;
+    }
+
+    /** Epoch millis of when the mine was created, 0 if not known. */
+    public synchronized long created() {
+        return created;
+    }
+
+    public synchronized void setCreated(long created) {
+        this.created = created;
     }
 
     /** Epoch millis of the last reset, 0 if never. */

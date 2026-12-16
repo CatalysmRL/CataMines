@@ -9,7 +9,7 @@ takes.
 |---|---|
 | `/cm help` | Lists the commands. |
 | `/cm gui [mine]` | Opens the menus (`/cm menu`). Without a mine, you're back in the menu you had open last, so you can edit something, try it out and carry on where you were. |
-| `/cm list` | Lists all mines. |
+| `/cm list` | Lists all mines, the newest first (the menu too). |
 | `/cm stats [player]` | Shows how many blocks you or a player mined, in total and per mine. |
 | `/cm top [mine]` | Lists the 10 players who mined the most blocks, everywhere or in one mine. |
 | `/cm info <mine>` | Shows a mine's regions, variants, reset conditions, blocks left and problems. |

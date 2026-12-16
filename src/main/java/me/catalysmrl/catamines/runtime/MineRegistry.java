@@ -156,6 +156,8 @@ public final class MineRegistry {
                 Path stateFile = stateFile(name);
                 if (Files.exists(stateFile))
                     MineStateIO.read(Files.readString(stateFile, StandardCharsets.UTF_8), state);
+                if (state.created() == 0) // mines from before this was kept: when their file was made
+                    state.setCreated(fileCreated(file));
                 mines.put(name, new Mine(definition, state));
             }
             return true;
@@ -214,6 +216,29 @@ public final class MineRegistry {
         return names;
     }
 
+    /** Names of mine files like {@link #fileNames()}, the newest mine first. */
+    public List<String> newestFirst() {
+        Map<String, Long> created = new java.util.HashMap<>();
+        for (String name : fileNames()) {
+            Mine mine = mines.get(name);
+            created.put(name, mine != null && mine.state().created() > 0 ? mine.state().created()
+                    : fileCreated(mineFile(name)));
+        }
+        List<String> names = new ArrayList<>(created.keySet());
+        names.sort(java.util.Comparator.<String>comparingLong(created::get).reversed()
+                .thenComparing(String.CASE_INSENSITIVE_ORDER));
+        return names;
+    }
+
+    private static long fileCreated(Path file) {
+        try {
+            return Files.readAttributes(file, java.nio.file.attribute.BasicFileAttributes.class).creationTime()
+                    .toMillis();
+        } catch (IOException e) {
+            return 0;
+        }
+    }
+
     public Collection<Mine> all() {
         return Collections.unmodifiableCollection(mines.values());
     }
@@ -239,6 +264,8 @@ public final class MineRegistry {
         writeDefinition(definition);
         Mine mine = new Mine(definition, new MineState());
         mines.put(definition.name(), mine);
+        mine.state().setCreated(System.currentTimeMillis());
+        saveState(mine);
         return mine;
     }
 

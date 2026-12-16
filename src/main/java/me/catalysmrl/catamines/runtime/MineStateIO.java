@@ -24,6 +24,8 @@ final class MineStateIO {
     static String write(MineState state) {
         Map<String, Object> map = new LinkedHashMap<>();
         synchronized (state) {
+            if (state.created() > 0)
+                map.put("created", state.created());
             map.put("last-reset", state.lastReset());
             map.put("total-blocks", state.totalBlocks());
             map.put("remaining-blocks", state.remainingBlocks());
@@ -97,6 +99,7 @@ final class MineStateIO {
         }
         state.load(cycles, new ResetPlan(steps), number(map.get("last-reset")), number(map.get("total-blocks")),
                 number(map.get("remaining-blocks")), placed);
+        state.setCreated(number(map.get("created")));
     }
 
     private static long number(Object value) {

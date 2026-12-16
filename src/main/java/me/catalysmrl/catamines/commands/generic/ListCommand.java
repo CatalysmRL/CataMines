@@ -25,7 +25,7 @@ public class ListCommand extends SubCommand {
             if (registry().fileNames().isEmpty())
                 throw fail(sender, Message.NO_MINES);
             Message.LIST_HEADER.send(sender);
-            for (String name : registry().fileNames()) {
+            for (String name : registry().newestFirst()) {
                 Mine mine = registry().get(name).orElse(null);
                 if (mine == null) {
                     Message.LIST_ENTRY_BROKEN.send(sender, name);

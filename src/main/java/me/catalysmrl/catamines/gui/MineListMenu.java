@@ -30,7 +30,7 @@ public final class MineListMenu extends PagedMenu<String> {
 
     @Override
     protected List<String> entries() {
-        return plugin.getMineRegistry().fileNames();
+        return plugin.getMineRegistry().newestFirst();
     }
 
     @Override
