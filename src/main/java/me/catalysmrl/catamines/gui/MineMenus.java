@@ -70,6 +70,10 @@ final class MineMenus {
 
     /** The item for a block string, like {@link #material}, with the skin if it's a player head. */
     static ItemStack item(String block) {
+        if (me.catalysmrl.catamines.worldedit.BaseBlockParser.isPluginBlock(block)) {
+            ItemStack item = me.catalysmrl.catamines.items.ItemHooks.blockItem(block);
+            return item != null ? item : new ItemStack(Material.STONE);
+        }
         Material material = material(block);
         if (material != Material.PLAYER_HEAD)
             return new ItemStack(material);
@@ -138,8 +142,15 @@ final class MineMenus {
         return block.split("[\\[{|]", 2)[0].trim().toLowerCase(Locale.ROOT).replace("minecraft:", "").equals("stone");
     }
 
-    /** The item for a block string like {@code oak_log[axis=y]} or {@code player_head{...}}, else stone. */
+    /**
+     * The item for a block string like {@code oak_log[axis=y]} or {@code player_head{...}} (a block of another
+     * plugin: the material of its item), else stone.
+     */
     static Material material(String block) {
+        if (me.catalysmrl.catamines.worldedit.BaseBlockParser.isPluginBlock(block)) {
+            ItemStack item = me.catalysmrl.catamines.items.ItemHooks.blockItem(block);
+            return item != null ? item.getType() : Material.STONE;
+        }
         String id = block.split("[\\[{|]", 2)[0].trim().toLowerCase(Locale.ROOT);
         Material material = Material.matchMaterial(id);
         if (material != null && material.isBlock() && !material.isItem() && !material.isAir())

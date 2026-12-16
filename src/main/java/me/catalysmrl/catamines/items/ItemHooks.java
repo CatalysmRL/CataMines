@@ -7,6 +7,8 @@ import me.catalysmrl.catamines.items.hooks.MMOItemsHook;
 import me.catalysmrl.catamines.items.hooks.NexoHook;
 import me.catalysmrl.catamines.items.hooks.OraxenHook;
 import org.bukkit.Bukkit;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -14,32 +16,36 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Level;
 
 /**
  * Items of other plugins by their own ids: {@code itemsadder:namespace:id}, {@code oraxen:id}, {@code nexo:id} and
- * {@code mmoitems:TYPE:ID}. Each plugin's {@link ItemHook} is only created while that plugin is enabled, so its
+ * {@code mmoitems:TYPE:ID}, and their blocks ({@code oraxen:ruby_ore}, {@code mmoitems:N}). Each plugin's {@link ItemHook} is only created while that plugin is enabled, so its
  * classes are never loaded without it. Main thread only.
  */
 public final class ItemHooks {
 
     public enum Hook {
-        ITEMSADDER("itemsadder", "ItemsAdder", "itemsadder:namespace:id"),
-        ORAXEN("oraxen", "Oraxen", "oraxen:id"),
-        NEXO("nexo", "Nexo", "nexo:id"),
-        MMOITEMS("mmoitems", "MMOItems", "mmoitems:TYPE:ID");
+        ITEMSADDER("itemsadder", "ItemsAdder", "itemsadder:namespace:id", "itemsadder:namespace:id"),
+        ORAXEN("oraxen", "Oraxen", "oraxen:id", "oraxen:id"),
+        NEXO("nexo", "Nexo", "nexo:id", "nexo:id"),
+        MMOITEMS("mmoitems", "MMOItems", "mmoitems:TYPE:ID", "mmoitems:N");
 
         private final String prefix;
         private final String plugin;
         private final String example;
+        private final String blockExample;
 
-        Hook(String prefix, String plugin, String example) {
+        Hook(String prefix, String plugin, String example, String blockExample) {
             this.prefix = prefix;
             this.plugin = plugin;
             this.example = example;
+            this.blockExample = blockExample;
         }
 
         public String pluginName() {
@@ -63,6 +69,7 @@ public final class ItemHooks {
 
     private static final Map<Hook, ItemHook> HOOKS = new EnumMap<>(Hook.class);
     private static boolean warned;
+    private static volatile List<String> blockIds = List.of();
 
     private ItemHooks() {
     }
@@ -143,6 +150,110 @@ public final class ItemHooks {
         return id.equalsIgnoreCase(want) || (hook == Hook.ITEMSADDER && want.indexOf(':') < 0
                 && id.substring(id.indexOf(':') + 1).equalsIgnoreCase(want));
     }
+
+    /**
+     * The vanilla block state a plugin block ({@code oraxen:ruby_ore}) is placed as, like
+     * {@code minecraft:note_block[instrument=basedrum,note=3,powered=false]}; null if {@code input} isn't one.
+     *
+     * @throws IllegalArgumentException if the plugin isn't there or doesn't have the block
+     */
+    public static @Nullable String blockState(String input) {
+        Hook hook = hookOf(input);
+        if (hook == null)
+            return null;
+        String id = id(input);
+        if (id.isEmpty() || id.matches(".*[\\[\\]{}|\\s].*"))
+            throw new IllegalArgumentException("write it like " + hook.blockExample);
+        ItemHook blocks = hook(hook);
+        if (blocks == null)
+            throw new IllegalArgumentException(hook.plugin + " isn't installed");
+        BlockData data;
+        try {
+            data = blocks.block(id);
+        } catch (RuntimeException | LinkageError e) {
+            warnOnce(hook, e);
+            throw new IllegalArgumentException("couldn't get it from " + hook.plugin + " (see the console)");
+        }
+        if (data == null)
+            throw new IllegalArgumentException("no " + hook.plugin + " block '" + id + "'" + (hook == Hook.MMOITEMS
+                    ? "" : " (if " + hook.plugin + " is still loading its items, the mine starts once it's done)"));
+        return data.getAsString();
+    }
+
+    /** The item of a plugin block ({@code oraxen:ruby_ore}) for menus, or null. */
+    public static @Nullable ItemStack blockItem(String input) {
+        Hook hook = hookOf(input);
+        ItemHook blocks = hook == null ? null : hook(hook);
+        if (blocks == null)
+            return null;
+        try {
+            ItemStack item = blocks.blockItem(id(input));
+            return item == null || item.getType().isAir() ? null : item.clone();
+        } catch (RuntimeException | LinkageError e) {
+            warnOnce(hook, e);
+            return null;
+        }
+    }
+
+    /** The id of the plugin block in the world at {@code block}, like {@code oraxen:ruby_ore}; null for others. */
+    public static @Nullable String blockIdAt(Block block) {
+        for (Hook hook : Hook.values()) {
+            ItemHook blocks = hook(hook);
+            if (blocks == null)
+                continue;
+            try {
+                String id = blocks.blockIdAt(block);
+                if (id != null)
+                    return hook.prefix + ":" + id;
+            } catch (RuntimeException | LinkageError e) {
+                warnOnce(hook, e);
+            }
+        }
+        return null;
+    }
+
+    /** The id of the plugin block this item places, like {@code oraxen:ruby_ore}; null for other items. */
+    public static @Nullable String blockIdOf(@Nullable ItemStack item) {
+        if (item == null || item.getType().isAir())
+            return null;
+        for (Hook hook : Hook.values()) {
+            ItemHook blocks = hook(hook);
+            if (blocks == null)
+                continue;
+            try {
+                String id = blocks.blockIdOf(item);
+                if (id != null)
+                    return hook.prefix + ":" + id;
+            } catch (RuntimeException | LinkageError e) {
+                warnOnce(hook, e);
+            }
+        }
+        return null;
+    }
+
+    /** The ids of all plugin blocks ({@code oraxen:ruby_ore}), as of the last {@link #refreshBlockIds}. Any thread. */
+    public static List<String> blockIds() {
+        return blockIds;
+    }
+
+    /** Reads the ids of all plugin blocks again (once the plugins loaded their items). */
+    public static void refreshBlockIds() {
+        List<String> ids = new ArrayList<>();
+        for (Hook hook : Hook.values()) {
+            ItemHook blocks = hook(hook);
+            if (blocks == null)
+                continue;
+            try {
+                for (String id : blocks.blockIds())
+                    ids.add(hook.prefix + ":" + id);
+            } catch (RuntimeException | LinkageError e) {
+                warnOnce(hook, e);
+            }
+        }
+        ids.sort(null);
+        blockIds = List.copyOf(ids);
+    }
+
 
     private static @Nullable String idOf(Hook hook, ItemStack item) {
         ItemHook items = hook(hook);

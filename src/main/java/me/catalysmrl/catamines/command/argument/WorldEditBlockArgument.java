@@ -78,7 +78,16 @@ public final class WorldEditBlockArgument implements CustomArgumentType<String, 
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        return getNativeType().listSuggestions(context, builder);
+        // The vanilla blocks, plus the blocks of other plugins (oraxen:ruby_ore) once something is typed
+        String typed = builder.getRemainingLowerCase();
+        List<String> plugin = typed.isEmpty() ? List.of() : me.catalysmrl.catamines.items.ItemHooks.blockIds().stream()
+                .filter(id -> id.toLowerCase(java.util.Locale.ROOT).startsWith(typed)).toList();
+        if (plugin.isEmpty())
+            return getNativeType().listSuggestions(context, builder);
+        SuggestionsBuilder own = builder.createOffset(builder.getStart());
+        plugin.forEach(own::suggest);
+        return getNativeType().listSuggestions(context, builder).thenApply(vanilla ->
+                Suggestions.merge(builder.getInput(), List.of(vanilla, own.build())));
     }
 
     @Override

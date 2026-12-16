@@ -169,6 +169,9 @@ public final class BlockListMenu extends PagedMenu<String> {
      */
     @Override
     protected boolean ownItemClicked(ItemStack item, ClickType type) {
+        String pluginBlock = me.catalysmrl.catamines.items.ItemHooks.blockIdOf(item);
+        if (pluginBlock != null)
+            return addBlock(pluginBlock);
         Material material = item.getType();
         if (!material.isBlock() || material.isAir()) {
             Message.GUI_NOT_A_BLOCK.send(player);

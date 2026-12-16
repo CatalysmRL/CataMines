@@ -114,7 +114,9 @@ clicking such an item in your inventory adds it by its id. `holding{item=nexo:ru
 whatever its damage or name.
 
 These plugins load their items a little after the server starts. Until then, mines that use them wait, and they start
-by themselves once the items are there. Their blocks work too, see
+by themselves once the items are there.
+
+Their blocks can be put in mines by id too, like `- block: "oraxen:ruby_ore"`, see
 [Custom blocks of other plugins](blocks.md#custom-blocks-of-other-plugins).
 
 ## For developers

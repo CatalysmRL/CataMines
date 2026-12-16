@@ -27,9 +27,13 @@ final class BlockSources {
 
     /**
      * The block the item places, with a head's skin, a chest's items and the like (see
-     * {@link BlockStrings#fromItem}). Just the block type if the item's data can't be read.
+     * {@link BlockStrings#fromItem}). Just the block type if the item's data can't be read. A block of another
+     * plugin by its id ({@code oraxen:ruby_ore}).
      */
     static String fromItem(ItemStack item) {
+        String pluginBlock = me.catalysmrl.catamines.items.ItemHooks.blockIdOf(item);
+        if (pluginBlock != null)
+            return pluginBlock;
         String id = item.getType().getKey().asMinimalString();
         try (DataInputStream in = new DataInputStream(new GZIPInputStream(
                 new ByteArrayInputStream(item.serializeAsBytes())))) {
@@ -39,9 +43,15 @@ final class BlockSources {
         }
     }
 
-    /** The block exactly as it is: its states (those that aren't the default) and its NBT. Main thread only. */
+    /**
+     * The block exactly as it is: its states (those that aren't the default) and its NBT. A block of another plugin
+     * by its id. Main thread only.
+     */
     @SuppressWarnings({ "unchecked", "rawtypes" })
     static String fromWorld(Block block) {
+        String pluginBlock = me.catalysmrl.catamines.items.ItemHooks.blockIdAt(block);
+        if (pluginBlock != null)
+            return pluginBlock;
         BaseBlock full = BukkitAdapter.adapt(block.getWorld()).getFullBlock(BukkitAdapter.asBlockVector(
                 block.getLocation()));
         BlockState state = full.toImmutableState();

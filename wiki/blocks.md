@@ -33,7 +33,7 @@ can tell them apart (see [below](#match-by)). Blocks with NBT need `catamines-ad
 
 | Key | Default | |
 |---|---|---|
-| `block` | required | Any block, with states and NBT like in WorldEdit: `oak_stairs[facing=north]`, `player_head{profile:{name:"Notch"}}`. |
+| `block` | required | Any block, with states and NBT like in WorldEdit: `oak_stairs[facing=north]`, `player_head{profile:{name:"Notch"}}`, or a [block of another plugin](#custom-blocks-of-other-plugins) like `oraxen:ruby_ore`. |
 | `weight` | required | How common it is compared to the other blocks of the list: `65` and `35` is 65% and 35%, and so is `13` and `7`. |
 | `drops` | vanilla | Custom drops, see [Drops and items](drops.md). |
 | `match-by` | `type` | Which broken blocks count as this one, see [below](#match-by). |
@@ -122,16 +122,31 @@ reported as a problem.
 
 ## Custom blocks of other plugins
 
-Blocks of ItemsAdder, Oraxen, Nexo and similar plugins are vanilla block states with their own texture (mostly note
-blocks, mushroom blocks or tripwire). Write the state the plugin uses (F3 shows it when you look at the block) and
-set `match-by: states`:
+Blocks of ItemsAdder, Oraxen, Nexo and MMOItems can be written by their id:
+
+| Plugin | Write |
+|---|---|
+| ItemsAdder | `itemsadder:namespace:id`, like `itemsadder:myblocks:ruby_ore` |
+| Oraxen | `oraxen:id`, like `oraxen:ruby_ore` |
+| Nexo | `nexo:id`, like `nexo:ruby_ore` |
+| MMOItems | `mmoitems:N`, the number of the custom block, like `mmoitems:5` |
 
 ```yaml
-- block: note_block[instrument=basedrum,note=5,powered=false]
-  match-by: states
+- block: "oraxen:ruby_ore"
   weight: 5
+  drops:
+    items:
+      - item: "oraxen:ruby"
+        chance: 10
 ```
 
-WorldEdit places it, the plugin gives it its texture and drops, and CataMines tells it apart for rules. Furniture
-(entities) can't be placed in a mine. For their items in drops and rules, see
+The mine places the block, the plugin gives it its texture, hardness and drops, and rules and drops of the entry work
+like for any other block. Tab completion in `/cm set` lists these blocks, and in the block list menu you can click the
+block's item in your inventory or look at a placed one to add it. Like their items, the mine waits until the plugin
+has loaded its blocks.
+
+These blocks are shown with vanilla block states (mostly note blocks, mushroom blocks or tripwire), so the same
+works for any plugin that does this: write the state it uses (F3 shows it when you look at the block) and set
+`match-by: states`, like `note_block[instrument=basedrum,note=5,powered=false]`. Plugin blocks that need more than a
+block state (like ItemsAdder's spawner-based blocks) and furniture (entities) can't be placed in a mine. For their items in drops and rules, see
 [ItemsAdder, Oraxen, Nexo and MMOItems](integrations.md#itemsadder-oraxen-nexo-and-mmoitems).

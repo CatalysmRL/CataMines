@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.worldedit;
 
+import me.catalysmrl.catamines.items.ItemHooks;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.extension.input.InputParseException;
 import com.sk89q.worldedit.extension.input.ParserContext;
@@ -29,8 +30,24 @@ public final class BaseBlockParser {
     private BaseBlockParser() {
     }
 
+    /**
+     * The vanilla block a block string stands for: a block of another plugin ({@code oraxen:ruby_ore}, see
+     * {@link ItemHooks#blockState}) as the block state it is placed as, anything else as it is.
+     *
+     * @throws IllegalArgumentException if it's a plugin block that isn't there
+     */
+    public static String resolve(String input) {
+        String state = ItemHooks.blockState(input);
+        return state != null ? state : input;
+    }
+
+    /** Whether a block string is a block of another plugin, like {@code oraxen:ruby_ore}. */
+    public static boolean isPluginBlock(String input) {
+        return ItemHooks.hookOf(input) != null;
+    }
+
     public static BaseBlock parse(String input) throws InputParseException, IllegalArgumentException {
-        String trimmed = input.trim();
+        String trimmed = resolve(input).trim();
         int split = findNbtOrExtra(trimmed);
 
         String blockPart = trimmed;

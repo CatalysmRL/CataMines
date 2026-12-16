@@ -41,21 +41,26 @@ public final class BlockMatcher {
     }
 
     public static BlockMatcher of(BlockEntry entry) throws InputParseException {
-        BaseBlock parsed = BaseBlockParser.parse(entry.block());
+        // Blocks of other plugins are vanilla block states, so they're always told apart by all their states
+        String block = BaseBlockParser.resolve(entry.block());
+        boolean byType = entry.matchBy() == BlockEntry.MatchBy.TYPE;
+        BlockEntry.MatchBy mode = byType && BaseBlockParser.isPluginBlock(entry.block()) ? BlockEntry.MatchBy.STATES
+                : entry.matchBy();
+        BaseBlock parsed = BaseBlockParser.parse(block);
         Map<String, String> states = new HashMap<>();
-        if (entry.matchBy() != BlockEntry.MatchBy.TYPE) {
+        if (mode != BlockEntry.MatchBy.TYPE) {
             // The written states, with the values as WorldEdit understood them
             Map<String, String> all = states(parsed.toImmutableState());
-            for (String name : BlockMatching.writtenStates(entry.block()).keySet()) {
+            for (String name : BlockMatching.writtenStates(block).keySet()) {
                 if (all.containsKey(name))
                     states.put(name, all.get(name));
             }
         }
         Map<String, Object> nbt = null;
-        if (entry.matchBy() == BlockEntry.MatchBy.NBT && parsed.getNbt() != null && plain(parsed.getNbt())
+        if (mode == BlockEntry.MatchBy.NBT && parsed.getNbt() != null && plain(parsed.getNbt())
                 instanceof Map<?, ?> map && !map.isEmpty())
             nbt = cast(map);
-        return new BlockMatcher(parsed.getBlockType().id(), entry.matchBy(), Map.copyOf(states), nbt);
+        return new BlockMatcher(parsed.getBlockType().id(), mode, Map.copyOf(states), nbt);
     }
 
     @SuppressWarnings("unchecked")

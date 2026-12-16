@@ -145,7 +145,7 @@ as `blocks:`.
 
 | Key | Type | | |
 |---|---|---|---|
-| `block` | block | required | WorldEdit block syntax incl. states and NBT: `oak_stairs[facing=north]`, `player_head{profile:{name:"Notch"}}`. |
+| `block` | block | required | WorldEdit block syntax incl. states and NBT: `oak_stairs[facing=north]`, `player_head{profile:{name:"Notch"}}`, or a plugin block by id (`oraxen:ruby_ore`, see below). |
 | `weight` | number > 0 | required | Relative weight within the step. |
 | `on-<trigger>` | rules | none | Only fire for this block **as placed by this step**. |
 | `drops` | list or section | none | Custom drops, see below. |
@@ -194,9 +194,11 @@ a plain `oak_stairs` with `match-by: states`, and a plain `note_block` entry cat
 `states` entries matched.
 
 Blocks of plugins like ItemsAdder, Oraxen or Nexo are vanilla block states with their own texture (mostly note
-blocks, mushroom blocks or tripwire). Write the state the plugin uses for the block (F3 shows it) and set
-`match-by: states`: WorldEdit places it, the plugin gives it its texture, hardness and drops, and CataMines tells
-the blocks apart for rules and drops. Furniture (entities) can't be placed in a mine.
+blocks, mushroom blocks or tripwire). They can be written by id: `itemsadder:namespace:id`, `oraxen:id`, `nexo:id`,
+`mmoitems:N` (`items/ItemHooks` resolves the id to the plugin's block state when the mine is compiled, and such an
+entry always matches by all states of it). For other plugins, write the state they use for the block (F3 shows it)
+and set `match-by: states`. WorldEdit places it, the plugin gives it its texture, hardness and drops, and CataMines
+tells the blocks apart for rules and drops. Furniture (entities) can't be placed in a mine.
 
 ```yaml
 blocks:

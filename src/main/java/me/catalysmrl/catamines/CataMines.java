@@ -139,8 +139,10 @@ public final class CataMines extends JavaPlugin {
             ruleLibrary.compileAll();
             resetter.warmUp(mineRegistry.all());
         });
+        me.catalysmrl.catamines.items.ItemHooks.refreshBlockIds();
         // ItemsAdder, Oraxen and Nexo load their items later: mines using them get another try then
         me.catalysmrl.catamines.items.ItemHooks.whenItemsLoad(this, () -> {
+            me.catalysmrl.catamines.items.ItemHooks.refreshBlockIds();
             resetter.clearCache();
             resetter.warmUp(mineRegistry.all());
         });
