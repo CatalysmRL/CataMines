@@ -165,8 +165,25 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
                 yield seconds == null ? null
                         : time(Long.parseLong(seconds), key.substring("warning.time".length()), target);
             }
-            default -> key.startsWith("var.") ? variable(key.substring(4), target) : extra.get(key);
+            case "mine.players-near" -> playersNear(10);
+            default -> key.startsWith("var.") ? variable(key.substring(4), target)
+                    : key.startsWith("mine.players-near-") ? playersNear(key.substring("mine.players-near-".length()))
+                    : extra.get(key);
         };
+    }
+
+    /** {@code <mine.players-near-20>}: players within that many blocks of the mine (inside counts too). */
+    private @Nullable String playersNear(String distance) {
+        try {
+            return playersNear(Math.clamp(Double.parseDouble(distance), 0, 1000));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private String playersNear(double distance) {
+        return String.valueOf(org.bukkit.Bukkit.getOnlinePlayers().stream()
+                .filter(p -> compiled.isNear(p.getLocation(), distance)).count());
     }
 
     /** {@code <var.scope.name>}: the value, or 0 if it isn't set. */

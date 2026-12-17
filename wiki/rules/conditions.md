@@ -28,6 +28,7 @@ An entry that doesn't start with a condition name is a comparison of [placeholde
 ```yaml
 if: [ "<var.mine.player.blocks> % 100 == 0" ]    # every 100th block
 if: [ "<mine.players> > 0" ]                     # someone is in the mine
+if: [ "<mine.players-near> > 0" ]                # someone is in or near the mine
 if: [ "<block.type> == diamond_ore" ]
 ```
 
@@ -66,6 +67,7 @@ break-requires: [ "tool{type=pickaxe, tier=iron}", "enchant{e=efficiency, min=3}
 | `food` (`hunger`) | `min`, `max`: 0 to 20 |
 | `level` (`xplevel`) | `min`, `max`: their experience level |
 | `haseffect` (`effect`) | `effect` (`e`): like `speed`; `level` (`l`): at least this level, default 1 |
+| `frozen` (`freezing`) | `min` (`m`): they are at least this frozen, in percent (default 100: fully frozen) |
 | `money` (`balance`) | `min`, `max`. Needs Vault and an economy plugin |
 
 `min` and `max` include the number itself; give one or both: `health{max=6}` is three hearts or less.
@@ -81,6 +83,7 @@ These check where the target is: a player's feet, or a [place](targeters.md#plac
 | `biome` | `b` (`biome`): like `plains` or `minecraft:desert`, datapack biomes as `ns:id` |
 | `daytime` | `t` (`time`): `day` or `night` |
 | `weather` | `w` (`weather`): `clear`, `rain` (also true in a thunderstorm) or `thunder` |
+| `nearblock` (`nearblocks`) | `b` (`block`): block types or block tags, several in quotes (`b="magma_block, #minecraft:campfires"`). True if the mine has at least `amount` (`a`, default 1) of them within `r` (`radius`) blocks, default 3, at most 16 |
 
 ### The mine and the block
 

@@ -72,6 +72,7 @@ At a player, sounds play only for them. At a [place](targeters.md#places), every
 | Action | Arguments |
 |---|---|
 | `potion` | `effect` (`e`, `type`): like `speed`, `haste`, `night_vision`; `duration` (`d`): ticks or a time, default 10s; `level` (`l`): default 1; `particles=false` hides them; `remove=true` takes the effect away |
+| `freeze` (`frost`) | Freezes them like powder snow: the frozen screen, shivering, and freeze damage once fully frozen. `amount` (`a`): how much more frozen, in ticks or a time (default 1s; fully frozen takes 7s; negative thaws). `slow`: how much slower they get the more frozen they are, in percent at full frost (100: they can't move at all). `damage`: extra damage each time once fully frozen, like `4` or a percent of their max health like `5%` (good against high health). `ramp`: added to the damage for each time they stay fully frozen, so it hurts more and more (`damage=5%, ramp=5%`: 5%, 10%, 15%, ...). Freeze damage goes through armor, but Protection and Resistance still lower it. As long as rules keep freezing them they stay frozen; after that they thaw by themselves |
 | `teleport` (`tp`) | `to=origin` (where it happened), `to=center` (the mine's middle), `to=out` (out of the mine), or `x`, `y`, `z` (`~` and `~5` are relative to the player), `world` (`w`), `yaw`, `pitch` |
 | `launch` (`velocity`) | `x`, `y`, `z`: added to their speed, -10 to 10; `forward` (`f`): where they look; `away`: away from the origin |
 | `heal` | `amount` (`a`): health points (2 = one heart); without it, full health |

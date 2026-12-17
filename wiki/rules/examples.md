@@ -258,6 +258,43 @@ on-timer:
 `@adjacent` in the rule are that block and its neighbours. Mined-out space stays empty: the infection only spreads
 through stone, so tunnels stop it. A faster or slower infection: change the chance or the timer.
 
+## Deadly cold
+
+Players near the mine slowly freeze, get slower and slower until they can't move, and freeze to death. Only
+players carrying a special item (saved with `/cm item save fire_core`) stay warm:
+
+```yaml
+on-timer:
+  - every: 1s
+    do:
+      - freeze{amount=10, slow=100, damage=5%, ramp=5%} @playersNearMine{d=10} ?!hasitem{i=@fire_core}
+      - actionbar{m="<red>You are freezing to death!"} @playersNearMine{d=10} ?frozen ?!hasitem{i=@fire_core}
+      - actionbar{m="<gold>Your fire core keeps you warm"} @playersNearMine{d=10} ?hasitem{i=@fire_core}
+```
+
+`amount=10` adds half a second of frost every second, so it takes 14 seconds to freeze fully. Then they lose 5% of
+their max health, 10% the next second, 15% after that and so on, so even players with lots of health don't last
+long. Once they leave, they thaw by themselves.
+
+## Hot spots
+
+Players near magma blocks in the mine take damage, more of it when they stand by lots of them. Players next to a
+beacon in the mine get a speed boost:
+
+```yaml
+on-timer:
+  - every: 1s
+    do:
+      - damage{amount=2} @playersNearMine ?nearblock{b=magma_block, r=3}
+      - damage{amount=4} @playersNearMine ?nearblock{b=magma_block, r=3, amount=5}
+      - actionbar{m="<gold>The heat is unbearable!"} @playersNearMine ?nearblock{b=magma_block, r=3}
+      - potion{effect=speed, duration=2s, level=2} @playersNearMine ?nearblock{b=beacon, r=4}
+```
+
+Each player is checked once, no matter how many magma blocks are around them. To run something for each block
+instead (and use the block as the origin, for particles), call a rule for each one with
+`rule{r=...} @blocksInMine{b=magma_block}` and use `@playersInRadius` in that rule.
+
 ## A message after every reset, for all mines
 
 In `config.yml`:

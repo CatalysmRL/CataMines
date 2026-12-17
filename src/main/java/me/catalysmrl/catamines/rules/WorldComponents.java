@@ -479,6 +479,51 @@ public final class WorldComponents {
     // ---- Conditions ----
 
     private static void registerConditions(RuleRegistry registry) {
+        // Blocks of these types of the mine around the target (or the trigger player)
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
+                Location origin = target != null ? target.location()
+                        : ctx.player() != null ? ctx.player().getLocation() : null;
+                if (origin == null)
+                    return false;
+                List<Predicate<Material>> types = blockTypes(ctx, args);
+                if (types.isEmpty())
+                    return false;
+                int radius = (int) Math.clamp(args.number(ctx, target, 3, RADIUS), 1, MAX_BLOCKS_RADIUS);
+                int wanted = (int) Math.max(1, args.number(ctx, target, 1, AMOUNT));
+                org.bukkit.World world = origin.getWorld();
+                int ox = origin.getBlockX(), oy = origin.getBlockY(), oz = origin.getBlockZ();
+                int found = 0;
+                for (int x = ox - radius; x <= ox + radius; x++) {
+                    for (int y = oy - radius; y <= oy + radius; y++) {
+                        for (int z = oz - radius; z <= oz + radius; z++) {
+                            int dx = x - ox, dy = y - oy, dz = z - oz;
+                            if (dx * dx + dy * dy + dz * dz > radius * radius
+                                    || !world.isChunkLoaded(x >> 4, z >> 4))
+                                continue;
+                            Material type = world.getType(x, y, z);
+                            if (type.isAir() || types.stream().noneMatch(t -> t.test(type)))
+                                continue;
+                            if (ctx.compiled().contains(new Location(world, x + 0.5, y + 0.5, z + 0.5))
+                                    && ++found >= wanted)
+                                return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("b", "block", "r", "radius", "amount", "a"));
+                args.require("b", "block");
+                requireBlockTypes(args);
+                args.requireNumber(1, MAX_BLOCKS_RADIUS, RADIUS);
+                args.requireNumber(1, 10000, AMOUNT);
+            }
+        }, "nearblock", "nearblocks");
+
         registry.registerCondition(placeCondition((ctx, args, at) -> PlayerComponents.anyOf(
                 args.text(ctx, null, "w", "world"), name -> name.equals(at.getWorld().getName())), args -> {
             args.allowOnly(Set.of("w", "world"));

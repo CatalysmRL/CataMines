@@ -217,6 +217,7 @@ public final class CataMines extends JavaPlugin {
         if (dropEffects != null)
             dropEffects.stop();
         me.catalysmrl.catamines.rules.WorldComponents.restoreBlocks();
+        me.catalysmrl.catamines.rules.Freezing.stop();
         if (blockHealth != null)
             blockHealth.clear();
         if (glowingBlocks != null)

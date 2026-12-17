@@ -303,6 +303,7 @@ public final class BuiltInComponents {
         EffectComponents.register(registry);
         PlayerComponents.register(registry);
         WorldComponents.register(registry);
+        Freezing.register(registry);
 
         // ---- Targeters ----
         registry.registerTargeter(new RuleComponents.Targeter() {

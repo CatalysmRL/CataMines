@@ -457,7 +457,7 @@ items have their own `on-drop` (see "Drops").
 | `on-reset` | The mine has been reset (before players stuck in the new blocks are moved out). | nobody | all |
 
 `match:` only works in `on-break` and `on-place`. `<mine.players>` counts the players inside the mine, so a timer
-that should only run while someone is mining can use `if: [ "<mine.players> > 0" ]`:
+that should only run while someone is mining can use `if: [ "<mine.players> > 0" ]` (`<mine.players-near>` for someone close by):
 
 ```yaml
 on-enter:
@@ -583,7 +583,7 @@ list. Inside a line, values can be quoted with `"` or `'`. CataMines writes line
 
 Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<stats.blocks>`, `<stats.mine-blocks>`, `<stats.mine-total>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
 `<var.scope.name>` (a variable, `0` if not set), `<mine.remaining>`, `<mine.total>`, `<mine.mined>`,
-`<mine.remaining-percent>`, `<mine.players>` (players inside the mine), `<mine.next-reset>` (`4:10`; `-short`
+`<mine.remaining-percent>`, `<mine.players>` (players inside the mine), `<mine.players-near>` (players within 10 blocks, inside too; `<mine.players-near-20>` for another distance), `<mine.next-reset>` (`4:10`; `-short`
 and `-long` too; `-` without a timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`,
 `<block.x>`/`.y`/`.z`, the trigger's own
 (like `<warning.time>`; `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command`, `plugin` or `rule`; `<drop.item>`,
@@ -775,6 +775,7 @@ on-warning:
 | Action | `delay` (`wait`) | `t`: ticks or a time like `2s`; the lines after it run that much later. Short form: `delay 20` |
 | Action | `particle` | `p` (particle id like `flame`, `happy_villager`, `dust`), `amount` (default 10), `spread` (default 0.3), `speed`; `color=#ff8800` and `size` for `dust` (`to=` for `dust_color_transition`), `block=` for block particles (default: the broken block), `item=` for `item`. At the target: a player's body, or the place |
 | Action | `potion` | `effect` (like `speed`, `haste`, `night_vision`), `duration` (ticks or a time, default 10s), `level` (default 1), `particles=false`; `remove=true` takes the effect away |
+| Action | `freeze` (`frost`) | `amount` (ticks or a time added to the frost, default 1s, negative thaws; full frost = 140 ticks), `slow` (percent of speed and jump gone at full frost), `damage` (each time while fully frozen; a number or a percent of max health like `5%`), `ramp` (added to `damage` for each time they stay fully frozen, same units). Rules hold the frost; 2s after the last one it thaws like vanilla frost |
 | Action | `teleport` (`tp`) | `to=origin` (where the event happened), `to=center` (the mine's middle), `to=out` (out of the mine like after a reset), or `x`, `y`, `z` (`~` and `~5` are relative to the player), `world`, `yaw`, `pitch` |
 | Action | `launch` (`velocity`) | `x`, `y`, `z` (added to the player's speed, -10 to 10), `forward` (where they look), `away` (away from the origin) |
 | Action | `lightning` | at the target; only the effect unless `damage=true` |
@@ -836,6 +837,8 @@ on-warning:
 | Condition | `food` (`hunger`) | `min`, `max` (0-20) |
 | Condition | `level` (`xplevel`) | `min`, `max` |
 | Condition | `haseffect` (`effect`) | `effect`, `level` (at least, default 1) |
+| Condition | `frozen` (`freezing`) | `min` (percent of full frost, default 100) |
+| Condition | `nearblock` (`nearblocks`) | `b` (types or tags), `r` (radius, default 3, 1 to 16), `amount` (`a`, at least this many, default 1). Only blocks of the mine count; checks the target, or the trigger player in `if:` |
 | Condition | `hasitem` (`inventory`) | `item`, `amount` (at least, default 1): in the inventory or the off hand. Without `[...]` only the type counts |
 | Condition | `money` (`balance`) | `min`, `max`. Needs Vault and an economy plugin |
 | Condition | `world` | `w`: world names, comma-separated. Where the target is (a player's feet or the place) |
