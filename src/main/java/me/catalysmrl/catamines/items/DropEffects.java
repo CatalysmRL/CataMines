@@ -19,7 +19,9 @@ import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -35,6 +37,8 @@ public final class DropEffects {
     /** Most beams at once; the oldest stops when there are more. */
     private static final int MAX_BEAMS = 100;
     private static final double BEAM_HEIGHT = 4;
+    /** How close players must be to see a beam. */
+    private static final double BEAM_VIEW_DISTANCE = 64;
     private static final double PILLAR_HEIGHT = 40;
 
     private final Plugin plugin;
@@ -227,10 +231,18 @@ public final class DropEffects {
                 continue;
             }
             Location base = item.getLocation();
+            // Who sees it, looked up once for the whole beam (not for each of its particles)
+            List<org.bukkit.entity.Player> receivers = new ArrayList<>();
+            for (org.bukkit.entity.Player player : base.getWorld().getPlayers()) {
+                if (player.getLocation().distanceSquared(base) <= BEAM_VIEW_DISTANCE * BEAM_VIEW_DISTANCE)
+                    receivers.add(player);
+            }
+            if (receivers.isEmpty())
+                continue;
             Particle.DustOptions dust = new Particle.DustOptions(entry.getValue(), 1.2f);
             for (double y = 0.4; y <= BEAM_HEIGHT; y += 0.35) {
                 new ParticleBuilder(Particle.DUST).location(base.clone().add(0, y, 0)).data(dust).count(1)
-                        .offset(0, 0, 0).extra(0).receivers(64).spawn();
+                        .offset(0, 0, 0).extra(0).receivers(receivers).spawn();
             }
         }
     }

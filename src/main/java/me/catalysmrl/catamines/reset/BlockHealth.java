@@ -176,6 +176,11 @@ public final class BlockHealth {
         return !overrides.isEmpty();
     }
 
+    /** Whether a rule gave {@code player} a hardness (until they click again or go elsewhere). */
+    public boolean hasOverride(Player player) {
+        return overrides.containsKey(player.getUniqueId());
+    }
+
     /** Whether {@code player} is digging a block right now that is still there and they still look at. */
     public @Nullable Block digging(Player player) {
         Block block = digging.get(player.getUniqueId());

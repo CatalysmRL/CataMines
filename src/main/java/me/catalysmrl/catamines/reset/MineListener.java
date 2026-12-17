@@ -197,12 +197,14 @@ public final class MineListener implements Listener {
      * digging, so tools that would break it at once still take the right time.
      */
     private void lookAround() {
-        if (!anyHardness() && !blockHealth.hasOverrides()) {
+        List<CompiledMine> hard = hardnessMines();
+        if (hard.isEmpty() && !blockHealth.hasOverrides()) {
             if (!lookedAt.isEmpty()) {
                 lookedAt.keySet().stream().map(Bukkit::getPlayer).filter(java.util.Objects::nonNull)
                         .forEach(blockHealth::clearHardness);
                 lookedAt.clear();
                 lookedAtType.clear();
+                lookedFrom.clear();
             }
             return;
         }
@@ -210,10 +212,22 @@ public final class MineListener implements Listener {
             GameMode mode = player.getGameMode();
             if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR)
                 continue;
-            org.bukkit.attribute.AttributeInstance range = me.catalysmrl.catamines.utils.Attributes.BLOCK_INTERACTION_RANGE
-                    == null ? null : player.getAttribute(me.catalysmrl.catamines.utils.Attributes.BLOCK_INTERACTION_RANGE);
-            Block target = player.getTargetBlockExact((int) Math.ceil(range == null ? 4.5 : range.getValue()));
             java.util.UUID id = player.getUniqueId();
+            // Looking around costs a ray trace: only near a mine with hardness, or with a hardness from a rule (far
+            // away the hardness goes back to normal). Not again while they look the same way at the same block:
+            // starting to dig sets the hardness anyway (onDig)
+            Location eye = player.getEyeLocation();
+            Block last = lookedAt.get(id);
+            if (eye.equals(lookedFrom.get(id)) && (last == null || last.getType() == lookedAtType.get(id)))
+                continue;
+            lookedFrom.put(id, eye);
+            Block target = null;
+            if (blockHealth.hasOverride(player) || near(hard, player.getLocation())) {
+                org.bukkit.attribute.AttributeInstance range = me.catalysmrl.catamines.utils.Attributes
+                        .BLOCK_INTERACTION_RANGE == null ? null
+                        : player.getAttribute(me.catalysmrl.catamines.utils.Attributes.BLOCK_INTERACTION_RANGE);
+                target = player.getTargetBlockExact((int) Math.ceil(range == null ? 4.5 : range.getValue()));
+            }
             if (java.util.Objects.equals(target, lookedAt.get(id))
                     && (target == null || target.getType() == lookedAtType.get(id)))
                 continue;
@@ -229,15 +243,32 @@ public final class MineListener implements Listener {
         }
     }
 
-    private boolean anyHardness() {
+    /** How close to a mine players must be for {@link #lookAround} to look at what they aim at. */
+    private static final double LOOK_DISTANCE = 16;
+
+    /** Where each player's eyes were and which way they looked when {@link #lookAround} last looked. */
+    private final Map<java.util.UUID, Location> lookedFrom = new java.util.HashMap<>();
+
+    private static boolean near(List<CompiledMine> mines, Location location) {
+        for (CompiledMine compiled : mines) {
+            if (compiled.isNear(location, LOOK_DISTANCE))
+                return true;
+        }
+        return false;
+    }
+
+    /** The mines with a block of another hardness than 1. */
+    private List<CompiledMine> hardnessMines() {
+        List<CompiledMine> hard = new java.util.ArrayList<>();
         for (Mine mine : registry.all()) {
             try {
-                if (resetter.compile(mine).rules().hasHardness())
-                    return true;
+                CompiledMine compiled = resetter.compile(mine);
+                if (compiled.rules().hasHardness())
+                    hard.add(compiled);
             } catch (CompiledMine.CompileException ignored) {
             }
         }
-        return false;
+        return hard;
     }
 
     @EventHandler
@@ -245,6 +276,7 @@ public final class MineListener implements Listener {
         blockHealth.clearHardness(event.getPlayer());
         lookedAt.remove(event.getPlayer().getUniqueId());
         lookedAtType.remove(event.getPlayer().getUniqueId());
+        lookedFrom.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler
@@ -579,6 +611,8 @@ public final class MineListener implements Listener {
             } catch (CompiledMine.CompileException e) {
                 continue;
             }
+            if (!compiled.contains(location))
+                continue; // another mine's block, or none
             if (isPlaced(mine, location, blockType))
                 return null; // a player put it there
             ResetPlan.StepRef step = mine.currentPlan().sourceOf(compiled.definition(), region -> {
