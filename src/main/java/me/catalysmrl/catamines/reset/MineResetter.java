@@ -265,6 +265,8 @@ public final class MineResetter {
             RuleDispatcher.fireReset(mine, compiledMine, plan, cause);
             if (plugin instanceof me.catalysmrl.catamines.CataMines cataMines && cataMines.getBlockHealth() != null)
                 cataMines.getBlockHealth().reset(mine);
+            if (plugin instanceof me.catalysmrl.catamines.CataMines cataMines)
+                cataMines.refreshGlow(mine);
             new CataMineResetCompleteEvent(mine, cause, plan.variants(), blocks).callEvent();
         } finally {
             if (moveTrapped) // spread resets move them while filling

@@ -132,13 +132,20 @@ public final class RuleDispatcher {
                 block.getLocation(), BukkitAdapter.asBlockType(block.getType()).id(), event, Map.of()));
     }
 
-    /** {@code on-enter} or {@code on-leave}: a player walked or teleported into or out of the mine. */
-    public static void firePresence(String trigger, Mine mine, CompiledMine compiled, Player player, Location at) {
+    /**
+     * {@code on-enter} or {@code on-leave}: a player walked or teleported into or out of the mine, or of the area
+     * {@code distance} blocks around it (0 = the mine itself); with {@code regions}, only those regions of it. Runs
+     * the rules that watch exactly that.
+     */
+    public static void firePresence(String trigger, Mine mine, CompiledMine compiled, Player player, Location at,
+            int distance, List<String> regions) {
         ResetPlan plan = mine.currentPlan();
         List<CompiledRule> rules = compiled.rules().forPlan(trigger, plan);
+        // Each rule checks the area itself (CompiledRule.matches), also the ones a delay holds back
         if (!rules.isEmpty())
             RuleEvaluator.run(rules, new RuleContext(trigger, mine, compiled, firstVariant(plan), player,
-                    at, null, null, Map.of()));
+                    at, null, null, Map.of(CompiledRule.AREA_DISTANCE, String.valueOf(distance),
+                            CompiledRule.AREA_REGIONS, String.join(",", regions))));
     }
 
     /**

@@ -38,6 +38,8 @@ final class PlayerComponents {
 
     private static final String[] AMOUNT = { "amount", "a" };
     private static final String[] TEXT = { "m", "msg", "message", "text" };
+    /** Boss bars with {@code while}, shown right now: player, mine and text. */
+    private static final Set<String> LIVE_BARS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final String[] ITEM = { "item", "i" };
 
     private PlayerComponents() {
@@ -135,38 +137,76 @@ final class PlayerComponents {
             }
         }, "xp", "exp", "experience");
 
-        // A boss bar for a while; drain=true empties it over that time
+        // A boss bar for a while, or while the player stays in the mine (while=mine) or near it (while=<blocks>).
+        // Its text and progress are worked out again every second (update=<time>, at least 2 ticks); drain=true
+        // empties it over its time.
         registry.registerAction(playerAction((ctx, target, args, player) -> {
-            Component text = Lang.get().parseResolved(args.message(ctx, target, TEXT), player);
-            float progress = (float) Math.clamp(args.number(ctx, target, 1, "progress"), 0, 1);
-            BossBar bar = BossBar.bossBar(text, progress, color(args.raw("color")), overlay(args.raw("style")));
-            long ticks = args.has("duration", "d") ? Ticks.parse(args.text(ctx, target, "duration", "d")).orElse(100)
-                    : 100;
-            boolean drain = isTrue(args.raw("drain"));
-            player.showBossBar(bar);
-            CataMines plugin = CataMines.getInstance();
-            if (!drain) {
-                Bukkit.getScheduler().runTaskLater(plugin, () -> player.hideBossBar(bar), ticks);
+            String stay = args.raw("while");
+            // One bar per player, mine and text: entering again doesn't stack them
+            String key = player.getUniqueId() + "|" + ctx.mine().name() + "|" + args.raw(TEXT);
+            if (stay != null && LIVE_BARS.contains(key))
                 return;
-            }
-            long[] left = { ticks };
+            RuleContext later = ctx.later();
+            float progress = (float) Math.clamp(args.number(later, target, 1, "progress"), 0, 1);
+            BossBar bar = BossBar.bossBar(Lang.get().parseResolved(args.message(later, target, TEXT), player),
+                    progress, color(args.raw("color")), overlay(args.raw("style")));
+            long ticks = args.has("duration", "d") ? Ticks.parse(args.text(ctx, target, "duration", "d")).orElse(100)
+                    : stay != null ? Long.MAX_VALUE : 100;
+            boolean drain = isTrue(args.raw("drain"));
+            double distance = stay == null || stay.equalsIgnoreCase("mine") ? 0 : Double.parseDouble(stay);
+            player.showBossBar(bar);
+            if (stay != null)
+                LIVE_BARS.add(key);
+            long update = args.has("update") ? Math.max(2, Ticks.parse(args.raw("update")).orElse(20)) : 20;
+            long[] age = { 0 };
+            long[] sinceUpdate = { 0 };
             BukkitTask[] task = new BukkitTask[1];
-            task[0] = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-                left[0] -= 2;
-                if (left[0] <= 0 || !player.isOnline()) {
-                    player.hideBossBar(bar);
-                    task[0].cancel();
-                } else {
-                    bar.progress(Math.clamp(progress * left[0] / (float) ticks, 0, 1));
+            task[0] = Bukkit.getScheduler().runTaskTimer(CataMines.getInstance(), () -> {
+                age[0] += 2;
+                sinceUpdate[0] += 2;
+                boolean gone = !player.isOnline() || age[0] >= ticks;
+                if (!gone && stay != null && age[0] % 10 == 0) {
+                    Location at = player.getLocation();
+                    gone = distance == 0 ? !ctx.compiled().contains(at) : !ctx.compiled().isNear(at, distance);
                 }
+                if (gone) {
+                    player.hideBossBar(bar);
+                    LIVE_BARS.remove(key);
+                    task[0].cancel();
+                    return;
+                }
+                if (sinceUpdate[0] >= update) {
+                    sinceUpdate[0] = 0;
+                    bar.name(Lang.get().parseResolved(args.message(later, target, TEXT), player));
+                    if (!drain)
+                        bar.progress((float) Math.clamp(args.number(later, target, 1, "progress"), 0, 1));
+                }
+                if (drain)
+                    bar.progress(Math.clamp(progress * (ticks - age[0]) / (float) ticks, 0, 1));
             }, 2, 2);
         }, args -> {
             args.allowOnly(Set.of("m", "msg", "message", "text", "color", "style", "duration", "d", "progress",
-                    "drain"));
+                    "drain", "while", "update"));
             args.require(TEXT);
             args.requireNumber(0, 1, "progress");
             requireTime(args, "duration", "d");
+            requireTime(args, "update");
+            if (args.has("update") && Ticks.parse(args.raw("update")).orElse(20) < 2)
+                throw new IllegalArgumentException("'update' must be at least 2t (10 times a second)");
             requireBoolean(args, "drain");
+            String stay = args.raw("while");
+            if (stay != null && !stay.equalsIgnoreCase("mine")) {
+                try {
+                    double d = Double.parseDouble(stay);
+                    if (d < 1 || d > 100)
+                        throw new NumberFormatException();
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException("'while' must be mine (while the player is in the mine) or "
+                            + "1 to 100 (blocks around the mine)");
+                }
+            }
+            if (stay != null && isTrue(args.raw("drain")) && !args.has("duration", "d"))
+                throw new IllegalArgumentException("'drain' needs a 'duration' to empty over");
             String color = args.raw("color");
             if (color != null && Arrays.stream(BossBar.Color.values()).noneMatch(c -> c.name().equalsIgnoreCase(color)))
                 throw new IllegalArgumentException("'color' must be pink, blue, red, green, yellow, purple or white");

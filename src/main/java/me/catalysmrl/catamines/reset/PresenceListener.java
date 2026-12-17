@@ -1,5 +1,7 @@
 package me.catalysmrl.catamines.reset;
 
+import me.catalysmrl.catamines.engine.ResetPlan;
+import me.catalysmrl.catamines.rules.CompiledRule;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
@@ -15,23 +17,26 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 /**
  * {@code on-enter} and {@code on-leave}: which mines each player is in, updated when they move to another block,
- * teleport, respawn or join. Only mines with such rules are looked at. Leaving the server doesn't count as leaving
+ * teleport, respawn or join. Rules with {@code distance} watch the area that many blocks around the mine instead.
+ * Only mines with such rules are looked at. Leaving the server doesn't count as leaving
  * the mine.
  */
 public final class PresenceListener implements Listener {
 
     private final MineRegistry registry;
     private final MineResetter resetter;
-    /** Names of the mines (with enter/leave rules) each player was in at the last check. */
-    private final Map<UUID, Set<String>> inside = new HashMap<>();
+    /** The mines (with enter/leave rules) and areas around them each player was in at the last check. */
+    private final Map<UUID, Set<Area>> inside = new HashMap<>();
 
     public PresenceListener(MineRegistry registry, MineResetter resetter) {
         this.registry = registry;
@@ -68,11 +73,16 @@ public final class PresenceListener implements Listener {
         inside.remove(event.getPlayer().getUniqueId());
     }
 
-    /** Fires enter/leave rules for the mines the player came into or left by going to {@code location}. */
+    /**
+     * Fires enter/leave rules for the mines (and areas around them) the player came into or left by going to
+     * {@code location}.
+     */
     private void update(Player player, Location location) {
-        Set<String> before = inside.getOrDefault(player.getUniqueId(), Set.of());
-        Set<String> now = new HashSet<>();
+        Set<Area> before = inside.getOrDefault(player.getUniqueId(), Set.of());
+        Set<Area> now = new HashSet<>();
+        Map<String, Mine> mines = new HashMap<>();
         Map<String, CompiledMine> watched = new HashMap<>();
+        Set<Area> watchedAreas = new HashSet<>();
         for (Mine mine : registry.all()) {
             CompiledMine compiled;
             try {
@@ -82,24 +92,54 @@ public final class PresenceListener implements Listener {
             }
             if (!compiled.rules().has(RuleDispatcher.ENTER) && !compiled.rules().has(RuleDispatcher.LEAVE))
                 continue;
+            mines.put(mine.name(), mine);
             watched.put(mine.name(), compiled);
-            if (compiled.contains(location))
-                now.add(mine.name());
+            ResetPlan plan = mine.currentPlan();
+            Set<Area> areas = new HashSet<>();
+            for (String trigger : List.of(RuleDispatcher.ENTER, RuleDispatcher.LEAVE))
+                addAreas(mine.name(), compiled.rules().forPlan(trigger, plan), areas);
+            for (Area area : areas) {
+                watchedAreas.add(area);
+                if (area.distance() == 0 ? compiled.contains(location, area.regions())
+                        : compiled.isNear(location, area.distance(), area.regions()))
+                    now.add(area);
+            }
         }
         if (now.isEmpty())
             inside.remove(player.getUniqueId());
         else
             inside.put(player.getUniqueId(), now);
-        // The rules see the player where they're going
-        for (String name : before) {
-            if (!now.contains(name) && watched.containsKey(name))
-                registry.get(name).ifPresent(mine -> RuleDispatcher.firePresence(RuleDispatcher.LEAVE, mine,
-                        watched.get(name), player, location));
+        // The rules see the player where they're going. Leaving comes first, from the inside out (closer before
+        // further, single regions before the whole mine); entering from the outside in.
+        before.stream()
+                .filter(area -> !now.contains(area) && watchedAreas.contains(area))
+                .sorted(INSIDE_OUT)
+                .forEach(area -> RuleDispatcher.firePresence(RuleDispatcher.LEAVE, mines.get(area.mine()),
+                        watched.get(area.mine()), player, location, area.distance(), area.regions()));
+        now.stream()
+                .filter(area -> !before.contains(area))
+                .sorted(INSIDE_OUT.reversed())
+                .forEach(area -> RuleDispatcher.firePresence(RuleDispatcher.ENTER, mines.get(area.mine()),
+                        watched.get(area.mine()), player, location, area.distance(), area.regions()));
+    }
+
+    /** The areas these rules watch, also the rules a {@code - delay} line holds back. */
+    private static void addAreas(String mine, List<CompiledRule> rules, Set<Area> areas) {
+        for (CompiledRule rule : rules) {
+            if (rule.following().isEmpty())
+                areas.add(new Area(mine, rule.regions(), rule.distance()));
+            else
+                addAreas(mine, rule.following(), areas);
         }
-        for (String name : now) {
-            if (!before.contains(name))
-                registry.get(name).ifPresent(mine -> RuleDispatcher.firePresence(RuleDispatcher.ENTER, mine,
-                        watched.get(name), player, location));
-        }
+    }
+
+    private static final Comparator<Area> INSIDE_OUT = Comparator.comparingInt(Area::distance)
+            .thenComparing(area -> area.regions().isEmpty());
+
+    /**
+     * A mine, or some of its regions ({@code regions}, empty for all), or the area {@code distance} blocks around
+     * them.
+     */
+    private record Area(String mine, List<String> regions, int distance) {
     }
 }

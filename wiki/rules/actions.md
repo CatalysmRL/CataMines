@@ -10,7 +10,7 @@ both for actions and their arguments.
 | `message` (`msg`) | `m` (`msg`, `message`, `text`): the text |
 | `actionbar` | `m` (`msg`, `message`, `text`): the text above the hotbar |
 | `title` | `t` (`title`): the title, `s` (`subtitle`): the subtitle, `in` (`fadein`), `stay`, `out` (`fadeout`): times in ticks, default 10, 40 and 10 |
-| `bossbar` | `m` (`text`): the text; `color`: pink, blue, red, green, yellow, purple or white (default); `style`: progress (default), notched_6, notched_10, notched_12 or notched_20; `duration` (`d`): default 5s; `progress`: 0 to 1, default 1; `drain=true` empties it over the duration |
+| `bossbar` | `m` (`text`): the text; `color`: pink, blue, red, green, yellow, purple or white (default); `style`: progress (default), notched_6, notched_10, notched_12 or notched_20; `duration` (`d`): default 5s; `progress`: 0 to 1 or math, default 1; `drain=true` empties it over the duration; `while=mine` keeps it while the player is in the mine, `while=10` while they are within 10 blocks of it (no duration needed). The text and progress are updated every second (`update=5t` for faster, down to `2t`, or `update=5s` for slower; faster costs a bit more per player), so placeholders like `<var.mine.jackpot>` stay current |
 | `broadcast` (`bc`) | `m` (`text`): to everyone online. Runs once per target, so use it with `@trigger` (the default) |
 
 ```yaml
@@ -18,6 +18,7 @@ both for actions and their arguments.
 - actionbar{m="<green>+5 coins"} @trigger
 - title{t="<red>5", s="<gray>until reset", in=0, stay=25, out=5} @playersInMine
 - bossbar{m="<gold>Jackpot!", color=yellow, duration=10s, drain=true} @playersNearMine
+- bossbar{m="<gold>Jackpot <yellow><var.mine.jackpot> coins", progress="<mine.remaining-percent> / 100", while=mine} @trigger
 ```
 
 Texts use MiniMessage (`<gold>`, `<gradient:...>`, hover and click) or `&` color codes. `<lang:key>` inserts a text
@@ -94,6 +95,7 @@ At a player, sounds play only for them. At a [place](targeters.md#places), every
 | Action | Arguments |
 |---|---|
 | `setblock` | `block` (`b`): a block with states, like `bedrock` or `oak_log[axis=y]`; `duration` (`d`): put back what was there after this time; `then`: with a duration, this block instead, or `then=original` for the block that was broken (its states too, not its NBT). At the [place](targeters.md#places), or for players at the origin (`at=player`: their feet) |
+| `glow` | Makes the block at the place glow, seen through walls, like [glowing blocks](../blocks.md#glowing-blocks): `color` (`c`): a color like `gold` or `#55ff55`, default white; `duration` (`d`): how long, default until the block is broken or the mine resets; `for`: who sees it, `everyone`, `mine` (players in the mine) or `trigger` (only the player who caused it), default the mine's `glow-in-mine`; `range`: how close players must be (1 to 256). Use it with places, like `@blocksNear` or `@randomInMine` |
 | `breakblocks` (`breakarea`) | The player who caused it breaks more blocks of the mine around the broken one, each as if they mined it (drops, rules, Fortune, blocks left). `shape` (`s`): `cube` (default), `sphere`, `layer` (the whole layer of the mine at this height) or `line` (where the player looks); `radius` (`r`): 0 to 10, default 1 (1 = 3x3x3); `length` (`l`): for lines, 1 to 100, default 5; `chance` (`c`): each block breaks with this percent chance, default 100; `max`: at most this many blocks, default 1000; `damage-tool=true`: every block wears down the tool (default: only the first). Blocks broken this way don't run `breakblocks` again. See [Explosive pickaxes](examples.md#explosive-pickaxes) |
 | `summon` (`spawn`) | `mob` (`type`): like `zombie`, or a [MythicMobs](../integrations.md#mythicmobs) mob like `mythic:SkeletonKing`; `amount` (`a`): 1 to 50; `level` (`l`): the MythicMobs level, default 1, math works; `name` (`n`): a name over its head. At the place, or for players at the origin (`at=player`: at them) |
 | `mythicskill` (`mmskill`) | `skill` (`s`): casts a [MythicMobs](../integrations.md#mythicmobs) skill, cast by the target player (for places: the player who caused it); `power` (`p`): default 1. Its origin and target location are the place, or for players the origin (`at=player`: them) |

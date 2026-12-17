@@ -24,7 +24,7 @@ A trigger is when rules run. Write it as a key with a list of rules, on the mine
 | `on-break` | A player breaks a block in the mine. | the player | everywhere |
 | `on-hit` | A player hits a [block with hits](../blocks.md#tougher-blocks) and it doesn't break yet. | the player | everywhere |
 | `on-place` | A player places a block in the mine (if protection allows it). | the player | mine, variant |
-| `on-enter` | A player walks into the mine, or teleports, respawns or logs in there. | the player | mine, variant |
+| `on-enter` | A player walks into the mine, or teleports, respawns or logs in there. With [`distance:`](#near-the-mine), when they come near it. | the player | mine, variant |
 | `on-leave` | A player walks or teleports out of the mine (also when a reset moves them out). | the player | mine, variant |
 | `on-remaining` | The blocks left drop to an amount in `at:`: percents or numbers of blocks, like `[50%, 100, 0]` (`0` is the last block). | the player whose break did it | mine, variant |
 | `on-timer` | Every `every:` (like `30s`), whether players are around or not. | nobody | mine, variant |
@@ -34,6 +34,43 @@ A trigger is when rules run. Write it as a key with a list of rules, on the mine
 
 Rules on a variant only run while that variant is the mine's current one (picked by the last reset). Rules on a step
 or block only run for the blocks that step placed.
+
+### Near the mine
+
+With `distance:`, an `on-enter` rule runs when a player comes that close to the mine, and an `on-leave` rule when
+they go further away again. So players can feel the cold before they reach an ice mine:
+
+```yaml
+on-enter:
+  - distance: 10
+    do:
+      - actionbar{m="<aqua>It's getting chilly..."} @trigger
+      - potion{effect=slowness, duration=3s, particles=false} @trigger
+  - title{t="<aqua>Frozen Depths", s=""} @trigger      # without distance: walking into the mine
+on-leave:
+  - distance: 10
+    do:
+      - actionbar{m="<gold>You warm up again."} @trigger
+```
+
+The distance is measured from the box around the mine, up and down too. A mine can use several distances.
+
+### Single regions
+
+Without `region:`, `on-enter` means walking into any region of the mine, and walking from one of its regions into
+another doesn't count. With `region:`, the rule only watches those regions, so a mine can greet players at its
+edge and warn them again at its heart:
+
+```yaml
+on-enter:
+  - region: heart
+    do:
+      - title{t="<red>The heart beats louder...", s=""} @trigger
+  - region: heart
+    distance: 3                # 3 blocks around the heart
+    do:
+      - sound{s=entity.warden.heartbeat} @trigger
+```
 
 ## Writing a rule
 
@@ -66,6 +103,8 @@ on-break:
 | `final` | When this rule ran, the rules after it don't. |
 | `at` | `on-warning`: how long before the reset (`[60s, 10s]`). `on-remaining`: percents or numbers of blocks (`[50%, 100, 0]`). |
 | `every` | `on-timer`: how often (`30s`, `5m`). |
+| `distance` | `on-enter` and `on-leave`: the rule watches the area this many blocks around the mine (1 to 100) instead of the mine itself, see below. |
+| `region` | `on-enter` and `on-leave`: the rule only watches these regions of the mine (`heart` or `[heart, core]`), see below. |
 
 ## Action lines
 

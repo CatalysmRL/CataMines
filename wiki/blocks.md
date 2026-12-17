@@ -40,6 +40,8 @@ can tell them apart (see [below](#match-by)). Blocks with NBT need `catamines-ad
 | `hardness` | `1` | How long one hit takes: `2` twice as long, `0.5` half. From `0.01` to `1000`. |
 | `hits` | `1` | How many times it must be mined before it breaks. Up to `10000`. |
 | `xp` | the mine's | The experience it drops, see [below](#experience). |
+| `glow` | none | A glowing outline players see through walls, see [below](#glowing-blocks): `true` (white), a color like `aqua` or `#55ff55`. |
+| `glow-range`, `glow-in-mine` | the mine's | Like the [settings](settings.md) of the same name, for this block only. |
 | `on-...` | none | [Rules](rules/index.md) for this block, only where this step placed it. |
 
 In the menus, left click a block for its drops menu, which also sets `match-by`, `hardness`, `hits` and `xp`.
@@ -79,6 +81,61 @@ damage stays until the block breaks or the mine resets. In creative mode blocks 
   hits: 5
   on-hit:
     - sound{s=block.anvil.land, v=0.3} @trigger
+```
+
+## Glowing blocks
+
+With `glow`, the blocks of an entry get a glowing outline, like the glow of a rare drop. Players see it through
+walls, so in a big mine they can spot the rare blocks and dig their way to them:
+
+```yaml
+blocks:
+  - { block: stone, weight: 95 }
+  - { block: diamond_ore, weight: 4, glow: aqua }
+  - { block: emerald_ore, weight: 1, glow: "#55ff55" }
+```
+
+- `true` glows white. Colors are the chat colors (`gold`, `aqua`, `light_purple`, ...) or any `#rrggbb`.
+- The outline comes after every reset and goes when the block is broken or changed.
+- It's meant for rare blocks: at most 500 blocks glow per mine.
+
+Who sees it is up to the mine's [settings](settings.md):
+
+```yaml
+settings:
+  glow-range: 16        # only within 16 blocks of a glowing block
+  glow-in-mine: true    # only players inside the mine
+```
+
+The range is about the distance: the player's "Entity Distance" video setting stretches or shrinks it a little.
+
+A block can have its own, so a jackpot block shows from far away while the ores only show up close:
+
+```yaml
+settings:
+  glow-range: 12
+variants:
+  main:
+    steps:
+      - fill: main
+        blocks:
+          - { block: stone, weight: 95 }
+          - { block: diamond_ore, weight: 4, glow: aqua }
+          - { block: gold_block, weight: 1, glow: gold, glow-range: 64, glow-in-mine: false }
+```
+
+### Glow from rules
+
+The [`glow` action](rules/actions.md) makes blocks glow from a rule, for a while or until they're broken. With
+[`@blocksNear`](rules/targeters.md) it finds blocks around the broken one. An ore scanner: breaking a lapis block shows
+the player, and only them, the diamonds within 8 blocks for 10 seconds:
+
+```yaml
+- block: lapis_block
+  weight: 1
+  on-break:
+    - glow{color=aqua, duration=10s, for=trigger} @blocksNear{b=diamond_ore, r=8}
+    - actionbar{m="<aqua>The lapis reveals nearby diamonds..."} @trigger
 ```
 
 ## Experience

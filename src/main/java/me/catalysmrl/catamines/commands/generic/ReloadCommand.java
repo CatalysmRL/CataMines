@@ -75,6 +75,7 @@ public class ReloadCommand extends SubCommand {
         plugin.getRuleLibrary().compileAll();
         plugin.getResetter().clearCache();
         plugin.getResetter().warmUp(registry().all());
+        plugin.refreshAllGlow();
 
         Map<String, List<String>> suspended = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (Mine mine : registry().all()) {
@@ -140,13 +141,17 @@ public class ReloadCommand extends SubCommand {
         }
         switch (outcome) {
             case NOT_FOUND -> throw fail(sender, Message.RELOAD_MINE_NOT_FOUND, name);
-            case REMOVED -> Message.RELOAD_MINE_REMOVED.send(sender, name);
+            case REMOVED -> {
+                plugin.refreshAllGlow();
+                Message.RELOAD_MINE_REMOVED.send(sender, name);
+            }
             case BROKEN -> {
                 Message.RELOAD_BROKEN.send(sender, name);
                 sendProblems(sender, registry().broken().get(name).getProblems());
             }
             case LOADED -> {
                 Mine mine = registry().get(name).orElseThrow();
+                plugin.refreshGlow(mine);
                 List<String> problems = plugin.getResetter().problems(mine);
                 if (problems.isEmpty()) {
                     Message.RELOAD_MINE_LOADED.send(sender, name);

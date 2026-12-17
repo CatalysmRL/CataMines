@@ -131,8 +131,13 @@ public final class CompiledMine {
 
     /** Whether the location is inside any region of this mine. */
     public boolean contains(Location location) {
+        return contains(location, java.util.List.of());
+    }
+
+    /** Whether the location is inside any of these regions of this mine (all of them if {@code only} is empty). */
+    public boolean contains(Location location, java.util.Collection<String> only) {
         for (CompiledRegion region : regions.values()) {
-            if (region.contains(location))
+            if ((only.isEmpty() || only.contains(region.name())) && region.contains(location))
                 return true;
         }
         return false;
@@ -143,9 +148,16 @@ public final class CompiledMine {
      * grown by {@code distance} in every direction. Includes everything inside the mine.
      */
     public boolean isNear(Location location, double distance) {
+        return isNear(location, distance, java.util.List.of());
+    }
+
+    /** {@link #isNear(Location, double)} for only these regions (all of them if {@code only} is empty). */
+    public boolean isNear(Location location, double distance, java.util.Collection<String> only) {
         if (location.getWorld() == null)
             return false;
         for (CompiledRegion region : regions.values()) {
+            if (!only.isEmpty() && !only.contains(region.name()))
+                continue;
             if (!region.world().getName().equals(location.getWorld().getName()))
                 continue;
             BlockVector3 min = region.region().getMinimumPoint();

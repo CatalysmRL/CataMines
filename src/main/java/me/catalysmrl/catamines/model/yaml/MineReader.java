@@ -47,19 +47,21 @@ public final class MineReader {
             "variants", "variants-roll", "reset", "settings", "holograms", "drops");
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "icon", "steps", "steps-roll");
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "refill", "replace");
-    private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits", "xp");
+    private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits", "xp",
+            "glow", "glow-range", "glow-in-mine");
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
     private static final Set<String> DROP_KEYS = Set.of("item", "table", "amount", "chance", "fortune", "owner", "pity",
             "glow", "beam", "beam-style", "show-name", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
     private static final Pattern MATH = Pattern.compile("[<%+*/()^]");
-    private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "else", "final", "at", "every", "cooldown");
+    private static final Set<String> RULE_KEYS = Set.of("match", "if", "do", "else", "final", "at", "every", "cooldown",
+            "distance", "region");
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining", "remaining-below");
     private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
             "full-inventory", "full-inventory-text", "xp", "drop-multiplier",
             "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text",
             "countdown", "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied",
-            "hit-display", "hit-text");
+            "hit-display", "hit-text", "glow-range", "glow-in-mine");
 
     private final List<String> problems = new ArrayList<>();
 
@@ -346,12 +348,37 @@ public final class MineReader {
         }
         String fullInventoryText = map.containsKey("full-inventory-text")
                 ? string(map, "full-inventory-text", path, null) : null;
+        Double glowRange = map.containsKey("glow-range") ? number(map, "glow-range", path, null) : null;
+        if (glowRange != null && (glowRange < 1 || glowRange > 256)) {
+            problem(path + ".glow-range", "must be 1 to 256 (blocks)");
+            glowRange = null;
+        }
+        Boolean glowInMine = optionalBool(map, "glow-in-mine", path);
 
         if (failed || problemCount() > before)
             return null;
         return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
                 resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText, hitDisplay, hitText,
-                xp, dropMultiplier, fullInventory, fullInventoryText);
+                xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine);
+    }
+
+    /** A block entry's {@code glow}, with its own {@code glow-range} and {@code glow-in-mine}. */
+    private @Nullable BlockEntry.Glow blockGlow(Map<String, Object> map, String path) {
+        String color = effect(map, "glow", path, true);
+        Double range = map.containsKey("glow-range") ? number(map, "glow-range", path, null) : null;
+        if (range != null && (range < 1 || range > 256)) {
+            problem(path + ".glow-range", "must be 1 to 256 (blocks)");
+            range = null;
+        }
+        Boolean inMine = optionalBool(map, "glow-in-mine", path);
+        if (color == null) {
+            for (String key : List.of("glow-range", "glow-in-mine")) {
+                if (map.containsKey(key))
+                    problem(path + "." + key, "only works with glow");
+            }
+            return null;
+        }
+        return new BlockEntry.Glow(color, range, inMine);
     }
 
     /** {@code xp:} vanilla, a number or a range; null (with a problem) if it's none of them. */
@@ -642,10 +669,11 @@ public final class MineReader {
         if (hits != null && hits == 1 && !triggers.get("hit").isEmpty())
             problem(path + ".on-hit", "only runs for blocks with hits: 2 or more (the last hit is on-break)");
         Xp xp = map.containsKey("xp") ? xp(map, path) : null;
+        BlockEntry.Glow glow = blockGlow(map, path);
         if (map.containsKey("xp") && xp == null)
             return null;
         return block == null || weight == null || drops == null || matchBy == null || hardness == null || hits == null
-                ? null : new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
+                ? null : new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
     }
 
     /**
@@ -1015,12 +1043,32 @@ public final class MineReader {
             else if (parsed != null)
                 problem(path + ".cooldown", "must be one duration like 30s or 5m");
         }
+        boolean presence = kind != null && (kind.name().equals("enter") || kind.name().equals("leave"));
+        List<String> regions = List.of();
+        if (map.containsKey("region")) {
+            if (!presence)
+                problem(path + ".region", "only works in on-enter and on-leave");
+            else
+                regions = lines(map.get("region"), path + ".region");
+        }
+        Integer distance = null;
+        if (map.containsKey("distance")) {
+            if (!presence) {
+                problem(path + ".distance", "only works in on-enter and on-leave");
+            } else {
+                distance = integer(map, "distance", path, null);
+                if (distance != null && (distance < 1 || distance > 100)) {
+                    problem(path + ".distance", "must be 1 to 100 (blocks around the mine or its regions)");
+                    distance = null;
+                }
+            }
+        }
 
         if (conditions == null || actions == null || elseActions == null || isFinal == null || at == null
-                || atLeft == null)
+                || atLeft == null || regions == null)
             return null;
         return new Triggers.Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown,
-                false);
+                distance, regions, false);
     }
 
     /** A percent or a list of them, 0-99: {@code 50%} or {@code [50%, 10, 0%]}. Highest first. */

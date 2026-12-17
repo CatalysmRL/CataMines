@@ -35,6 +35,7 @@ for players (messages, money, potions, ...) skip places.
 | `@origin` (`@block`) | Where it happened: the broken or placed block, the player for `on-enter`/`on-leave`, otherwise the mine's middle |
 | `@mineCenter` (`@center`) | The middle of the mine |
 | `@randomInMine` (`@rim`) | `amount` (`a`) random blocks in the mine, default 1, at most 200; `air=true` only picks mined-out ones |
+| `@blocksNear` (`@bnear`) | Blocks of these types (`b`, like `diamond_ore` or a block tag) in the mine within `r` (`radius`) blocks of where it happened, nearest first. Radius 1 to 16, default 5; `amount` (`a`) at most 200 |
 | `@randomNear` (`@rnear`) | `amount` (`a`) random places within `r` (`radius`) blocks of the origin, defaults 1 and 5 |
 | `@ring` | `amount` (`a`) places in a flat circle of radius `r` (`radius`) around the origin, defaults 12 and 3 |
 | `@sphere` | `amount` (`a`) places spread evenly on a ball of radius `r` around the origin, defaults 40 and 2 |

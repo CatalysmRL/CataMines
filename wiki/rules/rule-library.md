@@ -58,8 +58,20 @@ on-break:
 - Lines after a delay see the mine as it is then: `<mine.remaining>` has changed, and `@playersNearMine` finds whoever
   is near by then. The block placeholders keep the broken block.
 - What's waiting is dropped if the player leaves, the mine is deleted or `/cm reload` runs.
-- A delay only holds back the lines after it in the same `do:` list. Each `- line` written directly under a trigger
-  is a rule of its own, so put the lines in one rule like above (a delay as the last line is reported as a problem).
+- In a `do:` list, a delay holds back the lines after it in that list.
+- Written as a line of its own under a trigger, like in MythicMobs, a delay holds back the rules after it in that list:
+
+  ```yaml
+  on-break:
+    - title{t="<red>The ground shakes..."} @trigger
+    - delay 2s
+    - lightning @origin
+    - if: [ "chance{c=50}" ]
+      do: [ "summon{mob=zombie} @origin" ]
+  ```
+
+  A `final` rule before the delay still stops everything after it, and a rule with `match:` after it is checked
+  when the block breaks. A delay at the very end has nothing to wait for and is reported as a problem.
 - `cancel` and `canceldrops` can't come after a delay.
 
 ## Repeats

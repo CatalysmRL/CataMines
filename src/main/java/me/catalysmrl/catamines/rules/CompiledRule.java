@@ -69,12 +69,34 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
     private final List<BlocksLeft> atLeft;
     private final long everySeconds;
     private final long cooldownMillis;
+    private final int distance;
+    private final List<String> regions;
     private final Logger logger;
+    /**
+     * Rules after a {@code - delay ...} line of a trigger's list: they run once the delay is over. Empty for other
+     * rules.
+     */
+    private final List<CompiledRule> following;
+
+    /** Placeholders of {@code on-enter}/{@code on-leave}: the area that was entered or left. */
+    static final String AREA_DISTANCE = "area.distance";
+    static final String AREA_REGIONS = "area.regions";
 
     /** @param id where the rule is in the mine file, for its cooldown */
     CompiledRule(String id, @Nullable Mask match, List<Condition> conditions, List<Line> lines, List<Line> elseLines,
             boolean isFinal,
-            List<Long> atSeconds, List<BlocksLeft> atLeft, long everySeconds, long cooldownMillis, Logger logger) {
+            List<Long> atSeconds, List<BlocksLeft> atLeft, long everySeconds, long cooldownMillis, int distance,
+            List<String> regions, Logger logger) {
+        this(id, match, conditions, lines, elseLines, isFinal, atSeconds, atLeft, everySeconds, cooldownMillis,
+                distance, regions, logger, List.of());
+    }
+
+    private CompiledRule(String id, @Nullable Mask match, List<Condition> conditions, List<Line> lines,
+            List<Line> elseLines, boolean isFinal, List<Long> atSeconds, List<BlocksLeft> atLeft, long everySeconds,
+            long cooldownMillis, int distance, List<String> regions, Logger logger, List<CompiledRule> following) {
+        this.following = List.copyOf(following);
+        this.distance = distance;
+        this.regions = List.copyOf(regions);
         this.atLeft = List.copyOf(atLeft);
         this.everySeconds = everySeconds;
         this.id = id;
@@ -98,6 +120,54 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
         return atLeft;
     }
 
+    /** {@code on-enter}/{@code on-leave} only: blocks around the mine it watches, 0 for the mine itself. */
+    public int distance() {
+        return distance;
+    }
+
+    /** {@code on-enter}/{@code on-leave} only: the regions it watches, empty for the whole mine. */
+    public List<String> regions() {
+        return regions;
+    }
+
+    /** A rule that is only a {@code delay} line, written on its own in a trigger's list. */
+    boolean waits() {
+        return lines.size() == 1 && conditions.isEmpty() && elseLines.isEmpty() && match == null
+                && lines.getFirst().action() instanceof DelayAction;
+    }
+
+    /** The rules this delay holds back; empty for other rules. */
+    public List<CompiledRule> following() {
+        return following;
+    }
+
+    List<Line> lines() {
+        return lines;
+    }
+
+    /** This delay rule, holding back {@code rules}. */
+    CompiledRule withFollowing(List<CompiledRule> rules) {
+        return new CompiledRule(id, match, conditions, lines, elseLines, isFinal, atSeconds, atLeft, everySeconds,
+                cooldownMillis, distance, regions, logger, rules);
+    }
+
+    /**
+     * The rules among {@code rules} that match now, without their {@code match:} (it was checked now: after the
+     * delay the block is gone). Delay rules keep the ones they hold back that match now.
+     */
+    private static List<CompiledRule> matchingNow(List<CompiledRule> rules, RuleContext ctx) {
+        List<CompiledRule> result = new java.util.ArrayList<>();
+        for (CompiledRule rule : rules) {
+            if (rule.waits())
+                result.add(rule.withFollowing(matchingNow(rule.following, ctx)));
+            else if (rule.matches(ctx))
+                result.add(rule.match == null ? rule : new CompiledRule(rule.id, null, rule.conditions, rule.lines,
+                        rule.elseLines, rule.isFinal, rule.atSeconds, rule.atLeft, rule.everySeconds,
+                        rule.cooldownMillis, rule.distance, rule.regions, rule.logger, rule.following));
+        }
+        return result;
+    }
+
     /** {@code on-timer} only: how often this rule fires, in seconds. */
     public long everySeconds() {
         return everySeconds;
@@ -105,6 +175,11 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
 
     @Override
     public boolean matches(RuleContext ctx) {
+        // on-enter/on-leave: only the rules about the area that was entered or left (delays let them all through)
+        String area = ctx.extra().get(AREA_DISTANCE);
+        if (area != null && !waits() && (distance != Integer.parseInt(area)
+                || !String.join(",", regions).equals(ctx.extra().get(AREA_REGIONS))))
+            return false;
         if (match == null)
             return true;
         if (ctx.blockType() == null)
@@ -152,6 +227,18 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
                     ticks = delay.ticks(ctx, line.actionArgs());
                 } catch (RuntimeException e) {
                     logger.log(Level.WARNING, "Rule line failed in mine " + ctx.mine().name() + ": " + line.source(), e);
+                    return;
+                }
+                if (i + 1 == lines.size() && lines == this.lines && !following.isEmpty()) {
+                    // A "- delay" line of a trigger's list: the rules after it wait
+                    List<CompiledRule> rest = matchingNow(following, ctx);
+                    if (rest.isEmpty())
+                        return;
+                    RuleContext later = ctx.later();
+                    if (ticks <= 0)
+                        RuleEvaluator.run(rest, later);
+                    else
+                        CataMines.getInstance().getRuleTasks().later(later, ticks, () -> RuleEvaluator.run(rest, later));
                     return;
                 }
                 if (ticks <= 0 || i + 1 == lines.size())

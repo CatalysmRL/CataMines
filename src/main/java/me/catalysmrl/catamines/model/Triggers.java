@@ -113,12 +113,16 @@ public record Triggers(Map<String, List<Rule>> rules) {
      * @param every      {@code on-timer} only: how often the rule runs; null elsewhere
      * @param cooldown   after running, the rule waits this long before it runs again (per player; for triggers
      *                   without a player, for the mine); null for none
+     * @param distance   {@code on-enter}/{@code on-leave} only: blocks around the mine the rule watches instead of
+     *                   the mine itself (it fires when the player comes that close or goes further away); null for
+     *                   the mine itself
+     * @param regions    {@code on-enter}/{@code on-leave} only: the regions the rule watches; empty for the whole mine
      * @param shorthand  written as a single string in the file (kept when saving)
      */
     public record Rule(@Nullable String match, List<String> conditions, List<String> actions,
             List<String> elseActions, boolean isFinal,
             List<Duration> at, List<BlocksLeft> atLeft, @Nullable Duration every, @Nullable Duration cooldown,
-            boolean shorthand) {
+            @Nullable Integer distance, List<String> regions, boolean shorthand) {
 
         public Rule {
             conditions = List.copyOf(conditions);
@@ -129,43 +133,47 @@ public record Triggers(Map<String, List<Rule>> rules) {
         }
 
         public static Rule shorthand(String action) {
-            return new Rule(null, List.of(), List.of(action), List.of(), false, List.of(), List.of(), null, null, true);
+            return new Rule(null, List.of(), List.of(action), List.of(), false, List.of(), List.of(), null, null, null, List.of(), true);
         }
 
         public Rule withMatch(@Nullable String match) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance, regions, shorthand);
         }
 
         public Rule withConditions(List<String> conditions) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance, regions, shorthand);
         }
 
         public Rule withActions(List<String> actions) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance, regions, shorthand);
         }
 
         public Rule withElseActions(List<String> elseActions) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance, regions, shorthand);
         }
 
         public Rule withFinal(boolean isFinal) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance, regions, shorthand);
         }
 
         public Rule withAt(List<Duration> at) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance, regions, shorthand);
         }
 
         public Rule withAtLeft(List<BlocksLeft> atLeft) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance, regions, shorthand);
         }
 
         public Rule withEvery(@Nullable Duration every) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance, regions, shorthand);
         }
 
         public Rule withCooldown(@Nullable Duration cooldown) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance, regions, shorthand);
+        }
+
+        public Rule withDistance(@Nullable Integer distance) {
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance, regions, shorthand);
         }
     }
 }

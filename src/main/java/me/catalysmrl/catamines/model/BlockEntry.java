@@ -14,12 +14,31 @@ import java.util.Objects;
  * @param hardness how long one hit takes compared to normal: 2 = twice as long, 0.5 = half
  * @param hits     how many times the block must be mined before it breaks
  * @param xp       the experience it drops; null = the mine's {@code xp} setting
+ * @param glow     a glowing outline on the blocks of this entry, seen through walls; null for none
  */
 public record BlockEntry(String block, double weight, Triggers triggers, Drops drops, MatchBy matchBy,
-        double hardness, int hits, @Nullable Xp xp) {
+        double hardness, int hits, @Nullable Xp xp, @Nullable Glow glow) {
 
     public static final double DEFAULT_HARDNESS = 1;
     public static final int DEFAULT_HITS = 1;
+
+    public BlockEntry(String block, double weight, Triggers triggers, Drops drops, MatchBy matchBy,
+            double hardness, int hits, @Nullable Xp xp) {
+        this(block, weight, triggers, drops, matchBy, hardness, hits, xp, null);
+    }
+
+    /**
+     * A glowing outline on the blocks of an entry.
+     *
+     * @param color  {@code true} (white) or a color
+     * @param range  how close players must be to see it, in blocks; null for the mine's {@code glow-range}
+     * @param inMine only players inside the mine see it; null for the mine's {@code glow-in-mine}
+     */
+    public record Glow(String color, @Nullable Double range, @Nullable Boolean inMine) {
+        public Glow {
+            Objects.requireNonNull(color);
+        }
+    }
 
     /** How a broken block is recognized as an entry (for its rules, drops and the blocks-left count). */
     public enum MatchBy {
@@ -39,7 +58,7 @@ public record BlockEntry(String block, double weight, Triggers triggers, Drops d
     }
 
     public BlockEntry(String block, double weight, Triggers triggers, Drops drops, MatchBy matchBy) {
-        this(block, weight, triggers, drops, matchBy, DEFAULT_HARDNESS, DEFAULT_HITS, null);
+        this(block, weight, triggers, drops, matchBy, DEFAULT_HARDNESS, DEFAULT_HITS, null, null);
     }
 
     public BlockEntry(String block, double weight, Triggers triggers, Drops drops) {
@@ -51,34 +70,38 @@ public record BlockEntry(String block, double weight, Triggers triggers, Drops d
     }
 
     public BlockEntry withBlock(String block) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
     }
 
     public BlockEntry withWeight(double weight) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
     }
 
     public BlockEntry withDrops(Drops drops) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
     }
 
     public BlockEntry withTriggers(Triggers triggers) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
     }
 
     public BlockEntry withMatchBy(MatchBy matchBy) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
     }
 
     public BlockEntry withHardness(double hardness) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
     }
 
     public BlockEntry withHits(int hits) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
     }
 
     public BlockEntry withXp(@Nullable Xp xp) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
+    }
+
+    public BlockEntry withGlow(@Nullable Glow glow) {
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
     }
 }

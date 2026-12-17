@@ -43,6 +43,7 @@ public final class CataMines extends JavaPlugin {
     private MineRegistry mineRegistry;
     private ItemLibrary itemLibrary;
     private me.catalysmrl.catamines.reset.BlockHealth blockHealth;
+    private me.catalysmrl.catamines.reset.GlowingBlocks glowingBlocks;
     private me.catalysmrl.catamines.rules.RuleLibrary ruleLibrary;
     private me.catalysmrl.catamines.items.DropTables dropTables;
     private me.catalysmrl.catamines.items.DropEffects dropEffects;
@@ -157,6 +158,29 @@ public final class CataMines extends JavaPlugin {
         dropEffects = new me.catalysmrl.catamines.items.DropEffects(this);
         dropEffects.start();
         blockHealth = new me.catalysmrl.catamines.reset.BlockHealth(this);
+        glowingBlocks = new me.catalysmrl.catamines.reset.GlowingBlocks(this);
+        getServer().getPluginManager().registerEvents(glowingBlocks, this);
+        mineRegistry.addListener(new MineRegistry.ChangeListener() {
+            @Override
+            public void changed(me.catalysmrl.catamines.runtime.Mine mine,
+                    me.catalysmrl.catamines.model.MineDefinition before) {
+                refreshGlow(mine);
+            }
+
+            @Override
+            public void renamed(me.catalysmrl.catamines.runtime.Mine mine,
+                    me.catalysmrl.catamines.model.MineDefinition before) {
+                glowingBlocks.remove(before.name());
+                refreshGlow(mine);
+            }
+
+            @Override
+            public void deleted(me.catalysmrl.catamines.model.MineDefinition definition) {
+                glowingBlocks.remove(definition.name());
+            }
+        });
+        // Once the worlds are there
+        getServer().getScheduler().runTask(this, () -> mineRegistry.all().forEach(this::refreshGlow));
         getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter, blockHealth), this);
         getServer().getPluginManager().registerEvents(
                 new me.catalysmrl.catamines.reset.PresenceListener(mineRegistry, resetter), this);
@@ -195,6 +219,8 @@ public final class CataMines extends JavaPlugin {
         me.catalysmrl.catamines.rules.WorldComponents.restoreBlocks();
         if (blockHealth != null)
             blockHealth.clear();
+        if (glowingBlocks != null)
+            glowingBlocks.stop();
         if (resetScheduler != null)
             resetScheduler.stop();
         if (resetter != null)
@@ -350,6 +376,29 @@ public final class CataMines extends JavaPlugin {
             getLogger().log(Level.WARNING, "Could not read config.yml", e);
             return List.of("config.yml: can't read file: " + e.getMessage());
         }
+    }
+
+    /** Puts the glow on the mine's blocks with {@code glow} again (after a reset or a change). */
+    /** Puts the glow on every mine again, after {@code /cm reload}. */
+    public void refreshAllGlow() {
+        if (glowingBlocks == null)
+            return;
+        glowingBlocks.clear();
+        mineRegistry.all().forEach(this::refreshGlow);
+    }
+
+    public void refreshGlow(me.catalysmrl.catamines.runtime.Mine mine) {
+        if (glowingBlocks == null)
+            return;
+        try {
+            glowingBlocks.refresh(mine, resetter.compile(mine));
+        } catch (me.catalysmrl.catamines.worldedit.CompiledMine.CompileException e) {
+            glowingBlocks.remove(mine.name());
+        }
+    }
+
+    public @org.jetbrains.annotations.Nullable me.catalysmrl.catamines.reset.GlowingBlocks getGlowingBlocks() {
+        return glowingBlocks;
     }
 
     public me.catalysmrl.catamines.reset.BlockHealth getBlockHealth() {

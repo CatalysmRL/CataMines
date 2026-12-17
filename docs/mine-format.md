@@ -153,6 +153,8 @@ as `blocks:`.
 | `hardness` | number 0.01-1000 | `1` | How long one hit takes compared to normal: `2` twice as long, `0.5` half. Efficiency, Haste and the tool still count. |
 | `hits` | whole number 1-10000 | `1` | How many times the block must be mined before it breaks, see below. |
 | `xp` | `vanilla`, `N` or `N-M` | the mine's `xp` setting | The experience it drops: what vanilla drops, a number of points, a random amount in a range, or `0` for none. Silk Touch and Fortune don't change a set amount. |
+| `glow` | `true` or a color | none | A glowing outline on its blocks, seen through walls (`reset/GlowingBlocks`): a block display of the block, a little smaller and inside it, glowing in the color (`true` white, chat color names, `#rrggbb` exactly). Looked for after every reset, on mine changes and when chunks load (3 ms per tick), removed when the block is broken or changes (checked every 2 s). At most 500 per mine. Not for `pattern:` steps. |
+| `glow-range`, `glow-in-mine` | like the settings | the mine's | The settings for this entry's glow only. Only with `glow`. |
 
 In the block list menu, a block can be added from an item in the inventory (the item components the game turns
 into block data when placing it: `profile`, `container`, `block_entity_data`, `block_state`) or from the block the
@@ -375,6 +377,8 @@ settings:
 | `drops-to` | `ground` | `inventory` puts the drops of mine blocks into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drop changes. | The experience goes straight to the player too (Mending repairs with it).
 | `full-inventory` | `drop` | With `drops-to: inventory`, what doesn't fit: `drop` (on the ground), `owned` (on the ground, owned by the player), `stop` (breaks are cancelled while the inventory has no free slot). The player gets the warning in the action bar (`mine.full-inventory`). |
 | `full-inventory-text` | none | Own text for that warning instead of the language file's; `""` = none. |
+| `glow-range` | none | How close (1-256 blocks) players must be to see the mine's glowing blocks (`glow` entries and the `glow` action): the display entities' view range (64 blocks per 1, scaled by the client's entity distance). None = view range 1. |
+| `glow-in-mine` | `false` | Glowing blocks are hidden by default and shown to players while they are inside the mine (checked every 10 ticks). |
 | `xp` | `vanilla` | The experience mine blocks drop: `vanilla`, a number (`5`), a range (`2-6`) or `0` for none. A block entry's own `xp` goes first. Blocks of `pattern:` steps use this. |
 | `drop-multiplier` | `1` | Multiplies the item drops of mine blocks (vanilla after Fortune, and `drops:`), 0 to 100; fractions are a chance for one more. Math with placeholders is worked out for the player who mined (unset variables are 0). Rule actions' items aren't multiplied. |
 | `warnings` | `false` | Chat countdown at each of `warning-times` before a timer reset. |
@@ -510,6 +514,8 @@ on-break:
 | `cooldown` | duration (`30s`, `5m`) | After running, the rule doesn't run again for the same player until this much time passed (for triggers without a player, for the whole mine). Not kept over restarts. |
 | `at` | durations, or amounts of blocks left | `on-warning`: how long before the reset (`[60s, 10s]`). `on-remaining`: blocks left, as percents or numbers (`[50%, 100, 0]`). |
 | `every` | duration (`30s`, `5m`) | `on-timer` only: how often the rule runs. |
+| `distance` | 1-100 | `on-enter`/`on-leave` only: the rule watches the area this many blocks around the mine (the bounding boxes of its regions, grown in every direction, like `@playersNearMine`) instead of the mine. Leaving fires inner areas first, entering outer areas first. |
+| `region` | region name or list | `on-enter`/`on-leave` only: the rule watches only these regions (with `distance`, the area around them). Without it, the whole mine: moving between its regions doesn't count. Unknown regions are a compile problem. |
 
 ### Action lines
 
@@ -708,6 +714,11 @@ on-warning:
 - Lines after a delay see the mine and players as they are then: `<mine.remaining>` has changed, and targeters look
   again (`@playersNearMine` finds whoever is near the mine by then). The block placeholders keep the broken block.
 - What's waiting is dropped if the player who triggered the rule leaves, the mine is deleted or `/cm reload` runs.
+- A `delay` written as a rule of its own in a trigger's list (`- delay 2s`, or a rule whose only line is a delay,
+  without `if`, `else` or `match`) holds back the rules after it in that list (not the lists of other levels): they
+  become its own and run when the delay is over, checked then, with `match:` checked at the break. A `final` rule
+  before it stops them too; a `final` rule among them stops the rest of them. At the end of a list it's a problem, and
+  so is a delay as the only line of a rule with `if`, `else` or `match`, or of `else`.
 - `cancel` and `canceldrops` can't come after a delay, and a delay line has no `@targeter` or `?conditions`.
 - A rule with a `cooldown` checks it for every run, so `repeat` on such a rule only runs it once.
 
@@ -742,12 +753,13 @@ on-warning:
 | Action | `ignite` (`burn`) | `duration` (ticks or a time, default 3s): sets the player on fire |
 | Action | `extinguish` | none: puts out the fire |
 | Action | `xp` (`exp`, `experience`) | `amount`: points (`5`, a range `2-6`, math, negative takes), and/or `levels` (negative takes); `mending=false` doesn't repair with it. At a place it drops orbs |
-| Action | `bossbar` | `m` (the text), `color` (pink, blue, red, green, yellow, purple, white), `style` (progress, notched_6/10/12/20), `progress` (0-1, default 1), `duration` (default 5s); `drain=true` empties it over that time |
+| Action | `bossbar` | `m` (the text), `color` (pink, blue, red, green, yellow, purple, white), `style` (progress, notched_6/10/12/20), `progress` (0-1 or math, default 1), `duration` (default 5s); `drain=true` empties it over that time; `while=mine` (while the player is in the mine) or `while=<1-100>` (within that many blocks of it) instead of a duration. Text and progress are worked out again every second (`update=<time>`, at least 2 ticks). One `while` bar per player, mine and text |
 | Action | `broadcast` (`bc`) | `m`: to everyone online and the console, once per target (use it with `@trigger`) |
 | Action | `take` (`takeitem`) | `item`, `amount` (default 1): takes them from the inventory, only if the player has that many. Without `[...]` only the type counts |
 | Action | `damagetool` (`tooldamage`) | `amount` (default 1): wears down the tool in the main hand (Unbreaking counts) |
 | Action | `closeinventory` | none |
 | Action | `setblock` | `block` (with states, like `oak_log[axis=y]`; no NBT), `duration` (a time: put back after it), `then` (with a duration: this block instead of what was there; `then=original`: the broken block, with its states but not its NBT); at the place, or the origin for players (`at=player`: their feet). On the broken block it changes it once it's gone. Only puts back what it changed itself (not after a reset or another change) |
+| Action | `glow` | `color` (`c`: a chat color or `#rrggbb`, default white), `duration` (`d`, default: until the block is broken or the mine resets), `for` (`everyone`, `mine` or `trigger`: only the trigger player sees it; default the mine's `glow-in-mine`), `range` (1-256, default the mine's `glow-range`), `at`. On the block at each target; air, already glowing blocks and more than 500 per mine are skipped |
 | Action | `reset` (`resetmine`) | `mine` (default this mine): resets it on the next tick with cause `rule`, once even with several targets. Skipped in a mine's own `on-reset` |
 | Action | `firework` | `type` (ball, ball_large, star, burst, creeper), `colors` (`"#ff0000,#ffd700"`), `fade`, `flicker=true`, `trail=true`, `power` (0-3, 0 bursts right away); `damage=true` lets it hurt. At the player or the place |
 | Action | `summon` (`spawn`) | `mob` (like `zombie`, or `mythic:Name` for a MythicMobs mob), `amount` (1-50), `level` (1-10000, MythicMobs mobs only), `name` (MiniMessage); at the place, or the origin for players (`at=player`: at them) |
@@ -761,6 +773,7 @@ on-warning:
 | Targeter | `@origin` (`@block`) | the place where the event happened: the middle of the broken or placed block, the player for `on-enter`/`on-leave`, the mine's middle for the rest |
 | Targeter | `@mineCenter` (`@center`) | the middle of the mine (of the area the last reset filled) |
 | Targeter | `@randomInMine` (`@rim`) | `amount` (default 1, max 200): random blocks in the mine; `air=true` only picks mined-out (air) blocks |
+| Targeter | `@blocksNear` (`@bnear`) | `b` (blocks or tags like `blocktype`), `r` (1-16, default 5), `amount` (max 200): blocks of these types in the mine within `r` of the origin, nearest first |
 | Targeter | `@randomNear` (`@rnear`) | `amount` (default 1), `r` (default 5): random places within `r` blocks of the origin |
 | Targeter | `@ring` | `amount` (default 12), `r` (default 3): places in a flat circle around the origin |
 | Targeter | `@server` (`@everyone`, `@all`) | everyone online |

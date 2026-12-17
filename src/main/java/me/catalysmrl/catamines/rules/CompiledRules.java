@@ -174,6 +174,21 @@ public final class CompiledRules {
         return new CompiledRules(mine, variants, steps, entries);
     }
 
+    /** {@code region:} of on-enter/on-leave rules must name regions of the mine. */
+    private static void checkRegions(MineDefinition definition, Triggers triggers, String path, List<String> problems) {
+        for (String trigger : List.of(RuleDispatcher.ENTER, RuleDispatcher.LEAVE)) {
+            List<Triggers.Rule> rules = triggers.get(trigger);
+            for (int i = 0; i < rules.size(); i++) {
+                for (String region : rules.get(i).regions()) {
+                    if (!definition.regions().containsKey(region))
+                        problems.add((path.isEmpty() ? "" : path + ".") + "on-" + trigger + "[" + i + "].region: "
+                                + "unknown region '" + region + "' (regions: "
+                                + String.join(", ", definition.regions().keySet()) + ")");
+                }
+            }
+        }
+    }
+
     private static void compileSteps(Compiler c, String variantName, Variant variant, String variantPath,
             Function<String, @Nullable World> worldOfRegion, @Nullable World defaultWorld,
             Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps,
@@ -239,13 +254,38 @@ public final class CompiledRules {
             triggers.rules().forEach((trigger, rules) -> {
                 String triggerPath = (path.isEmpty() ? "" : path + ".") + "on-" + trigger;
                 List<CompiledRule> compiled = new ArrayList<>();
+                boolean afterDelay = false;
                 for (int i = 0; i < rules.size(); i++) {
-                    CompiledRule rule = rule(rules.get(i), triggerPath + "[" + i + "]", world);
-                    if (rule != null)
-                        compiled.add(rule);
+                    String rulePath = triggerPath + "[" + i + "]";
+                    CompiledRule rule = rule(rules.get(i), rulePath, world);
+                    if (rule == null)
+                        continue;
+                    if (afterDelay && rule.lines().stream().anyMatch(line -> line.action() == registry.action("cancel")
+                            || line.action() == registry.action("canceldrops")))
+                        problems.add(rulePath + ": cancel and canceldrops can't come after a delay (the block is "
+                                + "broken and the drops are out by then)");
+                    afterDelay |= rule.waits();
+                    compiled.add(rule);
                 }
-                if (!compiled.isEmpty())
-                    result.put(trigger, compiled);
+                if (!compiled.isEmpty() && compiled.getLast().waits())
+                    problems.add(triggerPath + "[" + (rules.size() - 1) + "]: a delay at the end of on-" + trigger
+                            + " has nothing to wait for. Put the rules it should hold back after it");
+                // A "- delay" line holds back the rules after it: they become its own
+                List<CompiledRule> grouped = new ArrayList<>();
+                for (int i = compiled.size() - 1; i >= 0; i--) {
+                    CompiledRule rule = compiled.get(i);
+                    if (rule.waits()) {
+                        java.util.Collections.reverse(grouped);
+                        CompiledRule delay = rule.withFollowing(grouped);
+                        grouped = new ArrayList<>();
+                        grouped.add(delay);
+                    } else {
+                        grouped.add(rule);
+                    }
+                }
+                java.util.Collections.reverse(grouped);
+                if (!grouped.isEmpty())
+                    result.put(trigger, grouped);
             });
             return result;
         }
@@ -275,6 +315,13 @@ public final class CompiledRules {
             List<CompiledRule.Line> lines = actionLines(rule.actions(),
                     i -> rule.shorthand() ? path : path + ".do[" + i + "]");
             List<CompiledRule.Line> elseLines = actionLines(rule.elseActions(), i -> path + ".else[" + i + "]");
+            // Only a rule that is nothing but a delay holds back the rules after it
+            boolean onlyDelay = lines.size() == 1 && lines.getFirst().action() instanceof DelayAction;
+            if (onlyDelay && (mask != null || !conditions.isEmpty() || !elseLines.isEmpty()))
+                problems.add(path + ": a rule that only waits does nothing. Put the lines it should hold back after "
+                        + "the delay in its do: list, or write the delay as a line of its own in the list");
+            if (elseLines.size() == 1 && elseLines.getFirst().action() instanceof DelayAction)
+                problems.add(path + ".else: a delay alone does nothing. Put the lines it should hold back after it");
 
             if (problems.size() > before)
                 return null;
@@ -282,7 +329,7 @@ public final class CompiledRules {
             long cooldown = rule.cooldown() == null ? 0 : rule.cooldown().toMillis();
             long every = rule.every() == null ? 0 : Math.max(1, rule.every().toSeconds());
             return new CompiledRule(path, mask, conditions, lines, elseLines, rule.isFinal(), at, rule.atLeft(),
-                    every, cooldown, logger);
+                    every, cooldown, rule.distance() == null ? 0 : rule.distance(), rule.regions(), logger);
         }
 
         /** Condition lines, each possibly with {@code ||}, {@code &&}, {@code !} and parentheses. */
@@ -359,8 +406,9 @@ public final class CompiledRules {
                     problems.add(linePath + ": " + e.getMessage());
                 }
             }
-            // Each "- line" of a trigger is a rule of its own, so a delay there has nothing to wait for
-            if (!lines.isEmpty() && lines.getLast().action() instanceof DelayAction)
+            // A delay alone is a rule that holds back the rules after it (see triggers); after other lines it has
+            // nothing to wait for
+            if (lines.size() > 1 && lines.getLast().action() instanceof DelayAction)
                 problems.add(pathOf.apply(sources.size() - 1) + ": a delay at the end of a rule does nothing. Put the "
                         + "lines it should hold back after it, in the same rule's do: list");
             return lines;

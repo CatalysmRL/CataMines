@@ -60,6 +60,8 @@ public final class WorldComponents {
     private static final int MAX_LEVEL = 10_000;
     private static final String[] REGION = { "region", "r" };
     private static final int MAX_PLACES = 200;
+    /** {@code @blocksNear}: how far it looks (a ball of radius 16 is about 17,000 blocks). */
+    private static final int MAX_BLOCKS_RADIUS = 16;
 
     /** Blocks {@code setblock} changed for a while, with what to put back. Main thread only. */
     private static final Map<Block, Temporary> TEMPORARY = new LinkedHashMap<>();
@@ -143,6 +145,54 @@ public final class WorldComponents {
                 requireAt(args);
             }
         }, "setblock");
+
+        // A glowing outline on the block, seen through walls: until it's broken or the mine resets, or for a while.
+        // for=trigger: only the player who caused it sees it; for=mine / everyone: instead of the mine's glow-in-mine
+        registry.registerAction(new RuleComponents.Action() {
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                me.catalysmrl.catamines.reset.GlowingBlocks glowing = CataMines.getInstance().getGlowingBlocks();
+                if (glowing == null)
+                    return;
+                String colorText = args.text(ctx, target, "color", "c");
+                org.bukkit.Color color = colorText == null ? org.bukkit.Color.WHITE
+                        : me.catalysmrl.catamines.reset.GlowingBlocks.color(colorText.trim());
+                if (color == null)
+                    return;
+                long ticks = args.has("duration", "d")
+                        ? Ticks.parse(args.text(ctx, target, "duration", "d")).orElse(0) : Long.MAX_VALUE;
+                if (ticks <= 0)
+                    return;
+                String viewers = args.raw("for");
+                Player only = null;
+                if ("trigger".equalsIgnoreCase(viewers)) {
+                    only = ctx.player();
+                    if (only == null)
+                        return; // nobody to show it to
+                }
+                Double range = args.has("range") ? args.number(ctx, target, 0, "range") : null;
+                glowing.glow(ctx.mine(), ctx.compiled(), where(ctx, target, args).getBlock(), color, ticks, only,
+                        range == null || range <= 0 ? null : Math.min(range, 256),
+                        viewers == null || only != null ? null : viewers.equalsIgnoreCase("mine"));
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("color", "c", "duration", "d", "for", "range", "at"));
+                String color = args.raw("color", "c");
+                if (color != null && !color.contains("<")
+                        && me.catalysmrl.catamines.reset.GlowingBlocks.color(color.trim()) == null)
+                    throw new IllegalArgumentException("'color' must be a color like gold or aqua, or #rrggbb");
+                PlayerComponents.requireTime(args, "duration", "d");
+                String only = args.raw("for");
+                if (only != null
+                        && !Set.of("trigger", "everyone", "mine").contains(only.toLowerCase(java.util.Locale.ROOT)))
+                    throw new IllegalArgumentException("'for' must be everyone, mine (players in the mine) or trigger "
+                            + "(only the player who caused it)");
+                args.requireNumber(1, 256, "range");
+                requireAt(args);
+            }
+        }, "glow");
 
         registry.registerAction(new RuleComponents.Action() {
             private boolean warned;
@@ -630,6 +680,56 @@ public final class WorldComponents {
     private static void registerTargeters(RuleRegistry registry) {
         registry.registerTargeter(players((ctx, args) -> List.copyOf(Bukkit.getOnlinePlayers())),
                 "server", "everyone", "all");
+
+        // Blocks of these types in the mine around the origin, nearest first: an ore scanner with glow
+        registry.registerTargeter(new RuleComponents.Targeter() {
+            @Override
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                List<Predicate<Material>> types = new ArrayList<>();
+                PlayerComponents.anyOf(args.text(ctx, null, "b", "block"), name -> {
+                    Predicate<Material> matcher = blockMatcher(name);
+                    if (matcher != null)
+                        types.add(matcher);
+                    return false;
+                });
+                if (types.isEmpty())
+                    return List.of();
+                int radius = (int) Math.clamp(args.number(ctx, null, 5, RADIUS), 1, MAX_BLOCKS_RADIUS);
+                int amount = (int) Math.clamp(args.number(ctx, null, MAX_PLACES, AMOUNT), 1, MAX_PLACES);
+                Location origin = EffectComponents.origin(ctx);
+                org.bukkit.World world = origin.getWorld();
+                List<Location> found = new ArrayList<>();
+                int ox = origin.getBlockX(), oy = origin.getBlockY(), oz = origin.getBlockZ();
+                for (int x = ox - radius; x <= ox + radius; x++) {
+                    for (int y = oy - radius; y <= oy + radius; y++) {
+                        for (int z = oz - radius; z <= oz + radius; z++) {
+                            int dx = x - ox, dy = y - oy, dz = z - oz;
+                            if (dx * dx + dy * dy + dz * dz > radius * radius
+                                    || !world.isChunkLoaded(x >> 4, z >> 4))
+                                continue;
+                            Material type = world.getType(x, y, z);
+                            if (type.isAir() || types.stream().noneMatch(t -> t.test(type)))
+                                continue;
+                            Location at = new Location(world, x + 0.5, y + 0.5, z + 0.5);
+                            if (ctx.compiled().contains(at))
+                                found.add(at);
+                        }
+                    }
+                }
+                found.sort(java.util.Comparator.comparingDouble(at -> at.distanceSquared(origin)));
+                return found.stream().limit(amount).map(WorldComponents::place).toList();
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("b", "block", "r", "radius", "amount", "a"));
+                args.require("b", "block");
+                PlayerComponents.eachOf(args.raw("b", "block"), name -> blockMatcher(name) != null,
+                        "isn't a block like diamond_ore or a block tag like #minecraft:diamond_ores");
+                args.requireNumber(1, MAX_BLOCKS_RADIUS, RADIUS);
+                args.requireNumber(1, MAX_PLACES, AMOUNT);
+            }
+        }, "blocksnear", "bnear");
 
         registry.registerTargeter(players((ctx, args) -> EffectComponents.origin(ctx).getWorld().getPlayers()),
                 "world");

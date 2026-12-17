@@ -136,6 +136,9 @@ public final class MineWriter {
             map.put("full-inventory", choice(settings.fullInventory()));
         if (settings.fullInventoryText() != null)
             map.put("full-inventory-text", settings.fullInventoryText());
+        if (settings.glowRange() != null)
+            map.put("glow-range", number(settings.glowRange()));
+        putIfSet(map, "glow-in-mine", settings.glowInMine());
         if (settings.breakRequires() != null)
             map.put("break-requires", new ArrayList<>(settings.breakRequires()));
         if (settings.breakDenied() != null)
@@ -241,6 +244,13 @@ public final class MineWriter {
             map.put("hits", entry.hits());
         if (entry.xp() != null)
             map.put("xp", xp(entry.xp()));
+        if (entry.glow() != null) {
+            BlockEntry.Glow glow = entry.glow();
+            map.put("glow", glow.color().equals(Drops.Effects.AUTO) ? (Object) true : glow.color());
+            if (glow.range() != null)
+                map.put("glow-range", number(glow.range()));
+            putIfSet(map, "glow-in-mine", glow.inMine());
+        }
         if (!entry.drops().isEmpty())
             map.put("drops", drops(entry.drops(), false));
         triggers(map, entry.triggers());
@@ -313,7 +323,8 @@ public final class MineWriter {
         if (rule.shorthand() && rule.match() == null && rule.conditions().isEmpty() && rule.actions().size() == 1
                 && rule.elseActions().isEmpty()
                 && !rule.isFinal() && rule.at().isEmpty() && rule.atLeft().isEmpty() && rule.every() == null
-                && rule.cooldown() == null)
+                && rule.cooldown() == null && rule.distance() == null
+                && rule.regions().isEmpty())
             return rule.actions().getFirst();
         Map<String, Object> map = new LinkedHashMap<>();
         if (!rule.at().isEmpty())
@@ -322,6 +333,11 @@ public final class MineWriter {
             map.put("at", rule.atLeft().stream().map(MineWriter::blocksLeft).toList());
         if (rule.every() != null)
             map.put("every", Durations.format(rule.every()));
+        if (!rule.regions().isEmpty())
+            map.put("region", rule.regions().size() == 1 ? rule.regions().getFirst()
+                    : new ArrayList<>(rule.regions()));
+        if (rule.distance() != null)
+            map.put("distance", rule.distance());
         if (rule.match() != null)
             map.put("match", rule.match());
         if (!rule.conditions().isEmpty())
