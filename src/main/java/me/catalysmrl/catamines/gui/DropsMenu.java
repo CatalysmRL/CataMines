@@ -68,9 +68,14 @@ public final class DropsMenu extends PagedMenu<Integer> {
             return RuleScope.withEntry(definition, variant, step, block, e -> e.withDrops(change.apply(e.drops())));
         }
 
-        /** For the undo history: "variant main step 1 diamond_ore drops" or "drops". */
+        /** For the undo history: "variant main step 1 diamond_ore drops", "block-settings sculk drops" or "drops". */
         String describe() {
-            return block == null ? "drops" : "variant " + variant + " step " + (step + 1) + " " + block + " drops";
+            return block == null ? "drops" : entryName() + " drops";
+        }
+
+        /** For the undo history: "variant main step 1 diamond_ore" or "block-settings sculk". */
+        String entryName() {
+            return RuleScope.entryName(variant, step, block);
         }
 
         RuleScope rules(int index) {
@@ -179,10 +184,11 @@ public final class DropsMenu extends PagedMenu<Integer> {
                 .map(s -> s.content() instanceof Step.Blocks b ? b.totalWeight() : 0.0).orElse(0.0);
         BlockEntry current = entry().orElseThrow();
         double weight = current.weight();
-        set(bar() + ODDS, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_BLOCK, MineMenus.Odds.WEIGHT, weight,
-                total),
-                type -> MineMenus.oddsButtonClick(this, player, mine, MineMenus.Odds.WEIGHT, weight, type, 1,
-                        Double.MAX_VALUE, typed -> editEntry(MineMenus.number(typed), e -> e.withWeight(typed))));
+        if (variant != null) // block-settings have no weight
+            set(bar() + ODDS, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_BLOCK, MineMenus.Odds.WEIGHT, weight,
+                    total),
+                    type -> MineMenus.oddsButtonClick(this, player, mine, MineMenus.Odds.WEIGHT, weight, type, 1,
+                            Double.MAX_VALUE, typed -> editEntry(MineMenus.number(typed), e -> e.withWeight(typed))));
         BlockEntry.MatchBy matchBy = current.matchBy();
         set(bar() - 5, Icons.item(Material.SPYGLASS, Icons.DROPS_MATCH_BY, player,
                 matchBy.name().toLowerCase(Locale.ROOT), switch (matchBy) {
@@ -435,8 +441,8 @@ public final class DropsMenu extends PagedMenu<Integer> {
     }
 
     private void editEntry(String what, UnaryOperator<BlockEntry> change) {
-        editMine(mine, "set", "variant " + where.variant() + " step " + (where.step() + 1) + " " + where.block() + " "
-                + what, d -> RuleScope.withEntry(d, where.variant(), where.step(), where.block(), change));
+        editMine(mine, "set", where.entryName() + " " + what,
+                d -> RuleScope.withEntry(d, where.variant(), where.step(), where.block(), change));
     }
 
     private void editItem(int index, String what, Drops.Item item) {

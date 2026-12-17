@@ -178,6 +178,55 @@ special `player_head{...}` with `match-by: nbt` next to a plain `player_head`.
 Two entries of the same type with `match-by: type` can't be told apart. If one of them has rules or drops, that's
 reported as a problem.
 
+## Blocks from patterns, schematics and rules
+
+Drops, rules, hits, hardness, experience and glow are set on block entries, and only block lists have those. Blocks
+that come from somewhere else get them from the mine's `block-settings:` instead:
+
+- blocks of a [pattern](mines.md) step, like `50%stone,50%andesite` or a block tag,
+- blocks of a schematic,
+- blocks a rule puts in the mine, like `setblock{block=amethyst_block} @adjacent`.
+
+Each entry has the same options as a block entry, only without `weight`:
+
+```yaml
+block-settings:
+  - block: amethyst_block
+    hits: 5
+    glow: light_purple
+    drops:
+      - item: amethyst_shard
+        amount: 2-4
+    on-break:
+      - "message{m=<light_purple>A crystal!} @trigger"
+  - block: andesite
+    xp: 2
+```
+
+If the block is in the block list of the step that placed it, that entry counts and its `block-settings` entry is
+left alone. A block can only be listed once.
+
+In the menus, **Block settings** in the mine menu lists them: click a block in your inventory to add one, click an
+entry for its drops, hits, glow and the rest, press the swap hands key for its rules. The menu of a pattern or
+schematic step has a **Drops and rules of its blocks** button: it lists the blocks the step places, and a click sets
+one up.
+
+A crystal that sometimes grows next to the block a player mined, with its own drops:
+
+```yaml
+on-break:
+  - if: [ "chance{c=5}" ]
+    do:
+      - setblock{block=amethyst_block} @adjacent{amount=1}
+block-settings:
+  - block: amethyst_block
+    hits: 3
+    glow: light_purple
+    drops:
+      - item: amethyst_shard
+        amount: 2-4
+```
+
 ## Custom blocks of other plugins
 
 Blocks of ItemsAdder, Oraxen, Nexo and MMOItems can be written by their id:

@@ -37,6 +37,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -83,6 +84,13 @@ public final class WorldComponents {
         AreaBreaking.register(registry);
     }
 
+    /** A block {@code setblock} put into the mine glows if it should (its entry or block-settings say so). */
+    private static void glowPlaced(RuleContext ctx, Block block) {
+        me.catalysmrl.catamines.reset.GlowingBlocks glowing = CataMines.getInstance().getGlowingBlocks();
+        if (glowing != null && ctx.compiled().contains(block.getLocation()))
+            glowing.placed(ctx.mine().name(), block);
+    }
+
     /** Puts back the blocks {@code setblock} changed for a while. Called when the plugin stops. */
     public static void restoreBlocks() {
         TEMPORARY.forEach((block, temporary) -> {
@@ -110,6 +118,7 @@ public final class WorldComponents {
                 Runnable place = () -> {
                     BlockData before = TEMPORARY.containsKey(block) ? TEMPORARY.get(block).back() : block.getBlockData();
                     block.setBlockData(data);
+                    glowPlaced(ctx, block);
                     if (duration <= 0)
                         return;
                     BlockData back = then != null ? then : before;
@@ -120,8 +129,10 @@ public final class WorldComponents {
                         if (TEMPORARY.get(block) != temporary)
                             return; // a later setblock on the same block puts it back
                         TEMPORARY.remove(block);
-                        if (block.getBlockData().equals(data))
+                        if (block.getBlockData().equals(data)) {
                             block.setBlockData(back);
+                            glowPlaced(ctx, block);
+                        }
                     }, duration);
                 };
                 // The block being broken is replaced by air after the rules: change it once it's gone
@@ -695,6 +706,23 @@ public final class WorldComponents {
         return material == null || !material.isBlock() ? null : material::equals;
     }
 
+    /** The block types of {@code b}, as matchers; empty if none of them is a block. */
+    private static List<Predicate<Material>> blockTypes(RuleContext ctx, Args args) {
+        List<Predicate<Material>> types = new ArrayList<>();
+        PlayerComponents.anyOf(args.text(ctx, null, "b", "block"), name -> {
+            Predicate<Material> matcher = blockMatcher(name);
+            if (matcher != null)
+                types.add(matcher);
+            return false;
+        });
+        return types;
+    }
+
+    private static void requireBlockTypes(Args args) {
+        PlayerComponents.eachOf(args.raw("b", "block"), name -> blockMatcher(name) != null,
+                "isn't a block like diamond_ore or a block tag like #minecraft:diamond_ores");
+    }
+
     // ---- Targeters ----
 
     private static void registerTargeters(RuleRegistry registry) {
@@ -705,13 +733,7 @@ public final class WorldComponents {
         registry.registerTargeter(new RuleComponents.Targeter() {
             @Override
             public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
-                List<Predicate<Material>> types = new ArrayList<>();
-                PlayerComponents.anyOf(args.text(ctx, null, "b", "block"), name -> {
-                    Predicate<Material> matcher = blockMatcher(name);
-                    if (matcher != null)
-                        types.add(matcher);
-                    return false;
-                });
+                List<Predicate<Material>> types = blockTypes(ctx, args);
                 if (types.isEmpty())
                     return List.of();
                 int radius = (int) Math.clamp(args.number(ctx, null, 5, RADIUS), 1, MAX_BLOCKS_RADIUS);
@@ -744,12 +766,98 @@ public final class WorldComponents {
             public void validate(Args args) {
                 args.allowOnly(Set.of("b", "block", "r", "radius", "amount", "a"));
                 args.require("b", "block");
-                PlayerComponents.eachOf(args.raw("b", "block"), name -> blockMatcher(name) != null,
-                        "isn't a block like diamond_ore or a block tag like #minecraft:diamond_ores");
+                requireBlockTypes(args);
                 args.requireNumber(1, MAX_BLOCKS_RADIUS, RADIUS);
                 args.requireNumber(1, MAX_PLACES, AMOUNT);
             }
         }, "blocksnear", "bnear");
+
+        // Blocks of these types anywhere in the mine, in random order: with rule{r=...} each one runs a rule
+        // from where it is, like an infection spreading from every infected block
+        registry.registerTargeter(new RuleComponents.Targeter() {
+            @Override
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                List<Predicate<Material>> types = blockTypes(ctx, args);
+                if (types.isEmpty())
+                    return List.of();
+                int amount = (int) Math.clamp(args.number(ctx, null, MAX_PLACES, AMOUNT), 1, MAX_PLACES);
+                String only = args.text(ctx, null, REGION);
+                Collection<CompiledMine.CompiledRegion> regions = ctx.compiled().regions().values();
+                Set<BlockVector3> seen = regions.size() > 1 ? new HashSet<>() : null;
+                List<Location> found = new ArrayList<>();
+                for (CompiledMine.CompiledRegion region : regions) {
+                    if (only != null && !PlayerComponents.anyOf(only, region.name()::equalsIgnoreCase))
+                        continue;
+                    World world = BukkitAdapter.adapt(region.world());
+                    for (BlockVector3 point : region.region()) {
+                        if (!world.isChunkLoaded(point.x() >> 4, point.z() >> 4)
+                                || (seen != null && !seen.add(point)))
+                            continue;
+                        Material type = world.getType(point.x(), point.y(), point.z());
+                        if (!type.isAir() && types.stream().anyMatch(t -> t.test(type)))
+                            found.add(new Location(world, point.x() + 0.5, point.y() + 0.5, point.z() + 0.5));
+                    }
+                }
+                Collections.shuffle(found);
+                return found.stream().limit(amount).map(WorldComponents::place).toList();
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("b", "block", "amount", "a", "region", "r"));
+                args.require("b", "block");
+                requireBlockTypes(args);
+                args.requireNumber(1, MAX_PLACES, AMOUNT);
+            }
+        }, "blocksinmine", "binmine");
+
+        // The blocks touching the origin (its 6 sides, or all 26 with corners=true) in the mine, in random order
+        registry.registerTargeter(new RuleComponents.Targeter() {
+            @Override
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                boolean filtered = args.has("b", "block");
+                List<Predicate<Material>> types = filtered ? blockTypes(ctx, args) : List.of();
+                if (filtered && types.isEmpty())
+                    return List.of();
+                boolean air = "true".equalsIgnoreCase(args.raw("air"));
+                boolean corners = "true".equalsIgnoreCase(args.raw("corners"));
+                int amount = (int) Math.clamp(args.number(ctx, null, corners ? 26 : 6, AMOUNT), 1, 26);
+                Block origin = EffectComponents.origin(ctx).getBlock();
+                List<Location> found = new ArrayList<>();
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        for (int dz = -1; dz <= 1; dz++) {
+                            int touching = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
+                            if (touching == 0 || (!corners && touching > 1))
+                                continue;
+                            Block block = origin.getRelative(dx, dy, dz);
+                            if (!block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4))
+                                continue;
+                            Material type = block.getType();
+                            boolean wanted = filtered ? types.stream().anyMatch(t -> t.test(type))
+                                    : air == type.isAir();
+                            Location at = block.getLocation().add(0.5, 0.5, 0.5);
+                            if (wanted && ctx.compiled().contains(at))
+                                found.add(at);
+                        }
+                    }
+                }
+                Collections.shuffle(found);
+                return found.stream().limit(amount).map(WorldComponents::place).toList();
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("b", "block", "amount", "a", "air", "corners"));
+                if (args.has("b", "block"))
+                    requireBlockTypes(args);
+                if (args.has("b", "block") && args.has("air"))
+                    throw new IllegalArgumentException("use either 'b' or 'air'");
+                args.requireNumber(1, 26, AMOUNT);
+                PlayerComponents.requireBoolean(args, "air");
+                PlayerComponents.requireBoolean(args, "corners");
+            }
+        }, "adjacent", "touching");
 
         registry.registerTargeter(players((ctx, args) -> EffectComponents.origin(ctx).getWorld().getPlayers()),
                 "world");

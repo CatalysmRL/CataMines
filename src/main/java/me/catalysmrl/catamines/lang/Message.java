@@ -370,6 +370,7 @@ public final class Message {
     public static final Message GUI_NOT_A_BLOCK = of("gui.blocks.not-a-block");
     public static final Message GUI_TITLE_DROPS = of("gui.drops.title", "block");
     public static final Message GUI_TITLE_MINE_DROPS = of("gui.drops.mine-title", "mine");
+    public static final Message GUI_TITLE_BLOCK_SETTINGS = of("gui.block-settings.title", "mine");
     public static final Message GUI_TITLE_DROP = of("gui.drop.title", "item");
     public static final Message GUI_TITLE_MORE_SETTINGS = of("gui.more-settings.title", "mine");
     public static final Message GUI_TITLE_HOLOGRAMS = of("gui.holograms.title", "mine");

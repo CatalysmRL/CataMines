@@ -108,7 +108,7 @@ record RuleScope(Level level, @Nullable String variant, int step, @Nullable Stri
             case MINE -> "rules";
             case VARIANT -> "variant " + variant + " rules";
             case STEP -> "variant " + variant + " step " + (step + 1) + " rules";
-            case BLOCK -> "variant " + variant + " step " + (step + 1) + " " + block + " rules";
+            case BLOCK -> entryName(variant, step, block) + " rules";
             case DROP -> DropsMenu.Where.of(variant, step, block).describe() + " " + (drop + 1) + " rules";
         };
     }
@@ -118,7 +118,17 @@ record RuleScope(Level level, @Nullable String variant, int step, @Nullable Stri
         return v == null || step < 0 || step >= v.steps().size() ? null : v.steps().get(step);
     }
 
-    static @Nullable BlockEntry entry(MineDefinition mine, String variant, int step, String block) {
+    /** For the undo history: "variant main step 1 diamond_ore", or "block-settings sculk" without a variant. */
+    static String entryName(@Nullable String variant, int step, String block) {
+        return variant == null ? "block-settings " + block : "variant " + variant + " step " + (step + 1) + " " + block;
+    }
+
+    /** A block entry of a step, or of the mine's {@code block-settings:} when {@code variant} is null. */
+    static @Nullable BlockEntry entry(MineDefinition mine, @Nullable String variant, int step, String block) {
+        if (variant == null) {
+            int index = mine.blockSettingIndex(block);
+            return index < 0 ? null : mine.blockSettings().get(index);
+        }
         if (!(step(mine, variant, step) instanceof Step s) || !(s.content() instanceof Step.Blocks blocks))
             return null;
         int index = blocks.indexOf(block);
@@ -130,8 +140,16 @@ record RuleScope(Level level, @Nullable String variant, int step, @Nullable Stri
         return s == null ? mine : mine.withVariant(variant, mine.variants().get(variant).withStep(step, change.apply(s)));
     }
 
-    static MineDefinition withEntry(MineDefinition mine, String variant, int step, String block,
+    static MineDefinition withEntry(MineDefinition mine, @Nullable String variant, int step, String block,
             UnaryOperator<BlockEntry> change) {
+        if (variant == null) {
+            int index = mine.blockSettingIndex(block);
+            if (index < 0)
+                return mine;
+            java.util.List<BlockEntry> settings = new java.util.ArrayList<>(mine.blockSettings());
+            settings.set(index, change.apply(settings.get(index)));
+            return mine.withBlockSettings(settings);
+        }
         return withStep(mine, variant, step, s -> {
             if (!(s.content() instanceof Step.Blocks blocks) || blocks.indexOf(block) < 0)
                 return s;

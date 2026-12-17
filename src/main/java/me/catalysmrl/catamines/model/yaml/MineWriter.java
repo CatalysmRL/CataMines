@@ -72,6 +72,8 @@ public final class MineWriter {
             map.put("settings", settings);
         if (!mine.drops().isEmpty())
             map.put("drops", drops(mine.drops(), true));
+        if (!mine.blockSettings().isEmpty())
+            map.put("block-settings", mine.blockSettings().stream().map(e -> block(e, false)).toList());
         if (!mine.holograms().isEmpty()) {
             List<Object> holograms = new ArrayList<>();
             for (me.catalysmrl.catamines.model.Hologram h : mine.holograms()) {
@@ -219,7 +221,7 @@ public final class MineWriter {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("fill", step.region());
         switch (step.content()) {
-            case Step.Blocks blocks -> map.put("blocks", blocks.entries().stream().map(MineWriter::block).toList());
+            case Step.Blocks blocks -> map.put("blocks", blocks.entries().stream().map(e -> block(e, true)).toList());
             case Step.Pattern pattern -> map.put("pattern", pattern.pattern());
             case Step.Schematic ignored -> {
             }
@@ -232,10 +234,12 @@ public final class MineWriter {
         return map;
     }
 
-    private static Map<String, Object> block(BlockEntry entry) {
+    /** @param weight false for {@code block-settings:}, which have none */
+    private static Map<String, Object> block(BlockEntry entry, boolean weight) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("block", entry.block());
-        map.put("weight", number(entry.weight()));
+        if (weight)
+            map.put("weight", number(entry.weight()));
         if (entry.matchBy() != BlockEntry.MatchBy.TYPE)
             map.put("match-by", choice(entry.matchBy()));
         if (entry.hardness() != BlockEntry.DEFAULT_HARDNESS)

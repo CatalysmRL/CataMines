@@ -187,6 +187,77 @@ Every block that breaks counts like a mined one: its drops, its rules, Fortune a
 line where the player looks (a laser). The size can also come from a variable, like
 `breakblocks{radius=<var.player.explosive>}` for levels players buy.
 
+## Spreading infection
+
+Sculk that slowly takes over the mine unless players mine it out. Every 5 seconds each sculk block may turn one
+stone block next to it into sculk. A mine variable counts the sculk: past 100 blocks it gets dark, past 150 zombies
+come out, and at 250 the mine is lost and resets.
+
+In `rules.yml`:
+
+```yaml
+infection-spread:
+  if: [ "chance{c=15}" ]
+  do:
+    - rule{r=infection-infect} @adjacent{b="stone, deepslate", amount=1}
+
+infection-infect:
+  do:
+    - setblock{block=sculk} @origin
+    - particle{p=sculk_soul, amount=3, spread=0.4} @origin
+    - addvar{var=mine.infection}
+
+infection-count:
+  do:
+    - addvar{var=mine.infection}
+```
+
+In the mine. Sculk is part of its blocks (a few spots to start from), so mining it runs its rules wherever it spread to:
+
+```yaml
+variants:
+  main:
+    weight: 1
+    steps:
+      - fill: main
+        blocks:
+          - block: stone
+            weight: 75
+          - block: deepslate
+            weight: 24
+          - block: sculk
+            weight: 1
+            on-break:
+              - do:
+                  - addvar{var=mine.infection, amount=-1}
+                  - xp{amount=3} @trigger
+on-reset:
+  - do:
+      - setvar{var=mine.infection, value=0}
+      - rule{r=infection-count} @blocksInMine{b=sculk}
+on-timer:
+  - every: 5s
+    do:
+      - rule{r=infection-spread} @blocksInMine{b=sculk}
+  - every: 2s
+    if: [ "<var.mine.infection> >= 100" ]
+    do:
+      - potion{e=darkness, d=4s, particles=false} @playersInMine
+  - every: 15s
+    if: [ "<var.mine.infection> >= 150" ]
+    do:
+      - summon{mob=zombie, name="<dark_aqua>Infected"} @randomInMine{air=true}
+  - every: 1s
+    if: [ "<var.mine.infection> >= 250" ]
+    do:
+      - broadcast{m="<dark_aqua>The infection has taken over <mine.display-name>!"}
+      - reset
+```
+
+`rule{...} @blocksInMine{b=sculk}` runs the rule once for every sculk block, from where that block is, so `@origin` and
+`@adjacent` in the rule are that block and its neighbours. Mined-out space stays empty: the infection only spreads
+through stone, so tunnels stop it. A faster or slower infection: change the chance or the timer.
+
 ## A message after every reset, for all mines
 
 In `config.yml`:

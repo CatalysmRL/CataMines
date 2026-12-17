@@ -51,6 +51,8 @@ public final class CompiledRules {
      * else in file order. Pattern and schematic steps aren't listed.
      */
     private final Map<ResetPlan.StepRef, List<Entry>> entries;
+    /** {@code block-settings:}, most specific first: for blocks that aren't an entry of the step that placed them. */
+    private final List<Entry> settings;
     /** Triggers with at least one rule somewhere in the mine. */
     private final Set<String> present;
     /** Whether an entry has a hardness other than 1. */
@@ -58,17 +60,20 @@ public final class CompiledRules {
 
     private CompiledRules(Map<String, List<CompiledRule>> mine, Map<String, Map<String, List<CompiledRule>>> variants,
             Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps,
-            Map<ResetPlan.StepRef, List<Entry>> entries) {
+            Map<ResetPlan.StepRef, List<Entry>> entries, List<Entry> settings) {
         this.mine = mine;
         this.variants = variants;
         this.steps = steps;
         this.entries = entries;
+        this.settings = settings;
         Set<String> present = new HashSet<>(mine.keySet());
         variants.values().forEach(m -> present.addAll(m.keySet()));
         steps.values().forEach(m -> present.addAll(m.keySet()));
         entries.values().forEach(list -> list.forEach(e -> present.addAll(e.rules().keySet())));
+        settings.forEach(e -> present.addAll(e.rules().keySet()));
         this.present = Set.copyOf(present);
-        this.hasHardness = entries.values().stream().flatMap(List::stream).anyMatch(e -> e.hardness() != 1);
+        this.hasHardness = java.util.stream.Stream.concat(entries.values().stream().flatMap(List::stream),
+                settings.stream()).anyMatch(e -> e.hardness() != 1);
     }
 
     /** Whether a block entry of this mine has a {@code hardness} other than 1. */
@@ -76,9 +81,21 @@ public final class CompiledRules {
         return hasHardness;
     }
 
-    /** The entry of {@code step} that a broken block is, or null if it's none of them (or a pattern/schematic step). */
+    /**
+     * The entry a broken block is: one of {@code step}'s, else one of the mine's {@code block-settings:}. Null if
+     * it's neither (a pattern/schematic step's blocks are only found in block-settings).
+     */
     public @Nullable Entry entry(ResetPlan.StepRef step, BlockMatcher.Seen block) {
-        for (Entry entry : entries.getOrDefault(step, List.of())) {
+        Entry own = stepEntry(step, block);
+        return own != null ? own : matching(settings, block);
+    }
+
+    private @Nullable Entry stepEntry(ResetPlan.StepRef step, BlockMatcher.Seen block) {
+        return matching(entries.getOrDefault(step, List.of()), block);
+    }
+
+    private static @Nullable Entry matching(List<Entry> list, BlockMatcher.Seen block) {
+        for (Entry entry : list) {
             if (entry.matcher().matches(block))
                 return entry;
         }
@@ -87,7 +104,7 @@ public final class CompiledRules {
 
     /** Whether {@code step} could have placed this block. Pattern and schematic steps always could. */
     public boolean couldPlace(ResetPlan.StepRef step, BlockMatcher.Seen block) {
-        return !entries.containsKey(step) || entry(step, block) != null;
+        return !entries.containsKey(step) || stepEntry(step, block) != null;
     }
 
     /** Rules for a broken block placed by {@code step} ({@code entry} if it's one of its entries), most specific first. */
@@ -171,7 +188,8 @@ public final class CompiledRules {
             putIfAny(variants, variantName, c.triggers(variant.triggers(), variantPath, defaultWorld));
             compileSteps(c, variantName, variant, variantPath, worldOfRegion, defaultWorld, steps, entries);
         });
-        return new CompiledRules(mine, variants, steps, entries);
+        List<Entry> settings = entries(c, definition.blockSettings(), "block-settings", "block-settings");
+        return new CompiledRules(mine, variants, steps, entries, settings);
     }
 
     /** {@code region:} of on-enter/on-leave rules must name regions of the mine. */
@@ -202,34 +220,46 @@ public final class CompiledRules {
 
             if (!(step.content() instanceof Step.Blocks blocks))
                 continue;
-            List<Entry> list = new ArrayList<>();
-            Map<String, Integer> typeEntries = new HashMap<>(); // type -> first entry with match-by: type
-            for (int b = 0; b < blocks.entries().size(); b++) {
-                BlockEntry entry = blocks.entries().get(b);
-                String entryPath = stepPath + ".blocks[" + b + "]";
-                BlockMatcher matcher;
-                try {
-                    matcher = BlockMatcher.of(entry);
-                } catch (InputParseException | IllegalArgumentException e) {
-                    continue; // the invalid block itself is reported by CompiledMine
-                }
-                if (matcher.mode() == BlockEntry.MatchBy.TYPE) {
-                    Integer first = typeEntries.putIfAbsent(matcher.type(), b);
-                    if (first != null && (hasRulesOrDrops(entry) || hasRulesOrDrops(blocks.entries().get(first))))
-                        c.problems().add(entryPath + ": " + shortType(matcher.type()) + " is already in this step (blocks["
-                                + first + "]), so a broken " + shortType(matcher.type())
-                                + " can't tell which one's rules and drops apply. Set match-by: states on both and "
-                                + "write the states that tell them apart, or merge them");
-                }
-                list.add(new Entry(matcher, c.triggers(entry.triggers(), entryPath, null),
-                        c.drops(entry.drops(), entryPath + ".drops", false, List.of()), entry.hardness(), entry.hits(), entry.xp()));
-            }
-            // Most specific first: nbt, states, type, and within those the entries that name more states and NBT.
-            // The sort is stable, so file order decides the rest.
-            list.sort(java.util.Comparator.<Entry>comparingInt(e -> -e.matcher().mode().ordinal())
-                    .thenComparingInt(e -> -e.matcher().specificity()));
-            entries.put(ref, List.copyOf(list));
+            entries.put(ref, entries(c, blocks.entries(), stepPath + ".blocks", "this step"));
         }
+    }
+
+    /**
+     * Compiles block entries, most specific first.
+     *
+     * @param path  where they are, like {@code variants.main.steps[0].blocks}
+     * @param where for problems: "this step" or "block-settings"
+     */
+    private static List<Entry> entries(Compiler c, List<BlockEntry> blocks, String path, String where) {
+        List<Entry> list = new ArrayList<>();
+        Map<String, Integer> typeEntries = new HashMap<>(); // type -> first entry with match-by: type
+        for (int b = 0; b < blocks.size(); b++) {
+            BlockEntry entry = blocks.get(b);
+            String entryPath = path + "[" + b + "]";
+            BlockMatcher matcher;
+            try {
+                matcher = BlockMatcher.of(entry);
+            } catch (InputParseException | IllegalArgumentException e) {
+                continue; // the invalid block itself is reported by CompiledMine
+            }
+            if (matcher.mode() == BlockEntry.MatchBy.TYPE) {
+                Integer first = typeEntries.putIfAbsent(matcher.type(), b);
+                if (first != null && (hasRulesOrDrops(entry) || hasRulesOrDrops(blocks.get(first))))
+                    c.problems().add(entryPath + ": " + shortType(matcher.type()) + " is already in " + where
+                            + " (" + path.substring(path.lastIndexOf('.') + 1) + "[" + first + "]), so a broken "
+                            + shortType(matcher.type())
+                            + " can't tell which one's rules and drops apply. Set match-by: states on both and "
+                            + "write the states that tell them apart, or merge them");
+            }
+            list.add(new Entry(matcher, c.triggers(entry.triggers(), entryPath, null),
+                    c.drops(entry.drops(), entryPath + ".drops", false, List.of()), entry.hardness(), entry.hits(),
+                    entry.xp()));
+        }
+        // Most specific first: nbt, states, type, and within those the entries that name more states and NBT.
+        // The sort is stable, so file order decides the rest.
+        list.sort(java.util.Comparator.<Entry>comparingInt(e -> -e.matcher().mode().ordinal())
+                .thenComparingInt(e -> -e.matcher().specificity()));
+        return List.copyOf(list);
     }
 
     private static boolean hasRulesOrDrops(BlockEntry entry) {

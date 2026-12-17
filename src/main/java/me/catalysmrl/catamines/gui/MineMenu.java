@@ -78,6 +78,8 @@ public final class MineMenu extends Menu {
 
         set(bar() + ROLL, Icons.item(Material.CHEST, Icons.MINE_DROPS, player, own.drops().items().size()),
                 type -> DropsMenu.ofMine(plugin, player, this, name).open());
+        set(bar() + HELP - 1, Icons.item(Material.CRAFTER, Icons.MINE_BLOCK_SETTINGS, player, own.blockSettings().size()),
+                type -> new BlockSettingsMenu(plugin, player, this, name).open());
 
         set(bar() + HELP, Icons.item(Material.NAME_TAG, Icons.MINE_NAME, player, MineMenus.displayName(mine, player), name),
                 type -> {

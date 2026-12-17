@@ -37,6 +37,8 @@ for players (messages, money, potions, ...) skip places.
 | `@mineCenter` (`@center`) | The middle of the mine |
 | `@randomInMine` (`@rim`) | `amount` (`a`) random blocks in the mine, default 1, at most 200; `air=true` only picks mined-out ones |
 | `@blocksNear` (`@bnear`) | Blocks of these types (`b`, like `diamond_ore` or a block tag) in the mine within `r` (`radius`) blocks of where it happened, nearest first. Radius 1 to 16, default 5; `amount` (`a`) at most 200 |
+| `@blocksInMine` (`@binmine`) | Blocks of these types (`b`) anywhere in the mine, in random order; `region` (`r`): only in these regions; `amount` (`a`) at most 200 (default). Looks through the whole mine, so use it on a timer of a few seconds, not on every break. With [`rule`](actions.md) each block runs a rule from where it is: see [Spreading infection](examples.md#spreading-infection) |
+| `@adjacent` (`@touching`) | The blocks touching where it happened, in random order: its 6 sides, or all 26 with `corners=true`. Only blocks in the mine, and by default only solid ones: `b` picks only these types, `air=true` only empty ones. `amount` (`a`) |
 | `@randomNear` (`@rnear`) | `amount` (`a`) random places within `r` (`radius`) blocks of the origin, defaults 1 and 5 |
 | `@ring` | `amount` (`a`) places in a flat circle of radius `r` (`radius`) around the origin, defaults 12 and 3 |
 | `@sphere` | `amount` (`a`) places spread evenly on a ball of radius `r` around the origin, defaults 40 and 2 |

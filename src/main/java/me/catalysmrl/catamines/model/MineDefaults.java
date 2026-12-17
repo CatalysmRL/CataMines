@@ -38,6 +38,6 @@ public record MineDefaults(MineSettings settings, Triggers triggers, Drops drops
         rules.values().removeIf(List::isEmpty);
         return new MineDefinition(mine.name(), mine.displayName(), mine.regions(), mine.variants(),
                 mine.variantsRoll(), mine.reset(), rules.isEmpty() ? Triggers.NONE : new Triggers(rules), settings,
-                mine.icon(), mine.holograms(), mine.drops());
+                mine.icon(), mine.holograms(), mine.drops(), mine.blockSettings());
     }
 }

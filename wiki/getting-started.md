@@ -55,6 +55,7 @@ Open `/cm gui` and click your mine:
 | **Settings** | Warnings, the countdown, the reset message, who can mine, where drops go and more. **More settings** in there has your own texts, the drop multiplier and the glow settings. In there too: the mine's [holograms](mines.md#holograms). |
 | **Rules** | Rewards and effects, see [How rules work](rules/index.md). |
 | **Drops of every block** | [Drops](drops.md#drops-for-the-whole-mine) every block of the mine has, on top of its own. |
+| **Block settings** | Drops, rules and more for [blocks that aren't in a block list](blocks.md#blocks-from-patterns-schematics-and-rules): from patterns, schematics or rules. |
 | **Name**, **Icon** | How the mine is shown in messages and menus. |
 | **Reset mine**, **Teleport to mine**, **Delete** | The same as the commands. |
 

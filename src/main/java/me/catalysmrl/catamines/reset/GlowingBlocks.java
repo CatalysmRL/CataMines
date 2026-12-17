@@ -177,6 +177,36 @@ public final class GlowingBlocks implements Listener {
         return true;
     }
 
+    /**
+     * A block a rule put into the mine ({@code setblock}): it glows if its entry or block-settings say so, like the
+     * blocks of a reset. A glow left from the block that was there goes.
+     */
+    public void placed(String mine, Block block) {
+        Pos pos = new Pos(block.getWorld(), block.getX(), block.getY(), block.getZ());
+        Glow old = byPosition.get(pos);
+        if (old != null) {
+            Shown shown = old.shown.get(pos);
+            if (shown == null || shown.display().getBlock().getMaterial() == block.getType())
+                return;
+            unglow(pos);
+        }
+        Glow glow = glows.get(mine);
+        if (glow == null || glow.shown.size() >= MAX_PER_MINE || block.getType().isAir())
+            return;
+        BlockVector3 at = BlockVector3.at(block.getX(), block.getY(), block.getZ());
+        for (Area area : glow.areas) {
+            if (!area.world().equals(block.getWorld()) || !area.covers(at))
+                continue;
+            for (Target target : area.targets()) {
+                if (target.material() != block.getType() || (target.matcher().mode() != BlockEntry.MatchBy.TYPE
+                        && !target.matcher().matches(BlockMatcher.Seen.of(block))))
+                    continue;
+                show(glow, pos, block, target.color(), null, Long.MAX_VALUE, target.range(), target.inMine());
+                return;
+            }
+        }
+    }
+
     /** Takes the glow off the mine's blocks. */
     public void remove(String mine) {
         Glow glow = glows.remove(mine);
@@ -202,29 +232,24 @@ public final class GlowingBlocks implements Listener {
 
     private static List<Area> areas(CompiledMine compiled, ResetPlan plan) {
         MineDefinition definition = compiled.definition();
+        List<Target> settings = targets(definition.blockSettings());
         List<Area> areas = new ArrayList<>();
         for (ResetPlan.StepRef ref : plan.steps()) {
             Variant variant = definition.variants().get(ref.variant());
-            if (variant == null || ref.index() >= variant.steps().size()
-                    || !(variant.steps().get(ref.index()).content() instanceof Step.Blocks blocks))
+            if (variant == null || ref.index() >= variant.steps().size())
                 continue;
             List<Target> targets = new ArrayList<>();
-            for (BlockEntry entry : blocks.entries()) {
-                if (entry.glow() == null)
-                    continue;
-                try {
-                    BlockMatcher matcher = BlockMatcher.of(entry);
-                    Material material = Material.matchMaterial(matcher.type());
-                    if (material != null && material.isBlock())
-                        {
-                        Color color = color(entry.glow().color());
-                        targets.add(new Target(matcher, material, color != null ? color : Color.WHITE,
-                                entry.glow().range(), entry.glow().inMine()));
-                    }
-                } catch (InputParseException | IllegalArgumentException e) {
-                    // the invalid block itself is reported when the mine compiles
+            Set<Material> own = new HashSet<>();
+            if (variant.steps().get(ref.index()).content() instanceof Step.Blocks blocks) {
+                targets.addAll(targets(blocks.entries()));
+                for (BlockEntry entry : blocks.entries()) {
+                    Material type = material(entry);
+                    if (type != null)
+                        own.add(type);
                 }
             }
+            // block-settings, for the blocks that aren't entries of this step (those use their own glow)
+            settings.stream().filter(t -> !own.contains(t.material())).forEach(targets::add);
             if (targets.isEmpty())
                 continue;
             compiled.step(ref).ifPresent(step -> {
@@ -235,6 +260,36 @@ public final class GlowingBlocks implements Listener {
             });
         }
         return areas;
+    }
+
+    /** The entries that glow, as scan targets. */
+    private static List<Target> targets(List<BlockEntry> entries) {
+        List<Target> targets = new ArrayList<>();
+        for (BlockEntry entry : entries) {
+            if (entry.glow() == null)
+                continue;
+            try {
+                BlockMatcher matcher = BlockMatcher.of(entry);
+                Material material = Material.matchMaterial(matcher.type());
+                if (material != null && material.isBlock()) {
+                    Color color = color(entry.glow().color());
+                    targets.add(new Target(matcher, material, color != null ? color : Color.WHITE,
+                            entry.glow().range(), entry.glow().inMine()));
+                }
+            } catch (InputParseException | IllegalArgumentException e) {
+                // the invalid block itself is reported when the mine compiles
+            }
+        }
+        return targets;
+    }
+
+    private static @Nullable Material material(BlockEntry entry) {
+        try {
+            Material material = Material.matchMaterial(BlockMatcher.of(entry).type());
+            return material != null && material.isBlock() ? material : null;
+        } catch (InputParseException | IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** {@code true}: white; a chat color name; or {@code #rrggbb}. Null if it's none of them. */

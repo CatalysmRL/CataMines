@@ -284,6 +284,16 @@ public final class CompiledMine {
                 teleport = new Location(world, position.x(), position.y(), position.z(), position.yaw(), position.pitch());
         }
 
+        for (int i = 0; i < mine.blockSettings().size(); i++) {
+            String block = mine.blockSettings().get(i).block();
+            try {
+                BaseBlockParser.parse(block);
+            } catch (InputParseException | IllegalArgumentException e) {
+                problems.add("block-settings[" + i + "].block: '" + block + "' isn't a valid block (" + e.getMessage()
+                        + ")");
+            }
+        }
+
         if (!problems.isEmpty())
             throw new CompileException(mine.name(), problems);
         return new CompiledMine(mine, regions, steps, rules, breakRequires, teleport, List.copyOf(extraDrops));

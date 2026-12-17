@@ -16,6 +16,8 @@ import java.util.Objects;
  *                 its blocks
  * @param holograms floating texts at the mine
  * @param drops     extra drops of every block in the mine, on top of the blocks' own
+ * @param blockSettings drops, rules, hits and the like for blocks that aren't in the step that placed them (from a
+ *                  pattern, a schematic or a rule); their weight means nothing
  */
 public record MineDefinition(
         String name,
@@ -28,7 +30,8 @@ public record MineDefinition(
         MineSettings settings,
         @Nullable String icon,
         List<Hologram> holograms,
-        Drops drops) {
+        Drops drops,
+        List<BlockEntry> blockSettings) {
 
     public static final int FORMAT_VERSION = 1;
 
@@ -43,6 +46,7 @@ public record MineDefinition(
         Objects.requireNonNull(settings);
         holograms = List.copyOf(holograms);
         Objects.requireNonNull(drops);
+        blockSettings = List.copyOf(blockSettings);
     }
 
     /** Without an own icon: the menus pick one from the blocks. */
@@ -59,19 +63,26 @@ public record MineDefinition(
                 Drops.NONE);
     }
 
+    public MineDefinition(String name, String displayName, Map<String, RegionDefinition> regions,
+            Map<String, Variant> variants, RollMode variantsRoll, ResetConditions reset, Triggers triggers,
+            MineSettings settings, @Nullable String icon, List<Hologram> holograms, Drops drops) {
+        this(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon, holograms, drops,
+                List.of());
+    }
+
     public MineDefinition withIcon(@Nullable String icon) {
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     public MineDefinition withName(String name) {
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     public MineDefinition withDisplayName(String displayName) {
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     /** Adds or replaces a region (keeping its position in the file). */
@@ -79,7 +90,7 @@ public record MineDefinition(
         java.util.LinkedHashMap<String, RegionDefinition> copy = new java.util.LinkedHashMap<>(regions);
         copy.put(regionName, region);
         return new MineDefinition(name, displayName, copy, variants, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     /** Adds or replaces a variant (keeping its position in the file). */
@@ -87,7 +98,7 @@ public record MineDefinition(
         java.util.LinkedHashMap<String, Variant> copy = new java.util.LinkedHashMap<>(variants);
         copy.put(variantName, variant);
         return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     /** Renames a variant, keeping its position in the file. */
@@ -95,7 +106,7 @@ public record MineDefinition(
         java.util.LinkedHashMap<String, Variant> copy = new java.util.LinkedHashMap<>();
         variants.forEach((variantName, variant) -> copy.put(variantName.equals(from) ? to : variantName, variant));
         return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     /**
@@ -111,50 +122,64 @@ public record MineDefinition(
                 .withSteps(variant.steps().stream()
                         .map(step -> step.region().equals(from) ? step.withRegion(to) : step).toList())));
         return new MineDefinition(name, displayName, regionsCopy, variantsCopy, variantsRoll, reset,
-                triggers.withRegionRenamed(from, to), settings, icon, holograms, drops);
+                triggers.withRegionRenamed(from, to), settings, icon, holograms, drops, blockSettings);
     }
 
     public MineDefinition withoutRegion(String regionName) {
         java.util.LinkedHashMap<String, RegionDefinition> copy = new java.util.LinkedHashMap<>(regions);
         copy.remove(regionName);
         return new MineDefinition(name, displayName, copy, variants, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     public MineDefinition withoutVariant(String variantName) {
         java.util.LinkedHashMap<String, Variant> copy = new java.util.LinkedHashMap<>(variants);
         copy.remove(variantName);
         return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     public MineDefinition withReset(ResetConditions reset) {
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     public MineDefinition withSettings(MineSettings settings) {
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     public MineDefinition withVariantsRoll(RollMode variantsRoll) {
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     public MineDefinition withTriggers(Triggers triggers) {
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     public MineDefinition withHolograms(List<Hologram> holograms) {
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
     }
 
     public MineDefinition withDrops(Drops drops) {
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops);
+                holograms, drops, blockSettings);
+    }
+
+    public MineDefinition withBlockSettings(List<BlockEntry> blockSettings) {
+        return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings, icon,
+                holograms, drops, blockSettings);
+    }
+
+    /** The index of a block in {@code block-settings} (written the same, ignoring case), or -1. */
+    public int blockSettingIndex(String block) {
+        for (int i = 0; i < blockSettings.size(); i++) {
+            if (blockSettings.get(i).block().equalsIgnoreCase(block))
+                return i;
+        }
+        return -1;
     }
 }

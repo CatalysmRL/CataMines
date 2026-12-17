@@ -80,6 +80,7 @@ on-reset:
 | `settings` | settings | defaults | See [Settings](#settings). |
 | `holograms` | list | none | Floating texts (text displays, not saved in the world): `{ world, x, y, z, lines }`. `lines` are MiniMessage with rule placeholders (worked out without a player), left out for the language file's `mine.hologram`. Updated every second. Set with `/cm hologram`. |
 | `drops` | list or section | none | Extra drops for every block of the mine (also pattern and schematic steps), on top of the blocks' own: like a block's `drops`, but they never replace the vanilla drops (no `replace`). See "Drops". |
+| `block-settings` | list | none | Drops, rules, hits, hardness, xp and glow for blocks that aren't in the `blocks:` list of the step that placed them: from `pattern:` and schematic steps, or put there by rules (`setblock`). Block entries without `weight`. See "Block settings". |
 
 ## Regions
 
@@ -216,6 +217,35 @@ blocks:
     match-by: nbt
     weight: 1
 ```
+
+### Block settings
+
+Only `blocks:` steps have block entries. Blocks from a `pattern:` step, a schematic, or a rule (`setblock`) can get
+the same options from the mine's `block-settings:` list: entries like a block entry, without `weight` (`block`,
+`match-by`, `hardness`, `hits`, `xp`, `glow`, `glow-range`, `glow-in-mine`, `drops`, `on-<trigger>`). A broken
+block uses the entry of the step it came from if it has one, else the first matching `block-settings` entry (most
+specific first, like a step's entries), else none. The step, variant and mine rules run either way. A block can
+only be listed once. `glow` works for these blocks in every step's region, and for blocks `setblock` puts there.
+
+```yaml
+variants:
+  main:
+    steps:
+      - fill: main
+        pattern: "##stone_ore_replaceables"   # from a block tag: no entries
+block-settings:
+  - block: amethyst_block                     # spawned by a rule
+    hits: 5
+    glow: light_purple
+    drops:
+      - item: amethyst_shard
+        amount: 2-4
+  - block: deepslate
+    xp: 2
+```
+
+In the menus: **Block settings** in the mine menu. A pattern or schematic step's menu lists the blocks it places, a
+click sets one up.
 
 ### Drops
 
@@ -474,7 +504,7 @@ the other variants in file order. A diamond block a jackpot left behind keeps it
 reset. If nothing fits, the step that filled the spot last is used. Rules are then evaluated from most to least
 specific:
 
-1. the block entry it matches (for `blocks:` steps)
+1. the block entry it matches (for `blocks:` steps), else its `block-settings` entry
 2. the step
 3. the variant
 4. the mine
@@ -777,6 +807,8 @@ on-warning:
 | Targeter | `@mineCenter` (`@center`) | the middle of the mine (of the area the last reset filled) |
 | Targeter | `@randomInMine` (`@rim`) | `amount` (default 1, max 200): random blocks in the mine; `air=true` only picks mined-out (air) blocks |
 | Targeter | `@blocksNear` (`@bnear`) | `b` (blocks or tags like `blocktype`), `r` (1-16, default 5), `amount` (max 200): blocks of these types in the mine within `r` of the origin, nearest first |
+| Targeter | `@blocksInMine` (`@binmine`) | `b` (blocks or tags like `blocktype`), `region` (`r`), `amount` (max 200): blocks of these types anywhere in the mine (or these regions), in random order |
+| Targeter | `@adjacent` (`@touching`) | `b` (blocks or tags), or `air=true`; `corners=true` (26 instead of 6), `amount`: the blocks touching the origin that are in the mine (by default all but air), in random order |
 | Targeter | `@randomNear` (`@rnear`) | `amount` (default 1), `r` (default 5): random places within `r` blocks of the origin |
 | Targeter | `@ring` | `amount` (default 12), `r` (default 3): places in a flat circle around the origin |
 | Targeter | `@server` (`@everyone`, `@all`) | everyone online |

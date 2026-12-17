@@ -44,11 +44,15 @@ public final class MineReader {
     public static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-]+");
 
     private static final Set<String> MINE_KEYS = Set.of("format-version", "name", "display-name", "icon", "regions",
-            "variants", "variants-roll", "reset", "settings", "holograms", "drops");
+            "variants", "variants-roll", "reset", "settings", "holograms", "drops", "block-settings");
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "icon", "steps", "steps-roll");
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "refill", "replace");
     private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits", "xp",
             "glow", "glow-range", "glow-in-mine");
+    /** {@code block-settings:} entries: like a block entry, without a weight. */
+    private static final Set<String> BLOCK_SETTING_KEYS = BLOCK_KEYS.stream()
+            .filter(key -> !key.equals("weight") && !key.equals("chance"))
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
     private static final Set<String> DROP_KEYS = Set.of("item", "table", "amount", "chance", "fortune", "owner", "pity",
             "glow", "beam", "beam-style", "show-name", "if", "on-drop");
@@ -249,12 +253,16 @@ public final class MineReader {
                 : MineSettings.NONE;
         List<Hologram> holograms = map.containsKey("holograms") ? list(map, "holograms", "", this::hologram) : List.of();
         Drops drops = map.containsKey("drops") ? extraDrops(map.get("drops"), "drops") : Drops.NONE;
+        List<BlockEntry> blockSettings = map.containsKey("block-settings")
+                ? list(map, "block-settings", "", (value, path) -> blockEntry(value, path, true)) : List.of();
+        if (blockSettings != null)
+            checkBlockSettings(blockSettings);
 
         if (name == null || displayName == null || regions == null || variants == null || reset == null
-                || settings == null || holograms == null || drops == null)
+                || settings == null || holograms == null || drops == null || blockSettings == null)
             return null;
         return new MineDefinition(name, displayName, regions, variants, variantsRoll, reset, triggers, settings,
-                icon, holograms, drops);
+                icon, holograms, drops, blockSettings);
     }
 
     // ---- Settings ----
@@ -612,7 +620,7 @@ public final class MineReader {
             problem(path, hasBlocks ? "has both blocks and pattern, use one" : "needs blocks or pattern");
         } else if (hasBlocks) {
             // May be empty: a freshly created mine has no blocks yet. Such a step places nothing.
-            List<BlockEntry> entries = list(map, "blocks", path, this::blockEntry);
+            List<BlockEntry> entries = list(map, "blocks", path, (v, p) -> blockEntry(v, p, false));
             content = entries == null ? null : new Step.Blocks(entries);
         } else {
             String pattern = string(map, "pattern", path, null);
@@ -638,11 +646,12 @@ public final class MineReader {
         return new Step(regionName, content, chance, replace, triggers);
     }
 
-    private @Nullable BlockEntry blockEntry(Object value, String path) {
+    /** @param setting an entry of {@code block-settings:} (no weight) instead of a step's {@code blocks:} */
+    private @Nullable BlockEntry blockEntry(Object value, String path, boolean setting) {
         Map<String, Object> map = map(value, path);
         if (map == null)
             return null;
-        checkKeys(map, path, BLOCK_KEYS, true);
+        checkKeys(map, path, setting ? BLOCK_SETTING_KEYS : BLOCK_KEYS, true);
         String block = string(map, "block", path, null);
         if (block != null && block.isBlank())
             problem(path + ".block", "is empty");
@@ -650,7 +659,7 @@ public final class MineReader {
         String weightKey = map.containsKey("weight") || !map.containsKey("chance") ? "weight" : "chance";
         if (map.containsKey("weight") && map.containsKey("chance"))
             problem(path + ".chance", "use only weight (chance is its old name)");
-        Double weight = number(map, weightKey, path, null);
+        Double weight = setting ? Double.valueOf(1) : number(map, weightKey, path, null);
         if (weight != null && weight <= 0)
             problem(path + "." + weightKey, "must be greater than 0");
         Triggers triggers = triggers(map, path, Triggers.Level.BLOCK);
@@ -674,6 +683,19 @@ public final class MineReader {
             return null;
         return block == null || weight == null || drops == null || matchBy == null || hardness == null || hits == null
                 ? null : new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
+    }
+
+    /** The same block can only have one entry in {@code block-settings:}. */
+    private void checkBlockSettings(List<BlockEntry> settings) {
+        for (int i = 0; i < settings.size(); i++) {
+            for (int j = 0; j < i; j++) {
+                if (settings.get(j).block().equalsIgnoreCase(settings.get(i).block())) {
+                    problem("block-settings[" + i + "].block", "'" + settings.get(i).block()
+                            + "' is already in block-settings (block-settings[" + j + "])");
+                    break;
+                }
+            }
+        }
     }
 
     /**

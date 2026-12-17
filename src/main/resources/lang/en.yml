@@ -508,6 +508,15 @@ gui:
         - "<gray><count> <count:drop:drops>"
         - ""
         - "<yellow>Click <gray>to edit"
+    block-settings:
+      name: "<gold>Block settings"
+      lore:
+        - "<gray><count> <count:block:blocks>"
+        - "<gray>Drops, rules, hits and glow for blocks"
+        - "<gray>that aren't in a block list: from patterns,"
+        - "<gray>schematics or rules like setblock."
+        - ""
+        - "<yellow>Click <gray>to edit"
     holograms:
       name: "<gold>Holograms"
       lore:
@@ -939,6 +948,13 @@ gui:
       lore:
         - "<gray>Pasted as it is, there are"
         - "<gray>no blocks to edit."
+    block-settings:
+      name: "<gold>Drops and rules of its blocks"
+      lore:
+        - "<gray>It places <yellow><count> <gray><count:kind:kinds> of blocks."
+        - "<gray>Give them drops, rules, hits or a glow."
+        - ""
+        - "<yellow>Click <gray>to set them up"
     region:
       name: "<gold>Region: <yellow><region>"
       lore:
@@ -1075,6 +1091,36 @@ gui:
         - "<yellow>Click<gray>, then look at the block"
     look-at: "<prefix> <gray>Look at the block to add and click <add><gray>. <back>"
     look-no-block: "<prefix> <red>You aren't looking at a block. Get closer (8 blocks at most)."
+
+  block-settings:
+    title: "<dark_gray><mine> » Block settings"
+    block:
+      name: "<aqua><block>"
+      lore:
+        - "<gray>Drops: <white><drops>"
+        - "<dark_gray><extras>"
+        - ""
+        - "<yellow>Left click <gray>for its drops and more"
+        - "<yellow>Right click <gray>to change the block (states, NBT)"
+        - "<yellow><key:key.swapOffhand> <gray>for its rules"
+        - "<yellow><key:key.drop> <gray>to remove"
+    suggested:
+      name: "<gray><block>"
+      lore:
+        - "<gray>Placed here, no settings yet."
+        - ""
+        - "<yellow>Click <gray>to set it up"
+    help:
+      name: "<gold>Block settings"
+      lore:
+        - "<gray>These blocks get their drops, rules,"
+        - "<gray>hits and glow anywhere in the mine:"
+        - "<gray>from patterns, schematics or rules"
+        - "<gray>like setblock. A block that is in the"
+        - "<gray>list of the step that placed it uses"
+        - "<gray>that entry instead."
+        - ""
+        - "<gray>Click a block in your inventory to add it."
 
   drops:
     title: "<dark_gray>Drops of <block>"

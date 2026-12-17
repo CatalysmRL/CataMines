@@ -78,6 +78,9 @@ public final class Icons {
     public static final Icon BLOCK = of("gui.blocks.block", "block", "weight", "percent", "drops", "extras");
     public static final Icon BLOCKS_HELP = of("gui.blocks.help", "total");
     public static final Icon BLOCKS_LOOK_AT = of("gui.blocks.look-at-button");
+    public static final Icon BLOCK_SETTINGS_BLOCK = of("gui.block-settings.block", "block", "drops", "extras");
+    public static final Icon BLOCK_SETTINGS_SUGGESTED = of("gui.block-settings.suggested", "block");
+    public static final Icon BLOCK_SETTINGS_HELP = of("gui.block-settings.help");
     public static final Icon DROP = of("gui.drops.drop", "item", "amount", "odds", "fortune", "conditions", "rules",
             "extras");
     public static final Icon DROPS_GLOW = of("gui.drops.glow", "glow", "range", "in-mine");
@@ -108,6 +111,7 @@ public final class Icons {
     // ---- Rules ----
     public static final Icon MINE_RULES = of("gui.mine.rules", "count");
     public static final Icon MINE_DROPS = of("gui.mine.drops", "count");
+    public static final Icon MINE_BLOCK_SETTINGS = of("gui.mine.block-settings", "count");
     public static final Icon MINE_HOLOGRAMS = of("gui.mine.holograms", "count");
     public static final Icon HOLOGRAM = of("gui.holograms.hologram", "number", "where", "lines");
     public static final Icon HOLOGRAM_ADD = of("gui.holograms.add");
@@ -169,6 +173,7 @@ public final class Icons {
     public static final Icon STEP_FILL = of("gui.step.fill", "content");
     public static final Icon STEP_PATTERN = of("gui.step.pattern", "pattern");
     public static final Icon STEP_SCHEMATIC = of("gui.step.schematic");
+    public static final Icon STEP_BLOCK_SETTINGS = of("gui.step.block-settings", "count");
 
     // ---- Confirm ----
     public static final Icon CONFIRM_DELETE = of("gui.confirm.delete", "mine");

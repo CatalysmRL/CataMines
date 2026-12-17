@@ -82,7 +82,17 @@ two, maybe none. Each number in the range is as likely.
 ### Drops for patterns
 
 Custom drops belong to the blocks of a block list. A step with a [pattern](mines.md#steps) that can't be a block
-list, like `*oak_log` (logs turned every way), has none, but [rules](rules/index.md) can do the same with `match:`:
+list, like `*oak_log` (logs turned every way), has none. Give its blocks drops in the mine's
+[block settings](blocks.md#blocks-from-patterns-schematics-and-rules):
+
+```yaml
+block-settings:
+  - block: oak_log
+    drops:
+      - item: @enchanted_log
+```
+
+Or with [rules](rules/index.md) and `match:`, for many kinds of blocks at once:
 
 ```yaml
 - fill: forest

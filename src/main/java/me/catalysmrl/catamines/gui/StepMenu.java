@@ -8,6 +8,8 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
+import java.util.List;
+
 /**
  * A step that fills with a WorldEdit pattern or the schematic: its pattern, its region and what it fills with. Steps
  * with a block list use {@link BlockListMenu}, which has the same buttons. Needs {@code catamines.set}.
@@ -58,6 +60,12 @@ public final class StepMenu extends Menu {
         set(15, Icons.item(Material.STONE, Icons.STEP_FILL, player, StepEdits.content(step, player)), type -> {
             if (allowed("set", mine))
                 edits.switchContent(this);
+        });
+        // Drops and rules for the blocks it places: they aren't in a block list, so they go in block-settings
+        plugin.getMineRegistry().get(mine).ifPresent(m -> {
+            List<String> placed = BlockSettingsMenu.placedBy(plugin, m, variant, index, step);
+            set(bar() - 1, Icons.item(Material.CRAFTER, Icons.STEP_BLOCK_SETTINGS, player, placed.size()),
+                    type -> new BlockSettingsMenu(plugin, player, this, mine, placed).open());
         });
         Variant v = edits.definition().map(d -> d.variants().get(variant)).orElseThrow();
         MineMenus.Odds odds = MineMenus.Odds.of(v.stepsRoll(), MineMenus.Group.STEPS);

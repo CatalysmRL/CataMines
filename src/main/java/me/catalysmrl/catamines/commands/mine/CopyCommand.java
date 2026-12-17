@@ -120,7 +120,8 @@ public class CopyCommand extends SubCommand {
             holograms.add(h.moved(world, dx, dy, dz));
 
         MineDefinition copy = new MineDefinition(name, name, regions, from.variants(), from.variantsRoll(),
-                from.reset(), from.triggers(), from.settings(), from.icon(), holograms);
+                from.reset(), from.triggers(), from.settings(), from.icon(), holograms, from.drops(),
+                from.blockSettings());
         try {
             registry().create(copy);
         } catch (IOException e) {
