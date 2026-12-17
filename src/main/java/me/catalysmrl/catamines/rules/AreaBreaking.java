@@ -35,9 +35,11 @@ final class AreaBreaking {
 
     /** Players breaking an area right now, and whether their tool wears down. Main thread only. */
     private static final Map<UUID, Boolean> BREAKING = new HashMap<>();
+    /** Players breaking an area with {@code drops=false} right now: the blocks vanish. */
+    private static final Set<UUID> VANISHING = new java.util.HashSet<>();
     private static boolean listening;
 
-    private enum Shape { CUBE, SPHERE, LAYER, LINE }
+    private enum Shape { CUBE, SPHERE, LAYER, LINE, MINE }
 
     private AreaBreaking() {
     }
@@ -53,12 +55,19 @@ final class AreaBreaking {
                 double chance = args.number(ctx, target, 100, "chance", "c");
                 int max = (int) Math.clamp(Math.round(args.number(ctx, target, 1000, "max")), 1, MAX_BLOCKS);
                 Block origin = ctx.location().getBlock();
+                List<String> regions = regions(args.text(ctx, target, "region"));
+                java.util.function.Predicate<org.bukkit.Material> only = types(args.text(ctx, target, "only"));
+                java.util.function.Predicate<org.bukkit.Material> except = types(args.text(ctx, target, "except"));
                 List<Block> blocks = new ArrayList<>();
-                for (Block block : blocks(ctx, target, args, shape, player, origin)) {
+                for (Block block : blocks(ctx, target, args, shape, player, origin, regions)) {
                     if (blocks.size() >= max)
                         break;
                     if (block.equals(origin) || block.isEmpty() || block.isLiquid()
                             || block.getType().getHardness() < 0 || !ctx.compiled().contains(block.getLocation()))
+                        continue;
+                    if (!regions.isEmpty() && !ctx.compiled().contains(block.getLocation(), regions))
+                        continue;
+                    if (only != null && !only.test(block.getType()) || except != null && except.test(block.getType()))
                         continue;
                     if (chance < 100 && ThreadLocalRandom.current().nextDouble() * 100 >= chance)
                         continue;
@@ -68,6 +77,9 @@ final class AreaBreaking {
                     return;
                 listen();
                 BREAKING.put(player.getUniqueId(), PlayerComponents.isTrue(args.raw("damage-tool")));
+                boolean vanish = "false".equalsIgnoreCase(args.raw("drops"));
+                if (vanish)
+                    VANISHING.add(player.getUniqueId());
                 try {
                     for (Block block : blocks) {
                         if (!player.isOnline())
@@ -76,19 +88,27 @@ final class AreaBreaking {
                     }
                 } finally {
                     BREAKING.remove(player.getUniqueId());
+                    VANISHING.remove(player.getUniqueId());
                 }
             }
 
             @Override
             public void validate(Args args) {
                 args.allowOnly(Set.of("shape", "s", "radius", "r", "length", "l", "chance", "c", "max",
-                        "damage-tool"));
+                        "damage-tool", "region", "only", "except", "drops"));
                 shape(args.raw("shape", "s"));
                 args.requireNumber(0, 10, RADIUS);
                 args.requireNumber(1, 100, LENGTH);
                 args.requireNumber(0, 100, "chance", "c");
                 args.requireNumber(1, MAX_BLOCKS, "max");
                 PlayerComponents.requireBoolean(args, "damage-tool");
+                PlayerComponents.requireBoolean(args, "drops");
+                for (String key : List.of("only", "except")) {
+                    String value = args.raw(key);
+                    if (value != null && !value.contains("<"))
+                        PlayerComponents.eachOf(value, name -> WorldComponents.blockMatcher(name) != null,
+                                "isn't a block like stone or a block tag like #minecraft:base_stone_overworld");
+                }
             }
         }, "breakblocks", "breakarea");
     }
@@ -99,13 +119,13 @@ final class AreaBreaking {
         try {
             return Shape.valueOf(raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("'shape' must be cube, sphere, layer or line, not '" + raw + "'");
+            throw new IllegalArgumentException("'shape' must be cube, sphere, layer, line or mine, not '" + raw + "'");
         }
     }
 
     /** The blocks of the shape, nearest first for cubes and spheres. */
     private static Iterable<Block> blocks(RuleContext ctx, RuleContext.Target target, Args args, Shape shape,
-            Player player, Block origin) {
+            Player player, Block origin, List<String> regions) {
         World world = origin.getWorld();
         Set<Block> blocks = new LinkedHashSet<>();
         switch (shape) {
@@ -144,6 +164,20 @@ final class AreaBreaking {
                     }
                 }
             }
+            case MINE -> {
+                List<Block> all = new ArrayList<>();
+                for (CompiledMine.CompiledRegion compiled : ctx.compiled().regions().values()) {
+                    if (!compiled.world().getName().equals(world.getName())
+                            || !regions.isEmpty() && !regions.contains(compiled.name()))
+                        continue;
+                    for (BlockVector3 position : compiled.region())
+                        all.add(world.getBlockAt(position.x(), position.y(), position.z()));
+                }
+                // Nearest first, like an explosion from where it happened
+                all.sort(java.util.Comparator.comparingDouble(block -> block.getLocation().distanceSquared(
+                        origin.getLocation())));
+                blocks.addAll(all);
+            }
             case LINE -> {
                 int length = (int) Math.clamp(Math.round(args.number(ctx, target, 5, LENGTH)), 1, 100);
                 BlockFace face = facing(player);
@@ -152,6 +186,33 @@ final class AreaBreaking {
             }
         }
         return blocks;
+    }
+
+    /** {@code region}: region names, comma separated; empty for all. */
+    private static List<String> regions(@org.jetbrains.annotations.Nullable String value) {
+        if (value == null || value.isBlank())
+            return List.of();
+        return java.util.Arrays.stream(value.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+    }
+
+    /** {@code only} or {@code except}: blocks or block tags, null if not given. */
+    private static @org.jetbrains.annotations.Nullable java.util.function.Predicate<org.bukkit.Material> types(
+            @org.jetbrains.annotations.Nullable String value) {
+        if (value == null || value.isBlank())
+            return null;
+        List<java.util.function.Predicate<org.bukkit.Material>> matchers = new ArrayList<>();
+        PlayerComponents.anyOf(value, name -> {
+            java.util.function.Predicate<org.bukkit.Material> matcher = WorldComponents.blockMatcher(name);
+            if (matcher != null)
+                matchers.add(matcher);
+            return false;
+        });
+        return type -> matchers.stream().anyMatch(m -> m.test(type));
+    }
+
+    /** Whether {@code player} is breaking blocks with {@code breakblocks{drops=false}} right now: they vanish. */
+    static boolean vanishing(Player player) {
+        return VANISHING.contains(player.getUniqueId());
     }
 
     /** Where the player looks: up, down or one of the four sides. */

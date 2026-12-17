@@ -75,6 +75,11 @@ public final class RuleDispatcher {
         return !DROPS_CANCELLED.remove(event);
     }
 
+    /** Whether the player is breaking blocks with {@code breakblocks{drops=false}}: they vanish, nothing drops. */
+    public static boolean vanishing(org.bukkit.entity.Player player) {
+        return AreaBreaking.vanishing(player);
+    }
+
     /** Breaks whose drops a rule cancelled, until {@link #fireBreak} returns. Main thread only. */
     private static final java.util.Set<BlockBreakEvent> DROPS_CANCELLED = java.util.Collections.newSetFromMap(
             new java.util.WeakHashMap<>());

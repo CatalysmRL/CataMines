@@ -664,7 +664,7 @@ public final class WorldComponents {
     }
 
     /** {@code diamond_ore} or a block tag {@code #minecraft:diamond_ores}. */
-    private static @Nullable Predicate<Material> blockMatcher(String name) {
+    static @Nullable Predicate<Material> blockMatcher(String name) {
         String lower = name.trim().toLowerCase(Locale.ROOT);
         if (lower.startsWith("#")) {
             NamespacedKey key = NamespacedKey.fromString(lower.substring(1));

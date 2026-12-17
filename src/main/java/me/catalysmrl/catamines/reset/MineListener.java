@@ -258,6 +258,12 @@ public final class MineListener implements Listener {
         if (!new CataMineBlockBreakEvent(event.getPlayer(), hit.mine(), hit.step().variant(), event).callEvent())
             return;
         boolean drops = RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step(), hit.entry());
+        if (RuleDispatcher.vanishing(event.getPlayer())) {
+            // breakblocks{drops=false}: the block vanishes
+            event.setDropItems(false);
+            event.setExpToDrop(0);
+            drops = false;
+        }
         if (drops && !event.isCancelled()) {
             double m = dropMultiplier(event, hit);
             if (m != 1) {
