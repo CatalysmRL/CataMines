@@ -171,7 +171,8 @@ Anything else (`*oak_log` with random rotations, masks, noise, ...) stays a patt
 [Drops for patterns](drops.md#drops-for-patterns).
 
 In the menus, shift click a step to move it up or down (steps run in order). Its menu also changes the region it
-fills and switches it between a block list, a pattern and the schematic.
+fills and switches it between a block list, a pattern and the schematic. When you add a step or change its region, the region
+list also has **New region**, so you can make one on the way.
 
 ## Roll modes
 
@@ -209,6 +210,7 @@ don't count.
 
 Floating text at a mine that shows when it resets next. Stand where the text should be and
 run `/cm hologram add <mine>`; it appears at your eye height, facing whoever looks at it. A mine can have several.
+The **Holograms** button in the mine's **Settings** menu adds them too, edits their lines and removes them.
 
 Without their own text, holograms show the `mine.hologram` lines of the language file:
 

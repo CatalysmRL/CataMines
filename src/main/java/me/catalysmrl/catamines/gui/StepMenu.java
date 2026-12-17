@@ -62,8 +62,12 @@ public final class StepMenu extends Menu {
         Variant v = edits.definition().map(d -> d.variants().get(variant)).orElseThrow();
         MineMenus.Odds odds = MineMenus.Odds.of(v.stepsRoll(), MineMenus.Group.STEPS);
         double total = v.steps().stream().mapToDouble(Step::chance).sum();
-        set(bar() + 1, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_STEP, odds, step.chance(), total),
+        set(bar() + ODDS, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_STEP, odds, step.chance(), total),
                 type -> MineMenus.oddsButtonClick(this, player, mine, odds, step.chance(), type, 10, 100,
                         chance -> edits.edit(this, "chance " + MineMenus.number(chance), s -> s.withChance(chance))));
+        set(bar() + RULES, Icons.item(Material.WRITABLE_BOOK, Icons.STEP_RULES, player,
+                MineMenus.ruleCount(step.triggers())), type -> new TriggersMenu(plugin, player, this, mine,
+                RuleScope.step(variant, index), Message.GUI_RULES_OF_STEP.component(player, variant, index + 1))
+                .open());
     }
 }

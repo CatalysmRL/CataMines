@@ -79,27 +79,31 @@ public final class BlockListMenu extends PagedMenu<String> {
         Step step = step().orElseThrow();
         MineMenus.Odds odds = MineMenus.Odds.of(v.stepsRoll(), MineMenus.Group.STEPS);
         double total = v.steps().stream().mapToDouble(Step::chance).sum();
-        set(bar() + 1, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_STEP, odds, step.chance(), total),
+        set(bar() + ODDS, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_STEP, odds, step.chance(), total),
                 type -> MineMenus.oddsButtonClick(this, player, mine, odds, step.chance(), type, 10, 100,
                         chance -> editMine(mine, "set", "variant " + variant + " step " + (stepIndex + 1) + " chance "
                                 + MineMenus.number(chance), d -> RuleScope.withStep(d, variant, stepIndex,
                                 s -> s.withChance(chance)))));
         StepEdits edits = edits();
-        set(bar() + 6, Icons.item(Material.MAP, Icons.STEP_REGION, player, step.region()), type -> {
+        set(bar() - 3, Icons.item(Material.MAP, Icons.STEP_REGION, player, step.region()), type -> {
             if (allowed("set", mine))
                 edits.pickRegion(this);
         });
-        set(bar() + 7, Icons.item(Material.STONE, Icons.STEP_FILL, player, StepEdits.content(step, player)),
+        set(bar() - 2, Icons.item(Material.STONE, Icons.STEP_FILL, player, StepEdits.content(step, player)),
                 type -> {
                     if (allowed("set", mine))
                         edits.switchContent(this);
                 });
-        set(bar() + 2, Icons.item(Material.SPYGLASS, Icons.BLOCKS_LOOK_AT, player), type -> {
+        set(bar() + ADD, Icons.item(Material.SPYGLASS, Icons.BLOCKS_LOOK_AT, player), type -> {
             if (allowed("set", mine))
                 lookAtBlock();
         });
-        set(bar() + 8, Icons.item(Material.BOOK, Icons.BLOCKS_HELP, player,
+        set(bar() + HELP, Icons.item(Material.BOOK, Icons.BLOCKS_HELP, player,
                 MineMenus.number(blocks().orElseThrow().totalWeight())), null);
+        set(bar() + RULES, Icons.item(Material.WRITABLE_BOOK, Icons.STEP_RULES, player,
+                MineMenus.ruleCount(step.triggers())), type -> new TriggersMenu(plugin, player, this, mine,
+                RuleScope.step(variant, stepIndex), Message.GUI_RULES_OF_STEP.component(player, variant,
+                stepIndex + 1)).open());
     }
 
     @Override

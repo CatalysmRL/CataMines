@@ -37,6 +37,8 @@ or block only run for the blocks that step placed.
 
 ### Near the mine
 
+In the menus, an on-enter or on-leave rule has **Distance** and **Regions** buttons for this and the next part.
+
 With `distance:`, an `on-enter` rule runs when a player comes that close to the mine, and an `on-leave` rule when
 they go further away again. So players can feel the cold before they reach an ice mine:
 

@@ -56,13 +56,13 @@ public final class VariantListMenu extends PagedMenu<String> {
         super.draw();
         MineDefinition definition = definition().orElseThrow();
         RollMode roll = definition.variantsRoll();
-        set(bar() + 7, Icons.item(Material.COMPARATOR, Icons.VARIANTS_ROLL, player, roll.toString(),
+        set(bar() + ROLL, Icons.item(Material.COMPARATOR, Icons.VARIANTS_ROLL, player, roll.toString(),
                 MineMenus.rollDescription(roll, MineMenus.Group.VARIANTS, player)), type -> {
             RollMode next = MineMenus.nextRoll(roll, type, MineMenus.Group.VARIANTS, definition.variants().size());
             if (!next.equals(roll))
                 editMine(mine, "set", "variants-roll " + next, d -> d.withVariantsRoll(next));
         });
-        set(bar() + 8, Icons.item(Material.EMERALD, Icons.VARIANT_ADD, player), type -> {
+        set(bar() + ADD, Icons.item(Material.EMERALD, Icons.VARIANT_ADD, player), type -> {
             if (allowed("set", mine))
                 askThen(Message.GUI_PROMPT_VARIANT_NAME, this::addVariant);
         });

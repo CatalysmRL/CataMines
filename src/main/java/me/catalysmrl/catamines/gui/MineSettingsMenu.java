@@ -181,6 +181,10 @@ public final class MineSettingsMenu extends Menu {
                 }, this::reopenLater);
             }
         });
+        set(bar() + NEXT, Icons.item(Material.BOOKSHELF, Icons.SETTINGS_MORE, player),
+                type -> new MoreSettingsMenu(plugin, player, this, name).open());
+        set(bar() + ROLL, Icons.item(Material.ARMOR_STAND, Icons.MINE_HOLOGRAMS, player,
+                mine.definition().holograms().size()), type -> new HologramsMenu(plugin, player, this, name).open());
         Xp xp = effective.xp() == null ? Xp.VANILLA : effective.xp();
         set(34, Icons.item(Material.EXPERIENCE_BOTTLE, Icons.SETTINGS_XP, player, xp.toString(), source(own.xp())),
                 type -> {

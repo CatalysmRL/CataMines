@@ -114,6 +114,12 @@ public record Drops(boolean replace, RollMode roll, List<Item> items) {
                     Triggers.NONE);
         }
 
+        /** The same drop (amount, chance, rules, effects, ...) of another item. */
+        public Item withId(String item) {
+            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, pity, effects,
+                    conditions, triggers);
+        }
+
         public Item withAmount(int min, int max) {
             return new Item(item, table, min, max, null, chance, chanceMath, fortune, owner, pity, effects,
                     conditions, triggers);

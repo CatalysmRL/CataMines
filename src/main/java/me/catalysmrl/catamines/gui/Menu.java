@@ -23,8 +23,14 @@ import java.util.logging.Level;
 
 /**
  * A chest menu for one player. Subclasses place items with {@link #set} in {@link #draw()}; the navigation bar
- * gets filler glass. Menus with more than one row have a navigation bar in the last row: back (if there's a parent menu) in the
- * corner, close in the middle. Clicks never move items and play a click sound. Main thread only.
+ * gets filler glass. Clicks never move items and play a click sound. Main thread only.
+ * <p>
+ * Every menu with more than one row has the same navigation bar in its last row, so a button is always where players
+ * expect it: back (if there's a parent menu), this one's odds ({@link #ODDS}), its rules ({@link #RULES}),
+ * previous page, close, next page, its icon ({@link #ICON}), how its entries are picked ({@link #ROLL}) and add
+ * ({@link #ADD}, or another action of the menu like delete). The row above the bar is empty in most menus; lists
+ * keep the settings of what the list belongs to there, at its right end, with help or info last ({@link #HELP}).
+ * The left side by the back button stays free.
  */
 public abstract class Menu implements InventoryHolder {
 
@@ -33,6 +39,12 @@ public abstract class Menu implements InventoryHolder {
     public interface Click {
         void run(ClickType type);
     }
+
+    /** Slots in the navigation bar, added to {@link #bar()}. */
+    protected static final int ODDS = 1, RULES = 2, PREVIOUS = 3, NEXT = 5, ICON = 6, ROLL = 7, ADD = 8;
+
+    /** The help or info item: the last slot of the row above the bar, added to {@link #bar()}. */
+    protected static final int HELP = -1;
 
     /** The menu each player opened last, for {@link #reopenLast}. Main thread only. */
     private static final Map<UUID, Menu> LAST = new HashMap<>();

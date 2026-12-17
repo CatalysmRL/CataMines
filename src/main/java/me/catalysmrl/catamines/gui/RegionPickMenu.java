@@ -19,11 +19,29 @@ public final class RegionPickMenu extends PagedMenu<String> {
 
     private final String mine;
     private final Consumer<String> onPick;
+    private final @Nullable Consumer<String> onNew;
 
     public RegionPickMenu(CataMines plugin, Player player, Menu parent, String mine, Consumer<String> onPick) {
+        this(plugin, player, parent, mine, onPick, null);
+    }
+
+    /**
+     * @param onNew with it, a button makes a new region first (its name and area in chat), then picks it
+     */
+    public RegionPickMenu(CataMines plugin, Player player, Menu parent, String mine, Consumer<String> onPick,
+            @Nullable Consumer<String> onNew) {
         super(plugin, player, parent);
         this.mine = mine;
         this.onPick = onPick;
+        this.onNew = onNew;
+    }
+
+    @Override
+    protected void draw() {
+        super.draw();
+        if (onNew != null)
+            set(bar() + ADD, Icons.item(Material.EMERALD, Icons.REGION_ADD_PICK, player),
+                    type -> RegionsMenu.newRegion(this, plugin, player, mine, onNew));
     }
 
     @Override

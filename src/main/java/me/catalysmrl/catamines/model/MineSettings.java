@@ -198,6 +198,31 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
                 hitDisplay, hitText, xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine);
     }
 
+    /**
+     * One of the own texts: {@code warning-text}, {@code reset-text}, {@code countdown-text}, {@code hit-text} or
+     * {@code full-inventory-text}; null for the language file's.
+     */
+    public MineSettings withText(String key, @Nullable String text) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+                warningTimes, resetMessage, countdown, broadcastDistance,
+                key.equals("warning-text") ? text : warningText, key.equals("reset-text") ? text : resetText,
+                key.equals("countdown-text") ? text : countdownText, hitDisplay,
+                key.equals("hit-text") ? text : hitText, xp, dropMultiplier, fullInventory,
+                key.equals("full-inventory-text") ? text : fullInventoryText, glowRange, glowInMine);
+    }
+
+    /** The own text of {@link #withText}'s keys; null for the language file's. */
+    public @Nullable String text(String key) {
+        return switch (key) {
+            case "warning-text" -> warningText;
+            case "reset-text" -> resetText;
+            case "countdown-text" -> countdownText;
+            case "hit-text" -> hitText;
+            case "full-inventory-text" -> fullInventoryText;
+            default -> throw new IllegalArgumentException(key);
+        };
+    }
+
     public MineSettings withXp(@Nullable Xp xp) {
         return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
                 warningTimes, resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText,

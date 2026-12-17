@@ -52,10 +52,16 @@ Open `/cm gui` and click your mine:
 | **Blocks** | The mine's variants, their steps and block lists. Add a block by clicking it in your inventory. |
 | **Regions** | Add, move or remove the mine's areas. |
 | **Reset conditions** | The timer and the percentage of blocks left. |
-| **Settings** | Warnings, the countdown, the reset message, who can mine, where drops go and more. |
+| **Settings** | Warnings, the countdown, the reset message, who can mine, where drops go and more. **More settings** in there has your own texts, the drop multiplier and the glow settings. In there too: the mine's [holograms](mines.md#holograms). |
 | **Rules** | Rewards and effects, see [How rules work](rules/index.md). |
+| **Drops of every block** | [Drops](drops.md#drops-for-the-whole-mine) every block of the mine has, on top of its own. |
 | **Name**, **Icon** | How the mine is shown in messages and menus. |
 | **Reset mine**, **Teleport to mine**, **Delete** | The same as the commands. |
+
+Every menu has the same bar at the bottom: back on the left, close in the middle with the page arrows next to it,
+the chance or weight of what you have open and its **Rules** book on the left, its icon and how entries are picked
+on the right, and **Add** in the bottom right corner. In lists, the right end of the row above the bar holds the
+settings of what the list belongs to, like a step's region or a block's hardness, with help last.
 
 Every item lists its clicks at the bottom. The same keys work in all lists:
 

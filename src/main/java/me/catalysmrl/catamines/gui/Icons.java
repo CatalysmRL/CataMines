@@ -73,20 +73,45 @@ public final class Icons {
     public static final Icon REGION_SCHEMATIC = of("gui.regions.schematic", "region", "file", "world", "used-by",
             "rotate");
     public static final Icon REGION_ADD = of("gui.regions.add");
+    public static final Icon REGION_ADD_PICK = of("gui.regions.add-pick");
     public static final Icon MINE_REGIONS = of("gui.mine.regions", "count");
     public static final Icon BLOCK = of("gui.blocks.block", "block", "weight", "percent", "drops", "extras");
     public static final Icon BLOCKS_HELP = of("gui.blocks.help", "total");
     public static final Icon BLOCKS_LOOK_AT = of("gui.blocks.look-at-button");
-    public static final Icon DROP = of("gui.drops.drop", "item", "amount", "odds", "fortune", "conditions", "rules");
+    public static final Icon DROP = of("gui.drops.drop", "item", "amount", "odds", "fortune", "conditions", "rules",
+            "extras");
+    public static final Icon DROPS_GLOW = of("gui.drops.glow", "glow", "range", "in-mine");
+    public static final Icon MINE_DROPS_HELP = of("gui.drops.mine-help");
+    public static final Icon DROP_ITEM = of("gui.drop.item", "item");
+    public static final Icon DROP_ITEM_TABLE = of("gui.drop.item-table", "item");
+    public static final Icon DROP_AMOUNT = of("gui.drop.amount", "amount");
+    public static final Icon DROP_FORTUNE = of("gui.drop.fortune", "state");
+    public static final Icon DROP_CONDITIONS = of("gui.drop.conditions", "count", "conditions");
+    public static final Icon DROP_RULES = of("gui.drop.rules", "count");
+    public static final Icon DROP_DELETE = of("gui.drop.delete");
+    public static final Icon BLOCK_RULES = of("gui.drops.rules", "count");
+    public static final Icon STEP_RULES = of("gui.step.rules", "count");
+    public static final Icon DROP_OWNER = of("gui.drop.owner", "owner");
+    public static final Icon DROP_PITY = of("gui.drop.pity", "pity");
+    public static final Icon DROP_TABLE_OPTIONS = of("gui.drop.table");
+    public static final Icon DROP_GLOW = of("gui.drop.glow", "glow");
+    public static final Icon DROP_BEAM = of("gui.drop.beam", "beam");
+    public static final Icon DROP_BEAM_STYLE = of("gui.drop.beam-style", "style");
+    public static final Icon DROP_SHOW_NAME = of("gui.drop.show-name", "name");
     public static final Icon DROPS_VANILLA = of("gui.drops.vanilla", "state");
     public static final Icon DROPS_MATCH_BY = of("gui.drops.match-by", "mode", "description");
     public static final Icon DROPS_HARDNESS = of("gui.drops.hardness", "hardness");
     public static final Icon DROPS_HITS = of("gui.drops.hits", "hits");
     public static final Icon DROPS_XP = of("gui.drops.xp", "xp");
-    public static final Icon DROPS_HELP = of("gui.drops.help");
+    public static final Icon DROP_ADD = of("gui.drops.add");
 
     // ---- Rules ----
     public static final Icon MINE_RULES = of("gui.mine.rules", "count");
+    public static final Icon MINE_DROPS = of("gui.mine.drops", "count");
+    public static final Icon MINE_HOLOGRAMS = of("gui.mine.holograms", "count");
+    public static final Icon HOLOGRAM = of("gui.holograms.hologram", "number", "where", "lines");
+    public static final Icon HOLOGRAM_ADD = of("gui.holograms.add");
+    public static final Icon HOLOGRAM_LINE_ADD = of("gui.holograms.line-add");
     public static final Icon VARIANT_RULES = of("gui.variant.rules", "count");
     public static final Icon VARIANT_ICON = of("gui.variant.icon", "source");
     public static final Icon RULES_BREAK = of("gui.rules.break", "count");
@@ -110,6 +135,8 @@ public final class Icons {
     public static final Icon RULE_EVERY = of("gui.rule.every", "time");
     public static final Icon RULE_MATCH = of("gui.rule.match", "match");
     public static final Icon RULE_FINAL = of("gui.rule.final", "state");
+    public static final Icon RULE_DISTANCE = of("gui.rule.distance", "distance");
+    public static final Icon RULE_REGIONS = of("gui.rule.regions", "regions");
     public static final Icon RULE_COOLDOWN = of("gui.rule.cooldown", "time");
     public static final Icon LINE = of("gui.lines.line", "number", "line");
     public static final Icon ACTION_ADD = of("gui.lines.add-action");
@@ -126,6 +153,15 @@ public final class Icons {
     public static final Icon SETTINGS_FULL_INVENTORY = of("gui.settings.full-inventory", "mode", "source");
     public static final Icon SETTINGS_HIT_DISPLAY = of("gui.settings.hit-display", "mode", "source");
     public static final Icon SETTINGS_XP = of("gui.settings.xp", "xp", "source");
+    public static final Icon SETTINGS_MORE = of("gui.settings.more");
+    public static final Icon MORE_WARNING_TEXT = of("gui.more-settings.warning-text", "text", "source");
+    public static final Icon MORE_RESET_TEXT = of("gui.more-settings.reset-text", "text", "source");
+    public static final Icon MORE_COUNTDOWN_TEXT = of("gui.more-settings.countdown-text", "text", "source");
+    public static final Icon MORE_HIT_TEXT = of("gui.more-settings.hit-text", "text", "source");
+    public static final Icon MORE_FULL_INVENTORY_TEXT = of("gui.more-settings.full-inventory-text", "text", "source");
+    public static final Icon MORE_DROP_MULTIPLIER = of("gui.more-settings.drop-multiplier", "multiplier", "source");
+    public static final Icon MORE_GLOW_RANGE = of("gui.more-settings.glow-range", "range", "source");
+    public static final Icon MORE_GLOW_IN_MINE = of("gui.more-settings.glow-in-mine", "state", "source");
     public static final Icon SETTINGS_BREAK_REQUIRES = of("gui.settings.break-requires", "count", "source");
     public static final Icon SETTINGS_BREAK_DENIED = of("gui.settings.break-denied", "text", "source");
     public static final Icon STEP_REGION = of("gui.step.region", "region");

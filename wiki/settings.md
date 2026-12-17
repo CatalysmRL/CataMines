@@ -20,6 +20,9 @@ All settings are optional. What a mine doesn't set comes from `mine-defaults` in
 
 ## Messages
 
+In the menus, **Settings** has the switches and **More settings** (the bookshelf) your own texts, the drop multiplier
+and the glow settings.
+
 | Key | Default | |
 |---|---|---|
 | `warnings` | `false` | A chat message at each of `warning-times` before a timer reset. |

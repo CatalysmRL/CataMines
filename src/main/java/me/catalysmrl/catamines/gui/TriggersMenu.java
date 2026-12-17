@@ -9,9 +9,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * The rules of one level (mine, variant, step or block), by trigger. Shows the triggers that work on that level:
@@ -34,8 +32,15 @@ public final class TriggersMenu extends Menu {
             "warning", new Look(Material.BELL, Icons.RULES_WARNING),
             "reset", new Look(Material.CLOCK, Icons.RULES_RESET));
 
-    /** Triggers caused by a player; the rest are mine events. */
-    private static final Set<String> PLAYER_TRIGGERS = Set.of("break", "hit", "place", "enter", "leave");
+    /**
+     * Where each trigger goes, the same at every level (a step has only some of them). Top row: mining on the left,
+     * walking in and out on the right. Third row: blocks left and the timer on the left, the reset on the right.
+     */
+    private static final Map<String, Integer> SLOTS = Map.of(
+            "break", 10, "hit", 11, "place", 12,
+            "enter", 15, "leave", 16,
+            "remaining", 28, "timer", 29,
+            "warning", 33, "reset", 34);
 
     private final String mine;
     private final RuleScope scope;
@@ -56,7 +61,7 @@ public final class TriggersMenu extends Menu {
 
     @Override
     protected int rows() {
-        return 5;
+        return 6;
     }
 
     @Override
@@ -67,18 +72,11 @@ public final class TriggersMenu extends Menu {
             Bukkit.getScheduler().runTask(plugin, () -> parent.open());
             return;
         }
-        List<Triggers.Kind> kinds = Triggers.kinds(level);
-        row(1, kinds.stream().filter(k -> PLAYER_TRIGGERS.contains(k.name())).toList(), triggers);
-        row(2, kinds.stream().filter(k -> !PLAYER_TRIGGERS.contains(k.name())).toList(), triggers);
-    }
-
-    /** Lays the triggers out centered on {@code row}, with a gap between them if they fit. */
-    private void row(int row, List<Triggers.Kind> kinds, Triggers triggers) {
-        int n = kinds.size();
-        int gap = n <= 4 ? 2 : 1;
-        int first = 4 - (n - 1) * gap / 2;
-        for (int i = 0; i < n; i++)
-            button(row * 9 + first + i * gap, kinds.get(i).name(), triggers);
+        for (Triggers.Kind kind : Triggers.kinds(level)) {
+            Integer slot = SLOTS.get(kind.name());
+            if (slot != null)
+                button(slot, kind.name(), triggers);
+        }
     }
 
     private void button(int slot, String trigger, Triggers triggers) {

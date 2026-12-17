@@ -73,10 +73,13 @@ public final class MineMenu extends Menu {
         set(16, Icons.item(Material.TORCH, Icons.MINE_SETTINGS, player, onOff(effective.warnings()),
                 onOff(effective.resetMessage()), MineSettingsMenu.countdown(player, effective.countdown())),
                 type -> new MineSettingsMenu(plugin, player, this, name).open());
-        set(bar() + 2, Icons.item(Material.WRITABLE_BOOK, Icons.MINE_RULES, player, MineMenus.ruleCount(own.triggers())),
+        set(bar() + RULES, Icons.item(Material.WRITABLE_BOOK, Icons.MINE_RULES, player, MineMenus.ruleCount(own.triggers())),
                 type -> new TriggersMenu(plugin, player, this, name, RuleScope.mine(), Component.text(name)).open());
 
-        set(bar() - 1, Icons.item(Material.NAME_TAG, Icons.MINE_NAME, player, MineMenus.displayName(mine, player), name),
+        set(bar() + ROLL, Icons.item(Material.CHEST, Icons.MINE_DROPS, player, own.drops().items().size()),
+                type -> DropsMenu.ofMine(plugin, player, this, name).open());
+
+        set(bar() + HELP, Icons.item(Material.NAME_TAG, Icons.MINE_NAME, player, MineMenus.displayName(mine, player), name),
                 type -> {
                     if (type.isRightClick()) {
                         if (allowed("rename", name))
@@ -91,7 +94,7 @@ public final class MineMenu extends Menu {
                     }
                 });
 
-        set(bar() + 7, Icons.item(MineMenus.icon(own), Icons.MINE_ICON, player,
+        set(bar() + ICON, Icons.item(MineMenus.icon(own), Icons.MINE_ICON, player,
                 (own.icon() != null ? Message.GUI_ICON_OWN : Message.GUI_ICON_AUTO).component(player)), type -> {
             if (type.isRightClick() && own.icon() != null)
                 editMine(name, "settings", "icon default", d -> d.withIcon(null));
@@ -124,7 +127,7 @@ public final class MineMenu extends Menu {
         long last = mine.state().lastReset();
         Object lastText = last == 0 ? Message.INFO_TIME_NEVER.component(player) : Message.INFO_TIME_AGO.component(
                 player, Lang.get().time((System.currentTimeMillis() - last) / 1000, "short", player));
-        set(bar() + 8, problems.isEmpty()
+        set(bar() + ADD, problems.isEmpty()
                 ? Icons.item(Material.LIME_DYE, Icons.MINE_RUNNING, player, mine.state().remainingBlocks(),
                         mine.state().totalBlocks(), Math.round(mine.state().remainingPercent()),
                         MineMenus.nextReset(plugin, mine), lastText)

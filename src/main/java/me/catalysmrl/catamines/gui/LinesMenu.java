@@ -80,7 +80,7 @@ public final class LinesMenu extends PagedMenu<Integer> {
             return;
         }
         super.draw();
-        set(bar() + 8, Icons.item(Material.EMERALD, kind.add(), player), type -> {
+        set(bar() + ADD, Icons.item(Material.EMERALD, kind.add(), player), type -> {
             if (allowed(kind.permission(), mine))
                 ask(kind.prompt(), line -> change("add", lines -> lines.add(line.trim())));
         });

@@ -71,7 +71,7 @@ public final class VariantMenu extends PagedMenu<Integer> {
         MineDefinition definition = definition().orElseThrow();
         Variant v = current().orElseThrow();
         RollMode roll = v.stepsRoll();
-        set(bar() + 7, Icons.item(Material.COMPARATOR, Icons.STEPS_ROLL, player, roll.toString(),
+        set(bar() + ROLL, Icons.item(Material.COMPARATOR, Icons.STEPS_ROLL, player, roll.toString(),
                 MineMenus.rollDescription(roll, MineMenus.Group.STEPS, player)), type -> {
             RollMode next = MineMenus.nextRoll(roll, type, MineMenus.Group.STEPS, v.steps().size());
             if (!next.equals(roll))
@@ -81,21 +81,21 @@ public final class VariantMenu extends PagedMenu<Integer> {
                 });
         });
         double total = definition.variants().values().stream().mapToDouble(Variant::weight).sum();
-        set(bar() + 2, Icons.item(Material.WRITABLE_BOOK, Icons.VARIANT_RULES, player, MineMenus.ruleCount(v.triggers())),
+        set(bar() + RULES, Icons.item(Material.WRITABLE_BOOK, Icons.VARIANT_RULES, player, MineMenus.ruleCount(v.triggers())),
                 type -> new TriggersMenu(plugin, player, this, mine, RuleScope.variant(variant),
                         Component.text(variant)).open());
         MineMenus.Odds odds = MineMenus.Odds.of(definition.variantsRoll(), MineMenus.Group.VARIANTS);
-        set(bar() + 1, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_VARIANT, odds, v.weight(), total),
+        set(bar() + ODDS, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_VARIANT, odds, v.weight(), total),
                 type -> MineMenus.oddsButtonClick(this, player, mine, odds, v.weight(), type, 1,
                         Double.MAX_VALUE, this::setWeight));
-        set(bar() + 6, Icons.item(MineMenus.iconItem(v), Icons.VARIANT_ICON, player,
+        set(bar() + ICON, Icons.item(MineMenus.iconItem(v), Icons.VARIANT_ICON, player,
                 (v.icon() != null ? Message.GUI_ICON_OWN : Message.GUI_ICON_AUTO).component(player)), type -> {
             if (type.isRightClick() && v.icon() != null)
                 setIcon(null);
         });
-        set(bar() + 8, Icons.item(Material.EMERALD, Icons.STEP_ADD, player), type -> {
+        set(bar() + ADD, Icons.item(Material.EMERALD, Icons.STEP_ADD, player), type -> {
             if (allowed("set", mine))
-                new RegionPickMenu(plugin, player, this, mine, this::pickContent).open();
+                new RegionPickMenu(plugin, player, this, mine, this::pickContent, this::pickContent).open();
         });
     }
 

@@ -59,10 +59,11 @@ final class StepEdits {
 
     /** Opens the region list; the picked region becomes the step's. */
     void pickRegion(Menu from) {
-        new RegionPickMenu(plugin, player, from, mine, region -> {
+        java.util.function.Consumer<String> pick = region -> {
             edit(from, "region " + region, s -> s.withRegion(region));
             from.open();
-        }).open();
+        };
+        new RegionPickMenu(plugin, player, from, mine, pick, pick).open();
     }
 
     /** Asks what the step fills its region with, then switches it (a plain percent pattern keeps its blocks). */

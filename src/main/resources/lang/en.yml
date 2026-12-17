@@ -387,6 +387,15 @@ gui:
     countdown-actionbar: "<green>action bar"
     countdown-bossbar: "<green>boss bar"
     countdown-none: "<red>off"
+    from-mine: "<value> <dark_gray>(the mine's setting)"
+    glow-far: "as far as entities show"
+    owner-forever: "until picked up or gone"
+    color-of-item: "the color of the item's name"
+    show-name-item: "the item's name"
+    beam-particles: "particles"
+    beam-pillar: "a pillar like a beacon's"
+    text-from-language: "<gray>from the language file"
+    text-empty: "<gray>nothing"
 
   input:
     hint: "<gray>Type it in chat, or type <red>cancel <gray>or click <cancel><gray>."
@@ -422,6 +431,19 @@ gui:
     rule-every: "<prefix> <gray>How often should it run? For example <aqua>30s<gray> or <aqua>5m<gray>."
     rule-cooldown: "<prefix> <gray>How long should the rule wait before it runs again for the same player? For example <aqua>30s<gray> or <aqua>5m<gray>."
     invalid-cooldown: "<prefix> <gold><input> <red>isn't a time. Use e.g. 30s or 5m."
+    drop-item: "<prefix> <gray>Which item? Like <aqua>diamond<gray>, <aqua>diamond_sword[enchantments={sharpness:5}]<gray>, a library item like <aqua>@key <gray>or <aqua>nexo:ruby<gray>."
+    invalid-item: "<prefix> <gold><item> <red>isn't an item. Use an id like diamond, /give syntax, @library-name or plugin:id."
+    glow: "<prefix> <gray>Which color should it glow in? <aqua>true <gray>for white, a color like <aqua>gold<gray>, <aqua>aqua <gray>or <aqua>#ff8800<gray>, or <aqua>none<gray>."
+    glow-range: "<prefix> <gray>How close must players be to see the glow? <aqua>1 <gray>to <aqua>256 <gray>blocks, or <aqua>default <gray>for the mine's setting."
+    drop-color: "<prefix> <gray>Which color? <aqua>true <gray>for the color of the item's name, a color like <aqua>gold <gray>or <aqua>#ff8800<gray>, or <aqua>none<gray>."
+    invalid-color: "<prefix> <gold><value> <red>isn't a color. Use true, a color like gold or aqua, or #rrggbb."
+    owner: "<prefix> <gray>How long should only the miner be able to pick it up? A time like <aqua>30s<gray>, <aqua>true <gray>until it's picked up, or <aqua>none<gray>."
+    pity: "<prefix> <gray>On which try should it drop at the latest? For example <aqua>1000<gray>, or <aqua>0 <gray>for none."
+    show-name: "<prefix> <gray>What should float above it? <aqua>true <gray>for the item's name, your own text like <aqua>\\<gold>Lucky \\<trigger.name>!<gray>, or <aqua>none<gray>."
+    rule-distance: "<prefix> <gray>Within how many blocks around the mine (or its regions) should the rule run? <aqua>1 <gray>to <aqua>100<gray>, or <aqua>0 <gray>for inside only."
+    setting-text: "<prefix> <gray>Type the text. Colors like <aqua>\\<gold> <gray>work, and the placeholders of the language file's text. Type <aqua>default <gray>for the language file's."
+    drop-multiplier: "<prefix> <gray>What should the drops be multiplied by? A number like <aqua>2 <gray>or <aqua>1.5<gray>, math with placeholders, or <aqua>default<gray>."
+    hologram-line: "<prefix> <gray>Type the line. Placeholders like <aqua>\\<mine.next-reset> <gray>work."
     match: "<prefix> <gray>Which blocks is it for? A WorldEdit mask, for example <aqua>diamond_ore <gray>or <aqua>#existing<gray>."
     edit-invalid: "<prefix> <red>Not saved, this has a problem:"
     edit-problem: "<gray>   - <white><problem>"
@@ -466,6 +488,18 @@ gui:
         - "<gray><count> <count:region:regions>"
         - ""
         - "<yellow>Click <gray>to add, move or remove regions"
+    drops:
+      name: "<gold>Drops of every block"
+      lore:
+        - "<gray><count> <count:drop:drops>"
+        - ""
+        - "<yellow>Click <gray>to edit"
+    holograms:
+      name: "<gold>Holograms"
+      lore:
+        - "<gray><count> <count:hologram:holograms>"
+        - ""
+        - "<yellow>Click <gray>to add, edit or remove them"
     reset-conditions:
       name: "<gold>Reset conditions"
       lore:
@@ -548,6 +582,13 @@ gui:
 
   settings:
     title: "<dark_gray>Settings of <mine>"
+    more:
+      name: "<gold>More settings"
+      lore:
+        - "<gray>Your own texts, the drop multiplier"
+        - "<gray>and glowing blocks."
+        - ""
+        - "<yellow>Click <gray>to open"
     warnings:
       name: "<gold>Warnings: <state>"
       lore:
@@ -653,6 +694,102 @@ gui:
         - "<yellow>Left click <gray>to type it"
         - "<yellow>Right click <gray>for the default"
 
+  more-settings:
+    title: "<dark_gray>More settings of <mine>"
+    warning-text:
+      name: "<gold>Warning text"
+      lore:
+        - "<white><text>"
+        - "<source>"
+        - "<gray>Placeholders: \\<mine>, \\<time>"
+        - ""
+        - "<yellow>Left click <gray>to type it"
+        - "<yellow>Right click <gray>for the default"
+    reset-text:
+      name: "<gold>Reset text"
+      lore:
+        - "<white><text>"
+        - "<source>"
+        - "<gray>Placeholders: \\<mine>"
+        - ""
+        - "<yellow>Left click <gray>to type it"
+        - "<yellow>Right click <gray>for the default"
+    countdown-text:
+      name: "<gold>Countdown text"
+      lore:
+        - "<white><text>"
+        - "<source>"
+        - "<gray>Placeholders: \\<mine>, \\<time>"
+        - ""
+        - "<yellow>Left click <gray>to type it"
+        - "<yellow>Right click <gray>for the default"
+    hit-text:
+      name: "<gold>Hits left text"
+      lore:
+        - "<white><text>"
+        - "<source>"
+        - "<gray>Placeholders: \\<hp>, \\<max-hp>, \\<bar>"
+        - ""
+        - "<yellow>Left click <gray>to type it"
+        - "<yellow>Right click <gray>for the default"
+    full-inventory-text:
+      name: "<gold>Full inventory text"
+      lore:
+        - "<white><text>"
+        - "<source>"
+        - "<gray>Type none to show nothing."
+        - ""
+        - "<yellow>Left click <gray>to type it"
+        - "<yellow>Right click <gray>for the default"
+    drop-multiplier:
+      name: "<gold>Drop multiplier: <yellow><multiplier>"
+      lore:
+        - "<gray>Multiplies the items mine blocks drop."
+        - "<gray>2 doubles them. Math with placeholders"
+        - "<gray>works, for boosters."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to type it"
+        - "<yellow>Right click <gray>for the default"
+    glow-range:
+      name: "<gold>Glow seen within: <yellow><range>"
+      lore:
+        - "<gray>How close players must be to see"
+        - "<gray>glowing blocks. Blocks can have their own."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to type the blocks"
+        - "<yellow>Right click <gray>for the default"
+    glow-in-mine:
+      name: "<gold>Glow only in the mine: <state>"
+      lore:
+        - "<gray>Only players inside the mine see"
+        - "<gray>its glowing blocks."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to switch"
+        - "<yellow>Right click <gray>for the default"
+
+  holograms:
+    title: "<dark_gray>Holograms of <mine>"
+    lines-title: "<dark_gray>Hologram <number> lines"
+    hologram:
+      name: "<gold>Hologram <number>"
+      lore:
+        - "<gray>At <white><where>"
+        - "<gray>Lines: <white><lines>"
+        - ""
+        - "<yellow>Left click <gray>to edit its lines"
+        - "<yellow>Right click <gray>to go there"
+        - "<yellow><key:key.drop> <gray>to remove"
+    default-lines: "the language file's"
+    add:
+      name: "<green>Add a hologram"
+      lore:
+        - "<gray>Adds one where you stand."
+    line-add:
+      name: "<green>Add a line"
+
   variants:
     title: "<dark_gray>Variants of <mine>"
     exists: "<prefix> <red>The mine already has a variant <gold><variant><red>."
@@ -754,6 +891,7 @@ gui:
     this-variant: "This variant"
     this-step: "This step"
     this-block: "This block"
+    this-drop: "This drop"
     edit:
       name: "<gold><what>: <odds>"
       lore:
@@ -769,6 +907,13 @@ gui:
 
   step:
     title: "<dark_gray><variant> » step <number>"
+    rules:
+      name: "<gold>Rules of this step"
+      lore:
+        - "<gray><count> <count:rule:rules>"
+        - "<gray>Run for blocks this step placed."
+        - ""
+        - "<yellow>Click <gray>to edit"
     pattern-dropped: "<prefix> <gray>The pattern isn't just blocks with percents, so the block list starts empty. <dark_gray>(/cm undo)"
     pattern:
       name: "<gold>Pattern: <yellow><pattern>"
@@ -860,6 +1005,11 @@ gui:
       lore:
         - "<gray>From your WorldEdit selection or clipboard."
         - "<gray>Use it in a new step afterwards."
+    add-pick:
+      name: "<green>New region"
+      lore:
+        - "<gray>Make a new region from your WorldEdit"
+        - "<gray>selection or clipboard and use it."
     select-new: "<prefix> <gray>Select the area of <aqua><region> <gray>with WorldEdit, then click <confirm><gray>. Or stand where your clipboard should be pasted and click <clipboard><gray>. <back>"
     select-redefine: "<prefix> <gray>Select the new area of <aqua><region> <gray>with WorldEdit, then click <confirm> <gray>or <back><gray>."
     select-move: "<prefix> <gray>Go to where <aqua><region> <gray>should be pasted, then click <confirm> <gray>or <back><gray>."
@@ -893,8 +1043,9 @@ gui:
     help:
       name: "<gold>Adding blocks"
       lore:
-        - "<gray>Click a block in your inventory to add it,"
-        - "<gray>as common as the blocks already there."
+        - "<gray>Click a block in your inventory to add it."
+        - "<gray>Its weight starts at the average of the"
+        - "<gray>blocks already in the list."
         - "<gray>Heads keep their skin, chests their items."
         - "<gray>Right click a block to change its states"
         - "<gray>or NBT, or add it with /cm set."
@@ -930,11 +1081,9 @@ gui:
         - "<gray>Fortune: <fortune>"
         - "<gray>Only if: <white><conditions>"
         - "<gray>Rules when it drops: <yellow><rules>"
+        - "<gray>More: <white><extras>"
         - ""
-        - "<yellow>Left click <gray>to type the chance"
-        - "<yellow>Right click <gray>to type the amount"
-        - "<yellow>Shift left click <gray>to switch Fortune"
-        - "<yellow>Shift right click <gray>to edit the conditions"
+        - "<yellow>Click <gray>to edit it"
         - "<yellow><key:key.swapOffhand> <gray>for its rules (a sound or title for a rare drop)"
         - "<yellow><key:key.drop> <gray>to remove"
     roll:
@@ -987,13 +1136,142 @@ gui:
         - "<gray>for its drops, rules and the blocks left."
         - ""
         - "<yellow>Left/right click <gray>to switch"
-    help:
-      name: "<gold>Adding drops"
+    add:
+      name: "<green>Add a drop"
       lore:
-        - "<gray>Click an item in your inventory to add it."
-        - "<gray>Its stack size becomes the amount."
-        - "<gray>Items with a name, lore or enchantments"
+        - "<gray>Or click an item in your inventory:"
+        - "<gray>its stack size becomes the amount, and"
+        - "<gray>items with a name, lore or enchantments"
         - "<gray>are saved to the item library."
+        - ""
+        - "<yellow>Click <gray>to type an item"
+    mine-title: "<dark_gray>Drops of every block in <mine>"
+    rules:
+      name: "<gold>Rules of this block"
+      lore:
+        - "<gray><count> <count:rule:rules>"
+        - "<gray>Run when it's mined or hit."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    mine-help:
+      name: "<gold>Drops of every block"
+      lore:
+        - "<gray>These drop from every block of the mine,"
+        - "<gray>on top of the blocks' own drops."
+        - "<gray>Click an item in your inventory to add it."
+    glow:
+      name: "<gold>Glow: <yellow><glow>"
+      lore:
+        - "<gray>An outline players see through walls,"
+        - "<gray>so the block is easy to find."
+        - "<gray>Seen within: <yellow><range>"
+        - "<gray>Only in the mine: <in-mine>"
+        - ""
+        - "<yellow>Left click <gray>to type the color"
+        - "<yellow>Right click <gray>to turn it off"
+        - "<yellow>Shift left click <gray>to type how close"
+        - "<yellow>Shift right click <gray>to switch only in the mine"
+    glow-first: "<prefix> <red>Give the block a glow color first."
+
+  drop:
+    title: "<dark_gray>Drop <item>"
+    item:
+      name: "<gold>Item: <yellow><item>"
+      lore:
+        - "<gray>Switch the item, everything else stays:"
+        - "<gray>its chance, amount, rules and effects."
+        - ""
+        - "<yellow>Click <gray>to type an item"
+        - "<yellow>Click an item in your inventory <gray>to use it"
+    item-table:
+      name: "<gold>Drop table: <yellow><item>"
+      lore:
+        - "<gray>Rolls the table in drop-tables.yml."
+    amount:
+      name: "<gold>Amount: <yellow><amount>"
+      lore:
+        - "<gray>How many drop at once: a number like 2"
+        - "<gray>or a range like 1-3."
+        - ""
+        - "<yellow>Click <gray>to type it"
+    fortune:
+      name: "<gold>Fortune: <state>"
+      lore:
+        - "<gray>Whether Fortune raises the amount."
+        - ""
+        - "<yellow>Click <gray>to switch"
+    conditions:
+      name: "<gold>Only drops if: <yellow><count>"
+      lore:
+        - "<white><conditions>"
+        - "<gray>Conditions that must all hold, like a"
+        - "<gray>permission or a level."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    rules:
+      name: "<gold>Rules of this drop"
+      lore:
+        - "<gray><count> <count:rule:rules>"
+        - "<gray>Run when it drops: a sound or a title"
+        - "<gray>for a rare drop."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    delete:
+      name: "<red>Remove this drop"
+      lore:
+        - "<yellow>Click <gray>to remove it <dark_gray>(/cm undo)"
+    pity-weighted: "<prefix> <red>Pity only works when the items roll each on their own, not with a weighted pick."
+    owner:
+      name: "<gold>Only for the miner: <yellow><owner>"
+      lore:
+        - "<gray>How long only the player who mined it"
+        - "<gray>can pick it up."
+        - ""
+        - "<yellow>Left click <gray>to type a time"
+        - "<yellow>Right click <gray>to turn it off"
+    pity:
+      name: "<gold>Pity: <yellow><pity>"
+      lore:
+        - "<gray>Bad luck protection: it drops at the"
+        - "<gray>latest on this try."
+        - ""
+        - "<yellow>Left click <gray>to type the tries"
+        - "<yellow>Right click <gray>to turn it off"
+    table:
+      name: "<gold>Drop table"
+      lore:
+        - "<gray>Owner and effects go on the items"
+        - "<gray>in the table."
+    glow:
+      name: "<gold>Glow: <yellow><glow>"
+      lore:
+        - "<gray>An outline on the item while it"
+        - "<gray>lies on the ground."
+        - ""
+        - "<yellow>Left click <gray>to type the color"
+        - "<yellow>Right click <gray>to turn it off"
+    beam:
+      name: "<gold>Beam: <yellow><beam>"
+      lore:
+        - "<gray>A beam above the item while it"
+        - "<gray>lies on the ground."
+        - ""
+        - "<yellow>Left click <gray>to type the color"
+        - "<yellow>Right click <gray>to turn it off"
+    beam-style:
+      name: "<gold>Beam style: <yellow><style>"
+      lore:
+        - "<gray>A pillar is seen from far away."
+        - ""
+        - "<yellow>Click <gray>to switch"
+    show-name:
+      name: "<gold>Name above it: <yellow><name>"
+      lore:
+        - "<gray>Text floating above the item while"
+        - "<gray>it lies on the ground."
+        - ""
+        - "<yellow>Left click <gray>to type it"
+        - "<yellow>Right click <gray>to turn it off"
 
   rules:
     title: "<dark_gray>Rules of <where>"
@@ -1186,6 +1464,24 @@ gui:
         - "<gray>it don't."
         - ""
         - "<yellow>Click <gray>to switch"
+    distance:
+      name: "<gold>Distance: <yellow><distance>"
+      lore:
+        - "<gray>Runs when players come within this many"
+        - "<gray>blocks of the mine (or its regions),"
+        - "<gray>not only when they step inside."
+        - ""
+        - "<yellow>Left click <gray>to type the blocks"
+        - "<yellow>Right click <gray>for inside only"
+    regions:
+      name: "<gold>Regions: <yellow><regions>"
+      lore:
+        - "<gray>Runs only for these regions of the mine."
+        - ""
+        - "<yellow>Left click <gray>to add or remove a region"
+        - "<yellow>Right click <gray>for the whole mine"
+    all-regions: "the whole mine"
+    inside: "inside only"
 
   lines:
     current: "<gray>Now: <white><line> <dark_gray>(click to paste it into chat)"

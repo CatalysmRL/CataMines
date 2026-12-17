@@ -121,6 +121,8 @@ public final class RuleMenu extends Menu {
                             edit("every " + answer, r -> r.withEvery(parsed));
                     });
             });
+        } else if (kind != null && (kind.name().equals("enter") || kind.name().equals("leave"))) {
+            presence(rule);
         } else if (kind != null && kind.block() && scope.level() != RuleScope.Level.BLOCK
                 && scope.level() != RuleScope.Level.DROP) {
             Object match = rule.match() == null ? Message.GUI_RULE_MATCH_ANY.component(player) : rule.match();
@@ -159,7 +161,7 @@ public final class RuleMenu extends Menu {
             });
         }
 
-        set(bar() + 8, Icons.item(Material.TNT, Icons.RULE_DELETE, player), type -> {
+        set(bar() + ADD, Icons.item(Material.TNT, Icons.RULE_DELETE, player), type -> {
             if (RuleListMenu.editRules(this, mine, scope, trigger, "delete " + (index + 1), rules -> {
                 if (index < rules.size())
                     rules.remove(index);
@@ -170,6 +172,46 @@ public final class RuleMenu extends Menu {
         set(16, Icons.glow(Icons.item(rule.isFinal() ? Material.REDSTONE_TORCH : Material.LEVER, Icons.RULE_FINAL,
                 player, (rule.isFinal() ? Message.GUI_ON : Message.GUI_OFF).component(player)), rule.isFinal()),
                 type -> edit("final", r -> r.withFinal(!r.isFinal())));
+    }
+
+    /** On-enter and on-leave: how close players must come ({@code distance}) and for which regions ({@code region}). */
+    private void presence(Triggers.Rule rule) {
+        Object distance = rule.distance() == null ? Message.GUI_RULE_INSIDE.component(player) : rule.distance();
+        set(14, Icons.glow(Icons.item(Material.SPYGLASS, Icons.RULE_DISTANCE, player, distance),
+                rule.distance() != null), type -> {
+                    if (type.isRightClick()) {
+                        edit("distance off", r -> r.withDistance(null));
+                    } else if (allowed(AdminPermission.RULES, mine)) {
+                        ask(Message.GUI_PROMPT_RULE_DISTANCE, answer -> {
+                            Double typed = answer.trim().equals("0") ? Double.valueOf(0)
+                                    : MineMenus.parsePositive(answer);
+                            if (typed == null || typed != Math.floor(typed) || typed > 100)
+                                Message.GUI_INVALID_NUMBER.send(player, answer);
+                            else
+                                edit("distance " + typed.intValue(),
+                                        r -> r.withDistance(typed == 0 ? null : typed.intValue()));
+                        });
+                    }
+                });
+        Object regions = rule.regions().isEmpty() ? Message.GUI_RULE_ALL_REGIONS.component(player)
+                : String.join(", ", rule.regions());
+        set(24, Icons.glow(Icons.item(Material.MAP, Icons.RULE_REGIONS, player, regions), !rule.regions().isEmpty()),
+                type -> {
+                    if (type.isRightClick()) {
+                        edit("region all", r -> r.withRegions(List.of()));
+                    } else if (allowed(AdminPermission.RULES, mine)) {
+                        // A picked region is added, or removed if the rule has it already
+                        new RegionPickMenu(plugin, player, this, mine, picked -> {
+                            edit("region " + picked, r -> {
+                                List<String> now = new java.util.ArrayList<>(r.regions());
+                                if (!now.remove(picked))
+                                    now.add(picked);
+                                return r.withRegions(now);
+                            });
+                            open();
+                        }).open();
+                    }
+                });
     }
 
     /** Opens the actions or conditions of this rule as a list of lines. */

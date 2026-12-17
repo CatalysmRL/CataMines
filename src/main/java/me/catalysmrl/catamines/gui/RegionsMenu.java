@@ -7,6 +7,7 @@ import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.yaml.MineReader;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -16,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * A mine's regions. Adding one or moving one to a new place uses your WorldEdit selection: the menu closes and chat
@@ -53,22 +55,8 @@ public final class RegionsMenu extends PagedMenu<String> {
             return;
         }
         super.draw();
-        set(bar() + 8, Icons.item(Material.EMERALD, Icons.REGION_ADD, player), type -> {
-            if (allowed("region", mine))
-                askThen(Message.GUI_PROMPT_REGION_NAME, name -> {
-                    if (!MineReader.NAME.matcher(name).matches()) {
-                        Message.CREATE_INVALID_NAME.send(player);
-                        reopenLater();
-                        return;
-                    }
-                    if (definition().map(d -> d.regions().containsKey(name)).orElse(false)) {
-                        Message.REGION_EXISTS.send(player, mine, name);
-                        reopenLater();
-                        return;
-                    }
-                    waitForSelection(Message.GUI_SELECT_NEW_REGION, name, "region add " + mine + " " + name);
-                });
-        });
+        set(bar() + ADD, Icons.item(Material.EMERALD, Icons.REGION_ADD, player),
+                type -> newRegion(this, plugin, player, mine, added -> open()));
     }
 
     @Override
@@ -134,19 +122,55 @@ public final class RegionsMenu extends PagedMenu<String> {
      * Closes the menu and asks the player to select the area with WorldEdit; [Confirm] in chat then runs the
      * command (which reads the selection at that moment), [Back] reopens the menu.
      */
+    /**
+     * Asks for the name of a new region, then for its area in chat: the WorldEdit selection ([Confirm]) or the
+     * clipboard pasted where the player stands. Once the region exists, {@code added} gets its name; [Back] opens
+     * {@code menu} again.
+     */
+    static void newRegion(Menu menu, CataMines plugin, Player player, String mine, Consumer<String> added) {
+        if (!menu.allowed("region", mine))
+            return;
+        menu.askThen(Message.GUI_PROMPT_REGION_NAME, name -> {
+            if (!MineReader.NAME.matcher(name).matches()) {
+                Message.CREATE_INVALID_NAME.send(player);
+                menu.reopenLater();
+                return;
+            }
+            if (plugin.getMineRegistry().get(mine).map(m -> m.definition().regions().containsKey(name))
+                    .orElse(false)) {
+                Message.REGION_EXISTS.send(player, mine, name);
+                menu.reopenLater();
+                return;
+            }
+            player.closeInventory();
+            ClickCallback.Options options = ClickCallback.Options.builder().uses(ClickCallback.UNLIMITED_USES)
+                    .lifetime(java.time.Duration.ofMinutes(10)).build();
+            Runnable done = () -> {
+                if (plugin.getMineRegistry().get(mine).map(m -> m.definition().regions().containsKey(name))
+                        .orElse(false))
+                    added.accept(name);
+            };
+            Component confirm = Message.GUI_BUTTON_CONFIRM.component(player).clickEvent(ClickEvent.callback(a -> {
+                player.performCommand("catamines region add " + mine + " " + name);
+                done.run();
+            }, options));
+            Component clipboard = Message.GUI_BUTTON_CLIPBOARD.component(player).clickEvent(ClickEvent.callback(
+                    a -> {
+                        player.performCommand("catamines region add " + mine + " " + name + " clipboard");
+                        done.run();
+                    }, options));
+            Component back = Message.GUI_BUTTON_BACK.component(player)
+                    .clickEvent(ClickEvent.callback(a -> menu.open(), options));
+            Message.GUI_SELECT_NEW_REGION.send(player, name, confirm, clipboard, back);
+        });
+    }
+
     private void waitForSelection(Message prompt, String region, String command) {
         player.closeInventory();
         Component confirm = Message.GUI_BUTTON_CONFIRM.component(player)
                 .clickEvent(ClickEvent.runCommand("/catamines " + command));
         Component back = Message.GUI_BUTTON_BACK.component(player)
                 .clickEvent(ClickEvent.runCommand("/catamines gui " + mine));
-        if (prompt == Message.GUI_SELECT_NEW_REGION) {
-            // A new region can also be the clipboard, pasted where the player stands
-            Component clipboard = Message.GUI_BUTTON_CLIPBOARD.component(player)
-                    .clickEvent(ClickEvent.runCommand("/catamines " + command + " clipboard"));
-            prompt.send(player, region, confirm, clipboard, back);
-        } else {
-            prompt.send(player, region, confirm, back);
-        }
+        prompt.send(player, region, confirm, back);
     }
 }

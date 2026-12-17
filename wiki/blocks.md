@@ -86,7 +86,8 @@ damage stays until the block breaks or the mine resets. In creative mode blocks 
 ## Glowing blocks
 
 With `glow`, the blocks of an entry get a glowing outline, like the glow of a rare drop. Players see it through
-walls, so in a big mine they can spot the rare blocks and dig their way to them:
+walls, so in a big mine they can spot the rare blocks and dig their way to them. In the menus, the **Glow** button
+in the block's drops menu sets it:
 
 ```yaml
 blocks:

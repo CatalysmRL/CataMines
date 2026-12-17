@@ -3,7 +3,9 @@
 ## Custom drops
 
 Every block in a block list can have its own drops. In the menus, left click the block in its block list, then click
-items in your inventory to add them. In the file:
+items in your inventory to add them. Click a drop for its menu: the item itself (switch it and everything else
+stays), amount, chance, Fortune, conditions, rules, who can pick it up and how it shows on the ground. **Add a drop**
+in the corner lets you type an item instead. In the file:
 
 ```yaml
 - block: diamond_ore
@@ -97,7 +99,7 @@ list, like `*oak_log` (logs turned every way), has none, but [rules](rules/index
 ## Drops for the whole mine
 
 Drops that every block of a mine should have, like a key with a small chance, don't need to be added to each block.
-Put them at the top of the mine file:
+Put them at the top of the mine file (in the menus: **Drops of every block** in the mine's menu):
 
 ```yaml
 drops:
@@ -171,7 +173,7 @@ A chance of 100 or more always drops and 0 or less never does. A fraction in the
 
 ## Owned drops
 
-With `owner`, only the player who mined an item can pick it up, so nobody else in the mine grabs their rare drop:
+With `owner`, only the player who mined an item can pick it up, so nobody else in the mine grabs their rare drop. In the drops menu, click the drop to set this, `pity` and the effects below:
 
 ```yaml
 - { item: "@rare_key", chance: 0.1, owner: true }     # theirs until it's picked up or despawns

@@ -69,8 +69,8 @@ public final class RuleListMenu extends PagedMenu<Integer> {
             return;
         }
         super.draw();
-        set(bar() + 7, Icons.item(Material.BOOK, Icons.RULES_HELP, player), null);
-        set(bar() + 8, Icons.item(Material.EMERALD, Icons.RULE_ADD, player), type -> {
+        set(bar() + HELP, Icons.item(Material.BOOK, Icons.RULES_HELP, player), null);
+        set(bar() + ADD, Icons.item(Material.EMERALD, Icons.RULE_ADD, player), type -> {
             if (allowed(AdminPermission.RULES, mine))
                 askThen(Message.GUI_PROMPT_ACTION, this::addRule);
         });

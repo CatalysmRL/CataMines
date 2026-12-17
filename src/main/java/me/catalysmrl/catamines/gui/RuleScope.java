@@ -14,8 +14,8 @@ import java.util.function.UnaryOperator;
  * that level's triggers in a mine definition.
  *
  * @param step  index of the step in the variant (step and block levels)
- * @param block the block entry (block and drop levels)
- * @param drop  index of the drop in the block entry's drops (drop level)
+ * @param block the block entry (block and drop levels); for drops null means the mine's own {@code drops:}
+ * @param drop  index of the drop in the block entry's (or mine's) drops (drop level)
  */
 record RuleScope(Level level, @Nullable String variant, int step, @Nullable String block, int drop) {
 
@@ -41,6 +41,11 @@ record RuleScope(Level level, @Nullable String variant, int step, @Nullable Stri
         return new RuleScope(Level.DROP, variant, step, block, drop);
     }
 
+    /** A drop of the mine's own {@code drops:} (for every block). */
+    static RuleScope mineDrop(int drop) {
+        return new RuleScope(Level.DROP, null, -1, null, drop);
+    }
+
     /** This level's triggers, or null if it doesn't exist (anymore). */
     @Nullable Triggers get(MineDefinition mine) {
         return switch (level) {
@@ -58,9 +63,8 @@ record RuleScope(Level level, @Nullable String variant, int step, @Nullable Stri
                 yield entry == null ? null : entry.triggers();
             }
             case DROP -> {
-                BlockEntry entry = entry(mine, variant, step, block);
-                yield entry == null || drop >= entry.drops().items().size() ? null
-                        : entry.drops().items().get(drop).triggers();
+                me.catalysmrl.catamines.model.Drops drops = DropsMenu.Where.of(variant, step, block).get(mine);
+                yield drops == null || drop >= drops.items().size() ? null : drops.items().get(drop).triggers();
             }
         };
     }
@@ -75,8 +79,8 @@ record RuleScope(Level level, @Nullable String variant, int step, @Nullable Stri
             }
             case STEP -> withStep(mine, variant, step, s -> s.withTriggers(triggers));
             case BLOCK -> withEntry(mine, variant, step, block, e -> e.withTriggers(triggers));
-            case DROP -> withEntry(mine, variant, step, block, e -> drop >= e.drops().items().size() ? e
-                    : e.withDrops(e.drops().withItem(drop, e.drops().items().get(drop).withTriggers(triggers))));
+            case DROP -> DropsMenu.Where.of(variant, step, block).with(mine, d -> drop >= d.items().size() ? d
+                    : d.withItem(drop, d.items().get(drop).withTriggers(triggers)));
         };
     }
 
@@ -105,7 +109,7 @@ record RuleScope(Level level, @Nullable String variant, int step, @Nullable Stri
             case VARIANT -> "variant " + variant + " rules";
             case STEP -> "variant " + variant + " step " + (step + 1) + " rules";
             case BLOCK -> "variant " + variant + " step " + (step + 1) + " " + block + " rules";
-            case DROP -> "variant " + variant + " step " + (step + 1) + " " + block + " drop " + (drop + 1) + " rules";
+            case DROP -> DropsMenu.Where.of(variant, step, block).describe() + " " + (drop + 1) + " rules";
         };
     }
 

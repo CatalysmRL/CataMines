@@ -9,8 +9,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * A menu listing entries in the first five rows (or {@link #perPage()}), with previous/next page buttons next to
- * close.
+ * A menu listing entries in the first four rows, with previous/next page buttons next to close. The row above the
+ * navigation bar holds the settings of what the list belongs to.
  */
 public abstract class PagedMenu<T> extends Menu {
 
@@ -22,7 +22,12 @@ public abstract class PagedMenu<T> extends Menu {
 
     /** How many entries fit on a page; fewer leaves rows above the navigation bar for other buttons. */
     protected int perPage() {
-        return 45;
+        return 36;
+    }
+
+    @Override
+    protected int fillerStart() {
+        return bar() - 9;
     }
 
     /** The entries, in order; read on every redraw. */
@@ -43,12 +48,12 @@ public abstract class PagedMenu<T> extends Menu {
             set(i, icon(entry), click(entry));
         }
         if (page > 0)
-            set(bar() + 3, Icons.item(Material.SPECTRAL_ARROW, Icons.PREVIOUS_PAGE, player, page, pages), type -> {
+            set(bar() + PREVIOUS, Icons.item(Material.SPECTRAL_ARROW, Icons.PREVIOUS_PAGE, player, page, pages), type -> {
                 page--;
                 refresh();
             });
         if (page < pages - 1)
-            set(bar() + 5, Icons.item(Material.SPECTRAL_ARROW, Icons.NEXT_PAGE, player, page + 2, pages), type -> {
+            set(bar() + NEXT, Icons.item(Material.SPECTRAL_ARROW, Icons.NEXT_PAGE, player, page + 2, pages), type -> {
                 page++;
                 refresh();
             });

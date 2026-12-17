@@ -173,7 +173,13 @@ public record Triggers(Map<String, List<Rule>> rules) {
         }
 
         public Rule withDistance(@Nullable Integer distance) {
-            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance, regions, shorthand);
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance,
+                    regions, shorthand);
+        }
+
+        public Rule withRegions(List<String> regions) {
+            return new Rule(match, conditions, actions, elseActions, isFinal, at, atLeft, every, cooldown, distance,
+                    regions, shorthand);
         }
     }
 }
