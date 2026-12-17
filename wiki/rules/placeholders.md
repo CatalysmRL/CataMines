@@ -40,6 +40,7 @@ the [settings](../settings.md).
 | `<warning.time>` (and `-short`, `-long`), `<warning.seconds>` | `on-warning` |
 | `<reset.cause>`: `timer`, `remaining`, `command`, `plugin` or `rule` | `on-reset` |
 | `<hit.number>`, `<hit.left>`, `<hit.total>` | `on-hit` |
+| `<interact.click>`: `left` or `right`; `<interact.face>`: the clicked side, `up`, `down`, `north`, `east`, `south` or `west` | `on-interact` |
 | `<drop.item>`, `<drop.amount>` | `on-drop` |
 | `<repeat.number>`, `<repeat.total>` | Rules called with `repeat` |
 | `<param.x>` | Rules of the [rule library](rule-library.md) |

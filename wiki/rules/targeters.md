@@ -8,6 +8,7 @@ Who or where an action applies to. Without a targeter, it's `@trigger`.
 |---|---|
 | `@trigger` | The player who caused it: who broke the block, entered the mine, ... |
 | `@playersInMine` | Players inside the mine (not those standing on top of it) |
+| `@playersMining` (`@miners`) | Players mining a block of the mine right now, wherever they stand. Good in `on-timer` to do something while they mine |
 | `@playersNearMine` (`@pnm`) | Players in the mine or within `d` (`distance`) blocks of it, default 10. "Of it" means of the box around each region: for a round or uneven region, players a bit outside its corners count too. With regions far apart, players near any of them count |
 | `@playersInRadius` (`@pir`) | Players within `r` (`radius`) blocks of where it happened (the broken block, otherwise the mine's middle), default 10 |
 | `@playersInRegion` (`@pinr`) | Players inside these [regions](../mines.md#regions) of the mine: `r` (`region`), several in quotes |

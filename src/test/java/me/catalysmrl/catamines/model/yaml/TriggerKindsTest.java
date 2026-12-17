@@ -84,13 +84,13 @@ class TriggerKindsTest {
         assertProblem(problems, "on-remaining[2].at[0]: 'half' isn't a percent");
         assertProblem(problems, "on-timer[0].every: is required");
         assertProblem(problems, "on-timer[1].every: must be one duration");
-        assertProblem(problems, "on-enter[0].match: only works in on-break and on-place");
+        assertProblem(problems, "on-enter[0].match: only works in on-break, on-hit, on-place and on-interact");
         assertProblem(problems, "on-break[0].every: only works in on-timer");
     }
 
     @Test
     void knowsWhichTriggersWorkWhere() {
-        assertEquals(List.of("break", "hit", "reset"), Triggers.kinds(Triggers.Level.BLOCK).stream()
+        assertEquals(List.of("break", "hit", "interact", "reset"), Triggers.kinds(Triggers.Level.BLOCK).stream()
                 .map(Triggers.Kind::name).toList());
         assertEquals(Triggers.KNOWN, Triggers.kinds(Triggers.Level.MINE).stream().map(Triggers.Kind::name).toList());
         assertFalse(Triggers.kinds(Triggers.Level.VARIANT).stream().anyMatch(k -> k.name().equals("warning")));

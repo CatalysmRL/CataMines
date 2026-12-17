@@ -12,7 +12,10 @@ import me.catalysmrl.catamines.worldedit.CompiledMine;
 import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.bukkit.block.Block;
+import org.bukkit.event.Event;
 import org.bukkit.event.block.BlockEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
@@ -27,16 +30,23 @@ import java.util.regex.Matcher;
  * @param player     the player that caused the event ({@code @trigger}); null for e.g. {@code on-reset}
  * @param location   where it happened: the broken block, or the mine's first region for resets
  * @param blockType  the broken block's type id (like {@code minecraft:diamond_ore}); null if no block
- * @param event      the break or place event, for actions like {@code cancel} and {@code canceldrops}; null for
- *                   other triggers and once the event is over
+ * @param event      the break, place or interact event, for actions like {@code cancel} and {@code canceldrops};
+ *                   null for other triggers and once the event is over
  * @param extra      trigger-specific placeholders, like {@code warning.time}
  */
 public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nullable String variant,
         @Nullable Player player, Location location, @Nullable String blockType,
-        @Nullable BlockEvent event, Map<String, String> extra) {
+        @Nullable Event event, Map<String, String> extra) {
 
     public RuleContext {
         extra = Map.copyOf(extra);
+    }
+
+    /** The block the event is about (broken, placed or clicked), or null without one. */
+    public @Nullable Block eventBlock() {
+        if (event instanceof BlockEvent blockEvent)
+            return blockEvent.getBlock();
+        return event instanceof PlayerInteractEvent interact ? interact.getClickedBlock() : null;
     }
 
     /** The same context with more trigger-specific placeholders. */

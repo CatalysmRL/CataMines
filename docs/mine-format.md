@@ -418,6 +418,7 @@ items have their own `on-drop` (see "Drops").
 | `on-break` | A player breaks a block in the mine. | the player | all |
 | `on-hit` | A player mines a block with `hits` and it doesn't break yet. | the player | all |
 | `on-place` | A player places a block in the mine (if protection allows it). | the player | mine, variant |
+| `on-interact` | A player left clicks (starts mining) or right clicks a block of the mine, once per click. `click{c=left}` or `click{c=right}` limits a rule to one. `cancel` stops the mining (left) or doors and chests opening and blocks being placed against it (right). `<interact.click>` is `left` or `right`, `<interact.face>` the clicked side (`up`, `north`, ...). | the player | all |
 | `on-enter` | A player walks into the mine's regions, or teleports, respawns or logs in there. | the player | mine, variant |
 | `on-leave` | A player walks or teleports out of them (also when a reset moves them out). Logging out doesn't count. | the player | mine, variant |
 | `on-remaining` | The blocks left drop to an amount in `at:`: percents and numbers of blocks (`[50%, 100, 0]`; `0` is empty). Each amount fires once until the next reset. | the player whose break did it | mine, variant |
@@ -556,7 +557,7 @@ Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<stats.blocks>`, `<st
 and `-long` too; `-` without a timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`,
 `<block.x>`/`.y`/`.z`, the trigger's own
 (like `<warning.time>`; `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command`, `plugin` or `rule`; `<drop.item>`,
-`<drop.amount>` in `on-drop`; `<hit.number>`, `<hit.left>`, `<hit.total>` in `on-hit`), and PlaceholderAPI `%...%`
+`<drop.amount>` in `on-drop`; `<hit.number>`, `<hit.left>`, `<hit.total>` in `on-hit`; `<interact.click>`, `<interact.face>` in `on-interact`), and PlaceholderAPI `%...%`
 when installed (for the target's player).
 
 In texts shown to players (`message`, `actionbar`, `title`, `warning-text`, `reset-text`, `countdown-text`,
@@ -734,7 +735,7 @@ on-warning:
 | Action | `give` | `item` (vanilla `/give` syntax, e.g. `diamond_sword[enchantments={sharpness:5}]`), `amount` |
 | Action | `drop` | `item`, `amount`; dropped at the block, or at the place for place targeters. `at=player` drops at each target player's feet. `glow`, `beam`, `beam-style`, `name` (`true` or as on drops) and `owner` (`true` or a time; the target player, else `@trigger`) like on drops |
 | Action | `canceldrops` | none: no drops for this block, vanilla or custom (`on-break` only) |
-| Action | `cancel` (`cancelevent`) | none: the block isn't broken (`on-break`) or placed (`on-place`). Nothing drops and it doesn't count as mined. Actions before it in the rule have already run |
+| Action | `cancel` (`cancelevent`) | none: the block isn't broken (`on-break`), placed (`on-place`), mined or used (`on-interact`). Nothing drops and it doesn't count as mined. Actions before it in the rule have already run |
 | Action | `money` | `amount` (alias `a`): `10`, `2.5`, a random amount in a range `5-20`, or negative to take money. Needs Vault and an economy plugin (like EssentialsX) |
 | Action | `skript` | `function` (alias `f`): calls a Skript function with the target player and the mine's name, then the values of `args` (comma-separated, e.g. `args="5, gold"`). Values are converted to the parameter types (player, text, number). Needs Skript 2.15 or newer |
 | Action | `setvar` | `var`, `value`: math is worked out (`value="<var.mine.x> * 2"`, quoted because of the spaces), anything else is stored as text (`value=<trigger.name>`) |
@@ -757,6 +758,7 @@ on-warning:
 | Action | `broadcast` (`bc`) | `m`: to everyone online and the console, once per target (use it with `@trigger`) |
 | Action | `take` (`takeitem`) | `item`, `amount` (default 1): takes them from the inventory, only if the player has that many. Without `[...]` only the type counts |
 | Action | `damagetool` (`tooldamage`) | `amount` (default 1): wears down the tool in the main hand (Unbreaking counts) |
+| Action | `hardness` | `h`: in `on-interact` on a left click, the hardness of the mine's blocks for this player (like a block's `hardness`). It stays while they mine there (and within 8 blocks of where they clicked) and is decided again on each new click. |
 | Action | `closeinventory` | none |
 | Action | `setblock` | `block` (with states, like `oak_log[axis=y]`; no NBT), `duration` (a time: put back after it), `then` (with a duration: this block instead of what was there; `then=original`: the broken block, with its states but not its NBT); at the place, or the origin for players (`at=player`: their feet). On the broken block it changes it once it's gone. Only puts back what it changed itself (not after a reset or another change) |
 | Action | `glow` | `color` (`c`: a chat color or `#rrggbb`, default white), `duration` (`d`, default: until the block is broken or the mine resets), `for` (`everyone`, `mine` or `trigger`: only the trigger player sees it; default the mine's `glow-in-mine`), `range` (1-256, default the mine's `glow-range`), `at`. On the block at each target; air, already glowing blocks and more than 500 per mine are skipped |
@@ -768,6 +770,7 @@ on-warning:
 | Action | `breakblocks` (`breakarea`) | The trigger player breaks more mine blocks (`Player#breakBlock`: a real break event each, so drops, rules, blocks left and protection plugins apply): `shape` cube (default) | sphere | layer (all of the mine's regions at the broken block's y) | line (from the block where the player looks: up, down or a side) | mine (every position of its regions, nearest first); `radius` 0-10 (default 1), `length` 1-100 (default 5), `chance` 0-100 per block, `max` 1-5000 (default 1000), `damage-tool` (default false: the extra breaks don't wear the tool). `region` (comma separated): only blocks in these regions; `only` / `except`: block types or tags like `blocktype`; `drops=false`: no item drops, custom drops or xp for these breaks (rules still run, they count as mined). Only blocks inside the mine, not air, liquids or unbreakable ones; nearest first. Nested area breaks (from the breaks it causes) do nothing. Needs a player |
 | Targeter | `@trigger` | the player that caused the event |
 | Targeter | `@playersInMine` | players inside any region of the mine (not players standing on top of it) |
+| Targeter | `@playersMining` (`@miners`) | players mining a block of the mine right now, wherever they stand |
 | Targeter | `@playersNearMine` (`@pnm`) | `d` (default 10): players inside the mine or within `d` blocks of any region's bounding box |
 | Targeter | `@playersInRadius` (`@pir`) | `r` (default 10), around the broken block, or the center of the reset area |
 | Targeter | `@origin` (`@block`) | the place where the event happened: the middle of the broken or placed block, the player for `on-enter`/`on-leave`, the mine's middle for the rest |
@@ -793,8 +796,10 @@ on-warning:
 | Condition | `compare` (`check`) | `v`: a comparison like `"<var.player.level> >= 5"`; in `if:` it can be written without `compare{...}` |
 | Condition | `holding` | `item` (vanilla syntax; without `[...]` only the type must match, with `[...]` the item must match exactly), `hand=main\|off\|any` (default main) |
 | Condition | `correcttool` (`propertool`) | none: the tool in the main hand makes the broken block drop (no stone pickaxe for diamond ore). Only for block triggers |
+| Condition | `click` | `c` (`click`): `left` or `right`, the button of an `on-interact` click. False in other triggers. |
 | Condition | `gamemode` | `m`: `survival`, `adventure`, `creative`, `spectator`, several comma-separated |
 | Condition | `sneaking`, `sprinting`, `flying`, `swimming`, `gliding`, `inwater`, `onground` | none |
+| Condition | `mining` (`digging`) | none: the player is mining a block of this mine right now. Mostly for `?mining` after other targeters; `@playersMining` targets them directly. |
 | Condition | `health` | `min`, `max` (health points) |
 | Condition | `food` (`hunger`) | `min`, `max` (0-20) |
 | Condition | `level` (`xplevel`) | `min`, `max` |

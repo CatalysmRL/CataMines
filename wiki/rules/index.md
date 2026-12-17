@@ -24,6 +24,7 @@ A trigger is when rules run. Write it as a key with a list of rules, on the mine
 | `on-break` | A player breaks a block in the mine. | the player | everywhere |
 | `on-hit` | A player hits a [block with hits](../blocks.md#tougher-blocks) and it doesn't break yet. | the player | everywhere |
 | `on-place` | A player places a block in the mine (if protection allows it). | the player | mine, variant |
+| `on-interact` | A player left clicks (starts mining) or right clicks a block of the mine. [`click`](conditions.md) picks one. With `cancel`, they can't mine it (left), or doors and chests don't open and nothing is placed against it (right). | the player | everywhere |
 | `on-enter` | A player walks into the mine, or teleports, respawns or logs in there. With [`distance:`](#near-the-mine), when they come near it. | the player | mine, variant |
 | `on-leave` | A player walks or teleports out of the mine (also when a reset moves them out). | the player | mine, variant |
 | `on-remaining` | The blocks left drop to an amount in `at:`: percents or numbers of blocks, like `[50%, 100, 0]` (`0` is the last block). | the player whose break did it | mine, variant |
@@ -34,6 +35,21 @@ A trigger is when rules run. Write it as a key with a list of rules, on the mine
 
 Rules on a variant only run while that variant is the mine's current one (picked by the last reset). Rules on a step
 or block only run for the blocks that step placed.
+
+For example, a mine that needs a strong pickaxe: with a weaker one its blocks are ten times as hard, and players
+lose health every second while they mine:
+
+```yaml
+on-interact:
+  - if: [ "click{c=left} && !enchant{e=efficiency, min=30}" ]
+    do:
+      - hardness{h=10} @trigger
+      - actionbar{m="<red>Your pickaxe isn't strong enough!"} @trigger
+on-timer:
+  - every: 1s
+    do:
+      - damage{amount=2} @playersMining ?!enchant{e=efficiency, min=30}
+```
 
 ### Near the mine
 
@@ -100,7 +116,7 @@ on-break:
 | `do` | The [actions](actions.md), run in order. |
 | `if` | [Conditions](conditions.md) that must all hold. |
 | `else` | Actions that run instead when the conditions (or the cooldown) stop the rule. |
-| `match` | A WorldEdit mask: only for these blocks (`on-break`, `on-hit` and `on-place`). Not needed on blocks themselves. |
+| `match` | A WorldEdit mask: only for these blocks (`on-break`, `on-hit`, `on-place` and `on-interact`). Not needed on blocks themselves. |
 | `cooldown` | After running, the rule waits this long before it runs again for the same player. |
 | `final` | When this rule ran, the rules after it don't. |
 | `at` | `on-warning`: how long before the reset (`[60s, 10s]`). `on-remaining`: percents or numbers of blocks (`[50%, 100, 0]`). |

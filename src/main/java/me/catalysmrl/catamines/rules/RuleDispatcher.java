@@ -30,6 +30,7 @@ public final class RuleDispatcher {
     public static final String REMAINING = "remaining";
     public static final String TIMER = "timer";
     public static final String HIT = "hit";
+    public static final String INTERACT = "interact";
 
     private RuleDispatcher() {
     }
@@ -102,6 +103,21 @@ public final class RuleDispatcher {
                         "hit.number", String.valueOf(hits),
                         "hit.left", String.valueOf(maxHits - hits),
                         "hit.total", String.valueOf(maxHits))));
+    }
+
+    /**
+     * {@code on-interact}: a player left or right clicked a block of the mine. A rule can {@code cancel} it: no
+     * mining it (left), no doors opening or blocks placed against it (right).
+     */
+    public static void fireInteract(org.bukkit.event.player.PlayerInteractEvent event, Block block, Mine mine,
+            CompiledMine compiled, ResetPlan.StepRef step, @Nullable CompiledRules.Entry entry) {
+        List<CompiledRule> rules = compiled.rules().forBlock(INTERACT, step, entry);
+        if (rules.isEmpty())
+            return;
+        RuleEvaluator.run(rules, new RuleContext(INTERACT, mine, compiled, step.variant(), event.getPlayer(),
+                block.getLocation(), BukkitAdapter.asBlockType(block.getType()).id(), event, Map.of(
+                        "interact.click", event.getAction().isLeftClick() ? "left" : "right",
+                        "interact.face", event.getBlockFace().name().toLowerCase(java.util.Locale.ROOT))));
     }
 
     /** A reset with this plan just finished. */

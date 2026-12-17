@@ -271,6 +271,29 @@ final class PlayerComponents {
 
         registry.registerCondition(playerCondition((ctx, target, args, player) -> player.isSneaking(), PlayerComponents::noArgs),
                 "sneaking");
+
+        // Digging a block of this mine right now (also in on-timer, to hurt players while they mine)
+        registry.registerCondition(playerCondition((ctx, target, args, player) -> {
+            org.bukkit.block.Block block = me.catalysmrl.catamines.CataMines.getInstance().getBlockHealth()
+                    .digging(player);
+            return block != null && ctx.compiled().contains(block.getLocation());
+        }, PlayerComponents::noArgs), "mining", "digging");
+
+        // on-interact (left click): how hard the clicked block is for this player, while they mine it
+        registry.registerAction(playerAction((ctx, target, args, player) -> {
+            if (!(ctx.event() instanceof org.bukkit.event.player.PlayerInteractEvent event)
+                    || !event.getAction().isLeftClick() || event.getClickedBlock() == null
+                    || !event.getPlayer().equals(player))
+                return;
+            double hardness = args.number(ctx, target, 1, "h", "hardness");
+            if (hardness > 0)
+                me.catalysmrl.catamines.CataMines.getInstance().getBlockHealth()
+                        .overrideHardness(player, ctx.mine().name(), event.getClickedBlock(), hardness);
+        }, args -> {
+            args.allowOnly(Set.of("h", "hardness"));
+            args.require("h", "hardness");
+            args.requireNumber(0.01, 1000, "h", "hardness");
+        }), "hardness");
         registry.registerCondition(playerCondition((ctx, target, args, player) -> player.isSprinting(), PlayerComponents::noArgs),
                 "sprinting");
         registry.registerCondition(playerCondition((ctx, target, args, player) -> player.isFlying(), PlayerComponents::noArgs),

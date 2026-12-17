@@ -217,7 +217,8 @@ public final class BuiltInComponents {
             }
         }, "canceldrops");
 
-        // on-break and on-place: the block isn't broken or placed. Rules run after protection plugins decided
+        // on-break, on-place and on-interact: the block isn't broken, placed or used. Rules run after protection
+        // plugins decided
         registry.registerAction(new RuleComponents.Action() {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
@@ -332,6 +333,27 @@ public final class BuiltInComponents {
                 args.allowOnly(Set.of());
             }
         }, "playersinmine");
+
+        // Players mining a block of this mine right now, wherever they stand
+        registry.registerTargeter(new RuleComponents.Targeter() {
+            @Override
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                List<RuleContext.Target> targets = new ArrayList<>();
+                me.catalysmrl.catamines.reset.BlockHealth health = me.catalysmrl.catamines.CataMines.getInstance()
+                        .getBlockHealth();
+                for (Player player : Bukkit.getOnlinePlayers()) {
+                    org.bukkit.block.Block block = health.digging(player);
+                    if (block != null && ctx.compiled().contains(block.getLocation()))
+                        targets.add(new RuleContext.Target(player, player.getLocation()));
+                }
+                return targets;
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of());
+            }
+        }, "playersmining", "miners");
 
         registry.registerTargeter(new RuleComponents.Targeter() {
             @Override

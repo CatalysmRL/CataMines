@@ -52,6 +52,7 @@ public record Triggers(Map<String, List<Rule>> rules) {
             new Kind("break", ALL_LEVELS, Timing.NONE, true),
             new Kind("hit", ALL_LEVELS, Timing.NONE, true),
             new Kind("place", MINE_AND_VARIANT, Timing.NONE, true),
+            new Kind("interact", ALL_LEVELS, Timing.NONE, true),
             new Kind("enter", MINE_AND_VARIANT, Timing.NONE, false),
             new Kind("leave", MINE_AND_VARIANT, Timing.NONE, false),
             new Kind("remaining", MINE_AND_VARIANT, Timing.BLOCKS_LEFT, false),

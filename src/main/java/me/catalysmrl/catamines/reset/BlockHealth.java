@@ -64,6 +64,22 @@ public final class BlockHealth {
     /** The hardness each player's break speed is scaled for right now (missing = normal). */
     private final Map<UUID, Double> hardness = new HashMap<>();
 
+    /**
+     * Hardness a rule gave a mine's blocks for one player ({@code hardness} action): it stays while they mine there,
+     * so their speed doesn't jump back mid-dig (the server judges a dig by the speed at its end).
+     *
+     * @param at where they clicked, to forget it once they walk away
+     */
+    private record HardnessOverride(String mine, double value, org.bukkit.Location at) {
+    }
+
+    /** How far from the last click a rule's hardness still counts, for blocks outside the mine. */
+    private static final double OVERRIDE_RANGE = 8;
+
+    private final Map<UUID, HardnessOverride> overrides = new HashMap<>();
+    /** The mine block each player is digging right now. */
+    private final Map<UUID, Block> digging = new HashMap<>();
+
     /** Ticks the game waits after a break before digging on. */
     private static final int DIG_DELAY = 5;
     /** Far enough for any reach; only used to check the player still looks at the block. */
@@ -126,8 +142,56 @@ public final class BlockHealth {
         }
     }
 
+    /** Makes the blocks of {@code mine} this hard for {@code player} until they click again or go elsewhere. */
+    public void overrideHardness(Player player, String mine, Block block, double value) {
+        overrides.put(player.getUniqueId(), new HardnessOverride(mine, value, block.getLocation()));
+        setHardness(player, value);
+    }
+
+    /** The hardness a rule gave the blocks of {@code mine} for {@code player}, or null. */
+    public @Nullable Double override(Player player, String mine) {
+        HardnessOverride found = overrides.get(player.getUniqueId());
+        return found != null && found.mine().equals(mine) ? found.value() : null;
+    }
+
+    /** The player's hardness from a rule while they are near where they got it, or null. */
+    public @Nullable Double overrideNearby(Player player) {
+        HardnessOverride found = overrides.get(player.getUniqueId());
+        if (found == null)
+            return null;
+        org.bukkit.Location here = player.getLocation();
+        if (here.getWorld() != found.at().getWorld() || here.distance(found.at()) > OVERRIDE_RANGE) {
+            overrides.remove(player.getUniqueId());
+            return null;
+        }
+        return found.value();
+    }
+
+    /** Forgets the player's override, without changing their break speed yet. */
+    public void dropOverride(Player player) {
+        overrides.remove(player.getUniqueId());
+    }
+
+    public boolean hasOverrides() {
+        return !overrides.isEmpty();
+    }
+
+    /** Whether {@code player} is digging a block right now that is still there and they still look at. */
+    public @Nullable Block digging(Player player) {
+        Block block = digging.get(player.getUniqueId());
+        if (block == null)
+            return null;
+        if (block.getType().isAir() || !block.equals(player.getTargetBlockExact(DIG_RANGE))) {
+            digging.remove(player.getUniqueId());
+            return null;
+        }
+        return block;
+    }
+
     /** Normal break speed again (they left, or the server stopped while they were digging). */
     public void clearHardness(Player player) {
+        overrides.remove(player.getUniqueId());
+        digging.remove(player.getUniqueId());
         hardness.remove(player.getUniqueId());
         afterHit.remove(player.getUniqueId());
         AttributeInstance speed = Attributes.BLOCK_BREAK_SPEED == null ? null
@@ -168,6 +232,7 @@ public final class BlockHealth {
     /** A player started digging: they see their own cracks, not the hit cracks on top of them. */
     public void startedDigging(Player player, Block block) {
         afterHit.remove(player.getUniqueId());
+        digging.put(player.getUniqueId(), block);
         if (damageAt(pos(block)) != null)
             player.sendBlockDamage(block.getLocation(), 0, source(pos(block)));
     }
@@ -175,6 +240,7 @@ public final class BlockHealth {
     /** A player stopped digging without breaking: the hit cracks show again. */
     public void stoppedDigging(Player player, Block block) {
         afterHit.remove(player.getUniqueId());
+        digging.remove(player.getUniqueId());
         Damage damage = damageAt(pos(block));
         if (damage != null)
             player.sendBlockDamage(block.getLocation(), damage.hits() / (float) damage.maxHits(), source(pos(block)));

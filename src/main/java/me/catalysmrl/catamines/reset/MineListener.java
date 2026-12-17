@@ -169,7 +169,8 @@ public final class MineListener implements Listener {
             return;
         Block block = event.getBlock();
         Hit hit = find(block.getLocation(), BlockMatcher.Seen.of(block));
-        double hardness = hit == null || hit.entry() == null ? 1 : hit.entry().hardness();
+        Double given = hit == null ? null : blockHealth.override(player, hit.mine().name());
+        double hardness = given != null ? given : hit == null || hit.entry() == null ? 1 : hit.entry().hardness();
         blockHealth.setHardness(player, hardness);
         if (hit != null)
             blockHealth.startedDigging(player, block);
@@ -196,7 +197,7 @@ public final class MineListener implements Listener {
      * digging, so tools that would break it at once still take the right time.
      */
     private void lookAround() {
-        if (!anyHardness()) {
+        if (!anyHardness() && !blockHealth.hasOverrides()) {
             if (!lookedAt.isEmpty()) {
                 lookedAt.keySet().stream().map(Bukkit::getPlayer).filter(java.util.Objects::nonNull)
                         .forEach(blockHealth::clearHardness);
@@ -219,7 +220,12 @@ public final class MineListener implements Listener {
             lookedAt.put(id, target);
             lookedAtType.put(id, target == null ? null : target.getType());
             Hit hit = target == null ? null : find(target.getLocation(), BlockMatcher.Seen.of(target));
-            blockHealth.setHardness(player, hit == null || hit.entry() == null ? 1 : hit.entry().hardness());
+            Double given = hit == null ? blockHealth.overrideNearby(player)
+                    : blockHealth.override(player, hit.mine().name());
+            if (given == null && hit != null)
+                blockHealth.dropOverride(player); // a block of another mine
+            blockHealth.setHardness(player, given != null ? given
+                    : hit == null || hit.entry() == null ? 1 : hit.entry().hardness());
         }
     }
 
@@ -583,6 +589,23 @@ public final class MineListener implements Listener {
                 return new Hit(mine, compiled, step, compiled.rules().entry(step, block));
         }
         return null;
+    }
+
+    /** {@code on-interact}: a left or right click on a mine block, once per click (not again for the off hand). A left
+     * click is when a player starts mining it. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onInteract(org.bukkit.event.player.PlayerInteractEvent event) {
+        Block block = event.getClickedBlock();
+        org.bukkit.event.block.Action action = event.getAction();
+        if (block == null || (action != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK
+                && action != org.bukkit.event.block.Action.LEFT_CLICK_BLOCK)
+                || event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND)
+            return;
+        if (action == org.bukkit.event.block.Action.LEFT_CLICK_BLOCK)
+            blockHealth.dropOverride(event.getPlayer()); // each dig asks the rules again
+        Hit hit = find(block.getLocation(), BlockMatcher.Seen.of(block));
+        if (hit != null && hit.compiled().rules().has(RuleDispatcher.INTERACT))
+            RuleDispatcher.fireInteract(event, block, hit.mine(), hit.compiled(), hit.step(), hit.entry());
     }
 
     /** {@code on-place}: after protection plugins allowed it, early enough that a rule can still {@code cancel} it. */

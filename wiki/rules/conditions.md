@@ -45,6 +45,7 @@ a player they're false.
 |---|---|
 | `tool` | `type` (`t`): `pickaxe`, `axe`, `shovel`, `hoe`, `sword`, `hand` (empty hand), an item (`shears`) or an item tag (`#minecraft:pickaxes`); several in quotes: `type="pickaxe,shears"`. `tier`: at least this good: `wood`, `gold` (mines like wood), `stone`, `copper`, `iron`, `diamond` or `netherite` |
 | `correcttool` (`propertool`) | The tool in the main hand makes the broken block drop, like in vanilla (no stone pickaxe for diamond ore). For `on-break`, `on-hit` and `break-requires` |
+| `click` | `c` (`click`): `left` (starting to mine) or `right`. Only in `on-interact` |
 | `enchant` (`enchantment`) | `e` (`enchant`, `enchantment`): the enchantment (`silk_touch`, `fortune`, `ns:id` for datapacks); `min` (default 1) and `max` (1 to 255): the tool in the main hand has it at that level |
 | `holding` | `item` (`i`): without `[...]` only the type counts, with `[...]` the item must be exactly that; `hand=main` (default), `off` or `any`. `@name` for library items |
 | `hasitem` (`inventory`) | `item` (`i`), `amount` (`a`): they have at least that many in their inventory (default 1). Same matching as `holding` |
@@ -60,6 +61,7 @@ break-requires: [ "tool{type=pickaxe, tier=iron}", "enchant{e=efficiency, min=3}
 | `permission` (`perm`) | `p` (`perm`, `permission`): the permission |
 | `gamemode` | `m` (`mode`): `survival`, `adventure`, `creative` or `spectator`, several in quotes |
 | `sneaking`, `sprinting`, `flying`, `swimming`, `gliding`, `inwater`, `onground` | none |
+| `mining` (`digging`) | none. They are mining a block of this mine right now. With `on-timer`, `@playersMining` already targets only them |
 | `health` | `min`, `max`: health points (20 is full, 2 is one heart) |
 | `food` (`hunger`) | `min`, `max`: 0 to 20 |
 | `level` (`xplevel`) | `min`, `max`: their experience level |

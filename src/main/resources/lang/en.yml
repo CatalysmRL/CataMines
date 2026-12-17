@@ -1299,6 +1299,14 @@ gui:
         - "<dark_gray>Placeholders: \\<hit.number>, \\<hit.left>, \\<hit.total>"
         - ""
         - "<yellow>Click <gray>to edit"
+    interact:
+      name: "<gold>On interact"
+      lore:
+        - "<gray><count> <count:rule:rules>"
+        - "<gray>Run when a player left clicks (starts"
+        - "<gray>mining) or right clicks a block of the mine."
+        - "<gray>Only one of them: <aqua>?click{c=left}<gray>."
+        - "<dark_gray>Placeholders: \\<interact.click>, \\<interact.face>"
     place:
       name: "<gold>On place"
       lore:

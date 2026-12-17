@@ -120,6 +120,7 @@ public final class Icons {
     public static final Icon RULES_RESET_MINE = of("gui.rules.reset-mine", "count");
     public static final Icon RULES_WARNING = of("gui.rules.warning", "count");
     public static final Icon RULES_PLACE = of("gui.rules.place", "count");
+    public static final Icon RULES_INTERACT = of("gui.rules.interact", "count");
     public static final Icon RULES_ENTER = of("gui.rules.enter", "count");
     public static final Icon RULES_LEAVE = of("gui.rules.leave", "count");
     public static final Icon RULES_REMAINING = of("gui.rules.remaining", "count");

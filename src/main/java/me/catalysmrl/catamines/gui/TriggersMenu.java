@@ -25,6 +25,7 @@ public final class TriggersMenu extends Menu {
             "break", new Look(Material.IRON_PICKAXE, Icons.RULES_BREAK),
             "hit", new Look(Material.ANVIL, Icons.RULES_HIT),
             "place", new Look(Material.BRICKS, Icons.RULES_PLACE),
+            "interact", new Look(Material.LEVER, Icons.RULES_INTERACT),
             "enter", new Look(Material.OAK_DOOR, Icons.RULES_ENTER),
             "leave", new Look(Material.IRON_DOOR, Icons.RULES_LEAVE),
             "remaining", new Look(Material.HOPPER, Icons.RULES_REMAINING),
@@ -33,11 +34,11 @@ public final class TriggersMenu extends Menu {
             "reset", new Look(Material.CLOCK, Icons.RULES_RESET));
 
     /**
-     * Where each trigger goes, the same at every level (a step has only some of them). Top row: mining on the left,
+     * Where each trigger goes, the same at every level (a step has only some of them). Top row: mining and clicking on the left,
      * walking in and out on the right. Third row: blocks left and the timer on the left, the reset on the right.
      */
     private static final Map<String, Integer> SLOTS = Map.of(
-            "break", 10, "hit", 11, "place", 12,
+            "break", 10, "hit", 11, "place", 12, "interact", 13,
             "enter", 15, "leave", 16,
             "remaining", 28, "timer", 29,
             "warning", 33, "reset", 34);

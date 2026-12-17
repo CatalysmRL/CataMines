@@ -1022,7 +1022,7 @@ public final class MineReader {
 
         String match = map.containsKey("match") ? string(map, "match", path, null) : null;
         if (match != null && kind != null && !kind.block()) {
-            problem(path + ".match", "only works in on-break and on-place");
+            problem(path + ".match", "only works in on-break, on-hit, on-place and on-interact");
             match = null;
         }
         List<String> conditions = map.containsKey("if") ? lines(map.get("if"), path + ".if") : List.of();

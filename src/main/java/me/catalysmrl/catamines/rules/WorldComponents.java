@@ -561,7 +561,7 @@ public final class WorldComponents {
         registry.registerCondition(new RuleComponents.Condition() {
             @Override
             public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
-                Location at = ctx.event() != null ? ctx.event().getBlock().getLocation() : place(ctx, target);
+                Location at = ctx.eventBlock() != null ? ctx.eventBlock().getLocation() : place(ctx, target);
                 return PlayerComponents.anyOf(args.text(ctx, target, REGION), name -> {
                     CompiledMine.CompiledRegion region = ctx.compiled().regions().get(name);
                     return region != null && region.contains(at);
@@ -600,9 +600,10 @@ public final class WorldComponents {
             @Override
             public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
                 Player player = PlayerComponents.player(ctx, target);
-                if (player == null || ctx.event() == null)
+                org.bukkit.block.Block block = ctx.eventBlock();
+                if (player == null || block == null)
                     return false;
-                return ctx.event().getBlock().isPreferredTool(player.getInventory().getItemInMainHand());
+                return block.isPreferredTool(player.getInventory().getItemInMainHand());
             }
 
             @Override
@@ -610,6 +611,25 @@ public final class WorldComponents {
                 args.allowOnly(Set.of());
             }
         }, "correcttool", "propertool");
+
+        // on-interact: which button the player clicked with
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
+                if (!(ctx.event() instanceof org.bukkit.event.player.PlayerInteractEvent event))
+                    return false;
+                String click = event.getAction().isLeftClick() ? "left" : "right";
+                return PlayerComponents.anyOf(args.text(ctx, target, "c", "click"), click::equalsIgnoreCase);
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("c", "click"));
+                args.require("c", "click");
+                PlayerComponents.eachOf(args.raw("c", "click"),
+                        c -> c.equalsIgnoreCase("left") || c.equalsIgnoreCase("right"), "must be left or right");
+            }
+        }, "click");
     }
 
     @FunctionalInterface
