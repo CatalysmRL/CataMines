@@ -130,13 +130,20 @@ public final class MineRegions implements MineRegistry.ChangeListener {
             }
         }
         ProtectedRegion template = old.values().stream().findFirst().orElse(null);
+        // One region gone and one new: it was renamed, so it keeps its own flags
+        java.util.Set<String> gone = new java.util.HashSet<>(before.regions().keySet());
+        gone.removeAll(mine.definition().regions().keySet());
+        java.util.Set<String> added = new java.util.HashSet<>(mine.definition().regions().keySet());
+        added.removeAll(before.regions().keySet());
+        Map<String, String> renamedFrom = gone.size() == 1 && added.size() == 1
+                ? Map.of(added.iterator().next(), gone.iterator().next()) : Map.of();
 
         List<String> created = new ArrayList<>();
         List<String> updated = new ArrayList<>();
         List<String> kept = new ArrayList<>();
         for (CompiledMine.CompiledRegion region : compiled.regions().values()) {
             String id = id(mine.name(), region.name());
-            String oldId = id(before.name(), region.name());
+            String oldId = id(before.name(), renamedFrom.getOrDefault(region.name(), region.name()));
             RegionManager manager = WorldGuard.getInstance().getPlatform().getRegionContainer().get(region.world());
             if (manager == null)
                 continue; // WorldGuard is off in that world

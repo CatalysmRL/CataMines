@@ -33,6 +33,7 @@ permissions:
       catamines.copy: true
       catamines.show: true
       catamines.region: true
+      catamines.variant: true
       catamines.pattern: true
       catamines.set: true
       catamines.unset: true
@@ -107,6 +108,9 @@ permissions:
     default: op
   catamines.region:
     description: Lets you add and remove regions of a mine.
+    default: op
+  catamines.variant:
+    description: Lets you add, remove, rename and weigh the variants of a mine.
     default: op
   catamines.set:
     description: Lets you add blocks, steps and drops to a mine (rules need catamines-admin.rules).

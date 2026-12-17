@@ -30,7 +30,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * {@code /cm var set|add|delete|get <variable> ...}: the variables rules use, for the console, other plugins or a
+ * {@code /cm var set|add|delete|get|clear <variable> ...}: the variables rules use, for the console, other plugins or a
  * store. Last come the mine and/or player the value belongs to, as its scope needs:
  * <ul>
  *   <li>{@code /cm var set global.booster 1 for 1h}</li>
@@ -64,7 +64,12 @@ public class VarCommand extends SubCommand {
                 .then(Commands.literal("add").then(variable().then(
                         owners(argument("amount", DoubleArgumentType.doubleArg()), this::add))))
                 .then(Commands.literal("delete").then(owners(variable(), this::delete)))
-                .then(Commands.literal("get").then(owners(variable(), this::get)));
+                .then(Commands.literal("get").then(owners(variable(), this::get)))
+                .then(Commands.literal("clear").then(variable()
+                        .executes(ctx -> clear(ctx, null))
+                        .then(argument("mine", StringArgumentType.word())
+                                .suggests((ctx, b) -> suggestOwners(b, true))
+                                .executes(ctx -> clear(ctx, StringArgumentType.getString(ctx, "mine"))))));
     }
 
     private RequiredArgumentBuilder<CommandSourceStack, String> variable() {
@@ -130,6 +135,31 @@ public class VarCommand extends SubCommand {
     private void delete(CommandContext<CommandSourceStack> ctx, CommandSender sender, Where where) {
         variables().set(where.ref(), where.mine(), where.player(), null);
         Message.VAR_DELETED.send(sender, where.label());
+    }
+
+    /** Removes a variable for every mine and player (or every player of one mine). */
+    private int clear(CommandContext<CommandSourceStack> ctx, @Nullable String mineName)
+            throws CommandSyntaxException {
+        CommandSender sender = sender(ctx);
+        Variables.Ref ref;
+        try {
+            ref = Variables.parse(StringArgumentType.getString(ctx, "variable"));
+        } catch (IllegalArgumentException e) {
+            throw fail(sender, Message.VAR_INVALID, e.getMessage());
+        }
+        String mine = null;
+        if (mineName != null) {
+            if (!ref.scope().perMine())
+                throw fail(sender, Message.VAR_TOO_MANY, ref);
+            mine = registry().get(mineName).map(m -> m.name()).orElse(null);
+            if (mine == null)
+                throw fail(sender, Message.MINE_NOT_EXISTS);
+            if (!canUse(sender, mine))
+                throw fail(sender, Message.NO_PERMISSION);
+        }
+        int removed = variables().clear(ref, mine);
+        Message.VAR_CLEARED.send(sender, mine == null ? ref.toString() : ref + " (" + mine + ")", removed);
+        return Command.SINGLE_SUCCESS;
     }
 
     private void get(CommandContext<CommandSourceStack> ctx, CommandSender sender, Where where) {

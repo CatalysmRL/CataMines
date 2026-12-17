@@ -196,6 +196,41 @@ public final class Variables {
                 && (ref.scope() == Scope.PLAYER || java.util.Objects.equals(s.mine(), mine)));
     }
 
+    /**
+     * Removes a variable everywhere: every mine and every player that has it.
+     *
+     * @param mine only this mine's values (for {@code mine.} scopes), or null for all mines
+     * @return how many values were removed
+     */
+    public synchronized int clear(Ref ref, @Nullable String mine) {
+        int removed = 0;
+        switch (ref.scope()) {
+            case GLOBAL -> removed += global.remove(ref.name()) != null ? 1 : 0;
+            case MINE -> {
+                for (Map.Entry<String, Map<String, String>> entry : mines.entrySet())
+                    if (mine == null || entry.getKey().equals(mine))
+                        removed += entry.getValue().remove(ref.name()) != null ? 1 : 0;
+            }
+            case PLAYER -> {
+                for (Map<String, String> values : players.values())
+                    removed += values.remove(ref.name()) != null ? 1 : 0;
+            }
+            case MINE_PLAYER -> {
+                for (Map.Entry<String, Map<UUID, Map<String, String>>> entry : minePlayers.entrySet())
+                    if (mine == null || entry.getKey().equals(mine))
+                        for (Map<String, String> values : entry.getValue().values())
+                            removed += values.remove(ref.name()) != null ? 1 : 0;
+                minePlayers.values().forEach(byPlayer -> byPlayer.values().removeIf(Map::isEmpty));
+            }
+        }
+        mines.values().removeIf(Map::isEmpty);
+        players.values().removeIf(Map::isEmpty);
+        minePlayers.values().removeIf(Map::isEmpty);
+        changed |= removed > 0;
+        changed |= expiries.keySet().removeIf(s -> s.ref().equals(ref) && (mine == null || mine.equals(s.mine())));
+        return removed;
+    }
+
     /** Moves a mine's variables to its new name. */
     public synchronized void renameMine(String from, String to) {
         Map<String, String> values = mines.remove(from);

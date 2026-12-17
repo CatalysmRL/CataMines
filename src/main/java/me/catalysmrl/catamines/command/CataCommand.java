@@ -47,6 +47,7 @@ public final class CataCommand {
                 new HologramCommand(plugin),
                 new ShowCommand(plugin),
                 new RegionCommand(plugin),
+                new VariantCommand(plugin),
                 new PatternCommand(plugin),
                 new SetCommand(plugin),
                 new UnsetCommand(plugin),

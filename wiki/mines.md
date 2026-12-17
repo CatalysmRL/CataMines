@@ -93,8 +93,9 @@ also has a `world`.
 | `schematic` | `file` (in `plugins/CataMines/schematics/`), `origin`, optional `rotate: 0/90/180/270` |
 
 Add regions with `/cm region add <mine> <name> [clipboard|schematic]` (your selection, or a
-[schematic](#schematics)), move one to your selection with `/cm redefine <mine:region>` and remove one with
-`/cm region remove <mine:region>`. The **Regions** menu does the same.
+[schematic](#schematics)), move one to your selection with `/cm redefine <mine:region>`, remove one with
+`/cm region remove <mine:region>` and rename one with `/cm region rename <mine:region> <new-name>`. The **Regions**
+menu adds and removes them too.
 
 ### Domes and bowls
 
@@ -148,7 +149,9 @@ degrees with right click in the **Regions** menu, and move it to where you stand
 | `steps-roll` | `all` | How steps are picked, see [Roll modes](#roll-modes). |
 | `on-...` | none | [Rules](rules/index.md) for this variant. |
 
-In the menus (**Blocks**), click a variant to open its steps, right click it to rename it.
+In the menus (**Blocks**), click a variant to open its steps, right click it to rename it. With commands:
+`/cm variant add <mine> <name>` adds one (`/cm variant add gold jackpot normal` copies the variant `normal`), then
+`/cm set gold:jackpot diamond_block` fills it. `remove`, `rename` and `weight` work the same way.
 
 ## Steps
 

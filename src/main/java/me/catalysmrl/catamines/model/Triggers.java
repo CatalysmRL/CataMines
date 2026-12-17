@@ -92,6 +92,16 @@ public record Triggers(Map<String, List<Rule>> rules) {
     }
 
     /** With the rules of {@code trigger} replaced; an empty list removes the trigger. */
+    /** The same rules, with {@code from} in their {@code regions} lists renamed to {@code to}. */
+    public Triggers withRegionRenamed(String from, String to) {
+        java.util.LinkedHashMap<String, List<Rule>> copy = new java.util.LinkedHashMap<>();
+        rules.forEach((trigger, list) -> copy.put(trigger, list.stream()
+                .map(rule -> rule.regions().contains(from) ? rule.withRegions(rule.regions().stream()
+                        .map(region -> region.equals(from) ? to : region).toList()) : rule)
+                .toList()));
+        return new Triggers(copy);
+    }
+
     public Triggers with(String trigger, List<Rule> list) {
         java.util.LinkedHashMap<String, List<Rule>> copy = new java.util.LinkedHashMap<>(rules);
         if (list.isEmpty())

@@ -51,6 +51,27 @@ class VariablesTest {
     }
 
     @Test
+    void clearsAVariableEverywhere() {
+        Variables vars = new Variables(Path.of("unused.yml"));
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        Variables.Ref blocks = Variables.parse("mine.player.blocks");
+        vars.set(blocks, "gold", a, "5");
+        vars.set(blocks, "gold", b, "7");
+        vars.set(blocks, "iron", a, "1");
+        vars.set(Variables.parse("mine.player.other"), "gold", a, "x");
+
+        assertEquals(2, vars.clear(blocks, "gold"));
+        assertNull(vars.get(blocks, "gold", a));
+        assertEquals("1", vars.get(blocks, "iron", a));
+        assertEquals("x", vars.get(Variables.parse("mine.player.other"), "gold", a));
+
+        assertEquals(1, vars.clear(blocks, null));
+        assertEquals(java.util.Set.of("mine.player.other"), vars.names());
+        assertEquals(0, vars.clear(Variables.parse("player.nothing"), null));
+    }
+
+    @Test
     void writesAndReadsTheFile() {
         Variables vars = new Variables(Path.of("unused.yml"));
         vars.set(Variables.parse("global.total"), null, null, "100");

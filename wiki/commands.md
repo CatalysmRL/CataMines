@@ -15,14 +15,19 @@ takes.
 | `/cm info <mine>` | Shows a mine's regions, variants, reset conditions, blocks left and problems. |
 | `/cm create <mine> [clipboard\|schematic]` | Creates a mine from your WorldEdit selection, or from your clipboard or a [schematic](mines.md#schematics). |
 | `/cm delete <mine>` | Deletes a mine. |
-| `/cm rename <mine> <new-name>` | Renames a mine. |
+| `/cm rename <mine[:variant]> <new-name>` | Renames a mine, or one of its variants. The current name is suggested, so a typo is quick to fix. |
 | `/cm copy <mine> <new-name> [here]` | Makes a [copy](mines.md#copying-a-mine) of a mine at your selection, or with `here` where you stand (`/cm clone`). |
-| `/cm displayname <mine> <display name>` | Sets the name shown in messages and menus. |
+| `/cm displayname <mine> <display name>` | Sets the name shown in messages and menus. The current one is suggested, to change a small part of it. |
 | `/cm set <mine[:variant[:region]]> <block> [weight]` | Adds a block or changes its weight (how common it is compared to the others, default 100). |
 | `/cm unset <mine[:variant[:region]]> <block>` | Removes a block. |
 | `/cm pattern <mine[:variant[:region]]> <pattern>` | Fills a step with a WorldEdit pattern. |
 | `/cm region add <mine> <name> [clipboard\|schematic]` | Adds a region: your selection, your clipboard or a [schematic](mines.md#schematics). |
 | `/cm region remove <mine:region>` | Removes a region no step uses. |
+| `/cm region rename <mine:region> <new-name>` | Renames a region, in the steps that fill it and the rules that name it too. |
+| `/cm variant add <mine> <name> [copy-of]` | Adds a variant: an empty block list on the first region (fill it with `/cm set <mine:name> <block>`), or a copy of another variant. |
+| `/cm variant remove <mine:variant>` | Removes a variant (not the last one). |
+| `/cm variant rename <mine:variant> <new-name>` | Renames a variant, like `/cm rename <mine:variant>`. |
+| `/cm variant weight <mine[:variant]> <weight>` | How often the variant is picked, compared to the others. |
 | `/cm region cut <mine:region> below\|above <y\|here>` | Cuts a sphere region: `below 64` keeps y 64 and up (a [dome](mines.md#domes-and-bowls)), `above 63` keeps 63 and down. `here` is where you stand. `/cm region cut <mine:region> none` makes it whole again. |
 | `/cm redefine <mine[:region]>` | Moves a region to your WorldEdit selection. |
 | `/cm select <mine[:region]>` | Selects a region with WorldEdit (`/cm sel`), to change it and `/cm redefine` it, or to build around it. A cut sphere selects the whole sphere, a schematic region the box around it. |
@@ -35,7 +40,7 @@ takes.
 | `/cm hologram add\|remove <mine>` | Adds a [hologram](mines.md#holograms) at your eye height, or removes the one nearest to you (`/cm holo`). |
 | `/cm hologram text <mine> <line 1>\|<line 2>...` | Changes the text of the hologram nearest to you; `default` for the language file's. |
 | `/cm item <save\|give\|list\|delete> [name]` | The [item library](drops.md#item-library). |
-| `/cm var set\|add\|delete\|get <variable> ...` | Changes [variables](rules/variables.md#from-commands) from the console, other plugins or a store, like `/cm var set global.booster 1 for 1h`. |
+| `/cm var set\|add\|delete\|get\|clear <variable> ...` | Changes [variables](rules/variables.md#from-commands) from the console, other plugins or a store, like `/cm var set global.booster 1 for 1h`. |
 | `/cm reload [mine]` | Reloads mine files, `config.yml`, `items.yml`, `rules.yml`, `drop-tables.yml` and the language files. |
 | `/cm version` | Shows the versions of CataMines, the server, WorldEdit, Java and the plugins CataMines works with. Click the last line to copy them all, then paste them into a bug report. |
 | `/cm undo`, `/cm redo` | Undoes or redoes your last change, from commands or the menus. |

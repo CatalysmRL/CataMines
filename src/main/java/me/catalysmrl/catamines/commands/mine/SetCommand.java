@@ -40,12 +40,36 @@ public class SetCommand extends SubCommand {
                         .executes(ctx -> set(ctx, DEFAULT_WEIGHT))
                         .then(argument("weight", DoubleArgumentType.doubleArg(0.01))
                                 .suggests((ctx, builder) -> {
+                                    suggestCurrent(builder, currentWeight(ctx));
                                     for (String s : new String[] { "100", "50", "25", "10", "5", "1" })
                                         if (s.startsWith(builder.getRemaining()))
                                             builder.suggest(s);
                                     return builder.buildFuture();
                                 })
                                 .executes(ctx -> set(ctx, DoubleArgumentType.getDouble(ctx, "weight"))))));
+    }
+
+    /** The typed block's weight in the first step the target names, if it's already there. */
+    private @org.jetbrains.annotations.Nullable String currentWeight(CommandContext<CommandSourceStack> ctx) {
+        me.catalysmrl.catamines.command.target.CommandTarget target = typedTarget(ctx);
+        if (target == null || target.isGlobal())
+            return null;
+        String block;
+        try {
+            block = ctx.getArgument("block", String.class);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        MineDefinition definition = registry().get(target.mine()).map(m -> m.definition()).orElse(null);
+        if (definition == null)
+            return null;
+        for (StepTargets.Located located : StepTargets.resolve(definition, target)) {
+            if (located.step().content() instanceof Step.Blocks blocks) {
+                int index = blocks.indexOf(block);
+                return index < 0 ? null : format(blocks.entries().get(index).weight());
+            }
+        }
+        return null;
     }
 
     private int set(CommandContext<CommandSourceStack> ctx, double weight) throws CommandSyntaxException {

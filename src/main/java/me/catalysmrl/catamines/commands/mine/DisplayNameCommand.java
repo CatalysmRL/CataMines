@@ -18,7 +18,13 @@ public class DisplayNameCommand extends SubCommand {
 
     @Override
     protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
-        node.then(target(Kind.MINE).then(argument("name", StringArgumentType.greedyString()).executes(ctx -> {
+        node.then(target(Kind.MINE).then(argument("name", StringArgumentType.greedyString()).suggests((ctx, builder) -> {
+            // The current display name, to fix a small mistake without typing it all again
+            me.catalysmrl.catamines.command.target.CommandTarget target = typedTarget(ctx);
+            if (target != null && !target.isGlobal())
+                registry().get(target.mine()).ifPresent(mine -> suggestCurrent(builder, mine.definition().displayName()));
+            return builder.buildFuture();
+        }).executes(ctx -> {
             String displayName = StringArgumentType.getString(ctx, "name");
             return forEachTarget(ctx, (sender, mine, target) -> {
                 Message.DISPLAYNAME_SUCCESS.send(sender, mine.name(), Lang.get().parseName(displayName, sender));

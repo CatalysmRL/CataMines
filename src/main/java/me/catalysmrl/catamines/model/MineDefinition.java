@@ -98,6 +98,22 @@ public record MineDefinition(
                 holograms, drops);
     }
 
+    /**
+     * Renames a region, keeping its position in the file, with every step that fills it and every rule that names it
+     * in {@code regions}.
+     */
+    public MineDefinition withRegionRenamed(String from, String to) {
+        java.util.LinkedHashMap<String, RegionDefinition> regionsCopy = new java.util.LinkedHashMap<>();
+        regions.forEach((regionName, region) -> regionsCopy.put(regionName.equals(from) ? to : regionName, region));
+        java.util.LinkedHashMap<String, Variant> variantsCopy = new java.util.LinkedHashMap<>();
+        variants.forEach((variantName, variant) -> variantsCopy.put(variantName, variant
+                .withTriggers(variant.triggers().withRegionRenamed(from, to))
+                .withSteps(variant.steps().stream()
+                        .map(step -> step.region().equals(from) ? step.withRegion(to) : step).toList())));
+        return new MineDefinition(name, displayName, regionsCopy, variantsCopy, variantsRoll, reset,
+                triggers.withRegionRenamed(from, to), settings, icon, holograms, drops);
+    }
+
     public MineDefinition withoutRegion(String regionName) {
         java.util.LinkedHashMap<String, RegionDefinition> copy = new java.util.LinkedHashMap<>(regions);
         copy.remove(regionName);

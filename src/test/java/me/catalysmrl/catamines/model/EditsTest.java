@@ -96,6 +96,20 @@ class EditsTest {
     }
 
     @Test
+    void renamesARegionWithItsStepsAndRules() throws Exception {
+        MineDefinition mine = diamondMine();
+        Triggers.Rule enter = new Triggers.Rule(null, List.of(), List.of("message{m=hi}"), List.of(), false, List.of(),
+                List.of(), null, null, null, List.of("center", "cube"), false);
+        mine = mine.withTriggers(mine.triggers().with("enter", List.of(enter)));
+        MineDefinition renamed = mine.withRegionRenamed("center", "core");
+        assertEquals(List.of("cube", "core"), List.copyOf(renamed.regions().keySet()));
+        assertEquals(mine.regions().get("center"), renamed.regions().get("core"));
+        assertEquals(List.of("cube", "core"), renamed.variants().get("jackpot").steps().stream().map(Step::region)
+                .toList());
+        assertEquals(List.of("core", "cube"), renamed.triggers().get("enter").getFirst().regions());
+    }
+
+    @Test
     void swapsSteps() throws Exception {
         Variant jackpot = diamondMine().variants().get("jackpot");
         Variant swapped = jackpot.withStepsSwapped(0, 1);

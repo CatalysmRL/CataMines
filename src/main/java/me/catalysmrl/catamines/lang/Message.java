@@ -135,6 +135,9 @@ public final class Message {
     public static final Message DELETE_USAGE = of("command.delete.usage");
 
     public static final Message RENAME_SUCCESS = of("command.rename.success", "mine", "new-name");
+    public static final Message RENAME_VARIANT_SUCCESS = of("command.rename.variant-success", "mine", "variant",
+            "new-name");
+    public static final Message RENAME_VARIANT_EXISTS = of("command.rename.variant-exists", "variant");
     public static final Message RENAME_DESCRIPTION = of("command.rename.description");
     public static final Message RENAME_USAGE = of("command.rename.usage");
 
@@ -185,6 +188,7 @@ public final class Message {
     public static final Message REGION_ADDED = of("command.region.added", "mine", "region", "type");
     public static final Message REGION_REMOVED = of("command.region.removed", "mine", "region");
     public static final Message REGION_EXISTS = of("command.region.exists", "mine", "region");
+    public static final Message REGION_RENAMED = of("command.region.renamed", "mine", "region", "new-name");
     public static final Message REGION_LAST = of("command.region.last", "mine");
     public static final Message REGION_IN_USE = of("command.region.in-use", "region", "variants");
     public static final Message COPY_SUCCESS = of("command.copy.success", "mine", "copy");
@@ -216,6 +220,7 @@ public final class Message {
     public static final Message VAR_VALUE_FOR = of("command.var.value-for", "variable", "value", "time");
     public static final Message VAR_NOT_SET = of("command.var.not-set", "variable");
     public static final Message VAR_DELETED = of("command.var.deleted", "variable");
+    public static final Message VAR_CLEARED = of("command.var.cleared", "variable", "count");
     public static final Message VAR_INVALID = of("command.var.invalid", "reason");
     public static final Message VAR_NEEDS_MINE = of("command.var.needs-mine", "variable");
     public static final Message VAR_NEEDS_PLAYER = of("command.var.needs-player", "variable");
@@ -230,6 +235,14 @@ public final class Message {
     public static final Message REGION_UNCUT = of("command.region.uncut", "mine", "region");
     public static final Message REGION_CUT_NOT_SPHERE = of("command.region.cut-not-sphere");
     public static final Message REGION_CUT_EVERYTHING = of("command.region.cut-everything", "region", "from", "to");
+    public static final Message VARIANT_ADDED = of("command.variant.added", "mine", "variant");
+    public static final Message VARIANT_COPIED = of("command.variant.copied", "mine", "variant", "copy-of");
+    public static final Message VARIANT_NOT_FOUND = of("command.variant.not-found", "mine", "variant");
+    public static final Message VARIANT_LAST = of("command.variant.last", "mine");
+    public static final Message VARIANT_REMOVED = of("command.variant.removed", "mine", "variant");
+    public static final Message VARIANT_WEIGHT = of("command.variant.weight", "target", "weight");
+    public static final Message VARIANT_DESCRIPTION = of("command.variant.description");
+    public static final Message VARIANT_USAGE = of("command.variant.usage");
     public static final Message REGION_DESCRIPTION = of("command.region.description");
     public static final Message REGION_USAGE = of("command.region.usage");
     public static final Message PATTERN_SUCCESS = of("command.pattern.success", "target", "pattern");

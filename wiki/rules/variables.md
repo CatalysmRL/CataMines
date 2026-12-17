@@ -32,6 +32,7 @@ variable come the mine and/or player it belongs to:
 | `/cm var add <variable> <amount> [mine] [player]` | Adds to it (negative to subtract). |
 | `/cm var delete <variable> [mine] [player]` | Removes it. |
 | `/cm var get <variable> [mine] [player]` | Shows it, and how long it has left. |
+| `/cm var clear <variable> [mine]` | Removes it everywhere: for every mine and every player, or for every player of one mine. Good to start a new season. |
 
 ```
 cm var set global.booster 1 for 1h

@@ -39,12 +39,26 @@ public class PatternCommand extends SubCommand {
         node.then(target(Kind.STEP)
                 .then(argument("pattern", StringArgumentType.greedyString())
                         .suggests((ctx, builder) -> {
-                            for (String example : EXAMPLES)
-                                if (example.startsWith(builder.getRemaining()))
-                                    builder.suggest(example);
+                            suggestPatterns(builder);
                             return builder.buildFuture();
                         })
                         .executes(this::pattern)));
+    }
+
+    /** What WorldEdit suggests for {@code //set} (blocks, ##tags, percentages, ...), plus examples to start with. */
+    private static void suggestPatterns(com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        String typed = builder.getRemaining();
+        if (typed.isEmpty()) {
+            for (String example : EXAMPLES)
+                builder.suggest(example);
+        }
+        try {
+            for (String suggestion : com.sk89q.worldedit.WorldEdit.getInstance().getPatternFactory()
+                    .getSuggestions(typed))
+                builder.suggest(suggestion);
+        } catch (RuntimeException | LinkageError e) {
+            // No suggestions from this WorldEdit version: the examples above still help
+        }
     }
 
     private int pattern(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

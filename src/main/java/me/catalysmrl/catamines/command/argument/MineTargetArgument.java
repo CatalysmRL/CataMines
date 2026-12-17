@@ -44,13 +44,15 @@ public final class MineTargetArgument implements CustomArgumentType<CommandTarge
         MINE,
         /** {@code mine[:region]}: a shape */
         REGION,
+        /** {@code mine[:variant]} */
+        VARIANT,
         /** {@code mine[:variant[:region]]}: the content of steps, picked by variant and the region they fill */
         STEP;
 
         int segments() {
             return switch (this) {
                 case MINE -> 1;
-                case REGION -> 2;
+                case REGION, VARIANT -> 2;
                 case STEP -> 3;
             };
         }
@@ -95,6 +97,7 @@ public final class MineTargetArgument implements CustomArgumentType<CommandTarge
             boolean valid = switch (kind) {
                 case MINE -> true;
                 case REGION -> isNameOrAll(target.second(), mine.definition().regions().keySet());
+                case VARIANT -> isNameOrAll(target.second(), mine.definition().variants().keySet());
                 case STEP -> isNameOrAll(target.second(), mine.definition().variants().keySet())
                         && isNameOrAll(target.third(), stepRegions(mine.definition(), target.second()));
             };
@@ -168,6 +171,7 @@ public final class MineTargetArgument implements CustomArgumentType<CommandTarge
         return switch (kind) {
             case MINE -> List.of("mine", "*");
             case REGION -> List.of("mine", "mine:region", "mine:*");
+            case VARIANT -> List.of("mine", "mine:variant", "mine:*");
             case STEP -> List.of("mine", "mine:variant", "mine:variant:region", "mine:*:region");
         };
     }

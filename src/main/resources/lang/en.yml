@@ -133,6 +133,7 @@ command:
     value-for: "<prefix> <aqua><variable> <gray>is <aqua><value> <gray>for <aqua><time> <gray>more."
     not-set: "<prefix> <aqua><variable> <gray>isn't set (counts as 0)."
     deleted: "<prefix> <gray>Removed <aqua><variable><gray>."
+    cleared: "<prefix> <gray>Removed <aqua><variable> <gray>everywhere: <aqua><count> <gray><count:value:values>."
     invalid: "<prefix> <red><reason>"
     needs-mine: "<prefix> <gold><variable> <red>is per mine: put the mine at the end."
     needs-player: "<prefix> <gold><variable> <red>is per player: put the player at the end."
@@ -142,7 +143,7 @@ command:
     bad-time: "<prefix> <gold><time> <red>isn't a time, like 30m, 1h or 1d12h."
     not-a-number: "<prefix> <gold><variable> <red>is <gold><value><red>, not a number."
     description: "Sets, changes, removes or shows a variable."
-    usage: "/cm var set \\<variable> \\<value> [for \\<time>] [mine] [player] | add \\<variable> \\<amount> [mine] [player] | delete|get \\<variable> [mine] [player]"
+    usage: "/cm var set \\<variable> \\<value> [for \\<time>] [mine] [player] | add \\<variable> \\<amount> [mine] [player] | delete|get \\<variable> [mine] [player] | clear \\<variable> [mine]"
 
   item:
     list-header: "<dark_gray><strikethrough>----------------</strikethrough> <gold>Items <dark_gray><strikethrough>----------------"
@@ -198,8 +199,10 @@ command:
 
   rename:
     success: "<prefix> <gray>Mine <aqua><mine> <gray>has been renamed to <green><new-name><gray>."
-    description: "Renames a mine."
-    usage: "/cm rename \\<mine> \\<new-name>"
+    variant-success: "<prefix> <gray>Variant <aqua><variant> <gray>of <aqua><mine> <gray>has been renamed to <green><new-name><gray>."
+    variant-exists: "<prefix> <red>There is already a variant <gold><variant><red>."
+    description: "Renames a mine or one of its variants."
+    usage: "/cm rename \\<mine[:variant]> \\<new-name>"
 
   displayname:
     success: "<prefix> <gray>Display name of <aqua><mine> <gray>set to <reset><display-name><gray>."
@@ -257,14 +260,25 @@ command:
     added: "<prefix> <gray>Added region <aqua><region> <gray>(<type>) to <aqua><mine><gray>. Use it in a new step."
     removed: "<prefix> <gray>Removed region <aqua><region> <gray>from <aqua><mine><gray>."
     exists: "<prefix> <gold><mine> <red>already has a region <gold><region><red>."
+    renamed: "<prefix> <gray>Region <aqua><region> <gray>of <aqua><mine> <gray>has been renamed to <green><new-name><gray>, in its steps and rules too."
     last: "<prefix> <red>The last region of <gold><mine> <red>can't be removed."
     in-use: "<prefix> <red>Region <gold><region> <red>is still used by: <gray><variants>"
     cut: "<prefix> <gray>Region <aqua><region> <gray>of <aqua><mine> <gray>now goes from y <aqua><from> <gray>to <aqua><to><gray>."
     uncut: "<prefix> <gray>Region <aqua><region> <gray>of <aqua><mine> <gray>is whole again."
     cut-not-sphere: "<prefix> <red>Only sphere regions can be cut. <gray>For other shapes, select the height you want and use /cm redefine."
     cut-everything: "<prefix> <red>That would cut away all of <gold><region><red>: it goes from y <from> to <to>."
-    description: "Adds, removes or cuts regions of a mine."
-    usage: "/cm region add \\<mine> \\<name> [clipboard|schematic] | remove \\<mine:region> | cut \\<mine:region> below|above \\<y|here> | cut \\<mine:region> none"
+    description: "Adds, removes, renames or cuts regions of a mine."
+    usage: "/cm region add \\<mine> \\<name> [clipboard|schematic] | remove \\<mine:region> | rename \\<mine:region> \\<new-name> | cut \\<mine:region> below|above \\<y|here> | cut \\<mine:region> none"
+
+  variant:
+    added: "<prefix> <gray>Added variant <aqua><variant> <gray>to <aqua><mine><gray>. Fill it with <aqua>/cm set <mine>:<variant> \\<block><gray>."
+    copied: "<prefix> <gray>Added variant <aqua><variant> <gray>to <aqua><mine><gray>, a copy of <aqua><copy-of><gray>."
+    not-found: "<prefix> <gold><mine> <red>has no variant <gold><variant><red>."
+    last: "<prefix> <red>The last variant of <gold><mine> <red>can't be removed."
+    removed: "<prefix> <gray>Removed variant <aqua><variant> <gray>from <aqua><mine><gray>."
+    weight: "<prefix> <gold><target> <gray>now has the weight <aqua><weight><gray>."
+    description: "Adds, removes, renames or weighs the variants of a mine."
+    usage: "/cm variant add \\<mine> \\<name> [copy-of] | remove \\<mine:variant> | rename \\<mine:variant> \\<new-name> | weight \\<mine[:variant]> \\<weight>"
 
   pattern:
     success: "<prefix> <gold><target> <gray>now fills with <aqua><pattern><gray>."

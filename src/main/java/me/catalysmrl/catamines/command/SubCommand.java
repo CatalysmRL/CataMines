@@ -6,6 +6,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -103,6 +104,11 @@ public abstract class SubCommand {
         return argument(TARGET, new MineTargetArgument(registry(), this, kind, true));
     }
 
+    /** A {@code target} argument of {@code kind} without wildcards: exactly one mine, variant or region. */
+    protected RequiredArgumentBuilder<CommandSourceStack, CommandTarget> single(MineTargetArgument.Kind kind) {
+        return argument(TARGET, new MineTargetArgument(registry(), this, kind, false));
+    }
+
     /** A {@code target} argument naming exactly one mine (no wildcards). */
     protected RequiredArgumentBuilder<CommandSourceStack, CommandTarget> singleMine() {
         return argument(TARGET, new MineTargetArgument(registry(), this, MineTargetArgument.Kind.MINE, false));
@@ -130,6 +136,24 @@ public abstract class SubCommand {
 
     protected static CommandSyntaxException fail(CommandSender sender, Message message, Object... args) {
         return CommandErrors.create(sender, message, args);
+    }
+
+    /**
+     * Suggests {@code current} (a mine's name, display name, ...) so it can be edited instead of typed again, while
+     * what is typed so far still matches it.
+     */
+    protected static void suggestCurrent(SuggestionsBuilder builder, @Nullable String current) {
+        if (current != null && current.toLowerCase(java.util.Locale.ROOT).startsWith(builder.getRemainingLowerCase()))
+            builder.suggest(current);
+    }
+
+    /** The {@code target} argument while suggesting later arguments, or null if it isn't there. */
+    protected static @Nullable CommandTarget typedTarget(CommandContext<CommandSourceStack> ctx) {
+        try {
+            return ctx.getArgument(TARGET, CommandTarget.class);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** The single mine named by the {@code target} argument. */

@@ -65,6 +65,10 @@ public record Variant(double weight, List<Step> steps, RollMode stepsRoll, Trigg
         return new Variant(weight, steps, stepsRoll, triggers, icon);
     }
 
+    public Variant withSteps(List<Step> steps) {
+        return new Variant(weight, steps, stepsRoll, triggers, icon);
+    }
+
     public Variant withTriggers(Triggers triggers) {
         return new Variant(weight, steps, stepsRoll, triggers, icon);
     }

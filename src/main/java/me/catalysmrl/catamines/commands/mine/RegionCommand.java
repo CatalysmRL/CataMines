@@ -44,10 +44,38 @@ public class RegionCommand extends SubCommand {
                                         })
                                         .executes(ctx -> add(ctx, StringArgumentType.getString(ctx, "schematic")))))))
                 .then(Commands.literal("remove").then(target(MineTargetArgument.Kind.REGION).executes(this::remove)))
+                .then(Commands.literal("rename").then(single(MineTargetArgument.Kind.REGION)
+                        .then(argument("name", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    me.catalysmrl.catamines.command.target.CommandTarget target = typedTarget(ctx);
+                                    if (target != null)
+                                        suggestCurrent(builder, target.second());
+                                    return builder.buildFuture();
+                                })
+                                .executes(this::rename))))
                 .then(Commands.literal("cut").then(target(MineTargetArgument.Kind.REGION)
                         .then(Commands.literal("none").executes(ctx -> cut(ctx, null, 0)))
                         .then(side("below"))
                         .then(side("above"))));
+    }
+
+    /** Renames a region, with the steps that fill it and the rules that name it. */
+    private int rename(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        String to = StringArgumentType.getString(ctx, "name");
+        if (!MineReader.NAME.matcher(to).matches())
+            throw fail(sender(ctx), Message.CREATE_INVALID_NAME);
+        return forEachTarget(ctx, (sender, mine, target) -> {
+            MineDefinition definition = mine.definition();
+            String from = target.second();
+            if (from == null)
+                throw fail(sender, Message.INVALID_TARGET, target.raw());
+            if (from.equals(to))
+                return definition;
+            if (definition.regions().containsKey(to))
+                throw fail(sender, Message.REGION_EXISTS, mine.name(), to);
+            Message.REGION_RENAMED.send(sender, mine.name(), from, to);
+            return definition.withRegionRenamed(from, to);
+        });
     }
 
     /**
