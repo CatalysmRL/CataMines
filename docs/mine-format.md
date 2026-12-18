@@ -301,6 +301,10 @@ drops:
     - { item: "@enchanted_beacon", chance: 10 }
 ```
 
+`chance` (more than 0, up to 100, default 100) in the section form rolls the whole list only that often, before
+the items: `{ roll: weighted, chance: 5, items: [...] }` drops one item on 5% of breaks. Also for a mine's drops and
+drop tables. A list that misses doesn't count tries for `pity`.
+
 ### Item library
 
 Detailed items (names, lore, enchantments, custom data, player heads) don't need to be written out. Hold the
@@ -576,8 +580,8 @@ MythicMobs style:
 action{arg=value,...} @targeter{arg=value} ?condition{arg=value} ?!negatedCondition
 ```
 
-- **Action:** what happens. Args in `{}`; quote values with spaces, commas or braces: `m="a, b"` (`\"` escapes a
-  quote). Unquoted values may contain nested `{}`/`[]`, so item syntax works as is.
+- **Action:** what happens. Args in `{}`, separated with `,` or `;`; quote values with spaces, commas, semicolons or
+  braces: `m="a, b"` (`\"` escapes a quote). Unquoted values may contain nested `{}`/`[]`, so item syntax works as is.
 - **Targeter:** who or where it applies to. Defaults to `@trigger`.
 - **Inline conditions:** `?cond` must hold, `?!cond` must not. Checked per target.
 - Rule-level `if:` entries are conditions (`permission{p=vip}`, negated with a leading `!`), checked for the
@@ -782,8 +786,8 @@ on-warning:
 | Action | `title` | `t` (title) and/or `s` (subtitle), `in`/`stay`/`out` in ticks (default 10/40/10) |
 | Action | `sound` | `s` (sound id like `block.note_block.pling`, resource pack sounds work), `v` volume, `p` pitch (0.5-2); for a place it plays there for everyone nearby |
 | Action | `command` (`cmd`) | `c` (aliases `cmd`, `command`), `as=console\|player` (default console) |
-| Action | `give` | `item` (vanilla `/give` syntax, e.g. `diamond_sword[enchantments={sharpness:5}]`), `amount` |
-| Action | `drop` | `item`, `amount`; dropped at the block, or at the place for place targeters. `at=player` drops at each target player's feet. `glow`, `beam`, `beam-style`, `name` (`true` or as on drops) and `owner` (`true` or a time; the target player, else `@trigger`) like on drops |
+| Action | `give` | `item` (vanilla `/give` syntax, e.g. `diamond_sword[enchantments={sharpness:5}]`), `amount`, or `table` (a table of `drop-tables.yml` instead of `item`, rolled `amount` times; Fortune of the player's tool, conditions and pity like on drops, `on-drop` rules of its items run) |
+| Action | `drop` | `item`, `amount`; dropped at the block, or at the place for place targeters. `at=player` drops at each target player's feet. `glow`, `beam`, `beam-style`, `name` (`true` or as on drops) and `owner` (`true` or a time; the target player, else `@trigger`) like on drops. `table` instead of `item`: what the table rolls (as with `give`); its items keep their own effects and `owner`, the action's fill in for items without |
 | Action | `canceldrops` | none: no drops for this block, vanilla or custom (`on-break` only) |
 | Action | `cancel` (`cancelevent`) | none: the block isn't broken (`on-break`), placed (`on-place`), mined or used (`on-interact`). Nothing drops and it doesn't count as mined. Actions before it in the rule have already run |
 | Action | `money` | `amount` (alias `a`): `10`, `2.5`, a random amount in a range `5-20`, or negative to take money. Needs Vault and an economy plugin (like EssentialsX) |

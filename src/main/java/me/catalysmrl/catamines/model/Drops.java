@@ -15,14 +15,20 @@ import java.util.Objects;
  * @param roll    how items are picked: {@code each} (every item rolls its own chance) or {@code weighted} (that many
  *                items, picked with their chances as weights)
  * @param items   the items (and tables) that may drop
+ * @param chance  how often (in percent) the list rolls at all; 100 = every time
  */
-public record Drops(boolean replace, RollMode roll, List<Item> items) {
+public record Drops(boolean replace, RollMode roll, List<Item> items, double chance) {
 
+    public static final double DEFAULT_CHANCE = 100;
     public static final Drops NONE = new Drops(false, List.of());
 
     public Drops {
         Objects.requireNonNull(roll);
         items = List.copyOf(items);
+    }
+
+    public Drops(boolean replace, RollMode roll, List<Item> items) {
+        this(replace, roll, items, DEFAULT_CHANCE);
     }
 
     public Drops(boolean replace, List<Item> items) {
@@ -34,31 +40,35 @@ public record Drops(boolean replace, RollMode roll, List<Item> items) {
     }
 
     public Drops withReplace(boolean replace) {
-        return new Drops(replace, roll, items);
+        return new Drops(replace, roll, items, chance);
     }
 
     public Drops withRoll(RollMode roll) {
-        return new Drops(replace, roll, items);
+        return new Drops(replace, roll, items, chance);
+    }
+
+    public Drops withChance(double chance) {
+        return new Drops(replace, roll, items, chance);
     }
 
     /** With {@code item} added at the end. A first custom drop replaces the vanilla drops, like a {@code drops:} list. */
     public Drops withAdded(Item item) {
         List<Item> copy = new ArrayList<>(items);
         copy.add(item);
-        return new Drops(isEmpty() || replace, roll, copy);
+        return new Drops(isEmpty() || replace, roll, copy, chance);
     }
 
     public Drops withItem(int index, Item item) {
         List<Item> copy = new ArrayList<>(items);
         copy.set(index, item);
-        return new Drops(replace, roll, copy);
+        return new Drops(replace, roll, copy, chance);
     }
 
     /** Without the item at {@code index}; with no items and vanilla drops kept, there are no custom drops anymore. */
     public Drops without(int index) {
         List<Item> copy = new ArrayList<>(items);
         copy.remove(index);
-        return copy.isEmpty() && !replace ? NONE : new Drops(replace, roll, copy);
+        return copy.isEmpty() && !replace ? NONE : new Drops(replace, roll, copy, chance);
     }
 
     /**

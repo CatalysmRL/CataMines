@@ -175,6 +175,16 @@ public final class CompiledRules {
         return new Compiler(registry, logger, problems).drops(drops, path, true, List.of());
     }
 
+    /**
+     * A table of {@code drop-tables.yml} on its own, for the {@code drop} and {@code give} actions.
+     *
+     * @return null if it can't be compiled (then {@code problems} says why)
+     */
+    public static @Nullable CompiledDrops compileTable(String name, RuleRegistry registry, Logger logger,
+            List<String> problems) {
+        return new Compiler(registry, logger, problems).table(name, "table", List.of());
+    }
+
     /** Compiles a list of condition lines, like {@code settings.break-requires}. */
     public static List<CompiledRule.Condition> compileConditions(List<String> lines, String path,
             RuleRegistry registry, Logger logger, List<String> problems) {
@@ -531,7 +541,7 @@ public final class CompiledRules {
                 if (ok)
                     items.add(new CompiledDrops.Item(item, stack, table, chance, amount, conditions, rules));
             }
-            return new CompiledDrops(drops.replace(), drops.roll(), items);
+            return new CompiledDrops(drops.replace(), drops.roll(), items, drops.chance());
         }
 
         /** A table of {@code drop-tables.yml}, compiled for use here; null (and a problem) if it can't be. */
@@ -558,7 +568,7 @@ public final class CompiledRules {
             if (problems.size() > before)
                 return null;
             // An empty table drops nothing
-            return compiled != null ? compiled : new CompiledDrops(false, RollMode.EACH, List.of());
+            return compiled != null ? compiled : new CompiledDrops(false, RollMode.EACH, List.of(), Drops.DEFAULT_CHANCE);
         }
 
         /** Math of a drop's chance or amount; null if there's none or it's broken (then a problem is added). */

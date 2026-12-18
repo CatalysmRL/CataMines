@@ -1,8 +1,9 @@
 name: Release
 
-# Push a tag like v3.0.0-beta.6 to publish that version. Before that, commit:
-#   - the version in build.gradle.kts (without the v)
-#   - its changelog as changelogs/<version>.md (Markdown, used on every site)
+# Push a tag like v3.0.0-beta.6 to publish that version. Before that, commit the version in build.gradle.kts
+# (without the v). The changelog (Markdown, used on every site) is the tag's message, so the tag must be annotated:
+#   git tag -a v3.0.0-beta.6 --cleanup=verbatim -F changelogs/3.0.0-beta.6.md
+# (--cleanup=verbatim keeps lines starting with #, like headings; changelogs/ is only kept locally)
 # Betas and alphas (a version with "beta" or "alpha" in it) go out as such, anything else as a release.
 #
 # Secrets (repository settings > Secrets and variables > Actions). A site without its secret is skipped.
@@ -38,15 +39,22 @@ jobs:
       - name: Check version and changelog
         id: meta
         run: |
+          # checkout makes the tag a plain one: fetch the annotated tag with its message
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
           version="${GITHUB_REF_NAME#v}"
           built=$(sed -n 's/^version = "\(.*\)"$/\1/p' build.gradle.kts)
           if [ "$version" != "$built" ]; then
             echo "::error::The tag is $GITHUB_REF_NAME, but build.gradle.kts says $built"
             exit 1
           fi
-          changelog="changelogs/$version.md"
-          if [ ! -s "$changelog" ]; then
-            echo "::error::$changelog is missing"
+          if [ "$(git cat-file -t "refs/tags/$GITHUB_REF_NAME")" != tag ]; then
+            echo "::error::$GITHUB_REF_NAME has no message: tag it with git tag -a $GITHUB_REF_NAME --cleanup=verbatim -F changelogs/$version.md"
+            exit 1
+          fi
+          changelog="$RUNNER_TEMP/changelog.md"
+          git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > "$changelog"
+          if [ ! -s "$changelog" ] || ! grep -q '[^[:space:]]' "$changelog"; then
+            echo "::error::The message of $GITHUB_REF_NAME (the changelog) is empty"
             exit 1
           fi
           case "$version" in

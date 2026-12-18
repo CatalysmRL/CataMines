@@ -21,7 +21,7 @@ import java.util.random.RandomGenerator;
  * Drops with items parsed, tables looked up, math checked and conditions and {@code on-drop} rules compiled: a
  * block entry's {@code drops:}, a mine's or {@code mine-defaults.drops}.
  */
-public record CompiledDrops(boolean replace, RollMode roll, List<Item> items) {
+public record CompiledDrops(boolean replace, RollMode roll, List<Item> items, double chance) {
 
     /**
      * @param item   the item, or null for a table
@@ -47,11 +47,13 @@ public record CompiledDrops(boolean replace, RollMode roll, List<Item> items) {
     private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
 
     /**
-     * Picks the items that drop and their amounts (with Fortune); tables are rolled and give their items. Items
+     * Picks the items that drop and their amounts (nothing if the list's own {@code chance} misses) (with Fortune); tables are rolled and give their items. Items
      * whose conditions don't hold are left out first; then {@code each} rolls every item's chance, {@code weighted}
      * picks items with the chances as weights. Main thread only.
      */
     public List<Rolled> roll(RuleContext ctx, int fortuneLevel, RandomGenerator random) {
+        if (chance < Drops.DEFAULT_CHANCE && random.nextDouble() * 100 >= chance)
+            return List.of(); // the whole list missed
         List<Item> possible = items.stream()
                 .filter(item -> item.conditions().stream().allMatch(c -> c.test(ctx, ctx.triggerTarget())))
                 .toList();

@@ -291,6 +291,7 @@ class DropsTest {
                   - table: gems
                 gems:
                   roll: weighted
+                  chance: 5
                   items:
                     - { item: emerald, chance: 70 }
                     - { item: diamond, chance: 30 }
@@ -298,10 +299,16 @@ class DropsTest {
         assertEquals(List.of("keys", "gems"), List.copyOf(tables.keySet()));
         assertTrue(tables.get("keys").items().get(1).table());
         assertEquals(me.catalysmrl.catamines.model.RollMode.Kind.WEIGHTED, tables.get("gems").roll().kind());
+        assertEquals(5, tables.get("gems").chance());
+        assertEquals(100, tables.get("keys").chance());
+        // Written in the long form, so the chance is kept
+        assertEquals(5.0, ((java.util.Map<?, ?>) MineWriter.drops(tables.get("gems"), true)).get("chance"));
+        assertInstanceOf(List.class, MineWriter.drops(tables.get("keys"), true)); // the short form without one
         assertTrue(MineReader.readDropTables("").isEmpty());
 
         MineFormatException e = assertThrows(MineFormatException.class,
-                () -> MineReader.readDropTables("Bad Name: [ coal ]\nok: { replace: false, items: [] }"));
+                () -> MineReader.readDropTables("Bad Name: [ coal ]\nok: { replace: false, items: [] }\nnever: { chance: 0, items: [] }"));
+        assertProblem(e.getProblems(), "never.chance: must be more than 0");
         assertProblem(e.getProblems(), "Bad Name: a table name may only contain");
         assertProblem(e.getProblems(), "ok.replace: only a block's own drops");
     }

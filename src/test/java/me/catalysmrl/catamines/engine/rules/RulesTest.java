@@ -14,6 +14,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class RulesTest {
 
     @Test
+    void semicolonsSeparateArgumentsToo() throws Exception {
+        ActionLine line = LineParser.parseAction("drop{table=gems; glow=aqua, owner=30s} @trigger");
+        assertEquals(Map.of("table", "gems", "glow", "aqua", "owner", "30s"), line.action().args());
+        // Quoted values keep them
+        assertEquals("Hi; welcome", LineParser.parseAction("message{m=\"Hi; welcome\"}").action().args().get("m"));
+        // Item syntax keeps its commas
+        assertEquals("diamond_sword[enchantments={sharpness:5},unbreakable={}]", LineParser.parseAction(
+                "give{item=diamond_sword[enchantments={sharpness:5},unbreakable={}]; amount=2}").action().args().get("item"));
+    }
+
+    @Test
     void parsesFullLines() throws Exception {
         ActionLine line = LineParser.parseAction(
                 "message{m=\"&bYou found a rare diamond block!\"} @PlayersInRadius{r=10} ?permission{p=mines.vip} ?!chance{c=50}");

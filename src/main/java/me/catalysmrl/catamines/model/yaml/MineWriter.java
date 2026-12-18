@@ -271,13 +271,15 @@ public final class MineWriter {
      */
     public static Object drops(Drops drops, boolean extra) {
         List<Object> items = drops.items().stream().map(MineWriter::dropItem).toList();
-        if (drops.roll().equals(RollMode.EACH) && (drops.replace() || extra))
+        if (drops.roll().equals(RollMode.EACH) && (drops.replace() || extra) && drops.chance() == Drops.DEFAULT_CHANCE)
             return items;
         Map<String, Object> map = new LinkedHashMap<>();
         if (!drops.replace() && !extra)
             map.put("replace", false);
         if (!drops.roll().equals(RollMode.EACH))
             map.put("roll", drops.roll().toString());
+        if (drops.chance() != Drops.DEFAULT_CHANCE)
+            map.put("chance", drops.chance());
         map.put("items", items);
         return map;
     }

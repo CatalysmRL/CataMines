@@ -136,7 +136,8 @@ action{arg=value, ...} @targeter{arg=value} ?condition{arg=value} ?!condition
 - **[Targeter](targeters.md):** who or where. Without one, it's `@trigger`.
 - **[Conditions](conditions.md)** after `?` are checked for each target; `?!` means "must not".
 
-Values with spaces, commas or braces go in quotes: `m="Hello, world"`. Names are not case-sensitive.
+Arguments are separated with `,` or `;` (like in MythicMobs): `drop{item=diamond, amount=2}` or `drop{item=diamond; amount=2}`.
+Values with spaces, commas, semicolons or braces go in quotes: `m="Hello, world"`. Names are not case-sensitive.
 
 ```yaml
 - message{m="<gold>Jackpot!"} @playersNearMine ?permission{p=mines.notify}

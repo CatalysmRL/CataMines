@@ -12,8 +12,9 @@ import java.util.Map;
  * line      := component ( targeter | condition )*        separated by spaces
  * targeter  := '@' component                               at most one
  * condition := '?' '!'? component
- * component := name ( '{' key '=' value ( ',' key '=' value )* '}' )?
- * value     := "quoted" | 'quoted' | bare                  bare ends at ',' or '}' (nested {} allowed)
+ * component := name ( '{' key '=' value ( sep key '=' value )* '}' )?
+ * sep       := ',' | ';'                                   either, like MythicMobs
+ * value     := "quoted" | 'quoted' | bare                  bare ends at ',', ';' or '}' (nested {} and [] allowed)
  * </pre>
  * Names and keys are case-insensitive. Values keep their case; quotes support {@code \"} and {@code \\} escapes.
  */
@@ -237,9 +238,9 @@ public final class LineParser {
                     if (args.put(key, value) != null)
                         throw new ParseException("argument '" + key + "' given twice", keyStart);
                     skipSpaces();
-                } while (consume(','));
+                } while (consume(',') || consume(';'));
                 if (!consume('}'))
-                    throw new ParseException(atEnd() ? "missing '}'" : "expected ',' or '}'", pos);
+                    throw new ParseException(atEnd() ? "missing '}'" : "expected ',', ';' or '}'", pos);
             }
         }
         return new ActionLine.Component(name, args);
@@ -266,13 +267,13 @@ public final class LineParser {
         int depth = 0;
         while (!atEnd()) {
             char c = peek();
-            if (c == '{') {
-                depth++;
-            } else if (c == '}') {
-                if (depth == 0)
+            if (c == '{' || c == '[') {
+                depth++; // item syntax: diamond_sword[enchantments={sharpness:5},unbreakable={}]
+            } else if (c == '}' || c == ']') {
+                if (depth == 0 && c == '}')
                     break;
-                depth--;
-            } else if (c == ',' && depth == 0) {
+                depth = Math.max(0, depth - 1);
+            } else if ((c == ',' || c == ';') && depth == 0) {
                 break;
             }
             pos++;

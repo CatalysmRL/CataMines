@@ -71,6 +71,20 @@ drops:
 A random number of different items from a list: `weighted{count=1-3}` gives 1 to 3 of them, `weighted{count=0-2}` up to
 two, maybe none. Each number in the range is as likely.
 
+`chance` on the whole list makes it roll only that often. One gem, but only on 5% of breaks:
+
+```yaml
+drops:
+  roll: weighted
+  chance: 5
+  items:
+    - { item: emerald, chance: 70 }
+    - { item: diamond, chance: 25 }
+    - { item: "@ruby", chance: 5 }
+```
+
+This works for a mine's drops and [drop tables](#drop-tables) too, so a table can carry its own chance wherever it's used.
+
 ### Good to know
 
 - Drops go where the mine's `drops-to` setting says: on the ground, or into the inventory.
@@ -165,6 +179,8 @@ mine-defaults:
   drops:
     - table: keys
 ```
+
+Rules can roll a table too, with the `drop` and `give` [actions](rules/actions.md): `drop{table=gems, glow=aqua} @trigger`.
 
 ## Chances and amounts as math
 

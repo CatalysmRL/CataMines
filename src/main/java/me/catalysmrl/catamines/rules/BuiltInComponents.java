@@ -38,6 +38,11 @@ public final class BuiltInComponents {
     private static final String[] COMMAND = { "c", "cmd", "command" };
     private static final String[] ITEM = { "item", "i" };
     private static final String[] AMOUNT = { "amount", "a" };
+    /** {@code drop} and {@code give}: a table of drop-tables.yml instead of an item, rolled {@code amount} times. */
+    private static final String TABLE = "table";
+    /** How deep {@code on-drop} rules of table items may drop from tables again. */
+    private static final int MAX_TABLE_DEPTH = 4;
+    private static final ThreadLocal<int[]> TABLE_DEPTH = ThreadLocal.withInitial(() -> new int[1]);
 
     private BuiltInComponents() {
     }
@@ -154,9 +159,14 @@ public final class BuiltInComponents {
                 Player player = target.player();
                 if (player == null)
                     return;
-                ItemStack item = item(ctx, target, args);
-                player.getInventory().addItem(item).values()
-                        .forEach(leftover -> ItemDrops.drop(player.getLocation().add(0, 0.5, 0), leftover));
+                if (args.has(TABLE)) {
+                    List<CompiledDrops.Rolled> rolled = rollTable(ctx, target, args);
+                    for (CompiledDrops.Rolled drop : rolled)
+                        drop.stacks().forEach(stack -> giveItem(player, stack.clone()));
+                    onDrop(ctx, rolled);
+                    return;
+                }
+                giveItem(player, item(ctx, target, args));
             }
 
             @Override
@@ -173,14 +183,36 @@ public final class BuiltInComponents {
                 Location at = target.player() == null ? target.location()
                         : "player".equalsIgnoreCase(args.raw("at")) ? target.player().getLocation().add(0, 0.5, 0)
                         : EffectComponents.origin(ctx);
-                org.bukkit.entity.Item dropped = ItemDrops.drop(at, item(ctx, target, args));
                 me.catalysmrl.catamines.items.DropEffects effects = CataMines.getInstance().getDropEffects();
-                effects.apply(dropped, new Drops.Effects(effect(args.raw("glow")), effect(args.raw("beam")),
-                        effect(args.raw("name")), "pillar".equalsIgnoreCase(args.raw("beam-style"))),
-                        text -> ctx.resolveText(text, target));
+                Drops.Effects own = new Drops.Effects(effect(args.raw("glow")), effect(args.raw("beam")),
+                        effect(args.raw("name")), "pillar".equalsIgnoreCase(args.raw("beam-style")));
+                java.time.Duration ownerTime = ownerTime(args.raw("owner"));
                 Player owner = target.player() != null ? target.player() : ctx.player();
+                if (args.has(TABLE)) {
+                    // Each item keeps what the table gives it; the action's effects and owner fill in the rest
+                    List<CompiledDrops.Rolled> rolled = rollTable(ctx, target, args);
+                    for (CompiledDrops.Rolled drop : rolled) {
+                        Drops.Item source = drop.item().source();
+                        Drops.Effects item = source.effects() == null ? Drops.Effects.NONE : source.effects();
+                        Drops.Effects merged = new Drops.Effects(item.glow() != null ? item.glow() : own.glow(),
+                                item.beam() != null ? item.beam() : own.beam(),
+                                item.name() != null ? item.name() : own.name(),
+                                item.beam() != null ? item.pillar() : own.pillar());
+                        java.time.Duration time = source.owner() != null ? source.owner() : ownerTime;
+                        for (ItemStack stack : drop.stacks()) {
+                            org.bukkit.entity.Item dropped = ItemDrops.drop(at, stack.clone());
+                            effects.apply(dropped, merged, text -> ctx.resolveText(text, target));
+                            if (owner != null)
+                                effects.own(dropped, owner.getUniqueId(), time);
+                        }
+                    }
+                    onDrop(ctx, rolled);
+                    return;
+                }
+                org.bukkit.entity.Item dropped = ItemDrops.drop(at, item(ctx, target, args));
+                effects.apply(dropped, own, text -> ctx.resolveText(text, target));
                 if (owner != null)
-                    effects.own(dropped, owner.getUniqueId(), ownerTime(args.raw("owner")));
+                    effects.own(dropped, owner.getUniqueId(), ownerTime);
             }
 
             @Override
@@ -678,6 +710,53 @@ public final class BuiltInComponents {
                 .orElse(null);
     }
 
+    /** Into the inventory; what doesn't fit drops at their feet. */
+    private static void giveItem(Player player, ItemStack item) {
+        player.getInventory().addItem(item).values()
+                .forEach(leftover -> ItemDrops.drop(player.getLocation().add(0, 0.5, 0), leftover));
+    }
+
+    /**
+     * Rolls the action's table {@code amount} times, like block drops roll it (Fortune of the player's tool,
+     * conditions, pity). Nothing if the table is gone since (after a reload).
+     */
+    private static List<CompiledDrops.Rolled> rollTable(RuleContext ctx, RuleContext.Target target, Args args) {
+        CompiledDrops table;
+        try {
+            table = RuleTables.get(args.text(ctx, target, TABLE).trim());
+        } catch (IllegalArgumentException e) {
+            CataMines.getInstance().getLogger().warning("Mine " + ctx.mine().name() + ": " + e.getMessage());
+            return List.of();
+        }
+        Player player = target.player() != null ? target.player() : ctx.player();
+        int fortune = player == null ? 0
+                : player.getInventory().getItemInMainHand().getEnchantmentLevel(Enchantment.FORTUNE);
+        int times = (int) Math.max(1, args.number(ctx, target, 1, AMOUNT));
+        List<CompiledDrops.Rolled> rolled = new ArrayList<>();
+        for (int i = 0; i < times; i++)
+            rolled.addAll(table.roll(ctx, fortune, ThreadLocalRandom.current()));
+        return rolled;
+    }
+
+    /** The {@code on-drop} rules of table items that dropped, like for block drops. */
+    private static void onDrop(RuleContext ctx, List<CompiledDrops.Rolled> rolled) {
+        // An on-drop rule that drops from a table again (maybe the same one) stops after a few rounds
+        if (TABLE_DEPTH.get()[0] >= MAX_TABLE_DEPTH)
+            return;
+        TABLE_DEPTH.get()[0]++;
+        try {
+            for (CompiledDrops.Rolled drop : rolled) {
+                if (!drop.item().rules().isEmpty())
+                    me.catalysmrl.catamines.engine.rules.RuleEvaluator.run(drop.item().rules(), ctx.withExtra(Map.of(
+                            "drop.item", drop.item().source().item(),
+                            "drop.amount", String.valueOf(drop.amount()),
+                            "drop.tries", String.valueOf(Math.max(1, drop.tries())))));
+            }
+        } finally {
+            TABLE_DEPTH.get()[0]--;
+        }
+    }
+
     private static ItemStack item(RuleContext ctx, RuleContext.Target target, Args args) {
         ItemStack item = CataMines.getInstance().getItemLibrary().create(args.text(ctx, target, ITEM));
         item.setAmount((int) Math.max(1, args.number(ctx, target, 1, AMOUNT)));
@@ -685,11 +764,18 @@ public final class BuiltInComponents {
     }
 
     private static void validateItem(Args args, String... extra) {
-        Set<String> allowed = new java.util.HashSet<>(Set.of("item", "i", "amount", "a"));
+        Set<String> allowed = new java.util.HashSet<>(Set.of("item", "i", "amount", "a", TABLE));
         allowed.addAll(java.util.List.of(extra));
         args.allowOnly(allowed);
-        args.require(ITEM);
+        if (args.has(TABLE) == args.has(ITEM))
+            throw new IllegalArgumentException("needs 'item' or 'table' (one of them)");
         args.requireNumber(1, 6400, AMOUNT);
+        if (args.has(TABLE)) {
+            String table = args.raw(TABLE);
+            if (!table.contains("<") && !table.contains("%"))
+                RuleTables.get(table.trim()); // throws IllegalArgumentException for missing or broken tables
+            return;
+        }
         String item = args.raw(ITEM);
         if (!item.contains("<") && !item.contains("%"))
             CataMines.getInstance().getItemLibrary().create(item); // throws IllegalArgumentException for bad items

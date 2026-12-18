@@ -25,6 +25,7 @@ public final class DropTables {
     private final Path file;
     private final Logger logger;
     private volatile Map<String, Drops> tables = Map.of();
+    private volatile int version;
     private final List<String> problems = new ArrayList<>();
 
     public DropTables(Path file, Logger logger) {
@@ -35,6 +36,7 @@ public final class DropTables {
     /** (Re)reads the file. Problems are logged and kept for {@link #problems()}; then no table is available. */
     public void load() {
         tables = Map.of();
+        version++;
         problems.clear();
         if (!Files.exists(file))
             return;
@@ -46,6 +48,11 @@ public final class DropTables {
             problems.add(FILE + ": " + e.getMessage());
         }
         problems.forEach(logger::warning);
+    }
+
+    /** Goes up with every {@link #load()}, so compiled copies of the tables know when they're out of date. */
+    public int version() {
+        return version;
     }
 
     public List<String> problems() {

@@ -53,7 +53,7 @@ public final class MineReader {
     private static final Set<String> BLOCK_SETTING_KEYS = BLOCK_KEYS.stream()
             .filter(key -> !key.equals("weight") && !key.equals("chance"))
             .collect(java.util.stream.Collectors.toUnmodifiableSet());
-    private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items");
+    private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items", "chance");
     private static final Set<String> DROP_KEYS = Set.of("item", "table", "amount", "chance", "fortune", "owner", "pity",
             "glow", "beam", "beam-style", "show-name", "if", "on-drop");
     private static final Pattern AMOUNT = Pattern.compile("(\\d{1,5})(?:\\s*-\\s*(\\d{1,5}))?");
@@ -731,7 +731,8 @@ public final class MineReader {
             problem(path + ".roll", "drops can only roll each or weighted");
         List<Drops.Item> items = map.containsKey("items") ? list(map, "items", path, this::dropItem) : List.of();
         checkPity(roll, items, path);
-        return replace == null || items == null ? null : new Drops(replace, roll, items);
+        Double chance = listChance(map, path);
+        return replace == null || items == null || chance == null ? null : new Drops(replace, roll, items, chance);
     }
 
     /**
@@ -755,7 +756,18 @@ public final class MineReader {
             problem(path + ".roll", "drops can only roll each or weighted");
         List<Drops.Item> items = map.containsKey("items") ? list(map, "items", path, this::dropItem) : List.of();
         checkPity(roll, items, path);
-        return items == null ? null : new Drops(false, roll, items);
+        Double chance = listChance(map, path);
+        return items == null || chance == null ? null : new Drops(false, roll, items, chance);
+    }
+
+    /** A drop list's {@code chance}: how often it rolls at all. */
+    private @Nullable Double listChance(Map<String, Object> map, String path) {
+        Double chance = number(map, "chance", path, Drops.DEFAULT_CHANCE);
+        if (chance != null && (chance <= 0 || chance > 100)) {
+            problem(path + ".chance", "must be more than 0 and up to 100");
+            return null;
+        }
+        return chance;
     }
 
     /** Pity guarantees an item that rolls on its own; a weighted pick always gives something. */
