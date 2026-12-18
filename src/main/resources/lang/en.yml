@@ -14,8 +14,8 @@
 prefix: "<gradient:#55ffff:#55ff55>CataMines</gradient> <dark_gray>»<reset>"
 
 mine:
-  warning: "<prefix> <aqua><mine> <gray>resets in <green><time><gray>!"
-  reset: "<prefix> <aqua><mine> <gray>has been reset!"
+  warning: "<aqua><mine> <gray>resets in <green><time><gray>!"
+  reset: "<aqua><mine> <gray>has been reset!"
   countdown: "<green><time>"
   # Hits left: blocks with up to 10 hits show one square per hit, blocks with more also need the count
   hit: "<bar>"
