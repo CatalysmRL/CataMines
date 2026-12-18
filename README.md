@@ -40,4 +40,4 @@ A mines management plugin for Paper servers.
 ## 📜 License
 
 CataMines is licensed under GNU General Public License v3.0. Please
-see [LICENSE.md](https://github.com/CatalysmRL/CataMines/blob/main/LICENCE.md) for more info.
+see [LICENSE.md](https://github.com/CatalysmRL/CataMines/blob/main/LICENSE.md) for more info.
