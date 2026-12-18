@@ -1,6 +1,8 @@
 package de.c4t4lysm.catamines.utils.mine;
 
 import com.sk89q.worldedit.EditSession;
+import com.sk89q.worldedit.MaxChangedBlocksException;
+import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.function.pattern.RandomPattern;
 import com.sk89q.worldedit.math.BlockVector3;
@@ -14,7 +16,7 @@ import de.c4t4lysm.catamines.utils.mine.components.CataMineBlock;
 import de.c4t4lysm.catamines.utils.mine.components.CataMineResetMode;
 import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.chat.TextComponent;
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang.StringUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -23,6 +25,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.util.BoundingBox;
 
+import javax.annotation.Nonnull;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -56,7 +59,8 @@ public abstract class AbstractCataMine implements Cloneable {
     protected boolean firstCycle;
     protected int countdown;
     // Block count
-    protected int countdownForAutoReset = 6000;
+    Random random = new Random();
+    protected int countdownForAutoReset = random.nextInt(200) + 500;
 
     public AbstractCataMine(String name, Region region) {
         this.name = name;
@@ -97,8 +101,7 @@ public abstract class AbstractCataMine implements Cloneable {
                 --countdownForAutoReset;
                 if (countdownForAutoReset <= 0) {
                     forceReset();
-                    countdownForAutoReset = 6000;
-                    break;
+                    countdownForAutoReset = random.nextInt(200) + 500;
                 }
                 if (getRemainingBlocksPer() <= resetPercentage) {
                     reset();
@@ -139,24 +142,28 @@ public abstract class AbstractCataMine implements Cloneable {
     }
 
     public void reset() {
+        try (EditSession editSession = WorldEdit.getInstance().newEditSession(region.getWorld())) {
 
-        if (blockCount == getTotalBlocks() && CataMines.getInstance().getConfig().getBoolean("optimizeMines", true)) {
-            return;
-        }
+            if (blockCount != getTotalBlocks()) {
+                blockCount = getTotalBlocks();
+                if (!replaceMode) {
+                    editSession.setBlocks(region, randomPattern);
+                } else {
+                    editSession.replaceBlocks(region, Collections.singleton(BlockTypes.AIR.getDefaultState().toBaseBlock()), randomPattern);
+                }
+            }
 
-        EditSession editSession = CataMines.getInstance().getEditSession(region.getWorld());
-        blockCount = getTotalBlocks();
-        if (!replaceMode) {
-            editSession.setBlocks(region, randomPattern);
-        } else {
-            editSession.replaceBlocks(region, Collections.singleton(BlockTypes.AIR.getDefaultState().toBaseBlock()), randomPattern);
-        }
+            if (warn) {
+                broadcastResetMessage();
+            }
+            if (teleportPlayers) {
+                teleportPlayers();
+            }
 
-        if (warn) {
-            broadcastResetMessage();
-        }
-        if (teleportPlayers) {
-            teleportPlayers();
+        } catch (MaxChangedBlocksException exception) {
+            throw new IllegalArgumentException(name + " tried to set too many blocks!");
+        } catch (NoSuchMethodError exception) {
+            throw new NoSuchMethodError("Could not reset " + name + " because your version of WorldEdit is too old!");
         }
     }
 
@@ -368,7 +375,7 @@ public abstract class AbstractCataMine implements Cloneable {
 
     public void teleportPlayers() {
         if (!teleportPlayersToResetLocation) {
-            getPlayersInRegion().forEach(player -> player.teleport(new Location(player.getWorld(), player.getLocation().getX(), region.getMaximumPoint().y() + 1,
+            getPlayersInRegion().forEach(player -> player.teleport(new Location(player.getWorld(), player.getLocation().getX(), region.getMaximumPoint().getY() + 1,
                     player.getLocation().getZ(), player.getLocation().getYaw(), player.getLocation().getPitch())));
         } else {
             if (teleportResetLocation == null) {
@@ -387,12 +394,12 @@ public abstract class AbstractCataMine implements Cloneable {
         return Bukkit.getOnlinePlayers().stream().filter(player -> Objects.equals(region.getWorld().getName(), player.getWorld().getName()) &&
                 player.getBoundingBox().overlaps(
                         new BoundingBox(
-                                region.getMinimumPoint().x(),
-                                region.getMinimumPoint().y(),
-                                region.getMinimumPoint().z(),
-                                region.getMaximumPoint().x() + 1,
-                                region.getMaximumPoint().y() + 1,
-                                region.getMaximumPoint().z() + 1)
+                                region.getMinimumPoint().getX(),
+                                region.getMinimumPoint().getY(),
+                                region.getMinimumPoint().getZ(),
+                                region.getMaximumPoint().getX() + 1,
+                                region.getMaximumPoint().getY() + 1,
+                                region.getMaximumPoint().getZ() + 1)
                                 .expand(warnDistance))).collect(Collectors.toList());
     }
 

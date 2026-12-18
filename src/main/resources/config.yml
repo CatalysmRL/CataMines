@@ -1,10 +1,11 @@
 # Customize the prefix of the plugin
 prefix: "&6[&bCata&aMines&6] &7"
 
-optimizeMines: true
-
 # Should the plugin update you about newer versions?
 announceUpdate: true
+
+# Should the plugin tell you about CataMines 3 on Paper 1.21+ servers?
+announceCataMines3: true
 
 # Current supported languages: EN, CUSTOM, ES, CN
 language: EN

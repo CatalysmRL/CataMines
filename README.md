@@ -1,6 +1,6 @@
 # CataMines
 
-A mines management plugin
+A mines management plugins
 
 - Create mines
 - Manage via GUI
@@ -13,12 +13,12 @@ A mines management plugin
 
 - [WorldEdit](https://enginehub.org/worldedit/#downloads)
   / [FastAsyncWorldEdit](https://www.spigotmc.org/resources/13932)
-- [PlaceholderAPI](https://www.spigotmc.org/resources/6245) (optional)
+- [PlaceholdersAPI](https://www.spigotmc.org/resources/6245) (optional)
 
 ## Compatibility
 
-- Java 8 to 21
-- Minecraft 1.13.2 - 1.20.1
+- Java 8 to 18
+- Minecraft 1.13.2 - 1.19
 
 ## 🔗 Links
 
