@@ -418,7 +418,7 @@ settings:
 | `warnings` | `false` | Chat countdown at each of `warning-times` before a timer reset. |
 | `warning-times` | 60s, 20s, 5s | When the warnings come. |
 | `reset-message` | `false` | A message after each reset (any cause). |
-| `countdown` | `none` | A countdown to the next reset for mines with a reset timer: `actionbar` (above the hotbar), `bossbar` (a boss bar that empties as the reset gets closer) or `none`. |
+| `countdown` | `none` | A countdown to the next reset for mines with a reset timer: `actionbar` (above the hotbar), `bossbar` (a boss bar that empties as the reset gets closer) or `none`. The action bar one waits 2 seconds after another CataMines text there (hits left, a full inventory, the `actionbar` action). PlaceholderAPI: `%catamines_countdown%` is the text for the mine the player is in or near. |
 | `broadcast-distance` | `5` | These three go to players inside the mine or within this many blocks of it. |
 | `warning-text`, `reset-text`, `countdown-text` | language file | Own texts instead of the language file's `mine.*` texts (the same for every player). `<mine>` is the display name, `<time>`/`<time-short>`/`<time-long>` the time left (see "Times"); rule placeholders like `<mine.next-reset>` work too. |
 | `hit-display` | `text` | How the hits left of a block with `hits` are shown to the player hitting it: `text` (floating at the block, only they see it), `bossbar`, `actionbar` or `none` (only the cracks). |

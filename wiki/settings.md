@@ -30,7 +30,7 @@ and the glow settings.
 | `warnings` | `false` | A chat message at each of `warning-times` before a timer reset. |
 | `warning-times` | `[60s, 20s, 5s]` | When the warnings come. |
 | `reset-message` | `false` | A chat message after each reset. |
-| `countdown` | `none` | A countdown to the next reset for mines with a timer: `actionbar`, `bossbar` (a boss bar that empties) or `none`. |
+| `countdown` | `none` | A countdown to the next reset for mines with a timer: `actionbar`, `bossbar` (a boss bar that empties) or `none`. The action bar countdown waits 2 seconds after other CataMines texts there (hits left, a full inventory, the `actionbar` action). Another plugin can show it: [`%catamines_countdown%`](integrations.md#placeholderapi). |
 | `broadcast-distance` | `5` | These messages go to players in the mine or this many blocks around it. |
 | `warning-text`, `reset-text`, `countdown-text` | language file | Your own text for this mine instead of the [language file's](messages.md). |
 

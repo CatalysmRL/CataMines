@@ -171,6 +171,24 @@ public final class CompiledMine {
         return false;
     }
 
+    /** Blocks from the location to the nearest region's bounding box (0 inside it), infinite in another world. */
+    public double distance(Location location) {
+        double best = Double.POSITIVE_INFINITY;
+        if (location.getWorld() == null)
+            return best;
+        for (CompiledRegion region : regions.values()) {
+            if (!region.world().getName().equals(location.getWorld().getName()))
+                continue;
+            BlockVector3 min = region.region().getMinimumPoint();
+            BlockVector3 max = region.region().getMaximumPoint();
+            double dx = Math.max(0, Math.max(min.x() - location.getX(), location.getX() - (max.x() + 1)));
+            double dy = Math.max(0, Math.max(min.y() - location.getY(), location.getY() - (max.y() + 1)));
+            double dz = Math.max(0, Math.max(min.z() - location.getZ(), location.getZ() - (max.z() + 1)));
+            best = Math.min(best, Math.max(dx, Math.max(dy, dz))); // the same box measure as isNear
+        }
+        return best;
+    }
+
     /**
      * Standing spot on top of the mine: the middle of all its regions (in the first region's world), one block above
      * the highest point.

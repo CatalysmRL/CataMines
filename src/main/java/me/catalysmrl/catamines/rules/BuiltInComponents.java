@@ -63,7 +63,7 @@ public final class BuiltInComponents {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
                 if (target.player() != null)
-                    target.player().sendActionBar(Lang.get().parseResolved(args.message(ctx, target, TEXT),
+                    me.catalysmrl.catamines.reset.ActionBars.send(target.player(), Lang.get().parseResolved(args.message(ctx, target, TEXT),
                             target.player()));
             }
 

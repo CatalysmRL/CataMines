@@ -568,9 +568,9 @@ public final class MineListener implements Listener {
     private static void warnFull(Player player, MineSettings settings) {
         String text = settings.fullInventoryText();
         if (text == null)
-            player.sendActionBar(Message.MINE_FULL_INVENTORY.component(player));
+            ActionBars.send(player, Message.MINE_FULL_INVENTORY.component(player));
         else if (!text.isEmpty())
-            player.sendActionBar(Lang.get().parseSettingText(text, player));
+            ActionBars.send(player, Lang.get().parseSettingText(text, player));
     }
 
     /** The broken block's type, as it was when CataMines first saw the break. */

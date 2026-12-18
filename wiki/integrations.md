@@ -26,6 +26,17 @@ CataMines adds its own for scoreboards, holograms and other plugins. Replace `<m
 | `%catamines_top_<place>_name_<mine>%`, `%catamines_top_<place>_blocks_<mine>%` | The same for one mine |
 | `%catamines_prefix%` | The prefix |
 | `%catamines_var_...%` | [Variables](rules/variables.md#placeholderapi) |
+| `%catamines_countdown%` | The countdown text the player would see in the action bar, from the mine they're in or near (within its `broadcast-distance`), whatever the mine's `countdown` setting is. Empty when there's none. |
+
+### The mine near the player
+
+Without `_<mine>`, the placeholders above are about the mine the player is in, or else the closest one they're within
+`broadcast-distance` of: `%catamines_nextreset%`, `%catamines_remaining%`, `%catamines_displayname%`. The `nextreset`
+ones only look at mines with a reset timer. Empty when there's no such mine, so you can show them always. Only the
+mining stats are different: `%catamines_blocks%` and `%catamines_allblocks%` count every mine.
+
+To show the countdown with another plugin that uses the action bar (like TAB), set the mines' `countdown` to `none` or
+`bossbar` and put `%catamines_countdown%` (or your own text with the placeholders without a mine) in that plugin's action bar.
 
 The placeholders of CataMines 2 still work, so scoreboards and holograms keep working after an update. See
 [Migrating from CataMines 2](migrating-from-v2.md#placeholders-and-permissions).

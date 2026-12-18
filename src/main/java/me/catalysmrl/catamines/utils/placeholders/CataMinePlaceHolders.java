@@ -15,10 +15,20 @@ import java.util.OptionalLong;
 /**
  * {@code %catamines_<value>_<mine>%}: {@code name}, {@code displayname}, {@code remaining}, {@code total},
  * {@code mined}, {@code remainingpercent}, {@code players}, {@code nextreset} (and {@code short}, {@code long},
- * {@code seconds}), stats (see {@link #stats}), and the names CataMines 2 used. Mine names may contain underscores; everything after the first
+ * {@code seconds}), stats (see {@link #stats}), and the names CataMines 2 used. Without a mine: the one near the
+ * player ({@link me.catalysmrl.catamines.reset.ResetScheduler#nearMine}); {@code countdown}: its countdown text. Mine names may contain underscores; everything after the first
  * {@code _} is the mine.
  */
 public class CataMinePlaceHolders extends PlaceholderExpansion {
+
+    /** The values that take a mine; without one, the mine near the player. */
+    private static final java.util.Set<String> VALUES = java.util.Set.of("name", "displayname", "remaining",
+            "remainingblocks", "total", "totalblocks", "mined", "minedblocks", "remainingpercent",
+            "remainingblockspercentage", "remainingblocksper", "players", "variant", "nextvariant", "nextreset", "time",
+            "nextresetshort", "nextresetlong", "timestring", "nextresetseconds", "remainingseconds", "resetpercentage");
+    /** The ones about the timer: without a mine, only mines with a timer count. */
+    private static final java.util.Set<String> TIMED = java.util.Set.of("nextreset", "time", "nextresetshort",
+            "nextresetlong", "timestring", "nextresetseconds", "remainingseconds");
 
     private final CataMines plugin;
 
@@ -71,20 +81,34 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
             return Lang.legacy(Lang.get().text("prefix", player == null ? null : player.getPlayer()));
         if (identifier.startsWith("var_"))
             return variable(player, identifier.substring(4));
+        org.bukkit.entity.Player online = player == null ? null : player.getPlayer();
+        if (identifier.equals("countdown"))
+            return online == null ? "" : plugin.getResetScheduler().countdown(online).map(Lang::legacy).orElse("");
         String stats = stats(player, identifier);
         if (stats != null)
             return stats;
         int split = identifier.indexOf('_');
-        if (split <= 0)
+        if (split == 0)
             return null;
-        Optional<Mine> found = plugin.getMineRegistry().get(identifier.substring(split + 1));
-        if (found.isEmpty())
-            return null;
+        String value = (split < 0 ? identifier : identifier.substring(0, split)).toLowerCase(java.util.Locale.ROOT);
+        Optional<Mine> found;
+        if (split < 0) {
+            // No mine: the one whose messages reach the player (with a timer for the countdowns); nothing if none
+            if (!VALUES.contains(value))
+                return null;
+            found = online == null ? Optional.empty() : plugin.getResetScheduler().nearMine(online, TIMED.contains(value));
+            if (found.isEmpty())
+                return "";
+        } else {
+            found = plugin.getMineRegistry().get(identifier.substring(split + 1));
+            if (found.isEmpty())
+                return null;
+        }
         Mine mine = found.get();
 
-        org.bukkit.entity.Player viewer = player == null ? null : player.getPlayer();
+        org.bukkit.entity.Player viewer = online;
         // The second name of each pair is the one CataMines 2 used, so scoreboards keep working after an update
-        return switch (identifier.substring(0, split).toLowerCase(java.util.Locale.ROOT)) {
+        return switch (value) {
             case "name" -> mine.name();
             case "displayname" -> Lang.legacy(Lang.get().parseName(mine.definition().displayName(), viewer));
             case "remaining", "remainingblocks" -> String.valueOf(mine.state().remainingBlocks());

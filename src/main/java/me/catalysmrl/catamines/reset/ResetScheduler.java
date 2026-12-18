@@ -173,8 +173,10 @@ public final class ResetScheduler {
         if (mode != MineSettings.Countdown.BOSSBAR)
             hideBossBars(mine.name());
         if (mode == MineSettings.Countdown.ACTIONBAR) {
-            Broadcasts.forPlayersNear(compiled, player -> player.sendActionBar(
-                    Broadcasts.countdown(mine, compiled, player, left.getAsLong())));
+            Broadcasts.forPlayersNear(compiled, player -> {
+                if (!ActionBars.held(player))
+                    player.sendActionBar(Broadcasts.countdown(mine, compiled, player, left.getAsLong()));
+            });
         } else if (mode == MineSettings.Countdown.BOSSBAR) {
             float progress = progress(mine, now, left.getAsLong());
             Map<UUID, BossBar> bars = bossBars.computeIfAbsent(mine.name(), k -> new HashMap<>());
@@ -237,6 +239,46 @@ public final class ResetScheduler {
         } catch (CompiledMine.CompileException e) {
             return null;
         }
+    }
+
+    /**
+     * The mine whose messages reach the player: the one they're in, else the closest one they're within
+     * {@code broadcast-distance} of. {@code timed}: only mines with a timer.
+     */
+    public java.util.Optional<Mine> nearMine(Player player, boolean timed) {
+        org.bukkit.Location location = player.getLocation();
+        long now = System.currentTimeMillis();
+        Mine best = null;
+        double bestDistance = Double.POSITIVE_INFINITY;
+        boolean bestInside = false;
+        for (Mine mine : registry.all()) {
+            if (timed && secondsUntilReset(mine, now).isEmpty())
+                continue;
+            CompiledMine compiled = compiled(mine);
+            if (compiled == null)
+                continue;
+            Double range = compiled.definition().settings().broadcastDistance();
+            double distance = compiled.distance(location);
+            if (distance > (range == null ? 0 : range))
+                continue;
+            boolean inside = compiled.contains(location);
+            if (best == null || (inside && !bestInside) || (inside == bestInside && distance < bestDistance)) {
+                best = mine;
+                bestDistance = distance;
+                bestInside = inside;
+            }
+        }
+        return java.util.Optional.ofNullable(best);
+    }
+
+    /** The countdown text the player would see (of {@link #nearMine}), whatever the mine's {@code countdown} is. */
+    public java.util.Optional<Component> countdown(Player player) {
+        return nearMine(player, true).flatMap(mine -> {
+            CompiledMine compiled = compiled(mine);
+            OptionalLong left = secondsUntilReset(mine, System.currentTimeMillis());
+            return compiled == null || left.isEmpty() ? java.util.Optional.empty()
+                    : java.util.Optional.of(Broadcasts.countdown(mine, compiled, player, left.getAsLong()));
+        });
     }
 
     /**

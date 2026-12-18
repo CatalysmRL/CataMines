@@ -299,7 +299,7 @@ public final class BlockHealth {
             return;
         Component text = text(player, hitsLeft, maxHits, settings.hitText());
         if (display == MineSettings.HitDisplay.ACTIONBAR) {
-            player.sendActionBar(text);
+            ActionBars.send(player, text);
             return;
         }
         if (display == MineSettings.HitDisplay.BOSSBAR) {
