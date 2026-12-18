@@ -11,7 +11,7 @@ blocks:
 
 Add blocks with `/cm set <mine> <block> [weight]`, or in a block list menu by clicking a block in your inventory. A
 block added in the menu is as common as the blocks already there, so clicking three blocks gives each a third.
-Remove them with `/cm unset <mine> <block>`, or with `Q` in the menu. To change a block in the menu (another state,
+Remove them with `/cm unset <mine> <block>` (from every variant and step it's in; `*` removes all of them), or with `Q` in the menu. To change a block in the menu (another state,
 NBT), right click it and type the new one: its weight, drops, rules and the rest stay.
 
 The menu has two ways to add blocks with their states and NBT, no typing needed:

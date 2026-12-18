@@ -19,7 +19,7 @@ takes.
 | `/cm copy <mine> <new-name> [here]` | Makes a [copy](mines.md#copying-a-mine) of a mine at your selection, or with `here` where you stand (`/cm clone`). |
 | `/cm displayname <mine> <display name>` | Sets the name shown in messages and menus. The current one is suggested, to change a small part of it. |
 | `/cm set <mine[:variant[:region]]> <block> [weight]` | Adds a block or changes its weight (how common it is compared to the others, default 100). |
-| `/cm unset <mine[:variant[:region]]> <block>` | Removes a block. |
+| `/cm unset <mine[:variant[:region]]> <block\|*>` | Removes a block wherever it is in the mine (every variant and step), or only where you name. `*` removes every block. Undo with `/cm undo`. |
 | `/cm pattern <mine[:variant[:region]]> <pattern>` | Fills a step with a WorldEdit pattern. |
 | `/cm region add <mine> <name> [clipboard\|schematic]` | Adds a region: your selection, your clipboard or a [schematic](mines.md#schematics). |
 | `/cm region remove <mine:region>` | Removes a region no step uses. |
@@ -53,6 +53,8 @@ Mine commands take a target:
 - `gold`: the mine `gold`
 - `gold:center`: the region `center` of the mine (`region`, `redefine`)
 - `gold:jackpot:center`: the block list of variant `jackpot` that fills `center` (`set`, `unset`, `pattern`)
+- `gold:jackpot:center#2`: when several steps of `jackpot` fill `center` (layers), only the 2nd of them. Without
+  the number, all of them
 - `gold:jackpot`: the first block list of variant `jackpot`
 - `*` for every mine, like `/cm reset *` (needs `catamines.admin` and a `/cm confirm`), or `gold:*` for every
   variant or region of a mine

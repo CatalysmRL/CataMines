@@ -287,9 +287,11 @@ command:
   unset:
     not-found: "<prefix> <gold><block> <red>isn't in <gold><target><red>."
     success: "<prefix> <gray>Removed <aqua><block> <gray>from <gold><target><gray>."
-    description: "Removes a block from a mine."
+    all: "<prefix> <gray>Removed every block from <gold><target><gray>."
+    empty: "<prefix> <gold><target> <red>has no blocks to remove."
+    description: "Removes a block from a mine, wherever it is in it, or every block with *. Name a variant or region to only look there."
     summary: "Removes a block"
-    usage: "/cm unset \\<mine[:variant[:region]]> \\<block>"
+    usage: "/cm unset \\<mine[:variant[:region]]> \\<block|*>"
 
   region:
     added: "<prefix> <gray>Added region <aqua><region> <gray>(<type>) to <aqua><mine><gray>. Use it in a new step."

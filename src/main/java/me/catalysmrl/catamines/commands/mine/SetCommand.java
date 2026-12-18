@@ -90,12 +90,15 @@ public class SetCommand extends SubCommand {
             MineDefinition updated = StepTargets.update(definition, steps,
                     entries -> new java.util.ArrayList<>(new Step.Blocks(entries).withWeight(block, weight).entries()));
 
-            double total = StepTargets.resolve(updated, target).stream()
-                    .filter(s -> s.step().content() instanceof Step.Blocks)
-                    .findFirst()
-                    .map(s -> ((Step.Blocks) s.step().content()).entries().stream().mapToDouble(BlockEntry::weight).sum())
-                    .orElse(0.0);
-            Message.SET_SUCCESS.send(sender, mine.name(), block, format(weight), format(total));
+            // One line per changed step, each with its own total. A single step keeps it short: just the mine's name
+            List<StepTargets.Located> changed = StepTargets.resolve(updated, target).stream()
+                    .filter(s -> s.step().content() instanceof Step.Blocks).toList();
+            for (StepTargets.Located step : changed) {
+                double total = ((Step.Blocks) step.step().content()).entries().stream()
+                        .mapToDouble(BlockEntry::weight).sum();
+                Message.SET_SUCCESS.send(sender, changed.size() == 1 ? mine.name()
+                        : StepTargets.address(mine.name(), updated, step), block, format(weight), format(total));
+            }
             return updated;
         });
     }

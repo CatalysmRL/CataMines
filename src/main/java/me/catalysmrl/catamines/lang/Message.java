@@ -199,6 +199,8 @@ public final class Message {
 
     public static final Message UNSET_NOT_FOUND = of("command.unset.not-found", "target", "block");
     public static final Message UNSET_SUCCESS = of("command.unset.success", "target", "block");
+    public static final Message UNSET_ALL = of("command.unset.all", "target");
+    public static final Message UNSET_EMPTY = of("command.unset.empty", "target");
     public static final Message UNSET_DESCRIPTION = of("command.unset.description");
     public static final Message UNSET_USAGE = of("command.unset.usage");
 

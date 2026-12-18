@@ -21,6 +21,7 @@ import org.bukkit.command.CommandSender;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
@@ -99,7 +100,9 @@ public final class MineTargetArgument implements CustomArgumentType<CommandTarge
                 case REGION -> isNameOrAll(target.second(), mine.definition().regions().keySet());
                 case VARIANT -> isNameOrAll(target.second(), mine.definition().variants().keySet());
                 case STEP -> isNameOrAll(target.second(), mine.definition().variants().keySet())
-                        && isNameOrAll(target.third(), stepRegions(mine.definition(), target.second()));
+                        && isNameOrAll(CommandTarget.stepRegion(target.third()),
+                                stepRegions(mine.definition(), target.second()))
+                        && stepNumberExists(mine.definition(), target);
             };
             if (!valid)
                 throw CommandErrors.createWithContext(reader, start, sender, Message.INVALID_TARGET, raw);
@@ -109,6 +112,38 @@ public final class MineTargetArgument implements CustomArgumentType<CommandTarge
 
     private static boolean isNameOrAll(String segment, Collection<String> names) {
         return segment == null || segment.equals(WILDCARD) || names.contains(segment);
+    }
+
+    /** {@code region#n}: a whole number, and some matching variant has that many steps filling the region. */
+    private static boolean stepNumberExists(MineDefinition mine, CommandTarget target) {
+        int number = CommandTarget.stepNumber(target.third());
+        if (number <= 0)
+            return number == 0;
+        String region = CommandTarget.stepRegion(target.third());
+        return mine.variants().entrySet().stream()
+                .filter(e -> CommandTarget.matches(target.second(), e.getKey()))
+                .anyMatch(e -> e.getValue().steps().stream()
+                        .filter(step -> CommandTarget.matches(region, step.region())).count() >= number);
+    }
+
+    /**
+     * Regions filled by the steps of the matching variants, and {@code region#1}, {@code region#2}, ... for regions
+     * that several steps of one variant fill.
+     */
+    private static Set<String> stepSuggestions(MineDefinition mine, String variant) {
+        Set<String> suggestions = new TreeSet<>();
+        mine.variants().forEach((name, v) -> {
+            if (!CommandTarget.matches(variant, name))
+                return;
+            Map<String, Long> counts = v.steps().stream()
+                    .collect(java.util.stream.Collectors.groupingBy(Step::region, java.util.stream.Collectors.counting()));
+            counts.forEach((region, count) -> {
+                suggestions.add(region);
+                for (int i = 1; count > 1 && i <= count; i++)
+                    suggestions.add(region + "#" + i);
+            });
+        });
+        return suggestions;
     }
 
     /** Regions filled by the steps of the matching variants. */
@@ -148,7 +183,7 @@ public final class MineTargetArgument implements CustomArgumentType<CommandTarge
                 else if (parts.length == 2)
                     candidates.addAll(definition.variants().keySet());
                 else
-                    candidates.addAll(stepRegions(definition, parts[1]));
+                    candidates.addAll(stepSuggestions(definition, parts[1]));
             }
         }
 
@@ -172,7 +207,7 @@ public final class MineTargetArgument implements CustomArgumentType<CommandTarge
             case MINE -> List.of("mine", "*");
             case REGION -> List.of("mine", "mine:region", "mine:*");
             case VARIANT -> List.of("mine", "mine:variant", "mine:*");
-            case STEP -> List.of("mine", "mine:variant", "mine:variant:region", "mine:*:region");
+            case STEP -> List.of("mine", "mine:variant", "mine:variant:region", "mine:variant:region#2", "mine:*:region");
         };
     }
 

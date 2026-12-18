@@ -11,10 +11,11 @@ import java.util.Map;
 import java.util.function.UnaryOperator;
 
 /**
- * Resolves {@code mine[:variant[:region]]} to steps.
+ * Resolves {@code mine[:variant[:region[#n]]]} to steps.
  * <ul>
  *   <li>No variant: the mine's first variant. No region: that variant's first step with a block list.</li>
  *   <li>A named or {@code *} variant/region: every matching step.</li>
+ *   <li>{@code region#2}: only the 2nd step of each variant that fills the region.</li>
  * </ul>
  */
 final class StepTargets {
@@ -34,10 +35,13 @@ final class StepTargets {
             java.util.function.Predicate<Step> byDefault) {
         List<Located> result = new ArrayList<>();
         boolean defaultVariant = target.second() == null;
+        String region = CommandTarget.stepRegion(target.third());
+        int number = CommandTarget.stepNumber(target.third());
         for (Map.Entry<String, Variant> entry : mine.variants().entrySet()) {
             if (!CommandTarget.matches(target.second(), entry.getKey()))
                 continue;
             List<Step> steps = entry.getValue().steps();
+            int seen = 0;
             for (int i = 0; i < steps.size(); i++) {
                 Step step = steps.get(i);
                 if (target.third() == null) {
@@ -45,14 +49,35 @@ final class StepTargets {
                         result.add(new Located(entry.getKey(), i, step));
                         break;
                     }
-                } else if (CommandTarget.matches(target.third(), step.region())) {
-                    result.add(new Located(entry.getKey(), i, step));
+                } else if (CommandTarget.matches(region, step.region())) {
+                    seen++;
+                    if (number == 0 || number == seen)
+                        result.add(new Located(entry.getKey(), i, step));
                 }
             }
             if (defaultVariant)
                 break;
         }
         return result;
+    }
+
+    /**
+     * Where a step is, as typed in commands: {@code mine:variant:region}, with {@code #n} if several steps of the
+     * variant fill that region.
+     */
+    static String address(String mine, MineDefinition definition, Located located) {
+        List<Step> steps = definition.variants().get(located.variant()).steps();
+        String region = located.step().region();
+        int number = 0;
+        int count = 0;
+        for (int i = 0; i < steps.size(); i++) {
+            if (steps.get(i).region().equals(region)) {
+                count++;
+                if (i == located.index())
+                    number = count;
+            }
+        }
+        return mine + ":" + located.variant() + ":" + region + (count > 1 ? "#" + number : "");
     }
 
     /** Replaces the given steps' block lists. */
