@@ -26,7 +26,7 @@ import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 /**
- * The loaded mines. Mine files live in {@code mines/<name>.yml}, runtime state in {@code data/<name>.yml}.
+ * The loaded mines. Mine files live in {@code mines/<name>.yml}, runtime state in {@code data/mines/<name>.yml}.
  * Every change to a definition is written to its file right away.
  */
 public final class MineRegistry {

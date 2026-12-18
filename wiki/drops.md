@@ -208,7 +208,7 @@ With a chance of 0.01%, players get the item after 10,000 blocks on average, but
 
 Every block a player breaks where this drop could come counts as a try (if its `if:` conditions hold). When it
 drops, by luck or by pity, their count starts over. Counts are per player and per item, so the same item counts
-together in every mine, and they're kept through restarts in `pity.yml`. A pity a bit above the usual number of tries
+together in every mine, and they're kept through restarts in `data/pity.yml`. A pity a bit above the usual number of tries
 keeps the drop just as rare for most players and only helps the unlucky ones.
 
 Pity works on `table:` lines too, and only in lists that roll `each` (a `weighted` list always drops something).

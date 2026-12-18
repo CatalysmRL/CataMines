@@ -86,7 +86,7 @@ public final class CataMines extends JavaPlugin {
                 getDataFolder().toPath().resolve(me.catalysmrl.catamines.items.DropTables.FILE), getLogger());
         dropTables.load();
         mineRegistry = new MineRegistry(getDataFolder().toPath().resolve("mines"),
-                getDataFolder().toPath().resolve("data"), getLogger());
+                getDataFolder().toPath().resolve("data").resolve("mines"), getLogger());
         mineRegistry.setV2Items(itemLibrary::importV2);
         try {
             MineRegistry.LoadResult result = mineRegistry.loadAll();
@@ -96,14 +96,14 @@ public final class CataMines extends JavaPlugin {
             getLogger().log(Level.SEVERE, "Could not load mines", e);
         }
 
-        variables = new me.catalysmrl.catamines.runtime.Variables(getDataFolder().toPath().resolve("variables.yml"));
+        variables = new me.catalysmrl.catamines.runtime.Variables(getDataFolder().toPath().resolve("data").resolve("variables.yml"));
         try {
             variables.load();
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "Could not load variables.yml", e);
         }
         mineRegistry.setVariables(variables);
-        stats = new me.catalysmrl.catamines.runtime.MiningStats(getDataFolder().toPath().resolve("stats.yml"));
+        stats = new me.catalysmrl.catamines.runtime.MiningStats(getDataFolder().toPath().resolve("data").resolve("stats.yml"));
         try {
             stats.load();
         } catch (IOException | RuntimeException e) {
@@ -116,7 +116,7 @@ public final class CataMines extends JavaPlugin {
                 stats.renameMine(before.name(), mine.name());
             }
         });
-        pity = new me.catalysmrl.catamines.runtime.PityCounters(getDataFolder().toPath().resolve("pity.yml"));
+        pity = new me.catalysmrl.catamines.runtime.PityCounters(getDataFolder().toPath().resolve("data").resolve("pity.yml"));
         try {
             pity.load();
         } catch (IOException | RuntimeException e) {

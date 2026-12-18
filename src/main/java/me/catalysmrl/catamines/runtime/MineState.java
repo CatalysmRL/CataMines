@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.random.RandomGenerator;
 
 /**
- * What a mine remembers between resets. Stored in {@code data/<mine>.yml}, separate from the mine file, so
+ * What a mine remembers between resets. Stored in {@code data/mines/<mine>.yml}, separate from the mine file, so
  * hand-written mine files only change when the mine itself is edited.
  * <p>
  * Thread-safe: block breaks (main thread) and resets (async with FAWE) both touch it.

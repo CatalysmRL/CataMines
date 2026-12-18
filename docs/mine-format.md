@@ -656,7 +656,7 @@ Rules can remember numbers and text in variables. A variable's name starts with 
 | `mine.player.` | player in each mine | `mine.player.blocks` |
 
 Player variables belong to the action's target (in `if:`, the player who triggered the rule); without a player they
-are skipped. Variables are kept in `plugins/CataMines/variables.yml` and survive restarts. Read them anywhere
+are skipped. Variables are kept in `plugins/CataMines/data/variables.yml` and survive restarts. Read them anywhere
 placeholders work with `<var.mine.jackpot>`. PlaceholderAPI: `%catamines_var_global.x%`, `%catamines_var_player.x%`,
 and with the mine first for mine scopes: `%catamines_var_gold:mine.jackpot%`, `%catamines_var_gold:mine.player.blocks%`.
 

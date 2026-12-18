@@ -262,7 +262,7 @@ The copy is filled right away. Then change its blocks with `/cm set iron ...` or
 ## Mining stats
 
 CataMines counts the blocks every player mines, in total and per mine (not in creative mode). Counts are kept in
-`stats.yml` and follow a mine when it's renamed.
+`data/stats.yml` and follow a mine when it's renamed.
 
 - `/cm stats [player]`: your or a player's blocks, per mine.
 - `/cm top [mine]`: the 10 players who mined the most, everywhere or in one mine.

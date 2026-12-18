@@ -11,7 +11,7 @@ name starts with where they belong:
 | `mine.player.` | player in each mine | `mine.player.blocks` |
 
 Player variables belong to the action's target (in `if:`, the player who caused it). Variables are saved in
-`plugins/CataMines/variables.yml` and survive restarts.
+`plugins/CataMines/data/variables.yml` and survive restarts.
 
 ## Changing them
 
