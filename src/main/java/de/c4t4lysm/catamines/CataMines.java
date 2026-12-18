@@ -82,10 +82,10 @@ public final class CataMines extends JavaPlugin {
         }, 1L);
 
         new UpdateChecker(getInstance(), 96457).getVersion(version -> {
-            if (!getInstance().getDescription().getVersion().equalsIgnoreCase(version)) {
+            if (isNewer(version, getInstance().getDescription().getVersion())) {
                 updateAvailable = true;
                 availableVersion = version;
-                getLogger().info("There is a new version of CataMines available: " + version);
+                getLogger().info("An update for CataMines v2 is available: " + version + " (you have " + getInstance().getDescription().getVersion() + "). Download it from https://spigotmc.org/resources/96457/");
             }
         });
         if (NewVersionNotice.applies())
@@ -99,6 +99,18 @@ public final class CataMines extends JavaPlugin {
             placeholderAPI = true;
         }
 
+    }
+
+    /** Whether version {@code a} (like 2.5.13) is newer than {@code b}. */
+    private static boolean isNewer(String a, String b) {
+        String[] x = a.trim().split("\\D+"), y = b.trim().split("\\D+");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length && !x[i].isEmpty() ? Integer.parseInt(x[i]) : 0;
+            int q = i < y.length && !y[i].isEmpty() ? Integer.parseInt(y[i]) : 0;
+            if (p != q)
+                return p > q;
+        }
+        return false;
     }
 
     @Override

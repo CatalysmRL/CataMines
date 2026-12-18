@@ -31,8 +31,11 @@ public final class NewVersionNotice {
     }
 
     public static void send(Player player) {
-        player.sendMessage(CataMines.PREFIX + "§bCataMines 3 §7is out for Paper servers like this one. Your mines are converted automatically.\n"
-                + "§7Download it from: §a" + MODRINTH + " §7or §a" + HANGAR);
+        player.sendMessage(CataMines.PREFIX + "§bCataMines §63 §7is out for Paper servers like this one.\n"
+                + "§fYour mines are converted automatically.\n"
+                + "§7Download it from:\n"
+                + "§a" + MODRINTH + "\n"
+                + "§a" + HANGAR);
     }
 
     private static boolean isPaper() {
