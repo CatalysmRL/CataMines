@@ -81,6 +81,42 @@ public final class MineSettingsMenu extends Menu {
                 : Material.OAK_SIGN, Icons.SETTINGS_COUNTDOWN, player, countdown(player, countdown),
                 source(own.countdown())), countdown != MineSettings.Countdown.NONE), type -> edit("countdown", s -> s.withCountdown(type.isRightClick() ? null
                 : MineSettings.Countdown.values()[(countdown.ordinal() + 1) % MineSettings.Countdown.values().length])));
+        // The middle of the top row: how a reset fills the mine
+        MineSettings.ResetStyle style = effective.resetStyle() == null ? MineSettings.ResetStyle.INSTANT
+                : effective.resetStyle();
+        Duration time = effective.resetTime() == null ? Duration.ofSeconds(3) : effective.resetTime();
+        set(13, Icons.glow(Icons.item(switch (style) {
+                    case INSTANT -> Material.PISTON;
+                    case RISING -> Material.MAGMA_BLOCK;
+                    case FALLING -> Material.SAND;
+                    case RANDOM -> Material.AMETHYST_CLUSTER;
+                    default -> Material.COMPASS;
+                }, Icons.SETTINGS_RESET_STYLE, player, resetStyle(player, style), Durations.format(time),
+                source(own.resetStyle() == null && own.resetTime() == null ? null : style)),
+                style != MineSettings.ResetStyle.INSTANT), type -> {
+            if (type.isRightClick()) {
+                edit("reset-style default", s -> s.withReset(null, null));
+            } else if (type.isShiftClick()) {
+                if (!allowed("settings", name))
+                    return;
+                ChatInput.ask(plugin, player, Message.GUI_PROMPT_RESET_TIME, answer -> {
+                    String typed = answer.trim();
+                    Optional<Duration> parsed = typed.equalsIgnoreCase("default") ? Optional.empty()
+                            : Durations.parse(typed);
+                    if (!typed.equalsIgnoreCase("default") && (parsed.isEmpty() || parsed.get().toSeconds() < 1
+                            || parsed.get().toSeconds() > 600))
+                        Message.GUI_INVALID_RESET_TIME.send(player, answer);
+                    else
+                        edit("reset-time " + typed, s -> s.withReset(s.resetStyle(), parsed.orElse(null)));
+                    reopenLater();
+                }, this::reopenLater);
+            } else {
+                MineSettings.ResetStyle next = MineSettings.ResetStyle.values()[(style.ordinal() + 1)
+                        % MineSettings.ResetStyle.values().length];
+                edit("reset-style " + next.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'),
+                        s -> s.withReset(next, s.resetTime()));
+            }
+        });
         set(12, toggle(Material.PAPER, Icons.SETTINGS_RESET_MESSAGE, effective.resetMessage(), own.resetMessage()),
                 type -> edit("reset-message", s -> s.withResetMessage(flip(type, effective.resetMessage()))));
 
@@ -221,6 +257,20 @@ public final class MineSettingsMenu extends Menu {
         boolean on = MineSettings.on(value);
         return Icons.glow(Icons.item(material, icon, player,
                 (on ? Message.GUI_ON : Message.GUI_OFF).component(player), source(own)), on);
+    }
+
+    /** How a reset fills the mine, as menu text. */
+    static Component resetStyle(Player viewer, MineSettings.ResetStyle style) {
+        return (switch (style) {
+            case INSTANT -> Message.GUI_RESET_INSTANT;
+            case RISING -> Message.GUI_RESET_RISING;
+            case FALLING -> Message.GUI_RESET_FALLING;
+            case FROM_NORTH -> Message.GUI_RESET_FROM_NORTH;
+            case FROM_EAST -> Message.GUI_RESET_FROM_EAST;
+            case FROM_SOUTH -> Message.GUI_RESET_FROM_SOUTH;
+            case FROM_WEST -> Message.GUI_RESET_FROM_WEST;
+            case RANDOM -> Message.GUI_RESET_RANDOM;
+        }).component(viewer);
     }
 
     /** How the countdown is shown, as menu text (also used by the mine menu). */

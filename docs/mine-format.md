@@ -388,6 +388,8 @@ or removed by other means aren't tracked).
 settings:
   reset-teleport: top                  # top | none | location
   reset-teleport-location: { world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }
+  reset-style: rising                  # instant | rising | falling | from-north | from-east | from-south | from-west | random
+  reset-time: 3s                       # how long a reset that isn't instant takes
   drops-to: ground                     # ground | inventory
   full-inventory: drop                 # drop | owned | stop (drops-to: inventory)
   warnings: true                       # chat countdown before a timer reset
@@ -404,6 +406,8 @@ settings:
 |---|---|---|
 | `reset-teleport` | `top` | Players inside a region that gets refilled: `top` puts them on top of that region, `location` sends them to `reset-teleport-location`, `none` leaves them. |
 | `reset-teleport-location` | none | Required for `reset-teleport: location`. `yaw`/`pitch` default to 0. |
+| `reset-style` | `instant` | How a reset fills the mine: `instant` (all at once), `rising` (from the bottom up, a layer at a time), `falling` (from the top down), `from-north`, `from-east`, `from-south`, `from-west` (from that side across), `random` (block by block in random order). Every piece goes through all steps in order. Only while a player is within 96 blocks of the mine; without anyone around, it fills at once. Players in the way are moved like after any reset; with `rising` and `reset-teleport: top` they're lifted with each layer. Blocks mined while it fills don't count for the blocks left. The timer starts over when filling starts; `on-reset` rules and the reset message come when it's full, so they see the new blocks. |
+| `reset-time` | `3s` | How long a `reset-style` other than `instant` takes, up to `10m`. |
 | `drops-to` | `ground` | `inventory` puts the drops of mine blocks into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drop changes. | The experience goes straight to the player too (Mending repairs with it).
 | `full-inventory` | `drop` | With `drops-to: inventory`, what doesn't fit: `drop` (on the ground), `owned` (on the ground, owned by the player), `stop` (breaks are cancelled while the inventory has no free slot). The player gets the warning in the action bar (`mine.full-inventory`). |
 | `full-inventory-text` | none | Own text for that warning instead of the language file's; `""` = none. |

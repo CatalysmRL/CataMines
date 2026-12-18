@@ -173,6 +173,11 @@ public final class MineState {
         return placed.size();
     }
 
+    /** A reset started: the timer starts over from here, while the mine still fills. */
+    public synchronized void resetStarted(long time) {
+        this.lastReset = time;
+    }
+
     /** A reset was skipped (cancelled by another plugin): the timer starts over, the blocks stay as they are. */
     public synchronized void skipReset(long time) {
         this.lastReset = time;

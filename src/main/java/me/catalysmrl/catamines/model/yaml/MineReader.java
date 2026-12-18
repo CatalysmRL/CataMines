@@ -65,7 +65,7 @@ public final class MineReader {
             "full-inventory", "full-inventory-text", "xp", "drop-multiplier",
             "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text",
             "countdown", "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied",
-            "hit-display", "hit-text", "glow-range", "glow-in-mine");
+            "hit-display", "hit-text", "glow-range", "glow-in-mine", "reset-style", "reset-time");
 
     private final List<String> problems = new ArrayList<>();
 
@@ -362,12 +362,26 @@ public final class MineReader {
             glowRange = null;
         }
         Boolean glowInMine = optionalBool(map, "glow-in-mine", path);
+        MineSettings.ResetStyle resetStyle = null;
+        if (map.containsKey("reset-style")) {
+            resetStyle = choice(map, "reset-style", path, MineSettings.ResetStyle.class, null);
+            failed |= resetStyle == null;
+        }
+        Duration resetTime = null;
+        if (map.containsKey("reset-time")) {
+            List<Duration> time = durations(map.get("reset-time"), path + ".reset-time");
+            if (time != null && time.size() == 1 && time.getFirst().toSeconds() <= 600)
+                resetTime = time.getFirst();
+            else if (time != null)
+                problem(path + ".reset-time", "must be one duration up to 10m, like 3s");
+            failed |= resetTime == null;
+        }
 
         if (failed || problemCount() > before)
             return null;
         return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
                 resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText, hitDisplay, hitText,
-                xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine);
+                xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine, resetStyle, resetTime);
     }
 
     /** A block entry's {@code glow}, with its own {@code glow-range} and {@code glow-in-mine}. */

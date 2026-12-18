@@ -19,6 +19,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Asks Hangar and Modrinth for newer CataMines versions for this server's Minecraft version, on startup and twice a
@@ -53,13 +54,24 @@ public final class UpdateChecker implements Listener {
 
     public void start() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        plugin.getServer().getScheduler().runTaskTimerAsynchronously(plugin, this::check, 20L * 5, TWELVE_HOURS);
+        plugin.getServer().getScheduler().runTaskTimer(plugin, this::check, 20L * 5, TWELVE_HOURS);
     }
 
+    /**
+     * Main thread. The answers come in on the HTTP client's own threads, not the server's scheduler, so a slow site
+     * never holds up a server stop.
+     */
     private void check() {
         if (!plugin.getConfig().getBoolean("update-check", true))
             return;
-        String found = newest(fromHangar(), fromModrinth());
+        String minecraft = plugin.getServer().getMinecraftVersion();
+        get(hangarUrl(minecraft)).thenCombine(get(modrinthUrl(minecraft)),
+                        (hangar, modrinth) -> newest(fromHangar(hangar), fromModrinth(modrinth)))
+                .thenAccept(this::found)
+                .exceptionally(e -> null); // odd answers: try again next time
+    }
+
+    private synchronized void found(@Nullable String found) {
         if (found == null || Versions.compare(found, current) <= 0)
             return;
         newer = found;
@@ -75,11 +87,19 @@ public final class UpdateChecker implements Listener {
         return b == null || Versions.compare(a, b) >= 0 ? a : b;
     }
 
-    /** The newest version on Hangar for Paper on this server's Minecraft version, of the kinds this version wants. */
-    private @Nullable String fromHangar() {
-        String query = "?limit=25&platform=PAPER&platformVersion=" + encode(plugin.getServer().getMinecraftVersion());
-        JsonObject page = get("https://hangar.papermc.io/api/v1/projects/" + HANGAR + "/versions" + query)
-                instanceof JsonObject object ? object : null;
+    private static String hangarUrl(String minecraft) {
+        return "https://hangar.papermc.io/api/v1/projects/" + HANGAR + "/versions?limit=25&platform=PAPER&platformVersion="
+                + encode(minecraft);
+    }
+
+    private static String modrinthUrl(String minecraft) {
+        return "https://api.modrinth.com/v2/project/" + MODRINTH + "/version?loaders=" + encode("[\"paper\"]")
+                + "&game_versions=" + encode("[\"" + minecraft + "\"]");
+    }
+
+    /** The newest version in Hangar's answer (Paper, this Minecraft version), of the kinds this version wants. */
+    private @Nullable String fromHangar(@Nullable JsonElement answer) {
+        JsonObject page = answer instanceof JsonObject object ? object : null;
         if (page == null || !(page.get("result") instanceof JsonArray versions))
             return null;
         String best = null;
@@ -95,11 +115,8 @@ public final class UpdateChecker implements Listener {
         return best;
     }
 
-    /** The newest version on Modrinth for Paper on this server's Minecraft version, of the kinds this version wants. */
-    private @Nullable String fromModrinth() {
-        String query = "?loaders=" + encode("[\"paper\"]")
-                + "&game_versions=" + encode("[\"" + plugin.getServer().getMinecraftVersion() + "\"]");
-        JsonElement answer = get("https://api.modrinth.com/v2/project/" + MODRINTH + "/version" + query);
+    /** The newest version in Modrinth's answer (Paper, this Minecraft version), of the kinds this version wants. */
+    private @Nullable String fromModrinth(@Nullable JsonElement answer) {
         if (!(answer instanceof JsonArray versions))
             return null;
         String best = null;
@@ -119,19 +136,20 @@ public final class UpdateChecker implements Listener {
     }
 
     /** The JSON answer, or null if the site can't be reached, doesn't list CataMines (yet) or answers oddly. */
-    private @Nullable JsonElement get(String url) {
-        try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                    .header("User-Agent", "CatalysmRL/CataMines/" + current + " (github.com/CatalysmRL/CataMines)")
-                    .timeout(Duration.ofSeconds(15))
-                    .GET().build();
-            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-            return response.statusCode() == 200 ? JsonParser.parseString(response.body()) : null;
-        } catch (Exception e) {
-            if (e instanceof InterruptedException)
-                Thread.currentThread().interrupt();
-            return null; // offline or the site is down: try again next time
-        }
+    private CompletableFuture<@Nullable JsonElement> get(String url) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                .header("User-Agent", "CatalysmRL/CataMines/" + current + " (github.com/CatalysmRL/CataMines)")
+                .timeout(Duration.ofSeconds(15))
+                .GET().build();
+        return http.sendAsync(request, HttpResponse.BodyHandlers.ofString()).handle((response, error) -> {
+            if (error != null || response.statusCode() != 200)
+                return null; // offline or the site is down: try again next time
+            try {
+                return JsonParser.parseString(response.body());
+            } catch (RuntimeException e) {
+                return null;
+            }
+        });
     }
 
 

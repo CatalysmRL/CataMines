@@ -68,6 +68,8 @@ public final class MineResetter {
     private volatile boolean stopping;
     // Plain WorldEdit resets being filled over several ticks
     private final java.util.Set<SpreadFill> spreading = new java.util.LinkedHashSet<>();
+    // Resets with a reset-style, filling a piece per tick
+    private final java.util.Set<StyledRun> styled = ConcurrentHashMap.newKeySet();
     private volatile int msPerTick = 10;
 
     public MineResetter(Plugin plugin, MineRegistry registry, File schematicsDir, boolean async,
@@ -173,10 +175,49 @@ public final class MineResetter {
      * would hold up the shutdown, and with FAWE it can't even help: FAWE needs the main thread to finish. A mine
      * left half filled is filled again by its next reset.
      */
+    /** How long {@link #shutdown()} waits for running async fills. */
+    private static final long SHUTDOWN_WAIT_MILLIS = 3000;
+    private final java.util.concurrent.atomic.AtomicInteger asyncRunning = new java.util.concurrent.atomic.AtomicInteger();
+
     public void shutdown() {
         stopping = true;
         for (SpreadFill fill : List.copyOf(spreading))
             fill.stop();
+        for (StyledRun run : List.copyOf(styled))
+            run.stop();
+        // Let fills that are running finish (bounded: a FAWE fill may wait for the main thread, which waits here)
+        long until = System.currentTimeMillis() + SHUTDOWN_WAIT_MILLIS;
+        synchronized (asyncRunning) {
+            while (asyncRunning.get() > 0) {
+                long left = until - System.currentTimeMillis();
+                if (left <= 0) {
+                    plugin.getLogger().warning("A mine was still filling when the server stopped; its next reset fills it again");
+                    break;
+                }
+                try {
+                    asyncRunning.wait(left);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
+    }
+
+    /** Async work counted in {@link #asyncRunning}, so {@link #shutdown()} can wait for it. Skipped once stopping. */
+    private Runnable counted(Runnable work) {
+        return () -> {
+            asyncRunning.incrementAndGet();
+            try {
+                if (!stopping)
+                    work.run();
+            } finally {
+                synchronized (asyncRunning) {
+                    if (asyncRunning.decrementAndGet() == 0)
+                        asyncRunning.notifyAll();
+                }
+            }
+        };
     }
 
     /** How many milliseconds per tick plain WorldEdit resets may use ({@code reset-ms-per-tick} in config.yml). */
@@ -236,6 +277,18 @@ public final class MineResetter {
         List<CompiledMine.CompiledStep> steps = new ArrayList<>();
         for (ResetPlan.StepRef ref : plan.steps())
             compiledMine.step(ref).ifPresent(steps::add);
+        begin(mine, plan, startedAt);
+
+        // A reset-style fills a piece per tick, while someone is there to see it
+        MineSettings settings = compiledMine.definition().settings();
+        if (settings.resetStyle() != null && settings.resetStyle() != MineSettings.ResetStyle.INSTANT
+                && watched(compiledMine)) {
+            java.time.Duration time = settings.resetTime() == null ? java.time.Duration.ofSeconds(3)
+                    : settings.resetTime();
+            new StyledRun(mine, cause, compiledMine, plan, steps, startedAt, future, new StyledFill(steps,
+                    settings.resetStyle(), (int) (time.toMillis() / 50), random.nextLong())).start();
+            return future;
+        }
 
         Runnable fill = () -> {
             try {
@@ -264,17 +317,30 @@ public final class MineResetter {
         };
 
         if (async) {
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, fill);
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, counted(fill));
         } else {
             new SpreadFill(mine, cause, compiledMine, plan, steps, startedAt, future).start();
         }
         return future;
     }
 
+    /**
+     * The reset starts: the timer starts over from here (so countdowns don't wait for the filling) and the next reset
+     * is rolled. Main thread.
+     */
+    private void begin(Mine mine, ResetPlan plan, long startedAt) {
+        mine.state().resetStarted(startedAt);
+        nextPlan(mine); // roll the next reset now, so warnings and placeholders can tell what comes
+        registry.saveState(mine);
+    }
+
+    /**
+     * The mine is filled: blocks left, the reset message and {@code on-reset} rules (they see the new blocks), glow.
+     * Main thread.
+     */
     private void finish(Mine mine, ResetCause cause, CompiledMine compiledMine, ResetPlan plan, List<CompiledMine.CompiledStep> steps,
             long startedAt, long blocks, CompletableFuture<Result> future, boolean moveTrapped) {
         mine.state().recordReset(plan, startedAt, blocks);
-        nextPlan(mine); // roll the next reset now, so warnings and placeholders can tell what comes
         registry.saveState(mine);
         mine.finishReset();
         try {
@@ -322,7 +388,7 @@ public final class MineResetter {
         /** Chunks asked for, and those loaded and held by a ticket. */
         private final java.util.Set<ChunkRef> requested = new java.util.HashSet<>();
         private final java.util.Set<ChunkRef> ready = new java.util.HashSet<>();
-        private org.bukkit.scheduler.BukkitTask task;
+        private volatile org.bukkit.scheduler.BukkitTask task;
         private boolean done;
 
         SpreadFill(Mine mine, ResetCause cause, CompiledMine compiledMine, ResetPlan plan,
@@ -417,6 +483,137 @@ public final class MineResetter {
     }
 
     private record ChunkRef(org.bukkit.World world, int x, int z) {
+    }
+
+    /** How close someone must be for a reset-style to be used; without anyone around the mine fills at once. */
+    private static final double WATCH_DISTANCE = 96;
+
+    private static boolean watched(CompiledMine compiled) {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (compiled.isNear(player.getLocation(), WATCH_DISTANCE))
+                return true;
+        }
+        return false;
+    }
+
+    /**
+     * Runs a {@link StyledFill}: a window per tick, on the main thread or (FAWE) async. If filling a window takes
+     * longer than a tick, the next one waits, so the reset only gets slower, never overlaps. Players are moved out
+     * of each window on the main thread right after it's filled.
+     */
+    private final class StyledRun implements Runnable {
+
+        private final Mine mine;
+        private final ResetCause cause;
+        private final CompiledMine compiledMine;
+        private final ResetPlan plan;
+        private final List<CompiledMine.CompiledStep> steps;
+        private final long startedAt;
+        private final CompletableFuture<Result> future;
+        private final StyledFill fill;
+        private final java.util.concurrent.atomic.AtomicBoolean busy = new java.util.concurrent.atomic.AtomicBoolean();
+        private int tick;
+        private volatile boolean done;
+        private org.bukkit.scheduler.BukkitTask task;
+
+        StyledRun(Mine mine, ResetCause cause, CompiledMine compiledMine, ResetPlan plan,
+                List<CompiledMine.CompiledStep> steps, long startedAt, CompletableFuture<Result> future,
+                StyledFill fill) {
+            this.mine = mine;
+            this.cause = cause;
+            this.compiledMine = compiledMine;
+            this.plan = plan;
+            this.steps = steps;
+            this.startedAt = startedAt;
+            this.future = future;
+            this.fill = fill;
+        }
+
+        void start() {
+            styled.add(this);
+            task = async ? Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, counted(this), 0, fill.period())
+                    : Bukkit.getScheduler().runTaskTimer(plugin, this, 0, fill.period());
+            if (done) // finished before the task was stored, so stop() couldn't cancel it
+                task.cancel();
+        }
+
+        @Override
+        public void run() {
+            if (done || !busy.compareAndSet(false, true))
+                return; // finished, or the last window is still being filled
+            try {
+                if (stopping) {
+                    stop(); // a mine left half filled is filled again by its next reset
+                    return;
+                }
+                StyledFill.Window window = fill.window(tick);
+                if (window != null) {
+                    fill.fill(window);
+                    onMain(() -> moveOutOf(window));
+                }
+                if (++tick >= fill.ticks()) {
+                    long blocks = countBlocks(steps);
+                    stop();
+                    onMain(() -> finish(mine, cause, compiledMine, plan, steps, startedAt, blocks, future, true));
+                }
+            } catch (Throwable t) {
+                stop();
+                onMain(() -> {
+                    mine.finishReset();
+                    plugin.getLogger().log(Level.SEVERE, "Failed to reset mine " + mine.name(), t);
+                    future.completeExceptionally(t);
+                });
+            } finally {
+                busy.set(false);
+            }
+        }
+
+        void stop() {
+            done = true;
+            styled.remove(this);
+            if (task != null)
+                task.cancel();
+        }
+
+        private void onMain(Runnable action) {
+            if (stopping)
+                return;
+            if (Bukkit.isPrimaryThread())
+                action.run();
+            else
+                Bukkit.getScheduler().runTask(plugin, action);
+        }
+
+        /**
+         * Players whose feet or head are in blocks this window placed: lifted onto the new layer when rising (with
+         * {@code reset-teleport: top}), else moved like after any reset.
+         */
+        private void moveOutOf(StyledFill.Window window) {
+            MineSettings.ResetTeleport mode = compiledMine.definition().settings().resetTeleport();
+            if (mode == MineSettings.ResetTeleport.NONE)
+                return;
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                Location location = player.getLocation();
+                BlockVector3 feet = BlockVector3.at(location.getBlockX(), location.getBlockY(), location.getBlockZ());
+                BlockVector3 head = feet.add(0, 1, 0);
+                for (CompiledMine.CompiledStep step : steps) {
+                    if (!step.places() || !step.region().world().getName().equals(location.getWorld().getName()))
+                        continue;
+                    boolean inside = window.contains(feet) && covers(step, feet)
+                            || window.contains(head) && covers(step, head);
+                    if (!inside)
+                        continue;
+                    if (fill.style() == MineSettings.ResetStyle.RISING && mode == MineSettings.ResetTeleport.TOP) {
+                        Location lifted = location.clone();
+                        lifted.setY(window.max() + 1);
+                        player.teleport(lifted);
+                    } else {
+                        player.teleport(teleportTarget(compiledMine, step, location));
+                    }
+                    break;
+                }
+            }
+        }
     }
 
     /** One piece of a spread reset: a step applied to one 16x16x16 section, or a whole schematic paste. */
@@ -516,7 +713,7 @@ public final class MineResetter {
         return ((long) x & 0x3FFFFF) << 42 | ((long) z & 0x3FFFFF) << 20 | ((long) y & 0xFFFFF);
     }
 
-    private static void paste(EditSession session, CompiledMine.CompiledRegion region) throws WorldEditException {
+    static void paste(EditSession session, CompiledMine.CompiledRegion region) throws WorldEditException {
         ClipboardHolder holder = new ClipboardHolder(region.schematic());
         holder.setTransform(region.transform());
         Operation paste = holder.createPaste(session).to(region.origin()).ignoreAirBlocks(false).build();
@@ -524,7 +721,7 @@ public final class MineResetter {
     }
 
     /** A schematic used as a shape: fill only where it has blocks. */
-    private static void fillShape(EditSession session, CompiledMine.CompiledStep step, Iterable<BlockVector3> positions)
+    static void fillShape(EditSession session, CompiledMine.CompiledStep step, Iterable<BlockVector3> positions)
             throws WorldEditException {
         for (BlockVector3 position : positions) {
             if (step.refill() == Step.Refill.AIR && !session.getBlock(position).getBlockType().getMaterial().isAir())

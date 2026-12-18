@@ -329,6 +329,14 @@ public final class Message {
     public static final Message GUI_COUNTDOWN_ACTIONBAR = of("gui.value.countdown-actionbar");
     public static final Message GUI_COUNTDOWN_BOSSBAR = of("gui.value.countdown-bossbar");
     public static final Message GUI_COUNTDOWN_NONE = of("gui.value.countdown-none");
+    public static final Message GUI_RESET_INSTANT = of("gui.value.reset-instant");
+    public static final Message GUI_RESET_RISING = of("gui.value.reset-rising");
+    public static final Message GUI_RESET_FALLING = of("gui.value.reset-falling");
+    public static final Message GUI_RESET_FROM_NORTH = of("gui.value.reset-from-north");
+    public static final Message GUI_RESET_FROM_EAST = of("gui.value.reset-from-east");
+    public static final Message GUI_RESET_FROM_SOUTH = of("gui.value.reset-from-south");
+    public static final Message GUI_RESET_FROM_WEST = of("gui.value.reset-from-west");
+    public static final Message GUI_RESET_RANDOM = of("gui.value.reset-random");
     public static final Message GUI_INPUT_HINT = of("gui.input.hint", "cancel");
     public static final Message GUI_INPUT_CANCELLED = of("gui.input.cancelled");
     public static final Message GUI_INPUT_TIMEOUT = of("gui.input.timeout");
@@ -448,6 +456,8 @@ public final class Message {
     public static final Message GUI_PROMPT_DROP_ITEM = of("gui.input.drop-item");
     public static final Message GUI_INVALID_ITEM = of("gui.input.invalid-item", "item");
     public static final Message GUI_PROMPT_GLOW_RANGE = of("gui.input.glow-range");
+    public static final Message GUI_PROMPT_RESET_TIME = of("gui.input.reset-time");
+    public static final Message GUI_INVALID_RESET_TIME = of("gui.input.invalid-reset-time", "input");
     public static final Message GUI_PROMPT_DROP_COLOR = of("gui.input.drop-color");
     public static final Message GUI_INVALID_COLOR = of("gui.input.invalid-color", "value");
     public static final Message GUI_PROMPT_OWNER = of("gui.input.owner");

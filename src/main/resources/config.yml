@@ -24,6 +24,8 @@ worldguard:
 mine-defaults:
   settings:
     reset-teleport: top            # top, location or none
+    reset-style: instant           # instant, rising, falling, from-north/east/south/west or random
+    reset-time: 3s                 # how long filling takes when it isn't instant
     drops-to: ground               # ground or inventory
     full-inventory: drop           # with drops-to: inventory: drop, owned (only they can pick it up) or stop
     xp: vanilla                    # experience from mine blocks: vanilla, 5, a range like 2-6, or 0 for none
