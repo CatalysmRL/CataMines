@@ -50,7 +50,7 @@ public final class Icons {
     public static final Icon MINE_RESET = of("gui.mine.reset");
     public static final Icon MINE_TELEPORT = of("gui.mine.teleport");
     public static final Icon MINE_DELETE = of("gui.mine.delete", "mine");
-    public static final Icon MINE_RUNNING = of("gui.mine.running", "left", "total", "percent", "next", "last");
+    public static final Icon MINE_RUNNING = of("gui.mine.running", "left", "total", "percent", "next");
     public static final Icon MINE_SUSPENDED = of("gui.mine.suspended", "problems", "mine");
 
     // ---- Composition ----

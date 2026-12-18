@@ -25,7 +25,9 @@ the [settings](../settings.md).
 | `<mine.players-near>` | Players within 10 blocks of the mine (inside counts too). `<mine.players-near-20>` for another distance |
 | `<mine.next-reset>` | Time until the timer reset: `4:10`; `-short` (`4m10s`) and `-long` (`4 minutes 10 seconds`) too; `-` without a timer |
 | `<mine.next-reset-seconds>` | The same in seconds |
-| `<variant.name>` | The current variant |
+| `<variant.name>` | The current variant (in `on-warning`: the one the coming reset fills) |
+| `<mine.variant>` | The variant of the last reset |
+| `<mine.next-variant>` | The variant the next reset will fill. It's picked right after a reset, so it can be announced |
 
 ## The block
 

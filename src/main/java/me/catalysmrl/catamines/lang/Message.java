@@ -36,13 +36,30 @@ public final class Message {
     public static final Message COMMAND_ERROR = of("error.command-failed", "target");
 
     // ---- Generic commands ----
-    public static final Message HELP_HEADER = of("command.help.header", "version");
-    public static final Message HELP_ENTRY = of("command.help.entry", "usage", "description");
-    public static final Message HELP_BANNER = of("command.help.banner", "version");
+    public static final Message HELP_HEADER = of("command.help.header");
+    public static final Message HELP_VERSION_HOVER = of("command.help.version-hover", "version");
+    public static final Message HELP_ENTRY = of("command.help.entry", "command", "description");
+    public static final Message HELP_ENTRY_HOVER = of("command.help.entry-hover");
+    public static final Message HELP_FOOTER = of("command.help.footer", "previous", "title", "page", "pages", "next");
+    public static final Message HELP_PREVIOUS = of("command.help.previous");
+    public static final Message PAGES_FOOTER = of("command.pages.footer", "previous", "page", "pages", "next");
+    public static final Message HELP_NEXT = of("command.help.next");
+    public static final Message HELP_PAGE_HOVER = of("command.help.page-hover", "page");
+    public static final Message HELP_PAGE_BASICS = of("command.help.pages.basics");
+    public static final Message HELP_PAGE_BUILDING = of("command.help.pages.building");
+    public static final Message HELP_PAGE_RESETS = of("command.help.pages.resets");
+    public static final Message HELP_PAGE_SERVER = of("command.help.pages.server");
+    public static final Message HELP_NO_ACCESS = of("command.help.no-access", "version");
+    public static final Message HELP_UNKNOWN_COMMAND = of("command.help.unknown-command", "command");
+    public static final Message HELP_COMMAND_HEADER = of("command.help.command-header", "command");
+    public static final Message HELP_COMMAND_DESCRIPTION = of("command.help.command-description", "description");
+    public static final Message HELP_LEGEND = of("command.help.legend");
     public static final Message HELP_DESCRIPTION = of("command.help.description");
     public static final Message HELP_USAGE = of("command.help.usage");
 
-    public static final Message LIST_HEADER = of("command.list.header");
+    public static final Message LIST_HEADER = of("command.list.header", "count");
+    public static final Message LIST_ENTRY_HOVER = of("command.list.entry-hover", "mine");
+    public static final Message LIST_BROKEN_HOVER = of("command.list.broken-hover", "mine");
     public static final Message LIST_ENTRY = of("command.list.entry", "mine", "display-name", "percent");
     public static final Message LIST_ENTRY_SUSPENDED = of("command.list.entry-suspended", "mine", "display-name",
             "problems");
@@ -57,8 +74,8 @@ public final class Message {
     public static final Message STATS_DESCRIPTION = of("command.stats.description");
     public static final Message STATS_USAGE = of("command.stats.usage");
 
-    public static final Message TOP_HEADER = of("command.top.header", "blocks");
-    public static final Message TOP_HEADER_MINE = of("command.top.header-mine", "mine", "blocks");
+    public static final Message TOP_HEADER = of("command.top.header");
+    public static final Message TOP_HEADER_MINE = of("command.top.header-mine", "mine");
     public static final Message TOP_ENTRY = of("command.top.entry", "place", "player", "blocks");
     public static final Message TOP_EMPTY = of("command.top.empty");
     public static final Message TOP_DESCRIPTION = of("command.top.description");
@@ -87,7 +104,7 @@ public final class Message {
     public static final Message RELOAD_DESCRIPTION = of("command.reload.description");
     public static final Message RELOAD_USAGE = of("command.reload.usage");
 
-    public static final Message ITEM_LIST_HEADER = of("command.item.list-header");
+    public static final Message ITEM_LIST_HEADER = of("command.item.list-header", "count");
     public static final Message ITEM_LIST_ENTRY = of("command.item.list-entry", "name", "item");
     public static final Message ITEM_LIST_EMPTY = of("command.item.list-empty");
     public static final Message ITEM_SAVED = of("command.item.saved", "name");
@@ -147,13 +164,13 @@ public final class Message {
 
     public static final Message INFO_HEADER = of("command.info.header", "mine", "display-name");
     public static final Message INFO_REGION = of("command.info.region", "region", "shape", "world");
+    public static final Message INFO_REGION_HOVER = of("command.info.region-hover", "region");
     public static final Message INFO_VARIANT = of("command.info.variant", "variant", "weight", "steps");
     public static final Message INFO_STEP = of("command.info.step", "region", "content");
     public static final Message INFO_RESET = of("command.info.reset", "conditions");
-    public static final Message INFO_STATE = of("command.info.state", "left", "total", "percent", "last", "next");
+    public static final Message INFO_STATE = of("command.info.state", "left", "total", "percent", "next");
+    public static final Message INFO_NEXT_VARIANT = of("command.info.next-variant", "variant");
     public static final Message INFO_PROBLEM = of("command.info.problem", "problem");
-    public static final Message INFO_TIME_NEVER = of("command.info.time.never");
-    public static final Message INFO_TIME_AGO = of("command.info.time.ago", "time");
     public static final Message INFO_TIME_IN = of("command.info.time.in", "time");
     public static final Message INFO_TIME_RESETTING = of("command.info.time.resetting");
     public static final Message INFO_TIME_NONE = of("command.info.time.none");
@@ -484,6 +501,8 @@ public final class Message {
 
     private final String key;
     private final List<String> placeholders;
+    /** For a command's description: its short version for the help list. */
+    private @Nullable Message summary;
 
     private Message(String key, String... placeholders) {
         this.key = key;
@@ -493,12 +512,19 @@ public final class Message {
     private static Message of(String key, String... placeholders) {
         Message message = new Message(key, placeholders);
         ALL.add(message);
+        if (key.startsWith("command.") && key.endsWith(".description") && key.chars().filter(c -> c == '.').count() == 2)
+            message.summary = of(key.substring(0, key.length() - "description".length()) + "summary");
         return message;
     }
 
     /** Every message, for checks. */
     public static List<Message> all() {
         return Collections.unmodifiableList(ALL);
+    }
+
+    /** The short version of a command's description, or the description itself. */
+    public Message summary() {
+        return summary != null ? summary : this;
     }
 
     public String key() {

@@ -21,6 +21,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Locale;
 import java.util.logging.Level;
 
@@ -35,17 +36,18 @@ public class ItemCommand extends SubCommand {
 
     @Override
     protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
-        node.executes(this::list)
-                .then(Commands.literal("list").executes(this::list))
+        node.then(Commands.literal("list").executes(ctx -> list(ctx, 1))
+                        .then(argument("page", IntegerArgumentType.integer(1))
+                                .executes(ctx -> list(ctx, IntegerArgumentType.getInteger(ctx, "page")))))
                 .then(Commands.literal("save").then(argument("name", StringArgumentType.word())
                         .suggests((ctx, builder) -> suggestNames(builder))
                         .executes(this::save)))
                 .then(Commands.literal("give").then(name()
-                        .executes(ctx -> give(ctx, player(ctx), 1))
-                        .then(argument("player", ArgumentTypes.player())
-                                .executes(ctx -> give(ctx, target(ctx), 1))
+                        .executes(ctx -> give(ctx, List.of(player(ctx)), 1))
+                        .then(argument("players", ArgumentTypes.players())
+                                .executes(ctx -> give(ctx, targets(ctx), 1))
                                 .then(argument("amount", IntegerArgumentType.integer(1, 6400))
-                                        .executes(ctx -> give(ctx, target(ctx),
+                                        .executes(ctx -> give(ctx, targets(ctx),
                                                 IntegerArgumentType.getInteger(ctx, "amount")))))))
                 .then(Commands.literal("delete").then(name().executes(this::delete)));
     }
@@ -61,17 +63,29 @@ public class ItemCommand extends SubCommand {
         return builder.buildFuture();
     }
 
-    private int list(CommandContext<CommandSourceStack> ctx) {
+    private static final int PER_PAGE = 10;
+
+    private int list(CommandContext<CommandSourceStack> ctx, int page) {
         CommandSender sender = sender(ctx);
         if (library().names().isEmpty()) {
             Message.ITEM_LIST_EMPTY.send(sender);
             return Command.SINGLE_SUCCESS;
         }
-        Message.ITEM_LIST_HEADER.send(sender);
+        List<net.kyori.adventure.text.Component> entries = new java.util.ArrayList<>();
         for (String name : library().names()) {
             String item = library().get(name).display();
-            Message.ITEM_LIST_ENTRY.send(sender, name, item.length() > 60 ? item.substring(0, 57) + "..." : item);
+            net.kyori.adventure.text.Component entry = Message.ITEM_LIST_ENTRY.component(sender, name,
+                    item.length() > 40 ? item.substring(0, 37) + "..." : item)
+                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/cm item give " + name + " "));
+            try {
+                // Hover: the item itself
+                entry = entry.hoverEvent(library().create(ItemLibrary.PREFIX + name).asHoverEvent());
+            } catch (IllegalArgumentException ignored) {
+            }
+            entries.add(entry);
         }
+        me.catalysmrl.catamines.command.ChatLayout.paged(sender, Message.ITEM_LIST_HEADER.component(sender,
+                entries.size()), entries, page, PER_PAGE, "/cm item list");
         library().problems().forEach(problem -> Message.RELOAD_PROBLEM.send(sender, problem));
         return Command.SINGLE_SUCCESS;
     }
@@ -96,7 +110,7 @@ public class ItemCommand extends SubCommand {
         return Command.SINGLE_SUCCESS;
     }
 
-    private int give(CommandContext<CommandSourceStack> ctx, Player target, int amount) throws CommandSyntaxException {
+    private int give(CommandContext<CommandSourceStack> ctx, List<Player> targets, int amount) throws CommandSyntaxException {
         String name = StringArgumentType.getString(ctx, "name");
         ItemStack item;
         try {
@@ -104,15 +118,20 @@ public class ItemCommand extends SubCommand {
         } catch (IllegalArgumentException e) {
             throw fail(sender(ctx), Message.ITEM_NOT_FOUND, name);
         }
-        int left = amount;
-        while (left > 0) {
-            ItemStack stack = item.clone();
-            stack.setAmount(Math.min(left, Math.max(1, item.getMaxStackSize())));
-            left -= stack.getAmount();
-            target.getInventory().addItem(stack).values()
-                    .forEach(leftover -> ItemDrops.drop(target.getLocation().add(0, 0.5, 0), leftover));
+        if (targets.isEmpty())
+            return 0;
+        for (Player target : targets) {
+            int left = amount;
+            while (left > 0) {
+                ItemStack stack = item.clone();
+                stack.setAmount(Math.min(left, Math.max(1, item.getMaxStackSize())));
+                left -= stack.getAmount();
+                target.getInventory().addItem(stack).values()
+                        .forEach(leftover -> ItemDrops.drop(target.getLocation().add(0, 0.5, 0), leftover));
+            }
         }
-        Message.ITEM_GIVEN.send(sender(ctx), amount, name, target.getName());
+        Message.ITEM_GIVEN.send(sender(ctx), amount, name, targets.size() <= 5
+                ? String.join(", ", targets.stream().map(Player::getName).toList()) : targets.size() + " players");
         return Command.SINGLE_SUCCESS;
     }
 
@@ -140,7 +159,7 @@ public class ItemCommand extends SubCommand {
         return plugin.getItemLibrary();
     }
 
-    private static Player target(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        return ctx.getArgument("player", PlayerSelectorArgumentResolver.class).resolve(ctx.getSource()).getFirst();
+    private static List<Player> targets(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        return ctx.getArgument("players", PlayerSelectorArgumentResolver.class).resolve(ctx.getSource());
     }
 }

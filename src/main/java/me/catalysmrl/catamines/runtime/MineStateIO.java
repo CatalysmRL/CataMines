@@ -29,10 +29,9 @@ final class MineStateIO {
             map.put("last-reset", state.lastReset());
             map.put("total-blocks", state.totalBlocks());
             map.put("remaining-blocks", state.remainingBlocks());
-            List<String> plan = new ArrayList<>();
-            for (ResetPlan.StepRef ref : state.lastPlan().steps())
-                plan.add(ref.variant() + "#" + ref.index());
-            map.put("last-plan", plan);
+            map.put("last-plan", refs(state.lastPlan()));
+            if (state.peekNextPlan() != null)
+                map.put("next-plan", refs(state.peekNextPlan()));
             if (!state.cycles().isEmpty())
                 map.put("cycles", new LinkedHashMap<>(state.cycles()));
             if (!state.placedBlocks().isEmpty()) {
@@ -60,19 +59,7 @@ final class MineStateIO {
         if (!(root instanceof Map<?, ?> map))
             return;
 
-        List<ResetPlan.StepRef> steps = new ArrayList<>();
-        if (map.get("last-plan") instanceof List<?> list) {
-            for (Object entry : list) {
-                String s = String.valueOf(entry);
-                int hash = s.lastIndexOf('#');
-                if (hash <= 0)
-                    continue;
-                try {
-                    steps.add(new ResetPlan.StepRef(s.substring(0, hash), Integer.parseInt(s.substring(hash + 1))));
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
+        List<ResetPlan.StepRef> steps = plan(map.get("last-plan"));
         Map<String, Integer> cycles = new HashMap<>();
         if (map.get("cycles") instanceof Map<?, ?> c) {
             c.forEach((key, value) -> {
@@ -100,6 +87,33 @@ final class MineStateIO {
         state.load(cycles, new ResetPlan(steps), number(map.get("last-reset")), number(map.get("total-blocks")),
                 number(map.get("remaining-blocks")), placed);
         state.setCreated(number(map.get("created")));
+        if (map.get("next-plan") instanceof List<?>)
+            state.setNextPlan(new ResetPlan(plan(map.get("next-plan"))));
+    }
+
+    private static List<String> refs(ResetPlan plan) {
+        List<String> refs = new ArrayList<>();
+        for (ResetPlan.StepRef ref : plan.steps())
+            refs.add(ref.variant() + "#" + ref.index());
+        return refs;
+    }
+
+    /** Steps written as {@code variant#index}. */
+    private static List<ResetPlan.StepRef> plan(Object value) {
+        List<ResetPlan.StepRef> steps = new ArrayList<>();
+        if (!(value instanceof List<?> list))
+            return steps;
+        for (Object entry : list) {
+            String s = String.valueOf(entry);
+            int hash = s.lastIndexOf('#');
+            if (hash <= 0)
+                continue;
+            try {
+                steps.add(new ResetPlan.StepRef(s.substring(0, hash), Integer.parseInt(s.substring(hash + 1))));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return steps;
     }
 
     private static long number(Object value) {

@@ -90,7 +90,8 @@ These check where the target is: a player's feet, or a [place](targeters.md#plac
 | Condition | Arguments |
 |---|---|
 | `blocksleft` (`remaining`) | `min`, `max`: blocks left in the mine, a number (`100`) or a percent (`50%`) |
-| `variant` | `v` (`variant`): the broken block's variant, else any variant of the last reset. Several in quotes |
+| `variant` | `v` (`variant`): the broken block's variant; in `on-warning` the one the coming reset fills; else any variant of the last reset. Several in quotes |
+| `nextvariant` | `v` (`variant`): the variant the next reset will fill. It's picked right after a reset, so it's known the whole time. Several in quotes |
 | `inregion` | `r` (`region`): the broken or placed block is in these regions of the mine (else the target) |
 | `blocktype` (`block`) | `b` (`block`): the broken block is one of these: `diamond_ore`, or a block tag like `#minecraft:diamond_ores` |
 | `resetcause` (`cause`) | `c` (`cause`): `timer`, `remaining`, `command`, `plugin` or `rule`, several in quotes. Only in `on-reset` |

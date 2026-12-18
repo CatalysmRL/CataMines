@@ -29,7 +29,7 @@ A trigger is when rules run. Write it as a key with a list of rules, on the mine
 | `on-leave` | A player walks or teleports out of the mine (also when a reset moves them out). | the player | mine, variant |
 | `on-remaining` | The blocks left drop to an amount in `at:`: percents or numbers of blocks, like `[50%, 100, 0]` (`0` is the last block). | the player whose break did it | mine, variant |
 | `on-timer` | Every `every:` (like `30s`), whether players are around or not. | nobody | mine, variant |
-| `on-warning` | Before a timer reset, at the times in `at:`. | nobody | mine |
+| `on-warning` | Before a timer reset, at the times in `at:`. On a variant: only when that variant is the next one. | nobody | mine, variant |
 | `on-reset` | After the mine has been reset. | nobody | everywhere |
 | `on-drop` | A [custom drop](../drops.md) drops. | the player | drops |
 

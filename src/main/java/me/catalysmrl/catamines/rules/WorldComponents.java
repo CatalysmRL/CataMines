@@ -223,18 +223,20 @@ public final class WorldComponents {
                     }
                     return;
                 }
+                String variant = args.text(ctx, target, "variant", "v");
+                String forced = variant == null || variant.isBlank() ? null : variant.trim();
                 if (!RESETTING.add(mine.name()))
                     return;
                 // Next tick: never while a break or the trigger is still being handled
                 Bukkit.getScheduler().runTask(CataMines.getInstance(), () -> {
                     RESETTING.remove(mine.name());
-                    CataMines.getInstance().getResetter().reset(mine, ResetCause.RULE).exceptionally(e -> null);
+                    CataMines.getInstance().getResetter().reset(mine, ResetCause.RULE, forced).exceptionally(e -> null);
                 });
             }
 
             @Override
             public void validate(Args args) {
-                args.allowOnly(Set.of("mine", "m"));
+                args.allowOnly(Set.of("mine", "m", "variant", "v"));
                 String mine = args.raw("mine", "m");
                 if (mine != null && !PlayerComponents.placeholder(mine) && !mine.trim().matches("[A-Za-z0-9_-]+"))
                     throw new IllegalArgumentException("'" + mine + "' isn't a mine name");
@@ -613,6 +615,22 @@ public final class WorldComponents {
                 args.require("v", "variant");
             }
         }, "variant");
+
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
+                // The variant the next reset will fill (rolled ahead)
+                List<String> next = CataMines.getInstance().getResetter().nextPlan(ctx.mine()).variants();
+                return PlayerComponents.anyOf(args.text(ctx, target, "v", "variant"),
+                        name -> next.stream().anyMatch(name::equalsIgnoreCase));
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("v", "variant"));
+                args.require("v", "variant");
+            }
+        }, "nextvariant");
 
         registry.registerCondition(new RuleComponents.Condition() {
             @Override

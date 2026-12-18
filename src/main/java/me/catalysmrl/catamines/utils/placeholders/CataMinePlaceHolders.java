@@ -94,6 +94,8 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
             case "remainingpercent", "remainingblockspercentage", "remainingblocksper" ->
                     String.valueOf(Math.round(mine.state().remainingPercent()));
             case "players" -> String.valueOf(players(mine));
+            case "variant" -> String.join(", ", mine.currentPlan().variants());
+            case "nextvariant" -> nextVariant(mine);
             case "nextreset", "countdown", "time" -> nextReset(mine, "clock", viewer);
             case "nextresetshort" -> nextReset(mine, "short", viewer);
             case "nextresetlong", "timestring" -> nextReset(mine, "long", viewer);
@@ -158,6 +160,13 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
             return "-";
         return style.equals("seconds") ? String.valueOf(seconds.getAsLong())
                 : Lang.get().time(seconds.getAsLong(), style, viewer);
+    }
+
+    /** The variant the next reset fills. Rolled on the main thread only, PlaceholderAPI may ask from others. */
+    private String nextVariant(Mine mine) {
+        me.catalysmrl.catamines.engine.ResetPlan next = org.bukkit.Bukkit.isPrimaryThread()
+                ? CataMines.getInstance().getResetter().nextPlan(mine) : mine.state().peekNextPlan();
+        return next == null ? "" : String.join(", ", next.variants());
     }
 
     private long players(Mine mine) {

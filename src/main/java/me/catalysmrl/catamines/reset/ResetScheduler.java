@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.reset;
 
 import me.catalysmrl.catamines.api.ResetCause;
+import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.runtime.Mine;
@@ -138,9 +139,12 @@ public final class ResetScheduler {
         CompiledMine compiled = compiled(mine);
         if (compiled != null) {
             // Every warning time in [left, previous), so a lag spike that skips seconds doesn't skip warnings
-            SortedSet<Long> ruleTimes = compiled.rules().warningSeconds();
-            for (long seconds : ruleTimes.subSet(left.getAsLong(), previous).reversed())
-                RuleDispatcher.fireWarning(mine, compiled, seconds);
+            if (compiled.rules().hasWarnings()) {
+                ResetPlan next = resetter.nextPlan(mine);
+                SortedSet<Long> ruleTimes = compiled.rules().warningSeconds(next);
+                for (long seconds : ruleTimes.subSet(left.getAsLong(), previous).reversed())
+                    RuleDispatcher.fireWarning(mine, compiled, next, seconds);
+            }
             MineSettings settings = compiled.definition().settings();
             if (MineSettings.on(settings.warnings()) && settings.warningTimes() != null) {
                 SortedSet<Long> times = new TreeSet<>();

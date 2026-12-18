@@ -11,7 +11,7 @@
 #         Words per number ("1"), range ("2-4") or for all others (other). <n> is the number.
 # custom: your own texts, used in mine files as <lang:custom.your-key>.
 
-prefix: "<gold>[<aqua>Cata<green>Mines<gold>]<reset>"
+prefix: "<gradient:#55ffff:#55ff55>CataMines</gradient> <dark_gray>»<reset>"
 
 mine:
   warning: "<prefix> <aqua><mine> <gray>resets in <green><time><gray>!"
@@ -67,23 +67,41 @@ error:
 
 command:
   help:
-    header: "<dark_gray><strikethrough>----------------</strikethrough> <gold>CataMines <gray>v<version> <dark_gray><strikethrough>----------------"
-    entry: "<gray><bold>-</bold> <gold><hover:show_text:'<gray><description>'><usage></hover>"
-    banner:
-      - ""
-      - "  <gradient:red:gold:aqua><bold>CataMines</gradient>"
-      - "  <gray>Running version <green><version>"
-      - ""
-    description: "Shows this help message."
-    usage: "/cm help"
+    header: "<bold><gradient:#55ffff:#55ff55>CataMines</gradient></bold>"
+    version-hover: "<gray>Version <green><version>"
+    entry: "<aqua>/cm <white><command> <dark_gray>▸ <gray><italic><description>"
+    entry-hover: "<dark_gray>Click to type it"
+    footer: "<previous> <gray><title> <dark_gray>(<page>/<pages>) <next>"
+    previous: "«"
+    next: "»"
+    page-hover: "<gray>Page <page>"
+    pages:
+      basics: "Basics"
+      building: "Building mines"
+      resets: "Resets and extras"
+      server: "Items, variables and more"
+    no-access: "<gray>Running version <green><version><gray>."
+    unknown-command: "<prefix> <gold><command> <red>isn't a command. See <aqua>/cm help<red>."
+    command-header: "<aqua><command>"
+    command-description: "<gray><italic><description>"
+    legend: "<green>\\<required> <gray>[optional] <dark_gray>· Click a line to type it"
+    description: "Lists the commands, or shows how to use one."
+    summary: "Lists the commands"
+    usage: "/cm help [page|command]"
+
+  pages:
+    footer: "<previous> <gray>Page <page> of <pages> <next>"
 
   list:
-    header: "<dark_gray><strikethrough>----------------</strikethrough> <gold>Mines <dark_gray><strikethrough>----------------"
-    entry: "<gray>- <aqua><mine> <gray>(<display-name><gray>) <dark_gray>| <gray><percent>% left"
-    entry-suspended: "<gray>- <red>✖ <mine> <gray>(<display-name><gray>) <dark_gray>| <red>suspended, <problems> <problems:problem:problems> <gray>- /cm info <mine>"
-    entry-broken: "<gray>- <red>✖ <mine> <dark_gray>| <red>file has errors, not loaded <gray>- /cm reload <mine>"
-    description: "Lists all mines."
-    usage: "/cm list"
+    header: "<bold><gradient:#55ffff:#55ff55>Mines</gradient></bold> <dark_gray>(<gray><count><dark_gray>)"
+    entry: "<aqua><mine> <dark_gray>▸ <display-name> <dark_gray>| <green><percent>% <gray>left"
+    entry-suspended: "<red>✖ <mine> <dark_gray>▸ <display-name> <dark_gray>| <red>suspended, <problems> <problems:problem:problems>"
+    entry-broken: "<red>✖ <mine> <dark_gray>▸ <red>file has errors, not loaded"
+    entry-hover: "<gray>Click for the details of <aqua><mine>"
+    broken-hover: "<gray>Click to load <aqua><mine> <gray>again"
+    description: "Lists all mines, how much is left of them, and which can't run."
+    summary: "Lists all mines"
+    usage: "/cm list [page]"
 
   stats:
     header: "<prefix> <aqua><player> <gray>mined <green><blocks> <gray>blocks:"
@@ -91,21 +109,24 @@ command:
     none: "<prefix> <aqua><player> <gray>hasn't mined in any mine yet."
     unknown-player: "<prefix> <red>No player called <player> has played here."
     description: "Shows how many blocks a player mined, in total and per mine."
+    summary: "A player's mined blocks"
     usage: "/cm stats [player]"
 
   top:
-    header: "<dark_gray><strikethrough>----------</strikethrough> <gold>Top miners <gray>(<blocks> blocks) <dark_gray><strikethrough>----------"
-    header-mine: "<dark_gray><strikethrough>----------</strikethrough> <gold>Top miners in <aqua><mine> <gray>(<blocks> blocks) <dark_gray><strikethrough>----------"
-    entry: "<gold>#<place> <aqua><player> <dark_gray>| <green><blocks> <gray>blocks"
+    header: "<bold><gradient:#55ffff:#55ff55>Top miners</gradient></bold>"
+    header-mine: "<bold><gradient:#55ffff:#55ff55>Top miners</gradient></bold> <dark_gray>(<aqua><mine><dark_gray>)"
+    entry: "<gold>#<place> <aqua><player> <dark_gray>▸ <green><blocks> <gray>blocks"
     empty: "<prefix> <gray>Nobody has mined here yet."
     description: "Lists the players who mined the most blocks, everywhere or in one mine."
+    summary: "Who mined the most"
     usage: "/cm top [mine]"
 
   version:
-    header: "<dark_gray><strikethrough>-------------</strikethrough> <gold>CataMines versions <dark_gray><strikethrough>-------------"
+    header: "<bold><gradient:#55ffff:#55ff55>CataMines</gradient></bold> <gray>versions"
     line: "<gray><name>: <white><value>"
     copy: "<aqua><u><hover:show_text:'<gray>Copies these lines, to paste them into a bug report'>Click to copy</hover></u>"
     description: "Shows the versions of CataMines, the server, WorldEdit and Java, for bug reports."
+    summary: "Versions for bug reports"
     usage: "/cm version"
 
   reload:
@@ -124,6 +145,7 @@ command:
     mine-removed: "<prefix> <gray><mine>.yml is gone, so mine <aqua><mine> <gray>was removed."
     mine-not-found: "<prefix> <red>There's no mine file <gold><mine>.yml<red>."
     description: "Reloads all mine files, or one mine."
+    summary: "Reloads mine files"
     usage: "/cm reload [mine]"
 
   var:
@@ -143,11 +165,12 @@ command:
     bad-time: "<prefix> <gold><time> <red>isn't a time, like 30m, 1h or 1d12h."
     not-a-number: "<prefix> <gold><variable> <red>is <gold><value><red>, not a number."
     description: "Sets, changes, removes or shows a variable."
+    summary: "Changes variables"
     usage: "/cm var set \\<variable> \\<value> [for \\<time>] [mine] [player] | add \\<variable> \\<amount> [mine] [player] | delete|get \\<variable> [mine] [player] | clear \\<variable> [mine]"
 
   item:
-    list-header: "<dark_gray><strikethrough>----------------</strikethrough> <gold>Items <dark_gray><strikethrough>----------------"
-    list-entry: "<gray>- <aqua>@<name> <dark_gray>| <gray><item>"
+    list-header: "<bold><gradient:#55ffff:#55ff55>Items</gradient></bold> <dark_gray>(<gray><count><dark_gray>)"
+    list-entry: "<aqua>@<name> <dark_gray>▸ <gray><item>"
     list-empty: "<prefix> <gray>No saved items yet. Hold one and use <aqua>/cm item save \\<name><gray>."
     saved: "<prefix> <green>Saved the item in your hand as <aqua>@<name><green>. Use it in mines as <gray>item: \"@<name>\"<green>."
     replaced: "<prefix> <green>Replaced <aqua>@<name> <green>with the item in your hand. Mines using it are updated."
@@ -157,24 +180,28 @@ command:
     invalid-name: "<prefix> <gold><name> <red>isn't a valid name. Use a-z, 0-9, - and _."
     empty-hand: "<prefix> <red>Hold the item you want to save."
     description: "Saves, gives and lists library items for drops and rewards."
-    usage: "/cm item \\<save|give|list|delete> [name]"
+    summary: "Saved items for drops"
+    usage: "/cm item save \\<name> | give \\<name> [players] [amount] | list [page] | delete \\<name>"
 
   confirm:
     header: "<prefix> <red>⚠ This will affect <gold><count> <red><count:mine:mines>!"
     footer: "<prefix> <gold><click:run_command:'/cm confirm'>/cm confirm</click> <gray>to proceed."
     description: "Confirms a pending action."
+    summary: "Confirms an action"
     usage: "/cm confirm"
 
   undo:
     empty: "<prefix> <gray>You have nothing to undo."
     success: "<prefix> <green>Undid <gray><change> <dark_gray>(<aqua><count> <gray><count:mine:mines><dark_gray>)"
     description: "Undoes your last change."
+    summary: "Undoes your last change"
     usage: "/cm undo"
 
   redo:
     empty: "<prefix> <gray>You have nothing to redo."
     success: "<prefix> <green>Redid <gray><change> <dark_gray>(<aqua><count> <gray><count:mine:mines><dark_gray>)"
     description: "Redoes your last undone change."
+    summary: "Redoes an undone change"
     usage: "/cm redo"
 
   create:
@@ -190,11 +217,13 @@ command:
     clipboard-saved: "<prefix> <gray>Saved your clipboard as <aqua>schematics/<file><gray>, placed where <gold>//paste <gray>would put it."
     success: "<prefix> <gray>Mine <aqua><mine> <gray>created. Add blocks with <gold>/cm set <mine> \\<block> \\<weight><gray>."
     description: "Creates a mine from your selection, your clipboard or a schematic."
+    summary: "Creates a mine"
     usage: "/cm create \\<mine> [clipboard|schematic]"
 
   delete:
     success: "<prefix> <gray>Mine <aqua><mine> <gray>has been deleted. <dark_gray>(/cm undo)"
     description: "Deletes a mine."
+    summary: "Deletes a mine"
     usage: "/cm delete \\<mine>"
 
   rename:
@@ -202,24 +231,26 @@ command:
     variant-success: "<prefix> <gray>Variant <aqua><variant> <gray>of <aqua><mine> <gray>has been renamed to <green><new-name><gray>."
     variant-exists: "<prefix> <red>There is already a variant <gold><variant><red>."
     description: "Renames a mine or one of its variants."
+    summary: "Renames a mine or variant"
     usage: "/cm rename \\<mine[:variant]> \\<new-name>"
 
   displayname:
     success: "<prefix> <gray>Display name of <aqua><mine> <gray>set to <reset><display-name><gray>."
     description: "Sets the display name of a mine."
+    summary: "Sets the display name"
     usage: "/cm displayname \\<mine> \\<display name>"
 
   info:
-    header: "<dark_gray><strikethrough>-------------</strikethrough> <aqua><mine> <gray>(<display-name><gray>) <dark_gray><strikethrough>-------------"
+    header: "<display-name> <dark_gray>(<gray><mine><dark_gray>)"
     region: "<gray>Region <aqua><region><gray>: <shape> in <world>"
+    region-hover: "<gray>Click to teleport to <aqua><region>"
     variant: "<gray>Variant <aqua><variant> <gray>(weight <weight>, steps <steps>)"
     step: "<dark_gray>  - <gray>fill <aqua><region><gray>: <content>"
     reset: "<gray>Resets: <conditions>"
-    state: "<gray>Blocks left: <green><left><gray>/<green><total> <gray>(<percent>%) <dark_gray>| <gray>last reset: <last> <dark_gray>| <gray>next: <next>"
+    state: "<gray>Blocks left: <green><left><gray>/<green><total> <gray>(<percent>%) <dark_gray>| <gray>next reset: <next>"
+    next-variant: "<gray>Next variant: <aqua><variant>"
     problem: "<red>⚠ <problem>"
     time:
-      never: "never"
-      ago: "<time> ago"
       in: "in <time>"
       resetting: "<yellow>resetting..."
       none: "-"
@@ -232,6 +263,7 @@ command:
       pattern: "pattern <pattern>"
       schematic: "schematic"
     description: "Shows a mine's regions, variants and state."
+    summary: "Shows a mine's details"
     usage: "/cm info \\<mine>"
 
   reset:
@@ -239,8 +271,9 @@ command:
     already-resetting: "<prefix> <aqua><mine> <gray>is already resetting."
     cancelled: "<prefix> <gray>Another plugin stopped the reset of <aqua><mine><gray>."
     failed: "<prefix> <gold><mine> <red>can't be reset: <gray><reason>"
-    description: "Resets a mine."
-    usage: "/cm reset \\<mine>"
+    description: "Resets a mine. With a variant it fills that one, and the variant rolled for the next reset still comes after."
+    summary: "Resets a mine"
+    usage: "/cm reset \\<mine[:variant]>"
 
   set:
     invalid-block: "<prefix> <red>Invalid block: <gray><block>"
@@ -248,12 +281,14 @@ command:
     no-step: "<prefix> <red>No matching step in <gold><target><red>."
     success: "<prefix> <gray>Set <aqua><block> <gray>to weight <green><weight> <gray>in <gold><target><gray>. Total weight: <green><total>"
     description: "Adds a block to a mine or changes its weight."
+    summary: "Adds a block or its weight"
     usage: "/cm set \\<mine[:variant[:region]]> \\<block> [weight]"
 
   unset:
     not-found: "<prefix> <gold><block> <red>isn't in <gold><target><red>."
     success: "<prefix> <gray>Removed <aqua><block> <gray>from <gold><target><gray>."
     description: "Removes a block from a mine."
+    summary: "Removes a block"
     usage: "/cm unset \\<mine[:variant[:region]]> \\<block>"
 
   region:
@@ -268,6 +303,7 @@ command:
     cut-not-sphere: "<prefix> <red>Only sphere regions can be cut. <gray>For other shapes, select the height you want and use /cm redefine."
     cut-everything: "<prefix> <red>That would cut away all of <gold><region><red>: it goes from y <from> to <to>."
     description: "Adds, removes, renames or cuts regions of a mine."
+    summary: "Edits a mine's regions"
     usage: "/cm region add \\<mine> \\<name> [clipboard|schematic] | remove \\<mine:region> | rename \\<mine:region> \\<new-name> | cut \\<mine:region> below|above \\<y|here> | cut \\<mine:region> none"
 
   variant:
@@ -278,6 +314,7 @@ command:
     removed: "<prefix> <gray>Removed variant <aqua><variant> <gray>from <aqua><mine><gray>."
     weight: "<prefix> <gold><target> <gray>now has the weight <aqua><weight><gray>."
     description: "Adds, removes, renames or weighs the variants of a mine."
+    summary: "Edits a mine's variants"
     usage: "/cm variant add \\<mine> \\<name> [copy-of] | remove \\<mine:variant> | rename \\<mine:variant> \\<new-name> | weight \\<mine[:variant]> \\<weight>"
 
   pattern:
@@ -285,11 +322,13 @@ command:
     added: "<prefix> <gray>Added a step to <aqua><mine><gray>'s variant <aqua><variant> <gray>that fills <aqua><region> <gray>with <aqua><pattern><gray>."
     invalid: "<prefix> <gold><pattern> <red>isn't a valid pattern: <gray><reason>"
     description: "Fills a step with a WorldEdit pattern instead of blocks."
+    summary: "Fills with a pattern"
     usage: "/cm pattern \\<mine[:variant[:region]]> \\<pattern>"
 
   redefine:
     success: "<prefix> <gray>Region <aqua><region> <gray>now uses your selection."
     description: "Sets a region to your WorldEdit selection."
+    summary: "Moves a region"
     usage: "/cm redefine \\<mine[:region]>"
 
   copy:
@@ -297,6 +336,7 @@ command:
     failed: "<prefix> <red>Can't copy <gold><mine><red>: <gray><reason>"
     schematic: "<prefix> <red>The first region of <gold><mine> <red>is a schematic: stand where it should go and use <gold>/cm copy <mine> \\<name> here<red>."
     description: "Makes a new mine as a copy of another, at your selection or where you stand."
+    summary: "Copies a mine"
     usage: "/cm copy \\<mine> \\<new-name> [here]"
 
   hologram:
@@ -306,6 +346,7 @@ command:
     text: "<prefix> <gray>Changed the text of the hologram of <aqua><mine><gray>."
     text-default: "<prefix> <gray>The hologram of <aqua><mine> <gray>shows the default text again."
     description: "Adds floating text with a mine's reset time and blocks left."
+    summary: "Floating text at a mine"
     usage: "/cm hologram add|remove \\<mine> | text \\<mine> \\<line 1>|\\<line 2>|... | text \\<mine> default"
 
   select:
@@ -314,6 +355,7 @@ command:
     cut: "<prefix> <gray>Selected the whole sphere of region <aqua><region> <gray>of <aqua><mine><gray>. The mine uses y <aqua><from> <gray>to <aqua><to> <gray>of it."
     failed: "<prefix> <red>Can't select <gold><mine><red>: <gray><reason>"
     description: "Selects a mine's region with WorldEdit."
+    summary: "Selects a region"
     usage: "/cm select \\<mine[:region]>"
 
   show:
@@ -321,6 +363,7 @@ command:
     hidden: "<prefix> <gray>Stopped showing the outline."
     failed: "<prefix> <red>Can't show <gold><mine><red>: <gray><reason>"
     description: "Shows the outline of a mine's regions with particles."
+    summary: "Shows a mine's outline"
     usage: "/cm show \\<mine[:region]>"
 
   timer:
@@ -328,13 +371,15 @@ command:
     success: "<prefix> <aqua><mine> <gray>now resets every <green><time><gray>."
     disabled: "<prefix> <aqua><mine> <gray>no longer resets on a timer."
     description: "Sets how often a mine resets."
-    usage: "/cm timer \\<mine> \\<time like 7m30s> | off"
+    summary: "Sets the reset timer"
+    usage: "/cm timer \\<mine> \\<time like 7m30s|off>"
 
   remaining:
     success: "<prefix> <aqua><mine> <gray>now resets once <green><amount> <gray>or fewer blocks are left."
     invalid: "<prefix> <gold><input> <red>isn't a percent like 25% or a number of blocks like 100."
     disabled: "<prefix> <aqua><mine> <gray>no longer resets by blocks left."
     description: "Resets a mine when few blocks are left (a percent or a number, 0 = fully mined)."
+    summary: "Resets when nearly mined"
     usage: "/cm remaining \\<mine> \\<25%|100|off>"
 
   worldguard:
@@ -345,17 +390,20 @@ command:
     failed: "<prefix> <red>Couldn't make a WorldGuard region for <aqua><mine><red>: <problem>"
     not-installed: "<prefix> <red>WorldGuard isn't installed."
     description: "Creates a WorldGuard region for a mine, so players can mine it."
+    summary: "Makes a WorldGuard region"
     usage: "/cm worldguard \\<mine> [remove]"
 
   teleport:
     success: "<prefix> <gray>Teleported to <aqua><mine><gray>."
     success-other: "<prefix> <gray>Teleported <green><player> <gray>to <aqua><mine><gray>."
     failed: "<prefix> <gold><mine> <red>can't be reached: <gray><reason>"
-    description: "Teleports you or a player to the top of a mine."
-    usage: "/cm teleport \\<mine> [player]"
+    description: "Teleports you or other players to the top of a mine, or of one of its regions."
+    summary: "Teleports to a mine"
+    usage: "/cm teleport \\<mine[:region]> [players]"
 
   gui:
     description: "Opens the mine menus, where you left them."
+    summary: "Opens the mine menu"
     usage: "/cm gui [mine]"
 
 gui:
@@ -592,7 +640,6 @@ gui:
       lore:
         - "<gray>Blocks left: <green><left><gray>/<green><total> <gray>(<percent>%)"
         - "<gray>Next reset: <green><next>"
-        - "<gray>Last reset: <green><last>"
     suspended:
       name: "<gray>Mine is suspended"
       lore:

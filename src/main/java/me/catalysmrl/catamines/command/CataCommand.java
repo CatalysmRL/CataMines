@@ -31,6 +31,7 @@ public final class CataCommand {
 
     public CataCommand(CataMines plugin) {
         this.help = new HelpCommand(plugin, this);
+        SubCommand.onIncomplete(help::showCommand);
         this.subCommands = List.of(
                 help,
                 new ListCommand(plugin),

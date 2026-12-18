@@ -453,7 +453,7 @@ items have their own `on-drop` (see "Drops").
 | `on-leave` | A player walks or teleports out of them (also when a reset moves them out). Logging out doesn't count. | the player | mine, variant |
 | `on-remaining` | The blocks left drop to an amount in `at:`: percents and numbers of blocks (`[50%, 100, 0]`; `0` is empty). Each amount fires once until the next reset. | the player whose break did it | mine, variant |
 | `on-timer` | Every `every:` (`30s`, `5m`), whether players are around or not. | nobody | mine, variant |
-| `on-warning` | The timer is about to reset the mine. Every rule needs `at:`. | nobody | mine |
+| `on-warning` | The timer is about to reset the mine. Every rule needs `at:`. On a variant: only while it's the next one. | nobody | mine, variant |
 | `on-reset` | The mine has been reset (before players stuck in the new blocks are moved out). | nobody | all |
 
 `match:` only works in `on-break` and `on-place`. `<mine.players>` counts the players inside the mine, so a timer
@@ -493,6 +493,22 @@ on-warning:
 Each rule runs once per countdown at each of its `at` times (a lag spike that skips seconds doesn't skip warnings).
 Only timer resets are warned about; `remaining` resets can't be predicted. Extra placeholders:
 `<warning.time>` (`1:30`, also `-short` `1m30s` and `-long` `1 minute 30 seconds`) and `<warning.seconds>`.
+
+The next reset's variant is rolled right after a reset (and kept in the mine's state), so it's known during the
+whole countdown. `on-warning` on a variant only runs while that variant is the next one; `<variant.name>` and the
+`variant` condition in warnings are about the next one too:
+
+```yaml
+variants:
+  special-beacon:
+    weight: 10
+    on-warning:
+      - at: [60s]
+        do:
+          - message{m="<gold>Special Beacon <gray>resets in 1 minute! Come quick for extra rewards"} @server
+```
+
+`/cm reset mine:variant` fills that variant once; the variant rolled for the next reset still comes after it.
 
 ### Which rules run on a break
 
@@ -583,7 +599,7 @@ list. Inside a line, values can be quoted with `"` or `'`. CataMines writes line
 
 Placeholders in args: `<trigger.name>`, `<trigger.uuid>`, `<stats.blocks>`, `<stats.mine-blocks>`, `<stats.mine-total>`, `<target.name>`, `<mine.name>`, `<mine.display-name>`,
 `<var.scope.name>` (a variable, `0` if not set), `<mine.remaining>`, `<mine.total>`, `<mine.mined>`,
-`<mine.remaining-percent>`, `<mine.players>` (players inside the mine), `<mine.players-near>` (players within 10 blocks, inside too; `<mine.players-near-20>` for another distance), `<mine.next-reset>` (`4:10`; `-short`
+`<mine.remaining-percent>`, `<mine.players>` (players inside the mine), `<mine.players-near>` (players within 10 blocks, inside too; `<mine.players-near-20>` for another distance), `<mine.variant>` (the variant of the last reset), `<mine.next-variant>` (the one the next reset fills), `<mine.next-reset>` (`4:10`; `-short`
 and `-long` too; `-` without a timer), `<mine.next-reset-seconds>`, `<variant.name>`, `<block.type>`,
 `<block.x>`/`.y`/`.z`, the trigger's own
 (like `<warning.time>`; `<reset.cause>` in `on-reset`: `timer`, `remaining`, `command`, `plugin` or `rule`; `<drop.item>`,
@@ -793,7 +809,7 @@ on-warning:
 | Action | `closeinventory` | none |
 | Action | `setblock` | `block` (with states, like `oak_log[axis=y]`; no NBT), `duration` (a time: put back after it), `then` (with a duration: this block instead of what was there; `then=original`: the broken block, with its states but not its NBT); at the place, or the origin for players (`at=player`: their feet). On the broken block it changes it once it's gone. Only puts back what it changed itself (not after a reset or another change) |
 | Action | `glow` | `color` (`c`: a chat color or `#rrggbb`, default white), `duration` (`d`, default: until the block is broken or the mine resets), `for` (`everyone`, `mine` or `trigger`: only the trigger player sees it; default the mine's `glow-in-mine`), `range` (1-256, default the mine's `glow-range`), `at`. On the block at each target; air, already glowing blocks and more than 500 per mine are skipped |
-| Action | `reset` (`resetmine`) | `mine` (default this mine): resets it on the next tick with cause `rule`, once even with several targets. Skipped in a mine's own `on-reset` |
+| Action | `reset` (`resetmine`) | `mine` (default this mine): resets it on the next tick with cause `rule`, once even with several targets. `variant` (`v`): fills that variant instead of the rolled one. Skipped in a mine's own `on-reset` |
 | Action | `firework` | `type` (ball, ball_large, star, burst, creeper), `colors` (`"#ff0000,#ffd700"`), `fade`, `flicker=true`, `trail=true`, `power` (0-3, 0 bursts right away); `damage=true` lets it hurt. At the player or the place |
 | Action | `summon` (`spawn`) | `mob` (like `zombie`, or `mythic:Name` for a MythicMobs mob), `amount` (1-50), `level` (1-10000, MythicMobs mobs only), `name` (MiniMessage); at the place, or the origin for players (`at=player`: at them) |
 | Action | `mythicskill` (`mmskill`) | `skill` (`s`), `power` (`p`, default 1): casts a MythicMobs skill with the target player as caster (for places: the triggering player; skipped without one), the place or origin (`at=player`: the player) as origin and target location, the target player as entity target. `rules/mythic/MythicMobs` (API only touched while MythicMobs is enabled) |
@@ -847,7 +863,8 @@ on-warning:
 | Condition | `daytime` | `t`: `day` or `night` |
 | Condition | `weather` | `w`: `clear`, `rain` (also true in a thunderstorm) or `thunder` |
 | Condition | `blocksleft` (`remaining`) | `min`, `max`: blocks left in the mine, as a number (`100`) or percent (`50%`) |
-| Condition | `variant` | `v`: the block's variant; without a block, any variant of the last reset. Several comma-separated |
+| Condition | `variant` | `v`: the block's variant; in `on-warning` the next reset's; else any variant of the last reset. Several comma-separated |
+| Condition | `nextvariant` | `v`: the variant the next reset will fill (rolled right after the last one). Several comma-separated |
 | Condition | `inregion` | `r`/`region`: the broken or placed block (else the target) is in these regions |
 | Condition | `blocktype` (`block`) | `b`: the broken block is one of these (`diamond_ore`, a block tag like `#minecraft:diamond_ores`) |
 

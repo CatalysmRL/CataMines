@@ -57,8 +57,8 @@ public record Triggers(Map<String, List<Rule>> rules) {
             new Kind("leave", MINE_AND_VARIANT, Timing.NONE, false),
             new Kind("remaining", MINE_AND_VARIANT, Timing.BLOCKS_LEFT, false),
             new Kind("timer", MINE_AND_VARIANT, Timing.EVERY, false),
-            // Before a reset no variant has been rolled yet, so warnings are the mine's own
-            new Kind("warning", java.util.EnumSet.of(Level.MINE), Timing.BEFORE_RESET, false),
+            // On a variant: only while it's the one the next reset will fill (rolled ahead)
+            new Kind("warning", MINE_AND_VARIANT, Timing.BEFORE_RESET, false),
             new Kind("reset", ALL_LEVELS, Timing.NONE, false));
 
     /** Triggers that exist. Unknown {@code on-*} keys are errors, so typos like {@code on-brake} are caught. */

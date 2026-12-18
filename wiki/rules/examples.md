@@ -54,6 +54,37 @@ on-warning:
 
 For a simple chat warning or a boss bar, the [settings](../settings.md#messages) are enough.
 
+## Announcing a rare variant
+
+The next reset's variant is picked right after a reset, so the countdown knows which one comes. Warnings on a
+variant only run when that variant is next:
+
+```yaml
+variants:
+  normal:
+    weight: 90
+    steps:
+      - fill: main
+        blocks:
+          - { block: stone, weight: 80 }
+          - { block: iron_ore, weight: 20 }
+  special-beacon:
+    weight: 10
+    steps:
+      - fill: main
+        blocks:
+          - { block: stone, weight: 60 }
+          - { block: beacon, weight: 5 }
+          - { block: diamond_ore, weight: 35 }
+    on-warning:
+      - at: [60s]
+        do:
+          - message{m="<gold>Special Beacon <gray>is about to reset in 1 minute! Come quick for extra rewards"} @server
+```
+
+To force it for a test or an event: `/cm reset mymine:special-beacon`. In other rules, `?nextvariant{v=special-beacon}`
+checks what comes next, and `<mine.next-variant>` shows it.
+
 ## Prison ranks
 
 Only players with the rank's permission may mine, with a message for the others (in the mine's settings):

@@ -147,6 +147,8 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
             case "mine.players" -> String.valueOf(org.bukkit.Bukkit.getOnlinePlayers().stream()
                     .filter(p -> compiled.contains(p.getLocation())).count());
             case "variant.name" -> variant;
+            case "mine.variant" -> String.join(", ", mine.currentPlan().variants());
+            case "mine.next-variant" -> String.join(", ", CataMines.getInstance().getResetter().nextPlan(mine).variants());
             case "block.type" -> blockType == null ? null : blockType.substring(blockType.indexOf(':') + 1)
                     .toLowerCase(Locale.ROOT);
             case "block.x" -> String.valueOf(location.getBlockX());

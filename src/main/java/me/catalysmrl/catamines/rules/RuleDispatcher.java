@@ -131,12 +131,13 @@ public final class RuleDispatcher {
         RuleEvaluator.run(rules, ctx);
     }
 
-    /** The mine resets in {@code seconds}. */
-    public static void fireWarning(Mine mine, CompiledMine compiled, long seconds) {
-        List<CompiledRule> rules = compiled.rules().forWarning(seconds);
+    /** The mine resets in {@code seconds}, filling {@code next}. */
+    public static void fireWarning(Mine mine, CompiledMine compiled, ResetPlan next, long seconds) {
+        List<CompiledRule> rules = compiled.rules().forWarning(seconds, next);
         if (rules.isEmpty())
             return;
-        RuleContext ctx = new RuleContext(WARNING, mine, compiled, null, null, center(compiled, ResetPlan.EMPTY),
+        // The variant is the one the reset will fill, so <variant.name> and ?variant tell what comes
+        RuleContext ctx = new RuleContext(WARNING, mine, compiled, firstVariant(next), null, center(compiled, ResetPlan.EMPTY),
                 null, null, Map.of(
                         "warning.seconds", String.valueOf(seconds)));
         RuleEvaluator.run(rules, ctx);

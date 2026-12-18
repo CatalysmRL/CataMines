@@ -18,6 +18,8 @@ public final class MineState {
 
     private final Map<String, Integer> cycles = new HashMap<>();
     private ResetPlan lastPlan = ResetPlan.EMPTY;
+    // The next reset, rolled ahead so warnings and placeholders know it. Null: not rolled yet
+    private ResetPlan nextPlan;
     private long lastReset;
     private long created;
     private long totalBlocks;
@@ -63,15 +65,44 @@ public final class MineState {
         return totalBlocks <= 0 ? 100 : remainingBlocks * 100.0 / totalBlocks;
     }
 
-    /** Rolls the next reset, updating stored cycle positions. */
-    public synchronized ResetPlan rollPlan(MineDefinition mine, RandomGenerator random) {
-        return ResetPlanner.plan(mine, cycles, random);
+    /**
+     * The next reset's plan. Rolled once (updating stored cycle positions) and kept until that reset, so what
+     * warnings announce is what comes. Rolled again if the mine was edited so it no longer fits.
+     */
+    public synchronized ResetPlan nextPlan(MineDefinition mine, RandomGenerator random) {
+        if (nextPlan == null || !ResetPlanner.fits(nextPlan, mine))
+            nextPlan = ResetPlanner.plan(mine, cycles, random);
+        return nextPlan;
+    }
+
+    /** The next reset's plan if it was rolled already, else null. */
+    public synchronized ResetPlan peekNextPlan() {
+        return nextPlan;
+    }
+
+    synchronized void setNextPlan(ResetPlan plan) {
+        nextPlan = plan;
+    }
+
+    /** The plan for the reset that starts now: the one rolled ahead. The reset after it is rolled anew. */
+    public synchronized ResetPlan takeNextPlan(MineDefinition mine, RandomGenerator random) {
+        ResetPlan plan = nextPlan(mine, random);
+        nextPlan = null;
+        return plan;
+    }
+
+    /**
+     * A plan with only {@code variant}, for a reset forced to it. The plan rolled ahead stays for the reset after.
+     */
+    public synchronized ResetPlan rollVariant(MineDefinition mine, String variant, RandomGenerator random) {
+        return ResetPlanner.planVariant(mine, variant, cycles, random);
     }
 
     /** After a variant was renamed: the last reset and the variant's step cycle keep pointing at it. */
     public synchronized void renameVariant(String from, String to) {
-        lastPlan = new ResetPlan(lastPlan.steps().stream()
-                .map(ref -> ref.variant().equals(from) ? new ResetPlan.StepRef(to, ref.index()) : ref).toList());
+        lastPlan = renamed(lastPlan, from, to);
+        if (nextPlan != null)
+            nextPlan = renamed(nextPlan, from, to);
         Integer cycle = cycles.remove(ResetPlanner.stepsCycleKey(from));
         if (cycle != null)
             cycles.put(ResetPlanner.stepsCycleKey(to), cycle);
@@ -79,7 +110,18 @@ public final class MineState {
 
     /** After two steps of a variant swapped places: the last reset keeps pointing at the same steps. */
     public synchronized void swapSteps(String variant, int a, int b) {
-        lastPlan = new ResetPlan(lastPlan.steps().stream().map(ref -> {
+        lastPlan = swapped(lastPlan, variant, a, b);
+        if (nextPlan != null)
+            nextPlan = swapped(nextPlan, variant, a, b);
+    }
+
+    private static ResetPlan renamed(ResetPlan plan, String from, String to) {
+        return new ResetPlan(plan.steps().stream()
+                .map(ref -> ref.variant().equals(from) ? new ResetPlan.StepRef(to, ref.index()) : ref).toList());
+    }
+
+    private static ResetPlan swapped(ResetPlan plan, String variant, int a, int b) {
+        return new ResetPlan(plan.steps().stream().map(ref -> {
             if (!ref.variant().equals(variant))
                 return ref;
             return ref.index() == a ? new ResetPlan.StepRef(variant, b)

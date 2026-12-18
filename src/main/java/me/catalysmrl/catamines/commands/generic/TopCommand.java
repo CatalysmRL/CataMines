@@ -51,12 +51,11 @@ public class TopCommand extends SubCommand {
             Message.TOP_EMPTY.send(sender);
             return Command.SINGLE_SUCCESS;
         }
-        if (mine == null)
-            Message.TOP_HEADER.send(sender, stats.total(null));
-        else
-            Message.TOP_HEADER_MINE.send(sender, mine, stats.total(mine));
+        me.catalysmrl.catamines.command.ChatLayout.header(sender, mine == null ? Message.TOP_HEADER.component(sender)
+                : Message.TOP_HEADER_MINE.component(sender, mine));
         for (int i = 0; i < top.size(); i++)
             Message.TOP_ENTRY.send(sender, i + 1, top.get(i).name(), top.get(i).blocks());
+        me.catalysmrl.catamines.command.ChatLayout.footer(sender);
         return Command.SINGLE_SUCCESS;
     }
 }

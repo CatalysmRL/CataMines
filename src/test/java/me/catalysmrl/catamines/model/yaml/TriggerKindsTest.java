@@ -93,7 +93,8 @@ class TriggerKindsTest {
         assertEquals(List.of("break", "hit", "interact", "reset"), Triggers.kinds(Triggers.Level.BLOCK).stream()
                 .map(Triggers.Kind::name).toList());
         assertEquals(Triggers.KNOWN, Triggers.kinds(Triggers.Level.MINE).stream().map(Triggers.Kind::name).toList());
-        assertFalse(Triggers.kinds(Triggers.Level.VARIANT).stream().anyMatch(k -> k.name().equals("warning")));
+        assertTrue(Triggers.kinds(Triggers.Level.VARIANT).stream().anyMatch(k -> k.name().equals("warning")));
+        assertFalse(Triggers.kinds(Triggers.Level.STEP).stream().anyMatch(k -> k.name().equals("warning")));
     }
 
     @Test

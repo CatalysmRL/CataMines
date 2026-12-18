@@ -43,19 +43,40 @@ public final class ResetPlanner {
         updateCycle(cycles, VARIANTS_CYCLE, mine.variantsRoll(), pickedVariants);
 
         List<ResetPlan.StepRef> steps = new ArrayList<>();
-        for (int v : pickedVariants.indices()) {
-            String name = names.get(v);
-            Variant variant = variants.get(v);
-            String key = stepsCycleKey(name);
-            // "all" runs every step in order, each with its own chance (100 = always): like "each"
-            RollMode stepsRoll = variant.stepsRoll().kind() == RollMode.Kind.ALL ? RollMode.EACH : variant.stepsRoll();
-            Roller.Result pickedSteps = Roller.roll(stepsRoll, variant.steps(), Step::chance,
-                    cycles.getOrDefault(key, 0), random);
-            updateCycle(cycles, key, variant.stepsRoll(), pickedSteps);
-            for (int s : pickedSteps.indices())
-                steps.add(new ResetPlan.StepRef(name, s));
-        }
+        for (int v : pickedVariants.indices())
+            rollSteps(names.get(v), variants.get(v), cycles, random, steps);
         return new ResetPlan(steps);
+    }
+
+    /**
+     * A plan with only {@code variant} (it must exist), its steps rolled as usual. The mine's variant cycle doesn't
+     * move.
+     */
+    public static ResetPlan planVariant(MineDefinition mine, String variant, Map<String, Integer> cycles,
+            RandomGenerator random) {
+        List<ResetPlan.StepRef> steps = new ArrayList<>();
+        rollSteps(variant, mine.variants().get(variant), cycles, random, steps);
+        return new ResetPlan(steps);
+    }
+
+    /**
+     * Whether every step of {@code plan} still exists in {@code mine} (it may have been edited since). An empty plan
+     * never fits: blocks may have been added since.
+     */
+    public static boolean fits(ResetPlan plan, MineDefinition mine) {
+        return !plan.steps().isEmpty() && plan.steps().stream().allMatch(ref -> ref.resolve(mine).isPresent());
+    }
+
+    private static void rollSteps(String name, Variant variant, Map<String, Integer> cycles, RandomGenerator random,
+            List<ResetPlan.StepRef> steps) {
+        String key = stepsCycleKey(name);
+        // "all" runs every step in order, each with its own chance (100 = always): like "each"
+        RollMode stepsRoll = variant.stepsRoll().kind() == RollMode.Kind.ALL ? RollMode.EACH : variant.stepsRoll();
+        Roller.Result pickedSteps = Roller.roll(stepsRoll, variant.steps(), Step::chance,
+                cycles.getOrDefault(key, 0), random);
+        updateCycle(cycles, key, variant.stepsRoll(), pickedSteps);
+        for (int s : pickedSteps.indices())
+            steps.add(new ResetPlan.StepRef(name, s));
     }
 
     private static void updateCycle(Map<String, Integer> cycles, String key, RollMode mode, Roller.Result result) {

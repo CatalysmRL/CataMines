@@ -17,6 +17,8 @@ CataMines adds its own for scoreboards, holograms and other plugins. Replace `<m
 | `%catamines_nextreset_<mine>%` | Time until the timer reset (`4:10`), `-` without a timer |
 | `%catamines_nextresetshort_<mine>%`, `%catamines_nextresetlong_<mine>%` | The same as `4m10s` and `4 minutes 10 seconds` |
 | `%catamines_nextresetseconds_<mine>%` | The same in seconds |
+| `%catamines_variant_<mine>%` | The variant of the last reset |
+| `%catamines_nextvariant_<mine>%` | The variant the next reset will fill (picked right after a reset) |
 | `%catamines_resetpercentage_<mine>%` | The percent of blocks left at which it resets (`0` if it doesn't) |
 | `%catamines_blocks%`, `%catamines_blocks_<mine>%` | Blocks the player mined, everywhere or in the mine |
 | `%catamines_allblocks%`, `%catamines_allblocks_<mine>%` | Blocks everyone mined, everywhere or in the mine |

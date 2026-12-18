@@ -129,19 +129,34 @@ public final class CompiledRules {
         return rules;
     }
 
-    /** Seconds-before-reset at which {@code on-warning} rules fire. */
-    public java.util.SortedSet<Long> warningSeconds() {
+    /** Whether any {@code on-warning} rules exist, on the mine or a variant. */
+    public boolean hasWarnings() {
+        return mine.containsKey("warning")
+                || variants.values().stream().anyMatch(rules -> rules.containsKey("warning"));
+    }
+
+    /** Seconds-before-reset at which {@code on-warning} rules fire, before a reset that fills {@code next}. */
+    public java.util.SortedSet<Long> warningSeconds(ResetPlan next) {
         java.util.SortedSet<Long> seconds = new java.util.TreeSet<>();
-        for (CompiledRule rule : mine.getOrDefault("warning", List.of()))
+        for (CompiledRule rule : warnings(next))
             seconds.addAll(rule.atSeconds());
         return seconds;
     }
 
-    /** The {@code on-warning} rules that fire {@code seconds} before a reset, in file order. */
-    public List<CompiledRule> forWarning(long seconds) {
-        return mine.getOrDefault("warning", List.of()).stream()
-                .filter(rule -> rule.atSeconds().contains(seconds))
-                .toList();
+    /**
+     * The {@code on-warning} rules that fire {@code seconds} before a reset that fills {@code next}: those of its
+     * variants, then the mine's.
+     */
+    public List<CompiledRule> forWarning(long seconds, ResetPlan next) {
+        return warnings(next).stream().filter(rule -> rule.atSeconds().contains(seconds)).toList();
+    }
+
+    private List<CompiledRule> warnings(ResetPlan next) {
+        List<CompiledRule> rules = new ArrayList<>();
+        for (String variant : next.variants())
+            rules.addAll(variants.getOrDefault(variant, Map.of()).getOrDefault("warning", List.of()));
+        rules.addAll(mine.getOrDefault("warning", List.of()));
+        return rules;
     }
 
     /** Compiles a rule of {@code rules.yml}; null if it has problems (added to {@code problems}). */

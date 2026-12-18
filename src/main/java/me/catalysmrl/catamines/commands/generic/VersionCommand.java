@@ -36,15 +36,18 @@ public class VersionCommand extends SubCommand {
         node.executes(ctx -> {
             CommandSender sender = sender(ctx);
             Map<String, String> lines = report();
-            Message.VERSION_HEADER.send(sender);
+            me.catalysmrl.catamines.command.ChatLayout.header(sender, Message.VERSION_HEADER.component(sender));
             StringBuilder copy = new StringBuilder();
             lines.forEach((name, value) -> {
                 Message.VERSION_LINE.send(sender, name, value);
                 copy.append(name).append(": ").append(value).append('\n');
             });
+            // Players get a button in the footer that copies the lines
             if (sender instanceof Player)
-                sender.sendMessage(Message.VERSION_COPY.component(sender)
+                me.catalysmrl.catamines.command.ChatLayout.footer(sender, Message.VERSION_COPY.component(sender)
                         .clickEvent(ClickEvent.copyToClipboard(copy.toString().strip())));
+            else
+                me.catalysmrl.catamines.command.ChatLayout.footer(sender);
             return Command.SINGLE_SUCCESS;
         });
     }

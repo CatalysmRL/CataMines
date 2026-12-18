@@ -176,10 +176,17 @@ public final class CompiledMine {
      * the highest point.
      */
     public Location topCenter() {
-        World world = regions.values().iterator().next().world();
+        return topCenter(null);
+    }
+
+    /** Like {@link #topCenter()}, but of one region ({@code null}: all of them). */
+    public Location topCenter(@Nullable String only) {
+        java.util.Collection<CompiledRegion> chosen = only == null || !regions.containsKey(only) ? regions.values()
+                : List.of(regions.get(only));
+        World world = chosen.iterator().next().world();
         BlockVector3 min = null;
         BlockVector3 max = null;
-        for (CompiledRegion region : regions.values()) {
+        for (CompiledRegion region : chosen) {
             if (!region.world().getName().equals(world.getName()))
                 continue;
             min = min == null ? region.region().getMinimumPoint() : min.getMinimum(region.region().getMinimumPoint());

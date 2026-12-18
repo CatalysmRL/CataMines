@@ -177,12 +177,16 @@ class SettingsAndWarningsTest {
                         pattern: stone
                         on-break:
                           - { at: 10s, do: [ "message{m=hi}" ] }
+                        on-warning:
+                          - { at: 10s, do: [ "message{m=hi}" ] }
                 on-warning:
                   - "message{m=hi}"
                   - { do: [ "message{m=hi}" ] }
                   - { at: [ soon ], do: [ "message{m=hi}" ] }
                 """));
-        assertProblem(problems, "variants.v.on-warning: doesn't work on a variant, only on a mine");
+        // Variants can warn (while they're the next one), steps can't
+        assertTrue(problems.stream().noneMatch(p -> p.startsWith("variants.v.on-warning")), problems.toString());
+        assertProblem(problems, "variants.v.steps[0].on-warning: doesn't work on a step");
         assertProblem(problems, "variants.v.steps[0].on-break[0].at: only works in on-warning and on-remaining");
         assertProblem(problems, "on-warning[0]: warning rules need 'at:'");
         assertProblem(problems, "on-warning[1].at: is required for warnings");

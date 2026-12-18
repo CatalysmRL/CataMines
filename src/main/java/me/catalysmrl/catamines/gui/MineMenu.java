@@ -126,13 +126,10 @@ public final class MineMenu extends Menu {
 
         // Status in the corner, like v2
         List<String> problems = plugin.getResetter().problems(mine);
-        long last = mine.state().lastReset();
-        Object lastText = last == 0 ? Message.INFO_TIME_NEVER.component(player) : Message.INFO_TIME_AGO.component(
-                player, Lang.get().time((System.currentTimeMillis() - last) / 1000, "short", player));
         set(bar() + ADD, problems.isEmpty()
                 ? Icons.item(Material.LIME_DYE, Icons.MINE_RUNNING, player, mine.state().remainingBlocks(),
                         mine.state().totalBlocks(), Math.round(mine.state().remainingPercent()),
-                        MineMenus.nextReset(plugin, mine), lastText)
+                        MineMenus.nextReset(plugin, mine))
                 : Icons.item(Material.GRAY_DYE, Icons.MINE_SUSPENDED, player, problems.size(), name), null);
     }
 

@@ -61,12 +61,27 @@ public abstract class SubCommand {
     /** Adds this command's arguments and executors to its literal node. */
     protected abstract void build(LiteralArgumentBuilder<CommandSourceStack> node);
 
+    /** Shows how to use a command typed without its arguments (set by the help command). */
+    private static java.util.function.@Nullable BiConsumer<CommandSender, SubCommand> incomplete;
+
+    public static void onIncomplete(java.util.function.BiConsumer<CommandSender, SubCommand> handler) {
+        incomplete = handler;
+    }
+
     /** One node for the name and one per alias, so aliases behave exactly like the command. */
     public List<LiteralCommandNode<CommandSourceStack>> createNodes() {
         return Stream.concat(Stream.of(name), aliases.stream()).map(literal -> {
             LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal(literal)
                     .requires(source -> hasAccess(source.getSender()));
             build(node);
+            if (node.getCommand() == null) {
+                // Typed without its arguments: how to use it
+                node.executes(ctx -> {
+                    if (incomplete != null)
+                        incomplete.accept(ctx.getSource().getSender(), this);
+                    return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+                });
+            }
             return node.build();
         }).toList();
     }

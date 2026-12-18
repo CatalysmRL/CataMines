@@ -42,10 +42,15 @@ public class InfoCommand extends SubCommand {
 
     private void show(CommandSender sender, Mine mine) {
         MineDefinition definition = mine.definition();
-        Message.INFO_HEADER.send(sender, mine.name(), Lang.get().parseName(definition.displayName(), sender));
+        me.catalysmrl.catamines.command.ChatLayout.header(sender, Message.INFO_HEADER.component(sender, mine.name(),
+                Lang.get().parseName(definition.displayName(), sender)));
 
-        definition.regions().forEach((name, region) ->
-                Message.INFO_REGION.send(sender, name, describe(region), region.world()));
+        // Click a region to teleport there
+        definition.regions().forEach((name, region) -> sender.sendMessage(Message.INFO_REGION
+                .component(sender, name, describe(region), region.world())
+                .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(
+                        Message.INFO_REGION_HOVER.component(sender, name)))
+                .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/cm tp " + mine.name() + ":" + name))));
         definition.variants().forEach((name, variant) -> {
             Message.INFO_VARIANT.send(sender, name, SetCommand.format(variant.weight()), variant.stepsRoll());
             for (Step step : variant.steps())
@@ -56,8 +61,6 @@ public class InfoCommand extends SubCommand {
 
         MineState state = mine.state();
         long now = System.currentTimeMillis();
-        Component last = state.lastReset() == 0 ? Message.INFO_TIME_NEVER.component(sender)
-                : Message.INFO_TIME_AGO.component(sender, Lang.get().time((now - state.lastReset()) / 1000, "short", sender));
         Component next;
         if (mine.isResetting()) {
             next = Message.INFO_TIME_RESETTING.component(sender);
@@ -67,13 +70,16 @@ public class InfoCommand extends SubCommand {
                     : Message.INFO_TIME_IN.component(sender, Lang.get().time(seconds.getAsLong(), "short", sender));
         }
         Message.INFO_STATE.send(sender, state.remainingBlocks(), state.totalBlocks(),
-                Math.round(state.remainingPercent()), last, next);
+                Math.round(state.remainingPercent()), next);
+        if (definition.variants().size() > 1)
+            Message.INFO_NEXT_VARIANT.send(sender, String.join(", ", plugin.getResetter().nextPlan(mine).variants()));
 
         try {
             plugin.getResetter().compile(mine);
         } catch (CompiledMine.CompileException e) {
             e.problems().forEach(problem -> Message.INFO_PROBLEM.send(sender, problem));
         }
+        me.catalysmrl.catamines.command.ChatLayout.footer(sender);
     }
 
     private static String describe(RegionDefinition region) {

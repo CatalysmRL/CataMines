@@ -7,12 +7,12 @@ takes.
 
 | Command | |
 |---|---|
-| `/cm help` | Lists the commands. |
+| `/cm help [page\|command]` | Lists the commands you can use, a page per topic. Hover over a command to see how to type it, click it to start typing it. A command typed without anything after it (like `/cm region`) shows how to use it, and so does `/cm help <command>`. |
 | `/cm gui [mine]` | Opens the menus (`/cm menu`). Without a mine, you're back in the menu you had open last, so you can edit something, try it out and carry on where you were. |
-| `/cm list` | Lists all mines, the newest first (the menu too). |
+| `/cm list [page]` | Lists all mines, the newest first (the menu too). Click a mine for its details. |
 | `/cm stats [player]` | Shows how many blocks you or a player mined, in total and per mine. |
 | `/cm top [mine]` | Lists the 10 players who mined the most blocks, everywhere or in one mine. |
-| `/cm info <mine>` | Shows a mine's regions, variants, reset conditions, blocks left and problems. |
+| `/cm info <mine>` | Shows a mine's regions, variants, reset conditions, blocks left and problems. Click a region to teleport there. |
 | `/cm create <mine> [clipboard\|schematic]` | Creates a mine from your WorldEdit selection, or from your clipboard or a [schematic](mines.md#schematics). |
 | `/cm delete <mine>` | Deletes a mine. |
 | `/cm rename <mine[:variant]> <new-name>` | Renames a mine, or one of its variants. The current name is suggested, so a typo is quick to fix. |
@@ -32,14 +32,14 @@ takes.
 | `/cm redefine <mine[:region]>` | Moves a region to your WorldEdit selection. |
 | `/cm select <mine[:region]>` | Selects a region with WorldEdit (`/cm sel`), to change it and `/cm redefine` it, or to build around it. A cut sphere selects the whole sphere, a schematic region the box around it. |
 | `/cm show <mine[:region]>` | Shows the outline of a mine's regions (or one region) with particles for a minute, each region in its own color. Only you see it. Run it again to hide it. |
-| `/cm reset <mine>` | Resets a mine. |
+| `/cm reset <mine[:variant]>` | Resets a mine. With a variant (`/cm reset gold:special`) it fills that one; the variant rolled for the next reset still comes after it. |
 | `/cm timer <mine> <time\|off>` | Resets the mine this often: `10m`, `1h30m`, or `90` for seconds (`/cm delay`). |
 | `/cm remaining <mine> <amount\|off>` | Resets the mine once this many blocks or fewer are left: a percent (`25%`) or a number of blocks (`100`, `0` = fully mined). The old name `/cm resetpercentage` works too. |
 | `/cm worldguard <mine> [remove]` | Creates a [WorldGuard region](integrations.md#worldguard-and-other-protection) for the mine so players can mine it, or removes it (`/cm wg`). |
-| `/cm teleport <mine> [player]` | Teleports you or a player to the top of a mine (`/cm tp`). |
+| `/cm teleport <mine[:region]> [players]` | Teleports you or other players (`@a` works too) to the top of a mine, or of one of its regions (`/cm tp`). |
 | `/cm hologram add\|remove <mine>` | Adds a [hologram](mines.md#holograms) at your eye height, or removes the one nearest to you (`/cm holo`). |
 | `/cm hologram text <mine> <line 1>\|<line 2>...` | Changes the text of the hologram nearest to you; `default` for the language file's. |
-| `/cm item <save\|give\|list\|delete> [name]` | The [item library](drops.md#item-library). |
+| `/cm item save\|give\|list\|delete ...` | The [item library](drops.md#item-library): `save <name>`, `give <name> [players] [amount]` (`@a` works too), `list [page]` (hover to see an item) and `delete <name>`. |
 | `/cm var set\|add\|delete\|get\|clear <variable> ...` | Changes [variables](rules/variables.md#from-commands) from the console, other plugins or a store, like `/cm var set global.booster 1 for 1h`. |
 | `/cm reload [mine]` | Reloads mine files, `config.yml`, `items.yml`, `rules.yml`, `drop-tables.yml` and the language files. |
 | `/cm version` | Shows the versions of CataMines, the server, WorldEdit, Java and the plugins CataMines works with. Click the last line to copy them all, then paste them into a bug report. |

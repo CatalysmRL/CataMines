@@ -147,6 +147,14 @@ public final class MineResetter {
         }
     }
 
+    /**
+     * The plan the mine's next reset will fill (unless it's forced to a variant), rolled now if it wasn't yet. Main
+     * thread only.
+     */
+    public ResetPlan nextPlan(Mine mine) {
+        return mine.state().nextPlan(mine.definition(), random);
+    }
+
     /** Drops cached compilations, e.g. after a reload or when a world loads (problems may be fixed now). */
     public void clearCache() {
         compiled.clear();
@@ -187,6 +195,14 @@ public final class MineResetter {
      * it fails with {@link CompiledMine.CompileException} if the mine can't be compiled.
      */
     public CompletableFuture<Result> reset(Mine mine, ResetCause cause) {
+        return reset(mine, cause, null);
+    }
+
+    /**
+     * Like {@link #reset(Mine, ResetCause)}, but fills {@code variant} (it must exist) instead of the variant rolled
+     * for the next reset. That roll stays for the reset after this one.
+     */
+    public CompletableFuture<Result> reset(Mine mine, ResetCause cause, @Nullable String variant) {
         if (stopping || !mine.tryStartReset())
             return CompletableFuture.completedFuture(Result.ALREADY_RESETTING);
 
@@ -213,7 +229,9 @@ public final class MineResetter {
 
         // The reset counts from when it started, so the timer doesn't drift by however long filling takes
         long startedAt = System.currentTimeMillis();
-        ResetPlan plan = mine.state().rollPlan(compiledMine.definition(), random);
+        ResetPlan plan = variant != null && compiledMine.definition().variants().containsKey(variant)
+                ? mine.state().rollVariant(compiledMine.definition(), variant, random)
+                : mine.state().takeNextPlan(compiledMine.definition(), random);
         mine.placing(plan);
         List<CompiledMine.CompiledStep> steps = new ArrayList<>();
         for (ResetPlan.StepRef ref : plan.steps())
@@ -256,6 +274,7 @@ public final class MineResetter {
     private void finish(Mine mine, ResetCause cause, CompiledMine compiledMine, ResetPlan plan, List<CompiledMine.CompiledStep> steps,
             long startedAt, long blocks, CompletableFuture<Result> future, boolean moveTrapped) {
         mine.state().recordReset(plan, startedAt, blocks);
+        nextPlan(mine); // roll the next reset now, so warnings and placeholders can tell what comes
         registry.saveState(mine);
         mine.finishReset();
         try {
