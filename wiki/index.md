@@ -6,6 +6,7 @@ up in the menus (`/cm gui`), and every change can be undone.
 
 <div class="grid cards" markdown>
 
+- **Download:** [CataMines 3 for Paper, CataMines 2 for Spigot](download.md)
 - **New here?** Set up your first mine in a few minutes: [Getting started](getting-started.md)
 - **Coming from CataMines 2?** Your mines convert automatically: [Migrating from CataMines 2](migrating-from-v2.md)
 - **Rewards and effects?** Messages, money, sounds and more on every break: [How rules work](rules/index.md)

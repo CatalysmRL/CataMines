@@ -85,6 +85,7 @@ public final class CataMines extends JavaPlugin {
         dropTables = new me.catalysmrl.catamines.items.DropTables(
                 getDataFolder().toPath().resolve(me.catalysmrl.catamines.items.DropTables.FILE), getLogger());
         dropTables.load();
+        moveOldDataFiles();
         mineRegistry = new MineRegistry(getDataFolder().toPath().resolve("mines"),
                 getDataFolder().toPath().resolve("data").resolve("mines"), getLogger());
         mineRegistry.setV2Items(itemLibrary::importV2);
@@ -392,6 +393,45 @@ public final class CataMines extends JavaPlugin {
         }
         getLogger().info("Moved the config and language files of CataMines 2 to v2-backup/. Set the prefix, texts and "
                 + "language again in the new config.yml and lang/ files.");
+    }
+
+    /**
+     * Betas before 3.0.0 kept the mine states in {@code data/<mine>.yml} and stats.yml, pity.yml, variables.yml in the
+     * top folder. Moves them to where they are now ({@code data/mines/}, {@code data/}), once.
+     */
+    private void moveOldDataFiles() {
+        java.nio.file.Path folder = getDataFolder().toPath();
+        java.nio.file.Path data = folder.resolve("data");
+        java.nio.file.Path states = data.resolve("mines");
+        List<String> managed = List.of("stats.yml", "pity.yml", "variables.yml");
+        int moved = 0;
+        try {
+            if (Files.isDirectory(data) && !Files.exists(states)) {
+                Files.createDirectories(states);
+                try (java.util.stream.Stream<java.nio.file.Path> files = Files.list(data)) {
+                    for (java.nio.file.Path file : files.toList()) {
+                        String name = file.getFileName().toString();
+                        if (Files.isRegularFile(file) && name.endsWith(".yml") && !managed.contains(name)) {
+                            Files.move(file, states.resolve(name));
+                            moved++;
+                        }
+                    }
+                }
+            }
+            for (String name : managed) {
+                java.nio.file.Path old = folder.resolve(name);
+                if (Files.isRegularFile(old) && !Files.exists(data.resolve(name))) {
+                    Files.createDirectories(data);
+                    Files.move(old, data.resolve(name));
+                    moved++;
+                }
+            }
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "Could not move the data files of an older version to data/", e);
+        }
+        if (moved > 0)
+            getLogger().info("Moved " + moved + " data files of an older version to data/ (stats, pity, variables, "
+                    + "mine states).");
     }
 
     public List<String> loadMineDefaults() {

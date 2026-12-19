@@ -32,8 +32,7 @@ public final class UpdateChecker implements Listener {
     public static final String PERMISSION = "catamines.updates";
     private static final String MODRINTH = "catamines";
     private static final String HANGAR = "CataMines";
-    private static final String PAGES = "https://hangar.papermc.io/Catalysm/CataMines/versions or "
-            + "https://modrinth.com/plugin/" + MODRINTH + "/versions";
+    private static final String PAGES = "https://catalysmrl.github.io/CataMines/download/";
     private static final long TWELVE_HOURS = 20L * 60 * 60 * 12;
 
     private final CataMines plugin;

@@ -50,6 +50,7 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Download: download.md
   - Getting started: getting-started.md
   - Migrating from CataMines 2: migrating-from-v2.md
   - Mines:
