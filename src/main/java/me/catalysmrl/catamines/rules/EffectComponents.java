@@ -4,7 +4,7 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.regions.Region;
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.engine.rules.Ticks;
+import me.catalysmrl.catamines.model.yaml.Ticks;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;

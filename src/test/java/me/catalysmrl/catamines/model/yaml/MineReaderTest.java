@@ -386,8 +386,8 @@ class MineReaderTest {
                     lines: ["<aqua><mine.display-name>", "", "Left: <mine.remaining-percent>%"]
                 """, "test");
         assertEquals(2, mine.holograms().size());
-        assertEquals(List.of(), mine.holograms().get(0).lines());
-        assertEquals(3, mine.holograms().get(1).lines().size());
+        assertEquals(List.of(), mine.holograms().get(0).own().lines());
+        assertEquals(3, mine.holograms().get(1).own().lines().size());
         assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
     }
 

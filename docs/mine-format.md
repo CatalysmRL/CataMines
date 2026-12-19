@@ -78,7 +78,7 @@ on-reset:
 | `reset` | reset conditions | none | Without any, the mine only resets manually. |
 | `on-<trigger>` | rules | none | Mine-level triggers, see [Triggers](#triggers). |
 | `settings` | settings | defaults | See [Settings](#settings). |
-| `holograms` | list | none | Floating texts (text displays, not saved in the world): `{ world, x, y, z, lines }`. `lines` are MiniMessage with rule placeholders (worked out without a player), left out for the language file's `mine.hologram`. Updated every second. Set with `/cm hologram`. |
+| `holograms` | list | none | Floating text, items and blocks at the mine (display entities, not saved in the world), see "Holograms". Set with `/cm hologram` or the menu. |
 | `drops` | list or section | none | Extra drops for every block of the mine (also pattern and schematic steps), on top of the blocks' own: like a block's `drops`, but they never replace the vanilla drops (no `replace`). See "Drops". |
 | `block-settings` | list | none | Drops, rules, hits, hardness, xp and glow for blocks that aren't in the `blocks:` list of the step that placed them: from `pattern:` and schematic steps, or put there by rules (`setblock`). Block entries without `weight`. See "Block settings". |
 
@@ -364,6 +364,109 @@ mine-defaults:
     - table: keys
 ```
 
+## Holograms
+
+`holograms:` is a list. Only `world`, `x`, `y` and `z` are needed; the position is the bottom of the hologram (lines
+stack up from there). Text display, item display and block display entities, never saved with the world, plus an
+interaction entity over it that only players with `catamines.hologram` (or `catamines.hologram.<mine>`) see: they
+sneak + right click it to open the hologram's menu.
+
+```yaml
+holograms:
+  - world: world
+    x: 100.5
+    y: 72
+    z: 100.5
+    facing: vertical          # player (default) | vertical | horizontal | fixed
+    float: 0.2                # floats up and down by this much (blocks)
+    background: none          # the style keys here are the default for every text line
+    lines:
+      - text: "<gold><bold>MINE #1"
+        size: 4
+        outline: "#3b1f00"
+        outline-width: 2
+        shadow: false
+      - frames: [ "<gray>Resets in <white><mine.next-reset>", "<gray><mine.remaining-percent>% left" ]
+        frame-time: 3s
+      - { item: diamond_pickaxe, size: 0.75, spin: 4s, glow: aqua }
+      - "<gray>A plain line"
+```
+
+| Hologram key | Type | Default | |
+|---|---|---|---|
+| `world`, `x`, `y`, `z` | | required | Where its bottom is. |
+| `preset` | name | none | A preset from `holograms.yml` (see "Hologram presets and defaults"). Keys the hologram sets itself go over the preset's. |
+| `lines` | list | the language file's `mine.hologram` | Top to bottom. A line is a string (MiniMessage with rule placeholders, worked out without a player), a text line (below) or an item line (below). |
+| `facing` | `player`, `vertical`, `horizontal`, `fixed` | `player` | `player`: always faces the viewer. `vertical`: turns sideways to them, stays upright. `horizontal`: tilts up and down only. `fixed`: doesn't move, faces `yaw`. Items that don't spin turn sideways like `vertical` (flat items would be invisible from the side); blocks never turn. |
+| `yaw`, `pitch` | degrees | 0 | With `facing: fixed`: where it faces (0 = south, 90 = west) and its tilt. |
+| `view-range` | 1-512 blocks | 64 | How far away it's seen (scaled by the client's entity distance). |
+| `spacing` | -1 to 2 blocks | 0 | Extra room between lines. |
+| `float` | 0-5 blocks | 0 | Floats up and down by this much, smoothly. |
+| `float-time` | time | `3s` | How long up and down once takes. |
+| `spin` | time or `off` | `off` | The whole hologram turns around once in this time (`8s`). Text turns edge-on on the way; looks best with `facing: fixed`. `off` also turns off a preset's or default's spin. |
+| style keys | | | The look of every text line (below); lines can set their own. |
+
+Text line keys (a map with `text` or `frames`):
+
+| Key | Type | Default | |
+|---|---|---|---|
+| `text` | text | | The line. |
+| `frames` | list of texts | | Instead of `text`: they take turns. |
+| `frame-time` | time | `3s` | How long each frame shows (at least `0.5s`). |
+| `size` | 0.1-10 | 1 | Text size. |
+| `shadow` | boolean | `true` | Drop shadow. |
+| `outline` | color or `none` | `none` | A border around the letters: a chat color name (`black`, `gold`, ...) or `#rrggbb`. Drawn as 8 copies of the text in that color, a pixel around it and just behind it. |
+| `outline-width` | 1-3 | 1 | How thick, in the font's pixels. |
+| `background` | `default`, `none`, `#rrggbb`, `#aarrggbb` | `default` | Minecraft's see-through black, none, a color drawn just as see-through, or a color with its own opacity (`ff` = solid). |
+| `opacity` | 10-100 | 100 | How solid the text is, in percent. |
+| `brightness` | 0-15 | the light there | A fixed light level (`15` = full bright, also at night). |
+| `see-through` | boolean | `false` | Seen through blocks. |
+| `align` | `left`, `center`, `right` | `center` | How the rows of one text block line up (text that wraps, or several lines with the same look). |
+| `line-width` | 10-1000 | 200 | How wide a row gets (in the font's pixels) before it wraps. |
+
+Consecutive text lines with the same look are one text display. A line's style keys go over the hologram's; the
+hologram's over the defaults. A text with `<br>` has more rows; a row that wraps (longer than `line-width`) makes
+the stack overlap, so give long lines a bigger `line-width`.
+
+Item line keys (a map with `item` or `block`):
+
+| Key | Type | Default | |
+|---|---|---|---|
+| `item` | item | | Anything an item string can be (`diamond_pickaxe`, `"@my_item"`, `nexo:ruby`, a player head with its profile), or `icon`: the mine's icon from the menus (its own `icon:`, else picked from its blocks), so one preset fits every mine. |
+| `block` | block | | Instead of `item`: a block with states, no NBT (`oak_log[axis=x]`). |
+| `size` | 0.1-10 | 1 | 1 = a block. |
+| `spin` | time | none | Turns around once in this time (at least `0.5s`). |
+| `glow` | color | none | A glowing outline: a chat color name or `#rrggbb`. |
+| `brightness` | 0-15 | the light there | A fixed light level. |
+
+Floating and spinning send each display its next position every 5 ticks; the client moves it smoothly. The text is
+updated every second, on the tick a countdown second changes and when a frame changes.
+
+### Hologram presets and defaults
+
+`holograms.yml` (next to `config.yml`) has the look every hologram starts with under `defaults`, and named looks
+under `presets`. Both take every hologram key except `world`, `x`, `y`, `z` and `preset`:
+
+```yaml
+defaults:
+  background: none
+presets:
+  title:
+    float: 0.1
+    lines:
+      - { text: "<gold><bold><mine.display-name>", size: 3, outline: black }
+      - "<gray>Resets in <mine.next-reset>"
+```
+
+A hologram shows its own keys, then its preset's, then the `defaults`, then the defaults in the tables above.
+`lines` count as one key: a hologram with its own lines shows only those, one without shows its preset's, then the
+`defaults`', then the language file's `mine.hologram`. Line style keys go over the merged hologram's.
+
+Preset names are lowercase letters, digits, `-` and `_`. A hologram whose preset isn't in `holograms.yml` shows the
+default look (the console says so once). The file is made with the bundled presets when it's missing and never
+changed by updates. `/cm reload` re-reads it and redraws the holograms; with problems, the previous looks stay in use.
+
+
 ## Roll modes
 
 Used by `variants-roll` and `steps-roll`.
@@ -446,7 +549,8 @@ All settings are optional. What a mine doesn't set comes from `mine-defaults`, t
 ## Mine defaults
 
 `config.yml` has a `mine-defaults` section with `settings:`, mine-level triggers (`on-reset`, `on-warning`,
-`on-break`) and `drops:`, written like in a mine file. Settings and triggers apply to every mine that doesn't set
+`on-break`) and `drops:`, written like in a mine file (hologram looks are in `holograms.yml`, see "Hologram presets
+and defaults"). Settings and triggers apply to every mine that doesn't set
 them itself; drops come on top of every mine's own (see "Drops for the whole mine"):
 
 - settings key by key: a mine with only `drops-to: inventory` still gets the default countdown;

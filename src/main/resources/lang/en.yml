@@ -25,8 +25,8 @@ mine:
   # Holograms without their own text (/cm hologram). Placeholders: <mine.display-name>, <mine.next-reset>,
   # <mine.remaining-percent>, <mine.remaining>, <mine.total>, <mine.players>, <var...> and PlaceholderAPI.
   hologram:
-    - "<aqua><bold><mine.display-name>"
-    - ""
+    - "<mine.display-name>"
+    - "<dark_gray><st>                    </st>"
     - "<gray>Resets in <green><mine.next-reset>"
 
 update:
@@ -134,7 +134,7 @@ command:
     problems: "<prefix> <gray>Reloaded <aqua><count> <gray><count:mine:mines>. <red><files> <files:'file has':'files have'> problems:"
     suspended: "<red>✖ <mine> <gray>is suspended (no resets, no rewards) until this is fixed:"
     broken: "<red>✖ <mine>.yml <gray>couldn't be loaded:"
-    defaults: "<red>✖ config.yml <gray>mine-defaults has problems (the previous ones stay in use):"
+    defaults: "<red>✖ <gray>mine-defaults in config.yml or holograms.yml has problems (the previous ones stay in use):"
     items: "<red>✖ items.yml <gray>has problems:"
     rules: "<red>✖ rules.yml <gray>has problems:"
     tables: "<red>✖ drop-tables.yml <gray>has problems:"
@@ -342,14 +342,20 @@ command:
     usage: "/cm copy \\<mine> \\<new-name> [here]"
 
   hologram:
-    added: "<prefix> <gray>Added a hologram to <aqua><mine><gray>. Change its text with <aqua>/cm hologram text <mine> \\<line 1>|\\<line 2><gray>."
+    added: "<prefix> <gray>Added a hologram to <aqua><mine><gray>. Change it with <aqua>/cm hologram edit <mine><gray>."
     removed: "<prefix> <gray>Removed the hologram of <aqua><mine><gray>."
+    moved: "<prefix> <gray>Moved the hologram of <aqua><mine> <gray>to your eye height."
     none-near: "<prefix> <red>No hologram of <gold><mine> <red>within <distance> blocks."
     text: "<prefix> <gray>Changed the text of the hologram of <aqua><mine><gray>."
-    text-default: "<prefix> <gray>The hologram of <aqua><mine> <gray>shows the default text again."
+    text-default: "<prefix> <gray>The hologram of <aqua><mine> <gray>shows its preset's or the default text again."
+    preset: "<prefix> <gray>The hologram of <aqua><mine> <gray>uses the preset <aqua><preset><gray>."
+    preset-none: "<prefix> <gray>The hologram of <aqua><mine> <gray>uses no preset anymore."
+    unknown-preset: "<prefix> <red>There's no hologram preset <gold><preset><red>. Presets in holograms.yml: <white><presets>"
+    no-number: "<prefix> <red><gold><mine></gold> has no hologram <number> (it has <count>)."
+    click-hint: "<gray>Sneak + right click to change this hologram"
     description: "Adds floating text with a mine's reset time and blocks left."
     summary: "Floating text at a mine"
-    usage: "/cm hologram add|remove \\<mine> | text \\<mine> \\<line 1>|\\<line 2>|... | text \\<mine> default"
+    usage: "/cm hologram add \\<mine> [preset] | edit|move|remove \\<mine> [number] | preset \\<mine> \\<preset|none> | text \\<mine> \\<line 1>|\\<line 2>|... | text \\<mine> default"
 
   select:
     success: "<prefix> <gray>Selected region <aqua><region> <gray>of <aqua><mine> <gray>with WorldEdit."
@@ -531,6 +537,14 @@ gui:
     setting-text: "<prefix> <gray>Type the text. Colors like <aqua>\\<gold> <gray>work, and the placeholders of the language file's text. Type <aqua>default <gray>for the language file's."
     drop-multiplier: "<prefix> <gray>What should the drops be multiplied by? A number like <aqua>2 <gray>or <aqua>1.5<gray>, math with placeholders, or <aqua>default<gray>."
     hologram-line: "<prefix> <gray>Type the line. Placeholders like <aqua>\\<mine.next-reset> <gray>work."
+    hologram-size: "<prefix> <gray>How big? A number from <aqua><min> <gray>to <aqua><max><gray>, <aqua>1 <gray>is normal."
+    hologram-opacity: "<prefix> <gray>How solid, in percent? <aqua><min> <gray>to <aqua><max><gray>."
+    hologram-range: "<prefix> <gray>From how far away should it be seen? <aqua><min> <gray>to <aqua><max> <gray>blocks."
+    hologram-spacing: "<prefix> <gray>How much room between the lines? <aqua><min> <gray>to <aqua><max> <gray>blocks, for example <aqua>0.1<gray>."
+    hologram-color: "<prefix> <gray>Which color? A name like <aqua>black<gray>, <aqua>gold <gray>or <aqua>aqua<gray>, <aqua>#rrggbb <gray>or <aqua>none<gray>."
+    hologram-background: "<prefix> <gray>Which background? <aqua>default<gray>, <aqua>none<gray>, <aqua>#rrggbb <gray>or <aqua>#aarrggbb <gray>(the first two digits say how solid, <aqua>ff <gray>is fully)."
+    hologram-time: "<prefix> <gray>How long? A time like <aqua>3s <gray>or <aqua>1.5s <gray>(at least half a second), or <aqua>off<gray>."
+    hologram-item: "<prefix> <gray>Which item or block? Like <aqua>diamond_pickaxe<gray>, <aqua>@my_item <gray>or <aqua>oak_log[axis=x]<gray>."
     match: "<prefix> <gray>Which blocks is it for? A WorldEdit mask, for example <aqua>diamond_ore <gray>or <aqua>#existing<gray>."
     edit-invalid: "<prefix> <red>Not saved, this has a problem:"
     edit-problem: "<gray>   - <white><problem>"
@@ -911,8 +925,9 @@ gui:
       lore:
         - "<gray>At <white><where>"
         - "<gray>Lines: <white><lines>"
+        - "<gray>Preset: <white><preset>"
         - ""
-        - "<yellow>Left click <gray>to edit its lines"
+        - "<yellow>Left click <gray>to change it"
         - "<yellow>Right click <gray>to go there"
         - "<yellow><key:key.drop> <gray>to remove"
     default-lines: "the language file's"
@@ -922,6 +937,260 @@ gui:
         - "<gray>Adds one where you stand."
     line-add:
       name: "<green>Add a line"
+
+  hologram:
+    title: "<dark_gray>Hologram <number> of <mine>"
+    line-title: "<dark_gray>Line <line> of hologram <number>"
+    frames-title: "<dark_gray>Texts of line <line>"
+    source-own: "<dark_gray>(set here)"
+    source-hologram: "<dark_gray>(from the hologram)"
+    source-preset: "<dark_gray>(from preset <preset>)"
+    source-default: "<dark_gray>(default from holograms.yml)"
+    preset-unknown: "<red><preset> (not in holograms.yml)"
+    world-light: "the light where it is"
+    background-default: "see-through black"
+    view-default: "64 (Minecraft's)"
+    facing-player: "always faces you"
+    facing-vertical: "turns sideways to you"
+    facing-horizontal: "tilts up and down to you"
+    facing-fixed: "fixed, facing <yaw>°"
+    kind-item: "a floating item"
+    kind-block: "a block"
+    invalid: "<prefix> <gold><input> <red>can't be used here."
+    size:
+      name: "<gold>Size"
+      lore:
+        - "<gray>Now: <white><value>"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>for bigger"
+        - "<yellow>Shift + left click <gray>to type a size"
+        - "<yellow>Right click <gray>for the default"
+    outline:
+      name: "<gold>Outline"
+      lore:
+        - "<gray>A border around the letters."
+        - "<gray>Color: <white><color> <gray>Width: <white><width>"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>for the next color"
+        - "<yellow>Shift + left click <gray>to type a color"
+        - "<yellow>Shift + right click <gray>for the width"
+        - "<yellow>Right click <gray>for the default"
+    shadow:
+      name: "<gold>Shadow"
+      lore:
+        - "<gray>Now: <white><value>"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to switch"
+        - "<yellow>Right click <gray>for the default"
+    background:
+      name: "<gold>Background"
+      lore:
+        - "<gray>Now: <white><value>"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>for the next one"
+        - "<yellow>Shift + left click <gray>to type a color"
+        - "<yellow>Right click <gray>for the default"
+    opacity:
+      name: "<gold>Opacity"
+      lore:
+        - "<gray>How solid the text is: <white><value>%"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>for the next one"
+        - "<yellow>Shift + left click <gray>to type it"
+        - "<yellow>Right click <gray>for the default"
+    brightness:
+      name: "<gold>Brightness"
+      lore:
+        - "<gray>Lit by: <white><value>"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>for the next one"
+        - "<yellow>Right click <gray>for the default"
+    see-through:
+      name: "<gold>Through walls"
+      lore:
+        - "<gray>Seen through blocks: <white><value>"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to switch"
+        - "<yellow>Right click <gray>for the default"
+    align:
+      name: "<gold>Alignment"
+      lore:
+        - "<gray>Lines of one text block: <white><value>"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>for the next one"
+        - "<yellow>Right click <gray>for the default"
+    lines:
+      name: "<gold>Lines"
+      lore:
+        - "<gray>Lines: <white><count>"
+        - "<gray>Texts, items and blocks, each"
+        - "<gray>with its own look if you want."
+        - "<source>"
+        - ""
+        - "<yellow>Click <gray>to edit them"
+    facing:
+      name: "<gold>Facing"
+      lore:
+        - "<gray>Now: <white><facing>"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>for the next one"
+        - "<yellow>Right click <gray>to fix it facing you"
+        - "<yellow>Shift click <gray>for the default"
+    float:
+      name: "<gold>Floating"
+      lore:
+        - "<gray>Up and down by: <white><height> <gray>blocks"
+        - "<gray>Once in: <white><time>"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>for more"
+        - "<yellow>Shift click <gray>to type how long it takes"
+        - "<yellow>Right click <gray>for the default"
+    spin:
+      name: "<gold>Spinning"
+      lore:
+        - "<gray>One turn in: <white><time>"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>for the next speed"
+        - "<yellow>Shift click <gray>to type the time"
+        - "<yellow>Right click <gray>for the default"
+    view-range:
+      name: "<gold>View range"
+      lore:
+        - "<gray>Seen from: <white><range> <gray>blocks"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>for the next one"
+        - "<yellow>Shift click <gray>to type it"
+        - "<yellow>Right click <gray>for the default"
+    spacing:
+      name: "<gold>Line spacing"
+      lore:
+        - "<gray>Extra room between lines: <white><spacing> <gray>blocks"
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>for more"
+        - "<yellow>Shift click <gray>to type it"
+        - "<yellow>Right click <gray>for the default"
+    place:
+      name: "<gold>Place"
+      lore:
+        - "<gray>At <white><where>"
+        - ""
+        - "<yellow>Left click <gray>to move it to your eyes"
+        - "<yellow>Right click <gray>to go there"
+    preset:
+      name: "<gold>Preset"
+      lore:
+        - "<gray>Now: <white><preset>"
+        - "<gray>What the hologram doesn't set itself"
+        - "<gray>comes from its preset, then from"
+        - "<gray>the defaults in holograms.yml."
+        - "<gray>Presets: <white><presets>"
+        - "<dark_gray>(presets in holograms.yml)"
+        - ""
+        - "<yellow>Left click <gray>for the next preset"
+        - "<yellow>Right click <gray>for none"
+    lines-from:
+      name: "<gold>Where the lines come from"
+      lore:
+        - "<source>"
+        - "<gray>Changing a line it gets from its"
+        - "<gray>preset or holograms.yml makes the"
+        - "<gray>lines this hologram's own."
+        - ""
+        - "<yellow>Shift click <gray>to use the preset's or"
+        - "<gray>default lines again"
+    remove:
+      name: "<red>Remove this hologram"
+      lore:
+        - "<yellow>Shift click <gray>to remove it"
+        - "<dark_gray>(/cm undo brings it back)"
+    help:
+      name: "<aqua>Holograms"
+      lore:
+        - "<gray>The buttons above change how all"
+        - "<gray>its text looks. A line can have its"
+        - "<gray>own look: open <white>Lines<gray> and right"
+        - "<gray>click it. Everything is also in the"
+        - "<gray>mine file, see the wiki."
+    lines-help:
+      name: "<aqua>Lines"
+      lore:
+        - "<gray>Click an item in your inventory to"
+        - "<gray>add it as a floating item."
+        - "<gray>Without lines, the hologram shows"
+        - "<gray>the language file's text."
+    text-line:
+      name: "<gold>Line <number>"
+      lore:
+        - "<white><text>"
+        - "<gray>Texts taking turns: <white><frames>"
+        - ""
+        - "<yellow>Left click <gray>to retype it"
+        - "<yellow>Right click <gray>for its look and texts"
+        - "<yellow>Shift + left/right click <gray>to move it"
+        - "<yellow><key:key.drop> <gray>to remove"
+    item-line:
+      name: "<gold>Line <number>"
+      lore:
+        - "<gray>Shows <white><item>"
+        - "<gray>Size: <white><size>"
+        - ""
+        - "<yellow>Click <gray>for its size, spin and glow"
+        - "<yellow>Shift + left/right click <gray>to move it"
+        - "<yellow><key:key.drop> <gray>to remove"
+    frames:
+      name: "<gold>Texts taking turns"
+      lore:
+        - "<gray>Texts: <white><count>"
+        - "<gray>With more than one, the line"
+        - "<gray>shows them one after another."
+        - ""
+        - "<yellow>Click <gray>to edit them"
+    frame-add:
+      name: "<green>Add a text"
+    frame-time:
+      name: "<gold>Time per text"
+      lore:
+        - "<gray>Each text shows for <white><time>"
+        - ""
+        - "<yellow>Left click <gray>for the next one"
+        - "<yellow>Shift click <gray>to type it"
+        - "<yellow>Right click <gray>for the default"
+    item:
+      name: "<gold><item>"
+      lore:
+        - "<gray>Shown as <white><kind>"
+        - ""
+        - "<yellow>Right click <gray>to switch item / block"
+        - "<yellow>Shift click <gray>to type another"
+    item-size:
+      name: "<gold>Size"
+      lore:
+        - "<gray>Now: <white><value> <gray>(1 = a block)"
+        - ""
+        - "<yellow>Left click <gray>for bigger"
+        - "<yellow>Shift click <gray>to type a size"
+        - "<yellow>Right click <gray>for 1"
+    item-glow:
+      name: "<gold>Glow"
+      lore:
+        - "<gray>A glowing outline: <white><color>"
+        - ""
+        - "<yellow>Left click <gray>for the next color"
+        - "<yellow>Shift click <gray>to type a color"
+        - "<yellow>Right click <gray>for none"
 
   variants:
     title: "<dark_gray>Variants of <mine>"

@@ -67,7 +67,7 @@ reset:
 |---|---|---|
 | `format-version` | required | Always `1` for now. |
 | `name` | the file name | Letters, numbers, `-` and `_`. |
-| `display-name` | the name | Shown in messages and menus. Colors with `&` or MiniMessage. |
+| `display-name` | the name | Shown in messages, menus and holograms. Colors with `&` or MiniMessage. Texts around it (like a hologram line's colors) also apply to it; start it with `<reset>` (or `&r`) so they don't. |
 | `icon` | picked | The item shown in the menus, in `/give` syntax (`diamond_pickaxe`) or a [library item](drops.md#item-library) (`@name`). Without it, CataMines picks one from the blocks. |
 | `regions` | required | The regions, by name. |
 | `variants` | required | The variants, by name. |
@@ -261,15 +261,16 @@ click it to set the placeholder.
 
 ## Holograms
 
-Floating text at a mine that shows when it resets next. Stand where the text should be and
-run `/cm hologram add <mine>`; it appears at your eye height, facing whoever looks at it. A mine can have several.
-The **Holograms** button in the mine's **Settings** menu adds them too, edits their lines and removes them.
+Floating text at a mine that shows when it resets next, how much is left, the top miners, or anything else. Stand
+where the text should be and run `/cm hologram add <mine>` (or `/cm hologram add <mine> <preset>`, see
+[presets](#presets-and-defaults)); it appears at your eye height, facing whoever looks at
+it. A mine can have several.
 
 Without their own text, holograms show the `mine.hologram` lines of the language file:
 
 ```
 Gold mine
-
+────────────
 Resets in 4m 12s
 ```
 
@@ -279,23 +280,127 @@ To give the hologram nearest to you its own text, separate the lines with `|`:
 /cm hologram text gold <gold><bold>Gold mine|<gray>Next reset: <green><mine.next-reset>|<gray><mine.players> mining
 ```
 
-`/cm hologram text gold default` goes back to the language file's lines, `/cm hologram remove gold` removes the
-hologram nearest to you. Any [placeholder](rules/placeholders.md) of the mine works, `<var...>` and PlaceholderAPI
-too. `<mine.next-reset>` shows `-` for mines without a timer. The text updates every second.
+`/cm hologram text gold default` goes back to the preset's or the language file's lines, `/cm hologram move gold` moves the
+hologram nearest to you to your eye height, `/cm hologram remove gold` removes it. Add a number to pick one from
+the list instead (`/cm hologram remove gold 2`). Any [placeholder](rules/placeholders.md) of the mine works, `<var...>` and PlaceholderAPI
+too. `<mine.next-reset>` shows `-` for mines without a timer. The countdown changes on the same tick as the boss bar.
 
-In the mine file:
+### In the menu
+
+Sneak + right click a hologram to open its menu. Only players who can change it (permission
+`catamines.hologram`, or `catamines.hologram.<mine>` for one mine) can click it; for everyone else holograms stay
+something to look at and never get in the way of mining.
+
+`/cm hologram edit <mine> [number]` opens it too: the hologram with that number (1 is the first one in the list),
+or without a number the one nearest to you, or the list of the mine's holograms. In the mine's menu it's the
+**Holograms** button under **Settings**. Click one to change it:
+
+- **Preset:** pick one of the [presets](#presets-and-defaults) of `holograms.yml`.
+- **The look of its text:** size, outline, shadow, background, opacity, brightness, seen through walls, alignment.
+  Left click goes to the next common value, shift + left click lets you type one, right click goes back to the
+  preset's or the default.
+- **Lines:** add text lines, move them (shift click) and remove them (Q). Click an item in your inventory to add it as
+  a floating item. Right click a text line to give it its own look, or several texts that take turns.
+- **Facing, floating, spinning, view range, line spacing**, and moving the hologram to where you stand.
+
+Each button says where its value comes from: set on this hologram, from its preset, or the default of `holograms.yml`.
+
+### Big titles, items and animations
+
+A big outlined title over a few small lines, with a spinning pickaxe, floating up and down:
 
 ```yaml
 holograms:
-  - { world: world, x: 100.5, y: 72, z: 100.5 }
   - world: world
-    x: 120.5
-    y: 70
+    x: 100.5
+    y: 72
     z: 100.5
-    lines: ["<aqua><mine.display-name>", "<gray><mine.remaining> blocks left"]
+    float: 0.2
+    background: none
+    lines:
+      - text: "<gradient:#ffb000:#ff6a00><bold>MINE #1"
+        size: 4
+        outline: "#3b1f00"
+        outline-width: 2
+        shadow: false
+      - frames: [ "<gray>Resets in <white><mine.next-reset>", "<gray><white><mine.remaining-percent>%</white> left" ]
+        frame-time: 3s
+      - { item: diamond_pickaxe, size: 0.75, spin: 4s }
 ```
 
+The settings on the hologram itself (`background: none` here) are for all its text lines; a line can set its own.
+
+| Setting | What it does |
+|---|---|
+| `size` | How big the text is: `1` is normal, `4` is a big title (0.1 to 10). |
+| `outline`, `outline-width` | A border around the letters: a color name like `black` or `gold`, or `#rrggbb`. The width is 1 to 3. |
+| `shadow` | The text's shadow, `true` or `false`. |
+| `background` | `default` (see-through black), `none`, `#rrggbb`, or `#aarrggbb` where the first two digits say how solid it is (`ff` = fully). |
+| `opacity` | How solid the text is, 10 to 100 percent. |
+| `brightness` | `15` keeps it bright at night and in caves (0 to 15). |
+| `see-through` | `true`: seen through blocks. |
+| `align` | `left`, `center` or `right`, for text that wraps. |
+| `line-width` | How wide a line gets before it wraps (default 200). |
+| `frames`, `frame-time` | Instead of `text`: several texts that take turns, each for `frame-time` (default 3s). |
+
+On the hologram:
+
+| Setting | What it does |
+|---|---|
+| `facing` | `player` (always faces you, the default), `vertical` (turns sideways, stays upright), `horizontal` (only tilts) or `fixed` (doesn't move; `yaw` says where it faces, `pitch` tilts it). |
+| `float`, `float-time` | Floats up and down by this many blocks, once every `float-time` (default 3s). |
+| `spin` | Turns around once in this time, like `8s`. Looks best with `facing: fixed`. `off` turns off a preset's spin. |
+| `view-range` | How far away it can be seen, in blocks (default 64). |
+| `spacing` | Extra room between lines, in blocks. |
+
+Items and blocks are lines too: `{ item: diamond_pickaxe }` (any item, also `"@name"` from `/cm item save`) or
+`{ block: diamond_ore }`, or `{ item: icon }` for the mine's icon from the menus (its main block, unless you gave it
+another icon), with `size` (1 = a block), `spin` (a time), `glow` (a color) and `brightness`.
+
 Holograms need no other plugin. They're not saved in the world, so removing CataMines leaves nothing behind.
+
+### Presets and defaults
+
+So that every hologram doesn't need its own settings, `holograms.yml` (next to `config.yml`) has the look all
+holograms start with (`defaults`) and named looks to pick from (`presets`). These come with it:
+
+| Preset | What it shows |
+|---|---|
+| `title` | The name big and outlined, the countdown and blocks left taking turns below. |
+| `block` | The name over the mine's block, turning, and the countdown. |
+| `crystal` | The mine's block small, floating and turning with a glow, over the name and countdown. |
+| `board` | An info board on a dark panel: name, countdown, blocks left, players mining and the variant. |
+| `progress` | How much is left as a big percentage, with the countdown below. |
+| `ticker` | One small line that switches between the name, countdown, blocks left and players. |
+| `top` | The mine's top 3 miners (needs [PlaceholderAPI](integrations.md#placeholderapi)). |
+| `minimal` | Name and countdown on one line. |
+
+Give a new hologram a preset right away:
+
+```
+/cm hologram add gold title
+```
+
+or later with `/cm hologram preset gold title` (`none` to take it off) or the **Preset** button in its menu.
+
+A hologram shows what it sets itself first, then what its preset sets, then the default of `holograms.yml`. Lines go
+as a whole: a hologram with its own lines shows only those, else its preset's, else the default's, else the
+language file's. Changing one setting in a preset changes every hologram using it after `/cm reload`.
+
+Presets take every setting from the tables above except the position and `preset`. Make your own by copying one
+in `holograms.yml` and giving it a new name (lowercase letters, digits, `-` and `_`):
+
+```yaml
+presets:
+  shiny:
+    background: none
+    brightness: 15
+    float: 0.1
+    lines:
+      - { text: "<aqua><bold><mine.display-name>", size: 2.5, outline: "#003344" }
+      - "<gray>Resets in <white><mine.next-reset>"
+      - { item: diamond, size: 0.75, spin: 4s, glow: aqua }
+```
 
 ## Copying a mine
 

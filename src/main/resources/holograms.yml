@@ -1,0 +1,93 @@
+# How mine holograms look (/cm hologram). Every setting is explained on the wiki page "Mines", section "Holograms".
+# /cm reload reads this file again.
+
+# The look every hologram starts with. A hologram's own settings and its preset's go over these.
+defaults:
+  lines: []                      # the text; [] = the language file's (mine.hologram in lang/<language>.yml)
+  facing: player                 # player (turns to everyone), vertical, horizontal or fixed (with yaw: 0 to 360)
+  size: 1                        # text size, 0.1 to 10
+  shadow: true
+  outline: none                  # none, a color like black or gold, or #rrggbb
+  background: default            # default (Minecraft's gray box), none, #rrggbb or #aarrggbb
+  float: 0                       # floats up and down by this many blocks (0 = still)
+  spin: off                      # items and blocks: off, or how long one turn takes, like 8s
+  # brightness: 15               # 0 to 15, or leave it out for the light of the world around it
+  # view-range: 64               # blocks
+
+# Looks to pick for a hologram, like "/cm hologram add <mine> title" or the Preset button in its menu. Every setting
+# of defaults can be used, also per line (text lines: size, outline, colors... item and block lines: size, spin,
+# glow). Make your own: copy one, give it a name (lowercase letters, digits, - and _).
+presets:
+  # The mine's name, big, with the reset countdown and how much is left taking turns below
+  title:
+    background: none
+    brightness: 15
+    lines:
+      - { text: "<gold><bold><mine.display-name>", size: 2.5, outline: black, shadow: false }
+      - frames: [ "<gray>Resets in <white><mine.next-reset>", "<white><mine.remaining-percent>% <gray>left" ]
+        frame-time: 3s
+  # The mine's name over its block (icon = the mine's icon in the menus), turning, and the countdown
+  block:
+    background: none
+    brightness: 15
+    facing: vertical               # turns left and right to players, stays upright
+    spacing: 0.1
+    lines:
+      - { text: "<gold><bold><mine.display-name>", size: 2.5, outline: black, shadow: false }
+      - { item: icon, size: 1.25, spin: 6s }
+      - "<gray>Resets in <white><mine.next-reset>"
+  # An info board on a dark panel: name, countdown, blocks left, players and variant
+  board:
+    background: "#d0101018"
+    brightness: 15
+    align: left
+    lines:
+      - "<gold><bold><mine.display-name>"
+      - "<dark_gray><st>                              </st>"
+      - "<gray>Resets in <white><mine.next-reset>"
+      - "<gray>Blocks left <white><mine.remaining-percent>%"
+      - "<gray>Mining <white><mine.players>"
+      - "<gray>Variant <white><mine.variant>"
+  # One small line that keeps changing: name, countdown, blocks left, players
+  ticker:
+    background: none
+    lines:
+      - frames:
+          - "<mine.display-name>"
+          - "<gray>Resets in <white><mine.next-reset>"
+          - "<white><mine.remaining-percent>% <gray>left"
+          - "<white><mine.players> <gray>mining"
+        frame-time: 2.5s
+  # How much is left, big, with the countdown below
+  progress:
+    background: none
+    brightness: 15
+    lines:
+      - { text: "<green><bold><mine.remaining-percent>%", size: 3, outline: black, shadow: false }
+      - "<gray>left in <white><mine.display-name>"
+      - "<gray>Resets in <white><mine.next-reset>"
+  # The mine's block, small, floating and turning with a glow, over its name and countdown
+  crystal:
+    background: none
+    brightness: 15
+    float: 0.15
+    spacing: 0.1
+    lines:
+      - { item: icon, size: 0.8, spin: 5s, glow: aqua }
+      - "<white><mine.display-name>"
+      - "<gray>Resets in <aqua><mine.next-reset>"
+  # The mine's top 3 miners (needs PlaceholderAPI, else the placeholders show as they are)
+  top:
+    background: none
+    brightness: 15
+    lines:
+      - { text: "<gold><bold>Top miners", size: 1.5, outline: black, shadow: false }
+      - "<gray><mine.display-name>"
+      - "<yellow>1. <white>%catamines_top_1_name_<mine.name>% <gray>%catamines_top_1_blocks_<mine.name>%"
+      - "<yellow>2. <white>%catamines_top_2_name_<mine.name>% <gray>%catamines_top_2_blocks_<mine.name>%"
+      - "<yellow>3. <white>%catamines_top_3_name_<mine.name>% <gray>%catamines_top_3_blocks_<mine.name>%"
+  # One line
+  minimal:
+    background: none
+    lines:
+      - "<white><mine.display-name> <dark_gray>· <gray><mine.next-reset>"

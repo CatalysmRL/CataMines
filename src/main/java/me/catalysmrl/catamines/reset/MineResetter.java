@@ -225,6 +225,11 @@ public final class MineResetter {
         this.msPerTick = Math.max(1, msPerTick);
     }
 
+    /** {@code mine-defaults} of {@code config.yml}, with the hologram defaults and presets of {@code holograms.yml}. */
+    public MineDefaults defaults() {
+        return defaults;
+    }
+
     /** Sets {@code mine-defaults} (from {@code config.yml}); recompiles every mine. */
     public void setDefaults(MineDefaults defaults) {
         this.defaults = defaults;

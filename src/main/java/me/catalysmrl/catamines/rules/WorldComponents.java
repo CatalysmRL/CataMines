@@ -4,7 +4,7 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.BlockVector3;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.api.ResetCause;
-import me.catalysmrl.catamines.engine.rules.Ticks;
+import me.catalysmrl.catamines.model.yaml.Ticks;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.rules.mythic.MythicMobs;
 import me.catalysmrl.catamines.runtime.Mine;

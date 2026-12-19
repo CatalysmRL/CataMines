@@ -4,6 +4,9 @@ import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.Hologram;
+import me.catalysmrl.catamines.model.HologramLine;
+import me.catalysmrl.catamines.model.HologramStyle;
+import me.catalysmrl.catamines.model.HologramTemplate;
 import me.catalysmrl.catamines.model.LibraryRule;
 import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
@@ -115,6 +118,35 @@ public final class MineReader {
         if (!reader.problems.isEmpty() || defaults == null)
             throw new MineFormatException("config.yml", reader.problems);
         return defaults;
+    }
+
+    /**
+     * Reads {@code holograms.yml}: {@code defaults:} (the look every hologram starts with) and {@code presets:} (looks
+     * holograms can pick by name).
+     *
+     * @return these on top of {@code defaults} (from {@link #readDefaults})
+     */
+    public static MineDefaults readHolograms(String hologramsYaml, MineDefaults defaults) throws MineFormatException {
+        Object root;
+        try {
+            root = new Yaml(new SafeConstructor(new LoaderOptions())).load(hologramsYaml);
+        } catch (YAMLException e) {
+            throw new MineFormatException("holograms.yml", List.of("invalid YAML: " + e.getMessage()));
+        }
+        if (root == null)
+            return defaults.withHolograms(HologramTemplate.NONE, Map.of());
+        MineReader reader = new MineReader();
+        Map<String, Object> file = reader.map(root, "holograms.yml");
+        if (file == null)
+            throw new MineFormatException("holograms.yml", reader.problems);
+        reader.checkKeys(file, "", Set.of("defaults", "presets"), false);
+        HologramTemplate look = file.get("defaults") == null ? HologramTemplate.NONE
+                : reader.hologramDefaults(file.get("defaults"), "defaults");
+        Map<String, HologramTemplate> presets = file.get("presets") == null ? Map.of()
+                : reader.presets(file.get("presets"), "presets");
+        if (!reader.problems.isEmpty() || look == null)
+            throw new MineFormatException("holograms.yml", reader.problems);
+        return defaults.withHolograms(look, presets);
     }
 
     private static final java.util.regex.Pattern LIBRARY_NAME = java.util.regex.Pattern.compile("[a-z0-9_-]+");
@@ -474,31 +506,250 @@ public final class MineReader {
         return problems.size();
     }
 
-    /** {@code { world: w, x: 1.5, y: 70, z: 1.5, lines: [...] }}: lines may be left out (the language file's). */
+    /** The keys of a hologram's look (a hologram, or the defaults or a preset of holograms.yml). */
+    private static final List<String> TEMPLATE_KEYS = concat(List.of("lines", "facing", "yaw", "pitch", "view-range",
+            "spacing", "float", "float-time", "spin"), HologramStyle.KEYS);
+    private static final Set<String> HOLOGRAM_KEYS = Set.copyOf(concat(List.of("world", "x", "y", "z", "preset"),
+            TEMPLATE_KEYS));
+    private static final Set<String> TEXT_LINE_KEYS = Set.copyOf(concat(List.of("text", "frames", "frame-time"),
+            HologramStyle.KEYS));
+    private static final Set<String> ITEM_LINE_KEYS = Set.of("item", "block", "size", "spin", "glow", "brightness");
+    private static final Pattern PRESET_NAME = Pattern.compile("[a-z0-9_-]+");
+
+    private static List<String> concat(List<String> a, List<String> b) {
+        List<String> all = new ArrayList<>(a);
+        all.addAll(b);
+        return all;
+    }
+
+    /**
+     * {@code { world: w, x: 1.5, y: 70, z: 1.5 }} with an optional {@code preset} and look keys. What it doesn't set
+     * comes from its preset, then the defaults of holograms.yml, then the language file's lines.
+     */
     private @Nullable Hologram hologram(Object value, String path) {
         Map<String, Object> map = map(value, path);
         if (map == null)
             return null;
-        checkKeys(map, path, Set.of("world", "x", "y", "z", "lines"), false);
+        checkKeys(map, path, HOLOGRAM_KEYS, false);
+        int before = problemCount();
         String world = string(map, "world", path, null);
         Double x = number(map, "x", path, null);
         Double y = number(map, "y", path, null);
         Double z = number(map, "z", path, null);
-        List<String> lines = List.of();
-        if (map.containsKey("lines")) {
-            Object raw = map.get("lines");
-            lines = raw instanceof String s ? List.of(s) : list(raw, path + ".lines", (v, p) -> {
-                if (v instanceof String || v instanceof Number || v instanceof Boolean)
-                    return String.valueOf(v);
-                if (v == null)
-                    return "";
-                problem(p, "must be a line of text");
-                return null;
-            });
+        String preset = null;
+        if (map.containsKey("preset")) {
+            preset = String.valueOf(map.get("preset")).trim().toLowerCase(java.util.Locale.ROOT);
+            if (!PRESET_NAME.matcher(preset).matches())
+                problem(path + ".preset", "must be a preset's name (letters, digits, - and _)");
         }
-        if (world == null || x == null || y == null || z == null || lines == null)
+        HologramTemplate own = template(map, path);
+        if (problemCount() > before || world == null || x == null || y == null || z == null || own == null)
             return null;
-        return new Hologram(world, x, y, z, lines);
+        return new Hologram(world, x, y, z, preset, own);
+    }
+
+    /** {@code presets:} of holograms.yml: name → look. */
+    private Map<String, HologramTemplate> presets(Object value, String path) {
+        Map<String, Object> map = map(value, path);
+        Map<String, HologramTemplate> presets = new LinkedHashMap<>();
+        if (map == null)
+            return presets;
+        map.forEach((name, raw) -> {
+            String key = join(path, name);
+            if (!PRESET_NAME.matcher(name).matches()) {
+                problem(key, "isn't a valid name (lowercase letters, digits, - and _)");
+                return;
+            }
+            Map<String, Object> preset = map(raw, key);
+            if (preset == null)
+                return;
+            checkKeys(preset, key, Set.copyOf(TEMPLATE_KEYS), false);
+            HologramTemplate template = template(preset, key);
+            if (template != null)
+                presets.put(name, template);
+        });
+        return presets;
+    }
+
+    /** {@code defaults:} of holograms.yml. */
+    private @Nullable HologramTemplate hologramDefaults(Object value, String path) {
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        checkKeys(map, path, Set.copyOf(TEMPLATE_KEYS), false);
+        return template(map, path);
+    }
+
+    /** The look keys of a map (unset ones stay null). */
+    private @Nullable HologramTemplate template(Map<String, Object> map, String path) {
+        int before = problemCount();
+        List<HologramLine> lines = List.of();
+        if (map.containsKey("lines") && map.get("lines") != null) {
+            Object raw = map.get("lines");
+            lines = raw instanceof String s ? List.of(HologramLine.Text.of(s))
+                    : list(raw, path + ".lines", this::hologramLine);
+        }
+        HologramStyle style = hologramStyle(map, path);
+        HologramTemplate.Facing facing = null;
+        if (map.containsKey("facing")) {
+            facing = HologramTemplate.Facing.parse(String.valueOf(map.get("facing")));
+            if (facing == null)
+                problem(path + ".facing", "must be player, vertical, horizontal or fixed");
+        }
+        Double yaw = map.containsKey("yaw") ? number(map, "yaw", path, null) : null;
+        Double pitch = map.containsKey("pitch") ? range(map, "pitch", path, -90, 90, "degrees") : null;
+        Double viewRange = map.containsKey("view-range") ? range(map, "view-range", path, 1, 512, "blocks") : null;
+        Double spacing = map.containsKey("spacing") ? range(map, "spacing", path, -1, 2, "blocks") : null;
+        Double floatHeight = map.containsKey("float") ? range(map, "float", path, 0, 5, "blocks") : null;
+        Integer floatTicks = map.containsKey("float-time") ? ticks(map, "float-time", path, 10) : null;
+        Integer spin = null;
+        if (map.containsKey("spin")) {
+            Object raw = map.get("spin");
+            spin = raw instanceof Boolean b && !b || "off".equalsIgnoreCase(String.valueOf(raw))
+                    || "none".equalsIgnoreCase(String.valueOf(raw)) ? Integer.valueOf(0) : ticks(map, "spin", path, 10);
+        }
+        if (problemCount() > before || lines == null || style == null)
+            return null;
+        return new HologramTemplate(lines, style, facing, yaw == null ? null : yaw.floatValue(),
+                pitch == null ? null : pitch.floatValue(), viewRange, spacing, floatHeight, floatTicks, spin);
+    }
+
+    /** A line: a string, {@code { text|frames, style... }} or {@code { item|block, size, spin, glow }}. */
+    private @Nullable HologramLine hologramLine(Object value, String path) {
+        if (value instanceof String || value instanceof Number || value instanceof Boolean)
+            return HologramLine.Text.of(String.valueOf(value));
+        if (value == null)
+            return HologramLine.Text.of("");
+        Map<String, Object> map = map(value, path);
+        if (map == null)
+            return null;
+        int before = problemCount();
+        if (map.containsKey("item") || map.containsKey("block")) {
+            checkKeys(map, path, ITEM_LINE_KEYS, false);
+            boolean block = map.containsKey("block");
+            if (block && map.containsKey("item")) {
+                problem(path, "has both item and block (one of them)");
+                return null;
+            }
+            String id = string(map, block ? "block" : "item", path, null);
+            if (id != null && id.isBlank())
+                problem(path + (block ? ".block" : ".item"), "is empty");
+            if (block && id != null && id.contains("{"))
+                problem(path + ".block", "can't have NBT (use item: for a player head)");
+            Double size = map.containsKey("size") ? range(map, "size", path, HologramStyle.MIN_SIZE,
+                    HologramStyle.MAX_SIZE, "") : Double.valueOf(1);
+            Integer spin = map.containsKey("spin") ? ticks(map, "spin", path, 10) : null;
+            String glow = map.containsKey("glow") ? color(map, "glow", path) : null;
+            Integer brightness = map.containsKey("brightness") ? wholeRange(map, "brightness", path, 0, 15) : null;
+            if (problemCount() > before || id == null || size == null)
+                return null;
+            return new HologramLine.Item(id, block, size, spin, glow, brightness);
+        }
+        checkKeys(map, path, TEXT_LINE_KEYS, false);
+        List<String> frames;
+        if (map.containsKey("frames")) {
+            if (map.containsKey("text")) {
+                problem(path, "has both text and frames (one of them)");
+                return null;
+            }
+            frames = list(map.get("frames"), path + ".frames", (v, p) -> v == null ? "" : String.valueOf(v));
+            if (frames != null && frames.isEmpty()) {
+                problem(path + ".frames", "is empty");
+                frames = null;
+            }
+        } else if (map.containsKey("text")) {
+            Object text = map.get("text");
+            frames = List.of(text == null ? "" : String.valueOf(text));
+        } else {
+            problem(path, "needs text, frames, item or block");
+            return null;
+        }
+        Integer frameTicks = map.containsKey("frame-time") ? ticks(map, "frame-time", path, 10) : null;
+        HologramStyle style = hologramStyle(map, path);
+        if (problemCount() > before || frames == null || style == null)
+            return null;
+        return new HologramLine.Text(frames, frameTicks, style);
+    }
+
+    /** The style keys of a hologram or a text line. */
+    private @Nullable HologramStyle hologramStyle(Map<String, Object> map, String path) {
+        int before = problemCount();
+        Double size = map.containsKey("size") ? range(map, "size", path, HologramStyle.MIN_SIZE,
+                HologramStyle.MAX_SIZE, "") : null;
+        Boolean shadow = optionalBool(map, "shadow", path);
+        String outline = null;
+        if (map.containsKey("outline")) {
+            outline = String.valueOf(map.get("outline")).trim();
+            if (!outline.equalsIgnoreCase("none") && !HologramStyle.isColor(outline))
+                problem(path + ".outline", "must be none, a color name like black or gold, or #rrggbb");
+        }
+        Integer outlineWidth = map.containsKey("outline-width") ? wholeRange(map, "outline-width", path, 1, 3) : null;
+        String background = null;
+        if (map.containsKey("background")) {
+            background = String.valueOf(map.get("background")).trim();
+            if (!HologramStyle.isBackground(background))
+                problem(path + ".background", "must be default, none, #rrggbb or #aarrggbb");
+        }
+        Integer opacity = map.containsKey("opacity") ? wholeRange(map, "opacity", path, 10, 100) : null;
+        Integer brightness = map.containsKey("brightness") ? wholeRange(map, "brightness", path, 0, 15) : null;
+        Boolean seeThrough = optionalBool(map, "see-through", path);
+        String align = null;
+        if (map.containsKey("align")) {
+            align = String.valueOf(map.get("align")).trim().toLowerCase(java.util.Locale.ROOT);
+            if (!HologramStyle.ALIGNS.contains(align))
+                problem(path + ".align", "must be left, center or right");
+        }
+        Integer lineWidth = map.containsKey("line-width") ? wholeRange(map, "line-width", path, 10, 1000) : null;
+        if (problemCount() > before)
+            return null;
+        return new HologramStyle(size, shadow, outline, outlineWidth, background, opacity, brightness, seeThrough,
+                align, lineWidth);
+    }
+
+    /** A number from min to max. */
+    private @Nullable Double range(Map<String, Object> map, String key, String path, double min, double max,
+            String unit) {
+        Double value = number(map, key, path, null);
+        if (value != null && (value < min || value > max)) {
+            problem(join(path, key), "must be " + plain(min) + " to " + plain(max)
+                    + (unit.isEmpty() ? "" : " (" + unit + ")"));
+            return null;
+        }
+        return value;
+    }
+
+    private static String plain(double value) {
+        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
+    }
+
+    /** A whole number from min to max. */
+    private @Nullable Integer wholeRange(Map<String, Object> map, String key, String path, int min, int max) {
+        Integer value = integer(map, key, path, null);
+        if (value != null && (value < min || value > max)) {
+            problem(join(path, key), "must be " + min + " to " + max);
+            return null;
+        }
+        return value;
+    }
+
+    /** A time like {@code 3s}, {@code 1.5s} or {@code 40} (ticks), at least {@code min} ticks. */
+    private @Nullable Integer ticks(Map<String, Object> map, String key, String path, int min) {
+        java.util.OptionalLong ticks = Ticks.parse(String.valueOf(map.get(key)));
+        if (ticks.isEmpty() || ticks.getAsLong() < min || ticks.getAsLong() > 72000 * 24) {
+            problem(join(path, key), "must be a time like 3s, 1.5s or 1m (at least " + min / 20.0 + "s)");
+            return null;
+        }
+        return (int) ticks.getAsLong();
+    }
+
+    /** A chat color name or {@code #rrggbb}. */
+    private @Nullable String color(Map<String, Object> map, String key, String path) {
+        String value = String.valueOf(map.get(key)).trim();
+        if (!HologramStyle.isColor(value)) {
+            problem(join(path, key), "must be a color name like gold or aqua, or #rrggbb");
+            return null;
+        }
+        return value;
     }
 
     private @Nullable MineSettings.Position position(Object value, String path) {

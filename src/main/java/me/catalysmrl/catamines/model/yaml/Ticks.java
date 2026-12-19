@@ -1,11 +1,11 @@
-package me.catalysmrl.catamines.engine.rules;
+package me.catalysmrl.catamines.model.yaml;
 
 import java.util.Locale;
 import java.util.OptionalLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Times for {@code delay} and {@code every}: {@code 20} or {@code 20t} (ticks), {@code 1.5s}, {@code 2m}, {@code 1h}. */
+/** Times in ticks for rules ({@code delay}, {@code every}) and holograms: {@code 20} or {@code 20t} (ticks), {@code 1.5s}, {@code 2m}, {@code 1h}. */
 public final class Ticks {
 
     private static final Pattern TIME = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*(t|ticks?|s|sec|seconds?|m|min|minutes?|h|hours?)?");

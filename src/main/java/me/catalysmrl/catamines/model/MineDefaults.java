@@ -14,9 +14,13 @@ import java.util.Objects;
  *   <li>Triggers are filled in per trigger: a mine with its own {@code on-reset} doesn't get the default one
  *   ({@code on-reset: []} turns it off).</li>
  *   <li>Drops are added to every mine, on top of the mine's own {@code drops:} (see {@link #drops()}).</li>
+ *   <li>Holograms get {@link #hologram()} (key by key) for what they and their preset don't set.</li>
  * </ul>
+ *
+ * @param hologramPresets {@code presets} of {@code holograms.yml}: named looks holograms can use
  */
-public record MineDefaults(MineSettings settings, Triggers triggers, Drops drops) {
+public record MineDefaults(MineSettings settings, Triggers triggers, Drops drops, HologramTemplate hologram,
+        Map<String, HologramTemplate> hologramPresets) {
 
     public static final MineDefaults NONE = new MineDefaults(MineSettings.NONE, Triggers.NONE, Drops.NONE);
 
@@ -24,10 +28,37 @@ public record MineDefaults(MineSettings settings, Triggers triggers, Drops drops
         Objects.requireNonNull(settings);
         Objects.requireNonNull(triggers);
         Objects.requireNonNull(drops);
+        Objects.requireNonNull(hologram);
+        hologramPresets = java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(hologramPresets));
+    }
+
+    public MineDefaults(MineSettings settings, Triggers triggers, Drops drops) {
+        this(settings, triggers, drops, HologramTemplate.NONE, Map.of());
     }
 
     public MineDefaults(MineSettings settings, Triggers triggers) {
         this(settings, triggers, Drops.NONE);
+    }
+
+    /** These with the hologram look and presets of {@code holograms.yml}. */
+    public MineDefaults withHolograms(HologramTemplate hologram, Map<String, HologramTemplate> presets) {
+        return new MineDefaults(settings, triggers, drops, hologram, presets);
+    }
+
+    /** The hologram's preset, or {@link HologramTemplate#NONE} for none or an unknown one. */
+    public HologramTemplate preset(Hologram hologram) {
+        return hologram.preset() == null ? HologramTemplate.NONE
+                : hologramPresets.getOrDefault(hologram.preset(), HologramTemplate.NONE);
+    }
+
+    /** What the hologram inherits: its preset over the default. */
+    public HologramTemplate inherited(Hologram hologram) {
+        return preset(hologram).over(this.hologram);
+    }
+
+    /** The hologram as it shows: its own values, then its preset's, then the default. */
+    public HologramTemplate effective(Hologram hologram) {
+        return hologram.own().over(inherited(hologram));
     }
 
     /** The mine as it runs: its own values, then these defaults, then the built-in defaults. */

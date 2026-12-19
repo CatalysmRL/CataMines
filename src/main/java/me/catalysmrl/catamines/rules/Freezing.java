@@ -1,7 +1,7 @@
 package me.catalysmrl.catamines.rules;
 
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.engine.rules.Ticks;
+import me.catalysmrl.catamines.model.yaml.Ticks;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;

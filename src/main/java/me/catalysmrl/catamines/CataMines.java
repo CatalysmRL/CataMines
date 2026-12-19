@@ -162,6 +162,7 @@ public final class CataMines extends JavaPlugin {
         resetScheduler.start();
         holograms = new me.catalysmrl.catamines.hologram.Holograms(this, mineRegistry, resetter);
         holograms.start();
+        getServer().getPluginManager().registerEvents(holograms, this);
         // Holograms and open menus show the new second on the tick it changes, like the boss bar
         resetScheduler.onSecondsChanged(mines -> {
             holograms.update(mines);
@@ -447,17 +448,38 @@ public final class CataMines extends JavaPlugin {
 
     public List<String> loadMineDefaults() {
         File file = new File(getDataFolder(), "config.yml");
+        me.catalysmrl.catamines.model.MineDefaults defaults;
         try {
             String yaml = file.exists() ? Files.readString(file.toPath(), StandardCharsets.UTF_8) : "";
             resetter.setMsPerTick(getConfig().getInt("reset-ms-per-tick", 10));
-            resetter.setDefaults(MineReader.readDefaults(yaml));
-            return List.of();
+            defaults = MineReader.readDefaults(yaml);
         } catch (MineFormatException e) {
             getLogger().warning(e.getMessage());
-            return e.getProblems();
+            return e.getProblems().stream().map(p -> "config.yml: " + p).toList();
         } catch (IOException e) {
             getLogger().log(Level.WARNING, "Could not read config.yml", e);
             return List.of("config.yml: can't read file: " + e.getMessage());
+        }
+        // Hologram defaults and presets: holograms.yml
+        File holograms = new File(getDataFolder(), "holograms.yml");
+        try {
+            if (!holograms.exists())
+                saveResource("holograms.yml", false);
+            defaults = MineReader.readHolograms(Files.readString(holograms.toPath(), StandardCharsets.UTF_8),
+                    defaults);
+            resetter.setDefaults(defaults);
+            return List.of();
+        } catch (MineFormatException e) {
+            // The rest of the defaults still apply; holograms keep their previous looks
+            getLogger().warning(e.getMessage());
+            resetter.setDefaults(defaults.withHolograms(resetter.defaults().hologram(),
+                    resetter.defaults().hologramPresets()));
+            return e.getProblems().stream().map(p -> "holograms.yml: " + p).toList();
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "Could not read holograms.yml", e);
+            resetter.setDefaults(defaults.withHolograms(resetter.defaults().hologram(),
+                    resetter.defaults().hologramPresets()));
+            return List.of("holograms.yml: can't read file: " + e.getMessage());
         }
     }
 

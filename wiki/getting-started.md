@@ -17,6 +17,7 @@ CataMines creates `plugins/CataMines/` with:
 | `items.yml` | Saved items, see [Item library](drops.md#item-library) |
 | `rules.yml` | Shared rules, see [Rule library](rules/rule-library.md) |
 | `drop-tables.yml` | Shared drop lists, see [Drop tables](drops.md#drop-tables) |
+| `holograms.yml` | How holograms look by default, and presets to pick from, see [Holograms](mines.md#presets-and-defaults) |
 | `schematics/` | Schematics for mines |
 | `data/` | What CataMines keeps track of by itself: mined blocks per player (`stats.yml`), tries for drops with `pity` (`pity.yml`), [variables](rules/variables.md) (`variables.yml`) and the state of each mine. Don't edit it |
 

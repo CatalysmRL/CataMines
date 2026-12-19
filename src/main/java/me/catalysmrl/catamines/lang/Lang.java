@@ -220,9 +220,18 @@ public final class Lang {
         return parse(translations, language(viewer), miniMessage, true, false, false, placeholders);
     }
 
-    /** A display name as MiniMessage, without command click events, to put into a rule message. */
+    /**
+     * A display name as MiniMessage, without command click events, to put into a rule message or hologram line. A
+     * name that starts with {@code <reset>} doesn't take on the formatting of the text around it.
+     */
     public String nameAsMiniMessage(String displayName, @Nullable CommandSender viewer) {
-        return MiniMessage.miniMessage().serialize(parseName(displayName, viewer));
+        String name = MiniMessage.miniMessage().serialize(parseName(displayName, viewer));
+        return startsWithReset(displayName) ? "<reset>" + name : name;
+    }
+
+    static boolean startsWithReset(String displayName) {
+        return displayName.stripLeading().regionMatches(true, 0, "<reset>", 0, 7)
+                || displayName.stripLeading().regionMatches(true, 0, "&r", 0, 2);
     }
 
     /**

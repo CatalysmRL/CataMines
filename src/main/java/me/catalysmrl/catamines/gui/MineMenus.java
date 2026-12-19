@@ -19,7 +19,7 @@ import java.util.Locale;
 import java.util.OptionalLong;
 
 /** Shared helpers for the mine menus. */
-final class MineMenus {
+public final class MineMenus {
 
     private MineMenus() {
     }
@@ -30,7 +30,7 @@ final class MineMenus {
     /**
      * A mine's icon: its own {@code icon:}, else the icon of the variant that's picked most often (empty: a book).
      */
-    static ItemStack icon(MineDefinition mine) {
+    public static ItemStack icon(MineDefinition mine) {
         ItemStack own = own(mine.icon());
         if (own != null)
             return own;

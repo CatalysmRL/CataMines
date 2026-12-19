@@ -1,6 +1,6 @@
 package me.catalysmrl.catamines.rules;
 
-import me.catalysmrl.catamines.engine.rules.Ticks;
+import me.catalysmrl.catamines.model.yaml.Ticks;
 
 import java.util.OptionalLong;
 import java.util.Set;

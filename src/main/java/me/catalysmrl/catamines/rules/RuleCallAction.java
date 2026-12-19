@@ -2,7 +2,7 @@ package me.catalysmrl.catamines.rules;
 
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
-import me.catalysmrl.catamines.engine.rules.Ticks;
+import me.catalysmrl.catamines.model.yaml.Ticks;
 import me.catalysmrl.catamines.model.LibraryRule;
 import org.bukkit.Location;
 import org.jetbrains.annotations.Nullable;

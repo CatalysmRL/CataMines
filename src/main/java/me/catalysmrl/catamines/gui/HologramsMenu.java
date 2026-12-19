@@ -19,16 +19,30 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /**
- * A mine's holograms: left click edits a hologram's lines (none = the language file's), right click goes there, Q
+ * A mine's holograms: left click opens a hologram (its look, lines, facing, animations), right click goes there, Q
  * removes it, the button adds one where the player stands ({@code /cm hologram add}). Needs {@code catamines.hologram}.
  */
-final class HologramsMenu extends PagedMenu<Integer> {
+public final class HologramsMenu extends PagedMenu<Integer> {
 
     private final String mine;
 
     HologramsMenu(CataMines plugin, Player player, Menu parent, String mine) {
         super(plugin, player, parent);
         this.mine = mine;
+    }
+
+    /**
+     * Opens a mine's holograms ({@code /cm hologram edit}), or one of them ({@code index} 0 and up), with the mine's
+     * menus behind it like {@code /cm gui}.
+     */
+    public static void open(CataMines plugin, Player player, String mine, int index) {
+        Menu list = new MineListMenu(plugin, player);
+        Menu settings = new MineSettingsMenu(plugin, player, new MineMenu(plugin, player, list, mine), mine);
+        HologramsMenu holograms = new HologramsMenu(plugin, player, settings, mine);
+        if (index < 0)
+            holograms.open();
+        else
+            new HologramMenu(plugin, player, holograms, mine, index).open();
     }
 
     @Override
@@ -64,9 +78,20 @@ final class HologramsMenu extends PagedMenu<Integer> {
         Hologram hologram = holograms().get(index);
         String where = hologram.world() + " " + MineMenus.number(hologram.x()) + " " + MineMenus.number(hologram.y())
                 + " " + MineMenus.number(hologram.z());
-        Object lines = hologram.lines().isEmpty() ? Message.GUI_HOLOGRAM_DEFAULT_LINES.component(player)
-                : RuleListMenu.summary(hologram.lines());
-        return Icons.item(Material.ARMOR_STAND, Icons.HOLOGRAM, player, index + 1, where, lines);
+        List<me.catalysmrl.catamines.model.HologramLine> shown = plugin.getResetter().defaults().effective(hologram)
+                .lines();
+        Object lines = shown.isEmpty() ? Message.GUI_HOLOGRAM_DEFAULT_LINES.component(player)
+                : RuleListMenu.summary(shown.stream().map(HologramsMenu::summary).toList());
+        Object preset = hologram.preset() == null ? Message.GUI_SETTING_NONE.component(player) : hologram.preset();
+        return Icons.item(Material.ARMOR_STAND, Icons.HOLOGRAM, player, index + 1, where, lines, preset);
+    }
+
+    /** A line as text: the text, or the item or block. */
+    private static String summary(me.catalysmrl.catamines.model.HologramLine line) {
+        return switch (line) {
+            case me.catalysmrl.catamines.model.HologramLine.Text text -> text.frames().getFirst();
+            case me.catalysmrl.catamines.model.HologramLine.Item item -> "[" + item.id() + "]";
+        };
     }
 
     @Override
@@ -77,20 +102,7 @@ final class HologramsMenu extends PagedMenu<Integer> {
                 return;
             Hologram hologram = holograms.get(index);
             switch (type) {
-                case LEFT -> {
-                    LinesMenu.Kind kind = new LinesMenu.Kind(
-                            Message.GUI_TITLE_HOLOGRAM_LINES.component(player, index + 1), Icons.HOLOGRAM_LINE_ADD,
-                            Message.GUI_PROMPT_HOLOGRAM_LINE, 0, null, "hologram");
-                    new LinesMenu(plugin, player, this, mine, kind, "hologram " + (index + 1) + " lines",
-                            d -> index < d.holograms().size() ? d.holograms().get(index).lines() : null,
-                            (d, lines) -> {
-                                if (index >= d.holograms().size())
-                                    return d;
-                                List<Hologram> changed = new ArrayList<>(d.holograms());
-                                changed.set(index, changed.get(index).withLines(lines));
-                                return d.withHolograms(changed);
-                            }).open();
-                }
+                case LEFT -> new HologramMenu(plugin, player, this, mine, index).open();
                 case RIGHT -> {
                     World world = Bukkit.getWorld(hologram.world());
                     if (world != null && allowed("hologram", mine)) {

@@ -300,4 +300,15 @@ class LangTest {
                 .deserialize("Hi <player>", Placeholder.unparsed("player", "<red>Bob")));
         assertEquals("Hi <red>Bob", text);
     }
+    @Test
+    void namesStartingWithResetDropTheFormattingAroundThem() {
+        assertTrue(Lang.startsWithReset("<reset>Test"));
+        assertTrue(Lang.startsWithReset(" &rTest"));
+        assertFalse(Lang.startsWithReset("<red>Test<reset>"));
+        // What a hologram line "<aqua><bold><mine.display-name>" becomes with the name "<reset>Test"
+        var line = MiniMessage.miniMessage().deserialize("<aqua><bold><reset>Test").compact();
+        assertNotEquals(net.kyori.adventure.text.format.TextDecoration.State.TRUE,
+                line.decoration(net.kyori.adventure.text.format.TextDecoration.BOLD));
+        assertNull(line.color());
+    }
 }

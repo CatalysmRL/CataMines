@@ -1,7 +1,7 @@
 package me.catalysmrl.catamines.rules;
 
 import me.catalysmrl.catamines.CataMines;
-import me.catalysmrl.catamines.engine.rules.Ticks;
+import me.catalysmrl.catamines.model.yaml.Ticks;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.utils.Attributes;

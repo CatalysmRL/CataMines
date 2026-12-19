@@ -37,11 +37,15 @@ takes.
 | `/cm remaining <mine> <amount\|off>` | Resets the mine once this many blocks or fewer are left: a percent (`25%`) or a number of blocks (`100`, `0` = fully mined). The old name `/cm resetpercentage` works too. |
 | `/cm worldguard <mine> [remove]` | Creates a [WorldGuard region](integrations.md#worldguard-and-other-protection) for the mine so players can mine it, or removes it (`/cm wg`). |
 | `/cm teleport <mine[:region]> [players]` | Teleports you or other players (`@a` works too) to the top of a mine, or of one of its regions (`/cm tp`). |
-| `/cm hologram add\|remove <mine>` | Adds a [hologram](mines.md#holograms) at your eye height, or removes the one nearest to you (`/cm holo`). |
-| `/cm hologram text <mine> <line 1>\|<line 2>...` | Changes the text of the hologram nearest to you; `default` for the language file's. |
+| `/cm hologram add <mine> [preset]` | Adds a [hologram](mines.md#holograms) at your eye height, with a [preset](mines.md#presets-and-defaults) of `holograms.yml` if you name one (`/cm holo`). |
+| `/cm hologram edit <mine> [number]` | Opens the menu of a hologram: that number, else the one nearest to you, else the list of the mine's holograms. Sneaking + right clicking a hologram opens it too. |
+| `/cm hologram preset <mine> <preset>` | Gives the hologram nearest to you a preset; `none` takes it off. |
+| `/cm hologram move <mine> [number]` | Moves a hologram to your eye height: that number (1 is the first one in the list), else the one nearest to you. |
+| `/cm hologram remove <mine> [number]` | Removes a hologram: that number, else the one nearest to you. |
+| `/cm hologram text <mine> <line 1>\|<line 2>...` | Changes the text of the hologram nearest to you; `default` for its preset's or the language file's. |
 | `/cm item save\|give\|list\|delete ...` | The [item library](drops.md#item-library): `save <name>`, `give <name> [players] [amount]` (`@a` works too), `list [page]` (hover to see an item) and `delete <name>`. |
 | `/cm var set\|add\|delete\|get\|clear <variable> ...` | Changes [variables](rules/variables.md#from-commands) from the console, other plugins or a store, like `/cm var set global.booster 1 for 1h`. |
-| `/cm reload [mine]` | Reloads mine files, `config.yml`, `items.yml`, `rules.yml`, `drop-tables.yml` and the language files. |
+| `/cm reload [mine]` | Reloads mine files, `config.yml`, `items.yml`, `rules.yml`, `drop-tables.yml`, `holograms.yml` and the language files. |
 | `/cm version` | Shows the versions of CataMines, the server, WorldEdit, Java and the plugins CataMines works with. Click the last line to copy them all, then paste them into a bug report. |
 | `/cm undo`, `/cm redo` | Undoes or redoes your last change, from commands or the menus. |
 | `/cm confirm` | Confirms a change to many mines at once. |

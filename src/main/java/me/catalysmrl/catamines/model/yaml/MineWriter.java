@@ -74,20 +74,8 @@ public final class MineWriter {
             map.put("drops", drops(mine.drops(), true));
         if (!mine.blockSettings().isEmpty())
             map.put("block-settings", mine.blockSettings().stream().map(e -> block(e, false)).toList());
-        if (!mine.holograms().isEmpty()) {
-            List<Object> holograms = new ArrayList<>();
-            for (me.catalysmrl.catamines.model.Hologram h : mine.holograms()) {
-                Map<String, Object> hologram = new LinkedHashMap<>();
-                hologram.put("world", h.world());
-                hologram.put("x", number(h.x()));
-                hologram.put("y", number(h.y()));
-                hologram.put("z", number(h.z()));
-                if (!h.lines().isEmpty())
-                    hologram.put("lines", new ArrayList<>(h.lines()));
-                holograms.add(hologram);
-            }
-            map.put("holograms", holograms);
-        }
+        if (!mine.holograms().isEmpty())
+            map.put("holograms", mine.holograms().stream().map(MineWriter::hologram).toList());
         triggers(map, mine.triggers());
         return map;
     }
@@ -406,6 +394,104 @@ public final class MineWriter {
     }
 
     /** Whole numbers without ".0". */
+    private static Map<String, Object> hologram(me.catalysmrl.catamines.model.Hologram h) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("world", h.world());
+        map.put("x", number(h.x()));
+        map.put("y", number(h.y()));
+        map.put("z", number(h.z()));
+        if (h.preset() != null)
+            map.put("preset", h.preset());
+        template(map, h.own());
+        return map;
+    }
+
+    /** The look keys that are set (a hologram's own, or config's defaults and presets). */
+    static void template(Map<String, Object> map, me.catalysmrl.catamines.model.HologramTemplate t) {
+        if (t.facing() != null)
+            map.put("facing", t.facing().key());
+        if (t.yaw() != null)
+            map.put("yaw", number(t.yaw()));
+        if (t.pitch() != null)
+            map.put("pitch", number(t.pitch()));
+        if (t.viewRange() != null)
+            map.put("view-range", number(t.viewRange()));
+        if (t.spacing() != null)
+            map.put("spacing", number(t.spacing()));
+        if (t.floatHeight() != null)
+            map.put("float", number(t.floatHeight()));
+        if (t.floatTicks() != null)
+            map.put("float-time", time(t.floatTicks()));
+        if (t.spinTicks() != null)
+            map.put("spin", t.spinTicks() == 0 ? "off" : time(t.spinTicks()));
+        style(map, t.style());
+        if (!t.lines().isEmpty())
+            map.put("lines", t.lines().stream().map(MineWriter::hologramLine).toList());
+    }
+
+    private static Object hologramLine(me.catalysmrl.catamines.model.HologramLine line) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        switch (line) {
+            case me.catalysmrl.catamines.model.HologramLine.Text text -> {
+                if (text.plain())
+                    return text.frames().getFirst();
+                if (text.frames().size() == 1) {
+                    map.put("text", text.frames().getFirst());
+                } else {
+                    map.put("frames", new ArrayList<>(text.frames()));
+                }
+                if (text.frameTicks() != null)
+                    map.put("frame-time", time(text.frameTicks()));
+                style(map, text.style());
+            }
+            case me.catalysmrl.catamines.model.HologramLine.Item item -> {
+                map.put(item.block() ? "block" : "item", item.id());
+                if (item.size() != 1)
+                    map.put("size", number(item.size()));
+                if (item.spinTicks() != null)
+                    map.put("spin", time(item.spinTicks()));
+                if (item.glow() != null)
+                    map.put("glow", item.glow());
+                if (item.brightness() != null)
+                    map.put("brightness", item.brightness());
+            }
+        }
+        return map;
+    }
+
+    private static void style(Map<String, Object> map, me.catalysmrl.catamines.model.HologramStyle style) {
+        if (style.size() != null)
+            map.put("size", number(style.size()));
+        if (style.shadow() != null)
+            map.put("shadow", style.shadow());
+        if (style.outline() != null)
+            map.put("outline", style.outline());
+        if (style.outlineWidth() != null)
+            map.put("outline-width", style.outlineWidth());
+        if (style.background() != null)
+            map.put("background", style.background());
+        if (style.opacity() != null)
+            map.put("opacity", style.opacity());
+        if (style.brightness() != null)
+            map.put("brightness", style.brightness());
+        if (style.seeThrough() != null)
+            map.put("see-through", style.seeThrough());
+        if (style.align() != null)
+            map.put("align", style.align());
+        if (style.lineWidth() != null)
+            map.put("line-width", style.lineWidth());
+    }
+
+    /** Ticks as a time {@link Ticks} reads back: {@code 2m}, {@code 3s}, {@code 1.5s}. */
+    static String time(int ticks) {
+        if (ticks % 1200 == 0)
+            return ticks / 1200 + "m";
+        if (ticks % 20 == 0)
+            return ticks / 20 + "s";
+        return java.math.BigDecimal.valueOf(ticks).divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros()
+                .toPlainString() + "s";
+    }
+
     private static Number number(double value) {
         return value == Math.rint(value) && Math.abs(value) < Integer.MAX_VALUE ? (Number) (int) value : value;
     }
