@@ -147,6 +147,12 @@ public final class MineWriter {
             map.put("reset-style", choice(settings.resetStyle()));
         if (settings.resetTime() != null)
             map.put("reset-time", Durations.format(settings.resetTime()));
+        if (settings.regenerate() != null)
+            map.put("regenerate", settings.regenerate().text());
+        if (settings.regenerateBlock() != null)
+            map.put("regenerate-block", choice(settings.regenerateBlock()));
+        if (settings.regeneratePlaceholder() != null)
+            map.put("regenerate-placeholder", settings.regeneratePlaceholder());
         if (settings.breakRequires() != null)
             map.put("break-requires", new ArrayList<>(settings.breakRequires()));
         if (settings.breakDenied() != null)
@@ -236,6 +242,12 @@ public final class MineWriter {
             map.put("chance", number(step.chance()));
         if (step.refill() != Step.Refill.ALL)
             map.put("refill", choice(step.refill()));
+        if (step.regenerate() != null)
+            map.put("regenerate", step.regenerate().text());
+        if (step.regenerateBlock() != null)
+            map.put("regenerate-block", choice(step.regenerateBlock()));
+        if (step.regeneratePlaceholder() != null)
+            map.put("regenerate-placeholder", step.regeneratePlaceholder());
         triggers(map, step.triggers());
         return map;
     }

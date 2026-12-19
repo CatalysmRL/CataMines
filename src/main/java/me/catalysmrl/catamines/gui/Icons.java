@@ -160,6 +160,7 @@ public final class Icons {
     public static final Icon SETTINGS_FULL_INVENTORY = of("gui.settings.full-inventory", "mode", "source");
     public static final Icon SETTINGS_HIT_DISPLAY = of("gui.settings.hit-display", "mode", "source");
     public static final Icon SETTINGS_XP = of("gui.settings.xp", "xp", "source");
+    public static final Icon REGENERATE = of("gui.settings.regenerate", "regenerate", "block", "placeholder", "source");
     public static final Icon SETTINGS_MORE = of("gui.settings.more");
     public static final Icon MORE_WARNING_TEXT = of("gui.more-settings.warning-text", "text", "source");
     public static final Icon MORE_RESET_TEXT = of("gui.more-settings.reset-text", "text", "source");

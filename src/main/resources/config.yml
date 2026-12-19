@@ -26,6 +26,9 @@ mine-defaults:
     reset-teleport: top            # top, location or none
     reset-style: instant           # instant, rising, falling, from-north/east/south/west or random
     reset-time: 3s                 # how long filling takes when it isn't instant
+    regenerate: none               # mined blocks: none (gone until the reset), instant, or a time like 5s
+    regenerate-block: roll         # what grows back: roll (a new pick from the step) or same
+    regenerate-placeholder: none   # a block like bedrock that stands in while a block grows back, or none
     drops-to: ground               # ground or inventory
     full-inventory: drop           # with drops-to: inventory: drop, owned (only they can pick it up) or stop
     xp: vanilla                    # experience from mine blocks: vanilla, 5, a range like 2-6, or 0 for none

@@ -137,6 +137,9 @@ variant fills yet gets a new step), or in the GUI.
 | `pattern` | WorldEdit pattern | one of `blocks`/`pattern` | Anything `//set` accepts (`##ores`, `50%stone,50%andesite`, ...). Passed to WorldEdit/FAWE as is. Set with `/cm pattern` or in the menus, `N%block,...` and a block tag (`##oak_logs`, weight 1 per block) become a block list instead; in the file only `N%block,...` does. |
 | `chance` | 0-100 | `100` | Percent of resets the step runs in (`100` = every reset), e.g. a glass cube with a diamond core in 10% of resets. With `steps-roll: weighted` it is the weight. |
 | `refill` | `all` / `air` | `all` | `air`: only refill mined-out (air) spots, keep blocks that are still there. Not for steps that paste a schematic. |
+| `regenerate` | `none` / `instant` / a time | the mine's | This step's own `regenerate` (see Settings), e.g. only the ore layer of an arena grows back. |
+| `regenerate-block` | `roll` / `same` | the mine's | This step's own `regenerate-block`. |
+| `regenerate-placeholder` | a block / `none` | the mine's | This step's own `regenerate-placeholder`. |
 | `on-<trigger>` | rules | none | Step-level triggers. With `pattern:`, rules use `match:` to pick blocks. |
 
 A `pattern` that is only `N%block,N%block,...` is read as a `blocks:` list (so the GUI can show it) and saved
@@ -394,6 +397,9 @@ settings:
   reset-teleport-location: { world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }
   reset-style: rising                  # instant | rising | falling | from-north | from-east | from-south | from-west | random
   reset-time: 3s                       # how long a reset that isn't instant takes
+  regenerate: none                     # none | instant | a time like 5s: mined blocks grow back
+  regenerate-block: roll               # roll | same
+  regenerate-placeholder: bedrock      # shown while a mined block grows back; none = empty
   drops-to: ground                     # ground | inventory
   full-inventory: drop                 # drop | owned | stop (drops-to: inventory)
   warnings: true                       # chat countdown before a timer reset
@@ -409,10 +415,13 @@ settings:
 
 | Key | Default | |
 |---|---|---|
-| `reset-teleport` | `top` | Players inside a region that gets refilled: `top` puts them on top of that region, `location` sends them to `reset-teleport-location`, `none` leaves them. |
+| `reset-teleport` | `top` | Players inside a region that gets refilled: `top` puts them on top of that region (and of any layer the same reset fills there), `location` sends them to `reset-teleport-location`, `none` leaves them. |
 | `reset-teleport-location` | none | Required for `reset-teleport: location`. `yaw`/`pitch` default to 0. |
 | `reset-style` | `instant` | How a reset fills the mine: `instant` (all at once), `rising` (from the bottom up, a layer at a time), `falling` (from the top down), `from-north`, `from-east`, `from-south`, `from-west` (from that side across), `random` (block by block in random order). Every piece goes through all steps in order. Only while a player is within 96 blocks of the mine; without anyone around, it fills at once. Players in the way are moved like after any reset; with `rising` and `reset-teleport: top` they're lifted with each layer. Blocks mined while it fills don't count for the blocks left. The timer starts over when filling starts; `on-reset` rules and the reset message come when it's full, so they see the new blocks. |
 | `reset-time` | `3s` | How long a `reset-style` other than `instant` takes, up to `10m`. |
+| `regenerate` | `none` | What a mined block does until the next reset: `none` (stays gone), `instant` (a new block on the next tick, a one-block mine that is always there) or a time like `5s` (it grows back after that). It waits while a player or mob stands in the spot, and is skipped once the mine resets or something else is there. Placed without WorldEdit and without physics, NBT included. Blocks that grow back don't count as mined for the blocks left, so they never trigger a `remaining` reset (it only counts steps without `regenerate`). Steps can set their own. Blocks still waiting come back when the server stops. |
+| `regenerate-block` | `roll` | What grows back: `roll` (a new pick from the step that placed the block, by the weights; a pattern block; for a pasted schematic its own block) or `same` (the broken block). |
+| `regenerate-placeholder` | `none` | A block (no NBT) that stands in a mined block's place while it grows back after a time, like `bedrock`; not with `instant`. Players can't mine it (except in creative). When the time is up, the real block replaces it; a placeholder a reset left in place (`refill: air`) is replaced too. `none`: the spot is empty meanwhile. |
 | `drops-to` | `ground` | `inventory` puts the drops of mine blocks into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drop changes. | The experience goes straight to the player too (Mending repairs with it).
 | `full-inventory` | `drop` | With `drops-to: inventory`, what doesn't fit: `drop` (on the ground), `owned` (on the ground, owned by the player), `stop` (breaks are cancelled while the inventory has no free slot). The player gets the warning in the action bar (`mine.full-inventory`). |
 | `full-inventory-text` | none | Own text for that warning instead of the language file's; `""` = none. |

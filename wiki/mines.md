@@ -162,6 +162,7 @@ In the menus (**Blocks**), click a variant to open its steps, right click it to 
 | `pattern` | | Instead of `blocks`: anything `//set` takes, like `##ores` or `50%stone,50%andesite`. |
 | `chance` | `100` | In what percent of resets the step runs, e.g. a glass cube with a diamond core in 10% of resets. |
 | `refill` | `all` | `air` only refills mined-out spots and keeps the blocks still there. |
+| `regenerate`, `regenerate-block`, `regenerate-placeholder` | the mine's | Mined blocks grow back, for this step only. See [Blocks that grow back](#blocks-that-grow-back). |
 | `on-...` | none | [Rules](rules/index.md) for this step. |
 
 Set a step's pattern with `/cm pattern <mine[:variant[:region]]> <pattern>`. Patterns that a block list can do as
@@ -208,6 +209,55 @@ menu.
 
 The blocks left are counted on each reset and go down with every block a player breaks. Blocks players placed
 don't count.
+
+## Blocks that grow back
+
+Normally a mined block stays gone until the mine resets. With `regenerate`, a new block grows back in its place:
+
+```yaml
+settings:
+  regenerate: instant      # none (default), instant, or a time like 5s
+  regenerate-block: roll   # roll (default): a new pick from the step's blocks; same: the block that was mined
+```
+
+- **`instant`**: the block is back right away. A mine of one block is always there, and with a fast enough pickaxe
+  players can mine the same spot over and over. Drops, Fortune, experience and rules work like for any block.
+- **A time** like `5s` or `1m`: the block grows back after that time, like ores that come back.
+- A new block is picked from the blocks of the step that placed it, with their weights, so a rare block can still
+  come up. `regenerate-block: same` always brings back the block that was mined.
+- **A placeholder** stands in the spot until the block is back, like bedrock:
+
+    ```yaml
+    settings:
+      regenerate: 10s
+      regenerate-placeholder: bedrock   # none (default): the spot stays empty meanwhile
+    ```
+
+    Players can't mine the placeholder. After 10 seconds it turns into a new pick from the step's blocks (or the
+    same block with `regenerate-block: same`). Not with `instant`.
+
+A block doesn't grow back while a player or mob stands in its spot (it waits until they're out), after the mine
+reset, or if something else was put there. Blocks that grow back don't count for the blocks left, so they never cause a `remaining` reset. In a mine where
+everything grows back, use a `timer` to reset it.
+
+Steps can have their own, for example in an arena only the ores grow back, not the floor on top:
+
+```yaml
+variants:
+  arena:
+    steps:
+      - fill: ground
+        regenerate: 10s
+        blocks:
+          - { block: stone, weight: 90 }
+          - { block: iron_ore, weight: 10 }
+      - fill: floor
+        blocks:
+          - { block: grass_block, weight: 1 }
+```
+
+In the menus: the **Regrow blocks** button in the mine settings, and in each step's menu for the step. Shift + right
+click it to set the placeholder.
 
 ## Holograms
 

@@ -43,6 +43,7 @@ public final class CataMines extends JavaPlugin {
     private MineRegistry mineRegistry;
     private ItemLibrary itemLibrary;
     private me.catalysmrl.catamines.reset.BlockHealth blockHealth;
+    private me.catalysmrl.catamines.reset.Regenerator regenerator;
     private me.catalysmrl.catamines.reset.GlowingBlocks glowingBlocks;
     private me.catalysmrl.catamines.rules.RuleLibrary ruleLibrary;
     private me.catalysmrl.catamines.items.DropTables dropTables;
@@ -187,7 +188,10 @@ public final class CataMines extends JavaPlugin {
         });
         // Once the worlds are there
         getServer().getScheduler().runTask(this, () -> mineRegistry.all().forEach(this::refreshGlow));
-        getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter, blockHealth), this);
+        regenerator = new me.catalysmrl.catamines.reset.Regenerator(this, mineRegistry);
+        getServer().getPluginManager().registerEvents(regenerator, this);
+        getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter, blockHealth,
+                regenerator), this);
         getServer().getPluginManager().registerEvents(
                 new me.catalysmrl.catamines.reset.PresenceListener(mineRegistry, resetter), this);
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
@@ -222,6 +226,8 @@ public final class CataMines extends JavaPlugin {
             holograms.stop();
         if (dropEffects != null)
             dropEffects.stop();
+        if (regenerator != null)
+            regenerator.growAll(); // before the glow stops: regenerated blocks still get theirs
         me.catalysmrl.catamines.rules.WorldComponents.restoreBlocks();
         me.catalysmrl.catamines.rules.Freezing.stop();
         if (blockHealth != null)

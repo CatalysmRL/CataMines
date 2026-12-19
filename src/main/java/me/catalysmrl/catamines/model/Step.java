@@ -9,8 +9,14 @@ import java.util.Objects;
  * @param region  name of a region of the same mine
  * @param chance  0-100: how often the step runs (100 = every reset); the weight when steps roll {@code weighted}
  * @param refill  which blocks of the region get refilled
+ * @param regenerate      this step's own {@code regenerate} (null: the mine's)
+ * @param regenerateBlock this step's own {@code regenerate-block} (null: the mine's)
+ * @param regeneratePlaceholder this step's own {@code regenerate-placeholder} (null: the mine's)
  */
-public record Step(String region, Content content, double chance, Refill refill, Triggers triggers) {
+public record Step(String region, Content content, double chance, Refill refill, Triggers triggers,
+        @org.jetbrains.annotations.Nullable Regenerate regenerate,
+        @org.jetbrains.annotations.Nullable Regenerate.Block regenerateBlock,
+        @org.jetbrains.annotations.Nullable String regeneratePlaceholder) {
 
     public static final double DEFAULT_CHANCE = 100;
 
@@ -28,28 +34,38 @@ public record Step(String region, Content content, double chance, Refill refill,
         Objects.requireNonNull(triggers);
     }
 
+    public Step(String region, Content content, double chance, Refill refill, Triggers triggers) {
+        this(region, content, chance, refill, triggers, null, null, null);
+    }
+
     public Step(String region, Content content, double chance, Triggers triggers) {
-        this(region, content, chance, Refill.ALL, triggers);
+        this(region, content, chance, Refill.ALL, triggers, null, null, null);
     }
 
     public Step withContent(Content content) {
-        return new Step(region, content, chance, refill, triggers);
+        return new Step(region, content, chance, refill, triggers, regenerate, regenerateBlock, regeneratePlaceholder);
     }
 
     public Step withRegion(String region) {
-        return new Step(region, content, chance, refill, triggers);
+        return new Step(region, content, chance, refill, triggers, regenerate, regenerateBlock, regeneratePlaceholder);
     }
 
     public Step withChance(double chance) {
-        return new Step(region, content, chance, refill, triggers);
+        return new Step(region, content, chance, refill, triggers, regenerate, regenerateBlock, regeneratePlaceholder);
     }
 
     public Step withTriggers(Triggers triggers) {
-        return new Step(region, content, chance, refill, triggers);
+        return new Step(region, content, chance, refill, triggers, regenerate, regenerateBlock, regeneratePlaceholder);
     }
 
     public Step withRefill(Refill refill) {
-        return new Step(region, content, chance, refill, triggers);
+        return new Step(region, content, chance, refill, triggers, regenerate, regenerateBlock, regeneratePlaceholder);
+    }
+
+    public Step withRegenerate(@org.jetbrains.annotations.Nullable Regenerate regenerate,
+            @org.jetbrains.annotations.Nullable Regenerate.Block regenerateBlock,
+            @org.jetbrains.annotations.Nullable String regeneratePlaceholder) {
+        return new Step(region, content, chance, refill, triggers, regenerate, regenerateBlock, regeneratePlaceholder);
     }
 
     /** What a step places. */

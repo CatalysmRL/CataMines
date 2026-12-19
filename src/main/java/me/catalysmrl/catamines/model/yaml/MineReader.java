@@ -8,6 +8,7 @@ import me.catalysmrl.catamines.model.LibraryRule;
 import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
+import me.catalysmrl.catamines.model.Regenerate;
 import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition.Radius2;
 import me.catalysmrl.catamines.model.RegionDefinition.Radius3;
@@ -46,7 +47,8 @@ public final class MineReader {
     private static final Set<String> MINE_KEYS = Set.of("format-version", "name", "display-name", "icon", "regions",
             "variants", "variants-roll", "reset", "settings", "holograms", "drops", "block-settings");
     private static final Set<String> VARIANT_KEYS = Set.of("weight", "icon", "steps", "steps-roll");
-    private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "refill", "replace");
+    private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "refill", "replace",
+            "regenerate", "regenerate-block", "regenerate-placeholder");
     private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits", "xp",
             "glow", "glow-range", "glow-in-mine");
     /** {@code block-settings:} entries: like a block entry, without a weight. */
@@ -65,7 +67,8 @@ public final class MineReader {
             "full-inventory", "full-inventory-text", "xp", "drop-multiplier",
             "warnings", "warning-times", "reset-message", "messages-to", "countdown-to", "broadcast-distance", "warning-text", "reset-text",
             "countdown", "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied",
-            "hit-display", "hit-text", "glow-range", "glow-in-mine", "reset-style", "reset-time");
+            "hit-display", "hit-text", "glow-range", "glow-in-mine", "reset-style", "reset-time", "regenerate", "regenerate-block",
+            "regenerate-placeholder");
 
     private final List<String> problems = new ArrayList<>();
 
@@ -385,12 +388,46 @@ public final class MineReader {
                 problem(path + ".reset-time", "must be one duration up to 10m, like 3s");
             failed |= resetTime == null;
         }
+        Regenerate regenerate = regenerate(map, path);
+        failed |= map.containsKey("regenerate") && regenerate == null;
+        Regenerate.Block regenerateBlock = regenerateBlock(map, path);
+        failed |= map.containsKey("regenerate-block") && regenerateBlock == null;
+        String regeneratePlaceholder = placeholder(map, path);
 
         if (failed || problemCount() > before)
             return null;
         return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
                 resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText, hitDisplay, hitText,
-                xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine, resetStyle, resetTime);
+                xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine, resetStyle, resetTime,
+                regenerate, regenerateBlock, regeneratePlaceholder);
+    }
+
+    /** {@code regenerate-placeholder:} a block, or none. Only checked for being there: WorldEdit reads it later. */
+    private @Nullable String placeholder(Map<String, Object> map, String path) {
+        if (!map.containsKey("regenerate-placeholder"))
+            return null;
+        String value = string(map, "regenerate-placeholder", path, null);
+        if (value != null && value.isBlank()) {
+            problem(path + ".regenerate-placeholder", "is empty (use none for no placeholder)");
+            return null;
+        }
+        return value == null ? null : value.trim();
+    }
+
+    /** {@code regenerate:} none, instant or a time; null if it's not there or wrong (a problem then). */
+    private @Nullable Regenerate regenerate(Map<String, Object> map, String path) {
+        if (!map.containsKey("regenerate"))
+            return null;
+        Object raw = map.get("regenerate");
+        Regenerate value = raw == null ? null : Regenerate.parse(String.valueOf(raw));
+        if (value == null)
+            problem(path + ".regenerate", "must be none, instant or a time like 5s");
+        return value;
+    }
+
+    private Regenerate.@Nullable Block regenerateBlock(Map<String, Object> map, String path) {
+        return map.containsKey("regenerate-block")
+                ? choice(map, "regenerate-block", path, Regenerate.Block.class, null) : null;
     }
 
     /** A block entry's {@code glow}, with its own {@code glow-range} and {@code glow-in-mine}. */
@@ -664,9 +701,15 @@ public final class MineReader {
             problem(path + "." + refillKey, "schematic steps always paste the whole schematic");
 
         Triggers triggers = triggers(map, path, Triggers.Level.STEP);
-        if (regionName == null || chance == null || content == null || replace == null)
+        Regenerate regenerate = regenerate(map, path);
+        Regenerate.Block regenerateBlock = regenerateBlock(map, path);
+        String regeneratePlaceholder = placeholder(map, path);
+        if (regionName == null || chance == null || content == null || replace == null
+                || map.containsKey("regenerate") && regenerate == null
+                || map.containsKey("regenerate-block") && regenerateBlock == null)
             return null;
-        return new Step(regionName, content, chance, replace, triggers);
+        return new Step(regionName, content, chance, replace, triggers, regenerate, regenerateBlock,
+                regeneratePlaceholder);
     }
 
     /** @param setting an entry of {@code block-settings:} (no weight) instead of a step's {@code blocks:} */

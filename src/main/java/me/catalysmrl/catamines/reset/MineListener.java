@@ -73,8 +73,11 @@ public final class MineListener implements Listener {
     private final MineRegistry registry;
     private final MineResetter resetter;
     private final BlockHealth blockHealth;
+    private final Regenerator regenerator;
 
-    public MineListener(Plugin plugin, MineRegistry registry, MineResetter resetter, BlockHealth blockHealth) {
+    public MineListener(Plugin plugin, MineRegistry registry, MineResetter resetter, BlockHealth blockHealth,
+            Regenerator regenerator) {
+        this.regenerator = regenerator;
         this.plugin = plugin;
         this.registry = registry;
         this.resetter = resetter;
@@ -508,6 +511,9 @@ public final class MineListener implements Listener {
         if (event.getPlayer().getGameMode() != GameMode.CREATIVE)
             me.catalysmrl.catamines.CataMines.getInstance().getStats().blockMined(event.getPlayer().getUniqueId(),
                     event.getPlayer().getName(), mine.name());
+        // A block that grows back (regenerate) isn't really gone: it doesn't count for the blocks left
+        if (regenerator.broken(mine, hit.compiled(), hit.step(), event.getBlock()))
+            return;
         long before = mine.state().remainingBlocks();
         double beforePercent = mine.state().remainingPercent();
         long after = mine.state().blockBroken();

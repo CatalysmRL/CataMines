@@ -191,20 +191,11 @@ public final class MineSettingsMenu extends Menu {
             else
                 breakRequires(effective.breakRequires());
         });
-        String denied = effective.activeBreakDenied();
-        set(29, Icons.item(Material.OAK_SIGN, Icons.SETTINGS_BREAK_DENIED, player,
-                denied == null ? Message.GUI_SETTING_NONE.component(player)
-                        : Lang.get().parseSettingText(denied, player), source(own.breakDenied())), type -> {
-            if (type.isRightClick()) {
-                edit("break-denied default", s -> s.withBreakDenied(null));
-            } else if (allowed("settings", name)) {
-                ChatInput.ask(plugin, player, Message.GUI_PROMPT_BREAK_DENIED, answer -> {
-                    String text = answer.equalsIgnoreCase("none") ? "" : answer;
-                    edit("break-denied", s -> s.withBreakDenied(text));
-                    reopenLater();
-                }, this::reopenLater);
-            }
-        });
+        RegenerateButton.forMine(this, plugin, player, 29, name, own, effective,
+                source(own.regenerate() == null && own.regenerateBlock() == null && own.regeneratePlaceholder() == null
+                        ? null : own),
+                (what, values) -> edit(what, s -> s.withRegenerate(values.regenerate(), values.block(),
+                        values.placeholder())));
         set(bar() + NEXT, Icons.item(Material.BOOKSHELF, Icons.SETTINGS_MORE, player),
                 type -> new MoreSettingsMenu(plugin, player, this, name).open());
         set(bar() + ROLL, Icons.item(Material.ARMOR_STAND, Icons.MINE_HOLOGRAMS, player,

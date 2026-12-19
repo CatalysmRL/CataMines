@@ -23,8 +23,8 @@ All settings are optional. What a mine doesn't set comes from `mine-defaults` in
 
 ## Messages
 
-In the menus, **Settings** has the switches and **More settings** (the bookshelf) your own texts, the drop multiplier
-and the glow settings.
+In the menus, **Settings** has the switches and **More settings** (the bookshelf) your own texts, the message when
+players can't mine, the drop multiplier and the glow settings.
 
 | Key | Default | |
 |---|---|---|
@@ -60,6 +60,9 @@ run in addition to these messages.
 | `reset-teleport-location` | none | `{ world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }`. In the menu, switching to "location" uses where you stand. |
 | `reset-style` | `instant` | How a reset fills the mine: `instant` (all at once), `rising` (a layer at a time from the bottom up), `falling` (from the top down), `from-north`, `from-east`, `from-south` or `from-west` (from that side across the mine), or `random` (block by block in random order). Only while a player is near the mine (96 blocks); with nobody around it fills at once. With `rising`, players standing in the mine are lifted with each layer. Blocks mined while it fills don't count for the blocks left. The timer starts over when filling starts; the reset message and `on-reset` rules come once it's full. |
 | `reset-time` | `3s` | How long filling takes with a `reset-style` other than `instant`, up to `10m`. In the menu: shift click the reset button. |
+| `regenerate` | `none` | Mined blocks: `none` stays gone until the reset, `instant` grows back right away, or a time like `5s` grows back after that. See [Blocks that grow back](mines.md#blocks-that-grow-back). Steps can have their own. |
+| `regenerate-block` | `roll` | What grows back: `roll` (a new pick from the step's blocks) or `same` (the block that was mined). |
+| `regenerate-placeholder` | `none` | A block like `bedrock` that stands in the spot while a block grows back. See [Blocks that grow back](mines.md#blocks-that-grow-back). |
 | `drops-to` | `ground` | `inventory` puts the drops into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drops. The experience goes straight to them too. |
 | `full-inventory` | `drop` | With `drops-to: inventory`, what happens to drops that don't fit: `drop` on the ground for anyone, `owned` on the ground but only that player can pick them up (so no one takes a rare drop), or `stop`: blocks can't be mined until there's a free slot. Each time, the player sees a warning in the action bar. |
 | `full-inventory-text` | from the language file | Own text for that warning, `""` for none. |

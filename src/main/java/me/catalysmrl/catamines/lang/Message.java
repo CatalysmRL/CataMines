@@ -312,6 +312,14 @@ public final class Message {
     public static final Message GUI_OFF = of("gui.value.disabled");
     public static final Message GUI_SOURCE_MINE = of("gui.value.source-mine");
     public static final Message GUI_SOURCE_DEFAULTS = of("gui.value.source-defaults");
+    public static final Message GUI_SOURCE_STEP = of("gui.value.source-step");
+    public static final Message GUI_SOURCE_MINE_SETTINGS = of("gui.value.source-mine-settings");
+    public static final Message GUI_REGENERATE_NONE = of("gui.value.regenerate-none");
+    public static final Message GUI_REGENERATE_INSTANT = of("gui.value.regenerate-instant");
+    public static final Message GUI_REGENERATE_AFTER = of("gui.value.regenerate-after", "time");
+    public static final Message GUI_REGENERATE_ROLL = of("gui.value.regenerate-roll");
+    public static final Message GUI_REGENERATE_SAME = of("gui.value.regenerate-same");
+    public static final Message GUI_REGENERATE_NO_PLACEHOLDER = of("gui.value.regenerate-no-placeholder");
     public static final Message GUI_ICON_OWN = of("gui.value.icon-own");
     public static final Message GUI_ICON_AUTO = of("gui.value.icon-auto");
     public static final Message GUI_TELEPORT_TOP = of("gui.value.teleport-top");
@@ -429,6 +437,9 @@ public final class Message {
     public static final Message GUI_PROMPT_HITS = of("gui.input.hits");
     public static final Message GUI_PROMPT_XP = of("gui.input.xp");
     public static final Message GUI_INVALID_XP = of("gui.input.invalid-xp", "input");
+    public static final Message GUI_PROMPT_REGENERATE = of("gui.input.regenerate");
+    public static final Message GUI_INVALID_REGENERATE = of("gui.input.invalid-regenerate", "input");
+    public static final Message GUI_PROMPT_REGENERATE_PLACEHOLDER = of("gui.input.regenerate-placeholder");
     public static final Message GUI_XP_FROM_MINE = of("gui.drops.xp-from-mine", "xp");
     public static final Message GUI_INVALID_AMOUNT = of("gui.input.invalid-amount", "input");
     public static final Message GUI_ROLL_VARIANTS_WEIGHTED = of("gui.roll.variants-weighted", "count");

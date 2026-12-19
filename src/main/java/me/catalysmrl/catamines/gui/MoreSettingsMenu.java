@@ -57,6 +57,20 @@ final class MoreSettingsMenu extends Menu {
 
         // Third row: the drop multiplier, then the glow settings together
         String multiplier = effective.dropMultiplier() == null ? "1" : effective.dropMultiplier();
+        String denied = effective.activeBreakDenied();
+        set(28, Icons.item(Material.OAK_SIGN, Icons.SETTINGS_BREAK_DENIED, player,
+                denied == null ? Message.GUI_SETTING_NONE.component(player)
+                        : Lang.get().parseSettingText(denied, player), source(own.breakDenied())), type -> {
+            if (type.isRightClick()) {
+                edit("break-denied default", s -> s.withBreakDenied(null));
+            } else if (allowed("settings", name)) {
+                ChatInput.ask(plugin, player, Message.GUI_PROMPT_BREAK_DENIED, answer -> {
+                    String text = answer.equalsIgnoreCase("none") ? "" : answer;
+                    edit("break-denied", s -> s.withBreakDenied(text));
+                    reopenLater();
+                }, this::reopenLater);
+            }
+        });
         set(29, Icons.glow(Icons.item(Material.HOPPER, Icons.MORE_DROP_MULTIPLIER, player, multiplier,
                 source(own.dropMultiplier())), !multiplier.equals("1")), type -> {
                     if (type.isRightClick()) {

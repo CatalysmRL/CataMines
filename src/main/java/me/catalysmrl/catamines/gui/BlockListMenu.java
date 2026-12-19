@@ -94,6 +94,7 @@ public final class BlockListMenu extends PagedMenu<String> {
                     if (allowed("set", mine))
                         edits.switchContent(this);
                 });
+        RegenerateButton.forStep(this, plugin, player, bar() - 4, mine, step, edits);
         set(bar() + ADD, Icons.item(Material.SPYGLASS, Icons.BLOCKS_LOOK_AT, player), type -> {
             if (allowed("set", mine))
                 lookAtBlock();
