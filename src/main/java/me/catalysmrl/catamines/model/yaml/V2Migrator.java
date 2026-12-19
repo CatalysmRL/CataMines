@@ -23,11 +23,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /**
  * Converts a mine file of CataMines 2 (a {@code Mine:} section saved by Bukkit) into a mine of the current format.
  * <ul>
- *   <li>region → a cuboid region {@code main}; composition → variant {@code main} with one {@code blocks:} step
+ *   <li>region (any shape of CataMines 2.6 too) → a region {@code main}; composition → variant {@code main} with one {@code blocks:} step
  *   (chances become weights, like CataMines 2 used them); replace mode → {@code refill: air}</li>
  *   <li>loot tables → {@code drops:} of the block (kept on top of the vanilla drops if "add loot table" was on)</li>
  *   <li>reset mode, delay and percentage → {@code reset.timer} / {@code reset.remaining}</li>
@@ -76,16 +77,25 @@ public final class V2Migrator {
      */
     public static Result migrate(String yaml, String name, BiFunction<Map<?, ?>, String, Item> items)
             throws MineFormatException {
+        return migrate(yaml, name, items, key -> null);
+    }
+
+    /**
+     * @param worlds the name of the world with a key like {@code minecraft:overworld}, or null if there's none
+     *               (newer servers save locations with the world's key instead of its name)
+     */
+    public static Result migrate(String yaml, String name, BiFunction<Map<?, ?>, String, Item> items,
+            Function<String, @Nullable String> worlds) throws MineFormatException {
         Map<?, ?> mine = root(yaml);
         if (mine == null)
             throw new MineFormatException(name + ".yml", List.of("isn't a CataMines 2 mine file"));
         List<String> notes = new ArrayList<>();
 
         // ---- Region ----
-        RegionDefinition.Cuboid region = region(mine.get("region"));
+        RegionDefinition region = region(mine.get("region"), notes);
         if (region == null)
             throw new MineFormatException(name + ".yml", List.of(
-                    "this CataMines 2 mine has no region, so it can't be converted. Delete the file and create the "
+                    "this CataMines 2 mine has no region (or one that can't be read), so it can't be converted. Delete the file and create the "
                             + "mine again with /cm create"));
 
         // ---- Composition ----
@@ -145,7 +155,7 @@ public final class V2Migrator {
         }
 
         // ---- Settings ----
-        MineSettings settings = settings(mine, timer, percentage, notes);
+        MineSettings settings = settings(mine, timer, percentage, worlds, notes);
         if (mine.get("teleportLocation") instanceof Map<?, ?>)
             notes.add("its own teleport location wasn't taken over: /cm teleport goes to the top of the mine");
 
@@ -155,9 +165,111 @@ public final class V2Migrator {
         return new Result(definition, notes);
     }
 
-    private static @Nullable RegionDefinition.Cuboid region(Object raw) {
-        if (!(raw instanceof Map<?, ?> region) || !(region.get("p1") instanceof Map<?, ?> p1)
-                || !(region.get("p2") instanceof Map<?, ?> p2))
+    /**
+     * The region in any form CataMines 2 saved it: two locations (2.5 and older), or a {@code type} with its points
+     * as {@code "x,y,z"} / {@code "x,z"} texts (2.6).
+     */
+    private static @Nullable RegionDefinition region(Object raw, List<String> notes) {
+        if (!(raw instanceof Map<?, ?> region))
+            return null;
+        if (region.get("p1") instanceof Map<?, ?>)
+            return oldCuboid(region);
+        if (!(region.get("world") instanceof String world) || world.isBlank())
+            return null;
+        String type = region.get("type") instanceof String s ? s.toUpperCase() : "CUBOID";
+        return switch (type) {
+            case "CYLINDER" -> {
+                RegionDefinition.Vec3 center = vec3(region.get("center"));
+                double[] radius = numbers(region.get("radius"), 2);
+                Integer minY = integer(region.get("minY"));
+                Integer maxY = integer(region.get("maxY"));
+                yield center == null || radius == null || minY == null || maxY == null ? null
+                        : new RegionDefinition.Cylinder(world, new RegionDefinition.Vec3(center.x(), minY, center.z()),
+                                new RegionDefinition.Radius2(radius[0], radius[1]), minY, maxY);
+            }
+            case "ELLIPSOID" -> {
+                RegionDefinition.Vec3 center = vec3(region.get("center"));
+                double[] radius = numbers(region.get("radius"), 3);
+                yield center == null || radius == null ? null : new RegionDefinition.Ellipsoid(world, center,
+                        new RegionDefinition.Radius3(radius[0], radius[1], radius[2]));
+            }
+            case "POLYGONAL2D" -> {
+                Integer minY = integer(region.get("minY"));
+                Integer maxY = integer(region.get("maxY"));
+                List<RegionDefinition.Vec2> points = new ArrayList<>();
+                for (Object point : points(region)) {
+                    double[] xz = numbers(point, 2);
+                    if (xz == null)
+                        yield null;
+                    points.add(new RegionDefinition.Vec2((int) Math.floor(xz[0]), (int) Math.floor(xz[1])));
+                }
+                // WorldEdit saves the first point again at the end
+                if (points.size() > 1 && points.getFirst().equals(points.getLast()))
+                    points.removeLast();
+                yield minY == null || maxY == null || points.size() < 3 ? null
+                        : new RegionDefinition.Poly2d(world, points, Math.min(minY, maxY), Math.max(minY, maxY));
+            }
+            case "POLYHEDRAL", "CONVEXPOLYHEDRAL" -> {
+                List<RegionDefinition.Vec3> points = new ArrayList<>();
+                for (Object point : points(region)) {
+                    RegionDefinition.Vec3 vertex = vec3(point);
+                    if (vertex == null)
+                        yield null;
+                    points.add(vertex);
+                }
+                if (type.equals("POLYHEDRAL"))
+                    notes.add("its polyhedral region is a convex region now (the smallest shape around all its "
+                            + "corners); check it with /cm show");
+                yield points.size() < 4 ? null : new RegionDefinition.Convex(world, points);
+            }
+            default -> {
+                RegionDefinition.Vec3 a = vec3(region.get("minP"));
+                RegionDefinition.Vec3 b = vec3(region.get("maxP"));
+                yield a == null || b == null ? null : new RegionDefinition.Cuboid(world,
+                        new RegionDefinition.Vec3(Math.min(a.x(), b.x()), Math.min(a.y(), b.y()), Math.min(a.z(), b.z())),
+                        new RegionDefinition.Vec3(Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z())));
+            }
+        };
+    }
+
+    /** {@code p0}, {@code p1}, ... in order, until one is missing. */
+    private static List<Object> points(Map<?, ?> region) {
+        List<Object> points = new ArrayList<>();
+        for (int i = 0; region.containsKey("p" + i); i++)
+            points.add(region.get("p" + i));
+        return points;
+    }
+
+    private static RegionDefinition.@Nullable Vec3 vec3(Object raw) {
+        double[] xyz = numbers(raw, 3);
+        return xyz == null ? null : new RegionDefinition.Vec3((int) Math.floor(xyz[0]), (int) Math.floor(xyz[1]),
+                (int) Math.floor(xyz[2]));
+    }
+
+    /** {@code "1.5,2,3"} → its numbers, or null if it isn't exactly that many. */
+    private static double @Nullable [] numbers(Object raw, int count) {
+        if (!(raw instanceof String text))
+            return null;
+        String[] parts = text.split(",");
+        if (parts.length != count)
+            return null;
+        double[] numbers = new double[count];
+        try {
+            for (int i = 0; i < count; i++)
+                numbers[i] = Double.parseDouble(parts[i].trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return numbers;
+    }
+
+    private static @Nullable Integer integer(Object raw) {
+        return raw instanceof Number n ? n.intValue() : null;
+    }
+
+    /** The cuboid of CataMines 2.5 and older: two saved locations. */
+    private static RegionDefinition.@Nullable Cuboid oldCuboid(Map<?, ?> region) {
+        if (!(region.get("p1") instanceof Map<?, ?> p1) || !(region.get("p2") instanceof Map<?, ?> p2))
             return null;
         Object world = region.get("world") != null ? region.get("world") : p1.get("world");
         if (world == null)
@@ -209,18 +321,18 @@ public final class V2Migrator {
     }
 
     private static MineSettings settings(Map<?, ?> mine, @Nullable Duration timer, double percentage,
-            List<String> notes) {
+            Function<String, @Nullable String> worlds, List<String> notes) {
         // Teleporting
         MineSettings.ResetTeleport teleport = MineSettings.ResetTeleport.NONE;
         MineSettings.Position location = null;
         if (bool(mine.get("teleportPlayers"))) {
             teleport = MineSettings.ResetTeleport.TOP;
             if (bool(mine.get("teleportPlayersToResetLocation"))) {
-                location = position(mine.get("teleportResetLocation"));
+                location = position(mine.get("teleportResetLocation"), worlds);
                 if (location != null)
                     teleport = MineSettings.ResetTeleport.LOCATION;
                 else
-                    notes.add("its reset teleport location was missing; players go to the top of the mine");
+                    notes.add("its reset teleport location was missing or its world is gone; players go to the top of the mine");
             }
         }
 
@@ -261,13 +373,18 @@ public final class V2Migrator {
                 warningText, resetText, actionbarText, null, null, null, null, null, null, null, null, null, null);
     }
 
-    private static MineSettings.@Nullable Position position(Object raw) {
-        if (!(raw instanceof Map<?, ?> location) || location.get("world") == null)
+    private static MineSettings.@Nullable Position position(Object raw, Function<String, @Nullable String> worlds) {
+        if (!(raw instanceof Map<?, ?> location))
+            return null;
+        // Newer servers save the world's key (minecraft:overworld) instead of its name
+        String world = location.get("world") != null ? String.valueOf(location.get("world"))
+                : location.get("world_key") != null ? worlds.apply(String.valueOf(location.get("world_key"))) : null;
+        if (world == null)
             return null;
         if (!(location.get("x") instanceof Number x) || !(location.get("y") instanceof Number y)
                 || !(location.get("z") instanceof Number z))
             return null;
-        return new MineSettings.Position(String.valueOf(location.get("world")), x.doubleValue(), y.doubleValue(),
+        return new MineSettings.Position(world, x.doubleValue(), y.doubleValue(),
                 z.doubleValue(), (float) number(location.get("yaw"), 0), (float) number(location.get("pitch"), 0));
     }
 

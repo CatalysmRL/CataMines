@@ -88,6 +88,11 @@ public final class CataMines extends JavaPlugin {
         mineRegistry = new MineRegistry(getDataFolder().toPath().resolve("mines"),
                 getDataFolder().toPath().resolve("data").resolve("mines"), getLogger());
         mineRegistry.setV2Items(itemLibrary::importV2);
+        mineRegistry.setV2Worlds(key -> {
+            org.bukkit.NamespacedKey parsed = org.bukkit.NamespacedKey.fromString(key);
+            org.bukkit.World world = parsed == null ? null : org.bukkit.Bukkit.getWorld(parsed);
+            return world == null ? null : world.getName();
+        });
         try {
             MineRegistry.LoadResult result = mineRegistry.loadAll();
             getLogger().info("Loaded " + result.loaded() + " mines"
@@ -349,6 +354,11 @@ public final class CataMines extends JavaPlugin {
                 return;
             String bundled = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             String own = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+            if (ConfigFiles.isV2Config(own)) {
+                moveV2Files();
+                saveDefaultConfig();
+                return;
+            }
             ConfigFiles.Update update = ConfigFiles.addMissing(bundled, own, java.util.Set.of("worldguard.flags"));
             if (!update.changed())
                 return;
@@ -361,6 +371,23 @@ public final class CataMines extends JavaPlugin {
         } catch (IOException e) {
             getLogger().log(Level.WARNING, "Could not update config.yml", e);
         }
+    }
+
+    /**
+     * Moves the files of CataMines 2 that nothing reads anymore (config.yml, default_properties.yml, languages/) to
+     * {@code v2-backup/}, so the new config.yml starts clean. The mine files are converted on their own.
+     */
+    private void moveV2Files() throws IOException {
+        java.nio.file.Path folder = getDataFolder().toPath();
+        java.nio.file.Path backup = folder.resolve("v2-backup");
+        Files.createDirectories(backup);
+        for (String name : List.of("config.yml", "default_properties.yml", "languages")) {
+            java.nio.file.Path from = folder.resolve(name);
+            if (Files.exists(from))
+                Files.move(from, backup.resolve(name), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        getLogger().info("Moved the config and language files of CataMines 2 to v2-backup/. Set the prefix, texts and "
+                + "language again in the new config.yml and lang/ files.");
     }
 
     public List<String> loadMineDefaults() {

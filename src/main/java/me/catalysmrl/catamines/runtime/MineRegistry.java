@@ -38,6 +38,7 @@ public final class MineRegistry {
     private final Map<String, MineFormatException> broken = new ConcurrentHashMap<>();
     private @Nullable Variables variables;
     private BiFunction<Map<?, ?>, String, V2Migrator.Item> v2Items = V2Migrator::plainItem;
+    private java.util.function.Function<String, @Nullable String> v2Worlds = key -> null;
     private final java.util.List<ChangeListener> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public MineRegistry(Path minesDir, Path stateDir, Logger logger) {
@@ -83,6 +84,11 @@ public final class MineRegistry {
     /** Converts the items of CataMines 2 loot tables when old mine files are converted. */
     public void setV2Items(BiFunction<Map<?, ?>, String, V2Migrator.Item> v2Items) {
         this.v2Items = v2Items;
+    }
+
+    /** Finds the name of a world by its key (minecraft:overworld) when old mine files are converted. */
+    public void setV2Worlds(java.util.function.Function<String, @Nullable String> v2Worlds) {
+        this.v2Worlds = v2Worlds;
     }
 
     /** Mine files that couldn't be loaded, by file name. */
@@ -180,7 +186,7 @@ public final class MineRegistry {
         if (!newName.equals(name) && Files.exists(mineFile(newName)))
             throw new MineFormatException(name + ".yml", List.of("is a CataMines 2 mine, but its new name "
                     + newName + " is taken. Rename one of the files"));
-        V2Migrator.Result result = V2Migrator.migrate(text, newName, v2Items);
+        V2Migrator.Result result = V2Migrator.migrate(text, newName, v2Items, v2Worlds);
         Path backupDir = minesDir.resolve("v2-backup");
         Files.createDirectories(backupDir);
         Files.copy(mineFile(name), backupDir.resolve(name + ".yml"), StandardCopyOption.REPLACE_EXISTING);

@@ -21,7 +21,7 @@ start.
 
 | CataMines 2 | CataMines 3 |
 |---|---|
-| Region | A cuboid region `main` |
+| Region | A region `main` of the same shape (CataMines 2.6 shapes too: cylinder, ellipsoid, polygon, convex) |
 | Composition | Variant `main` with one block list; the chances become the blocks' weights. Blocks with chance 0 are left out. |
 | Replace mode | The step only refills mined-out blocks (`refill: air`) |
 | Loot tables | Custom [drops](drops.md) of the block with chance, amount and Fortune. "Add loot table" keeps the vanilla drops. Items with a name, lore or enchantments are saved in the [item library](drops.md#item-library). |
@@ -37,8 +37,9 @@ start.
 ## What doesn't
 
 - The mine's own teleport location: `/cm teleport` goes to the top of the mine.
-- The old `config.yml` and language files. Set the language and defaults in the new
-  [config.yml](settings.md#configyml), and change texts in the new [language files](messages.md).
+- The old `config.yml`, `default_properties.yml` and language files, prefix included. They're moved to
+  `plugins/CataMines/v2-backup/` and a new `config.yml` is made. Set the language and defaults in the new
+  [config.yml](settings.md#configyml), and the prefix and texts in the new [language files](messages.md).
 
 ## Placeholders and permissions
 

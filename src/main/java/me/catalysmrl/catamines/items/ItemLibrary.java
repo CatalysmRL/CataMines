@@ -57,8 +57,16 @@ public final class ItemLibrary {
         entries.clear();
         parsed.clear();
         problems.clear();
-        if (!file.exists())
+        if (!file.exists()) {
+            // An empty file with its explanation, like drop-tables.yml and rules.yml
+            try {
+                file.getParentFile().mkdirs();
+                write();
+            } catch (IOException e) {
+                logger.warning("Could not create items.yml: " + e.getMessage());
+            }
             return;
+        }
         YamlConfiguration yaml = new YamlConfiguration();
         try {
             yaml.load(file);

@@ -26,6 +26,25 @@ public final class ConfigFiles {
     }
 
     /**
+     * Whether this is the config.yml of CataMines 2: it has its {@code announceUpdate} or {@code prefix} and none of
+     * the current settings.
+     */
+    public static boolean isV2Config(String yaml) {
+        Object loaded;
+        try {
+            loaded = new Yaml(new SafeConstructor(new LoaderOptions())).load(yaml);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        if (!(loaded instanceof java.util.Map<?, ?> map))
+            return false;
+        boolean old = map.containsKey("announceUpdate") || map.containsKey("prefix");
+        boolean current = map.containsKey("mine-defaults") || map.containsKey("update-check")
+                || map.containsKey("reset-ms-per-tick");
+        return old && !current;
+    }
+
+    /**
      * What {@link #addMissing} did.
      *
      * @param yaml  the new file (the same text if nothing was missing)

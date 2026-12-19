@@ -268,4 +268,84 @@ class V2MigratorTest {
         // Loading again finds the converted file
         assertEquals(1, registry.loadAll().loaded());
     }
+
+    private static String v26(String region) {
+        return """
+                Mine:
+                  ==: de.c4t4lysm.catamines.utils.mine.mines.CuboidCataMine
+                  name: shaped
+                  region:
+                """ + region.indent(4) + """
+                  composition:
+                  - block: minecraft:stone
+                    chance: 100.0
+                    addLootTable: false
+                    lootTable: []
+                  resetMode: PERCENTAGE
+                  resetDelay: 0
+                  resetPercentage: 10.0
+                  replaceMode: false
+                  teleportPlayers: true
+                  teleportPlayersToResetLocation: true
+                  isStopped: false
+                  teleportResetLocation:
+                    ==: org.bukkit.Location
+                    world_key: minecraft:overworld
+                    x: 5.5
+                    y: 90.0
+                    z: 7.5
+                    pitch: 0.0
+                    yaw: 0.0
+                """;
+    }
+
+    private static RegionDefinition region26(String region) throws MineFormatException {
+        MineDefinition mine = V2Migrator.migrate(v26(region), "shaped", V2Migrator::plainItem,
+                key -> key.equals("minecraft:overworld") ? "Reveille" : null).definition();
+        assertEquals(mine, MineReader.read(MineWriter.write(mine), "shaped"));
+        return mine.regions().get("main");
+    }
+
+    @Test
+    void polygonsOf26() throws MineFormatException {
+        RegionDefinition.Poly2d poly = (RegionDefinition.Poly2d) region26("""
+                type: POLYGONAL2D
+                world: Reveille
+                minY: 29
+                maxY: 87
+                p0: 10,20
+                p1: 11,21
+                p2: 30,40
+                p3: 10,20
+                """);
+        assertEquals("Reveille", poly.world());
+        assertEquals(29, poly.minY());
+        assertEquals(87, poly.maxY());
+        assertEquals(List.of(new RegionDefinition.Vec2(10, 20), new RegionDefinition.Vec2(11, 21),
+                new RegionDefinition.Vec2(30, 40)), poly.points(), "the closing point isn't kept twice");
+    }
+
+    @Test
+    void otherShapesOf26() throws MineFormatException {
+        assertEquals(new RegionDefinition.Cuboid("w", new RegionDefinition.Vec3(1, 2, 3),
+                new RegionDefinition.Vec3(4, 5, 6)), region26("type: CUBOID\nworld: w\nminP: 4,2,6\nmaxP: 1,5,3\n"));
+        assertEquals(new RegionDefinition.Cylinder("w", new RegionDefinition.Vec3(10, 5, -3),
+                        new RegionDefinition.Radius2(4.5, 4.5), 5, 20),
+                region26("type: CYLINDER\nworld: w\ncenter: 10.0,12.5,-3.0\nradius: 4.5,4.5\nminY: 5\nmaxY: 20\n"));
+        assertEquals(new RegionDefinition.Ellipsoid("w", new RegionDefinition.Vec3(10, 64, -3),
+                        new RegionDefinition.Radius3(5, 3, 5)),
+                region26("type: ELLIPSOID\nworld: w\ncenter: 10.0,64.0,-3.0\nradius: 5.0,3.0,5.0\n"));
+        RegionDefinition.Convex convex = (RegionDefinition.Convex) region26(
+                "type: CONVEXPOLYHEDRAL\nworld: w\np0: 0,0,0\np1: 10,0,0\np2: 0,10,0\np3: 0,0,10\n");
+        assertEquals(4, convex.points().size());
+    }
+
+    @Test
+    void locationsWithAWorldKey() throws MineFormatException {
+        MineSettings settings = V2Migrator.migrate(v26("type: CUBOID\nworld: w\nminP: 0,0,0\nmaxP: 1,1,1\n"),
+                "shaped", V2Migrator::plainItem, key -> key.equals("minecraft:overworld") ? "Reveille" : null)
+                .definition().settings();
+        assertEquals(MineSettings.ResetTeleport.LOCATION, settings.resetTeleport());
+        assertEquals("Reveille", settings.resetTeleportLocation().world());
+    }
 }

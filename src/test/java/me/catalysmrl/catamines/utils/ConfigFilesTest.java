@@ -156,4 +156,13 @@ class ConfigFilesTest {
         assertEquals(expected, new Yaml().<Object>load(update.yaml()));
         assertFalse(ConfigFiles.addMissing(bundled, update.yaml(), Set.of()).changed());
     }
+
+    @Test
+    void recognizesTheConfigOfV2() {
+        assertTrue(ConfigFiles.isV2Config("prefix: '&b[Mines] &7'\nannounceUpdate: true\nlanguage: EN\n"));
+        assertFalse(ConfigFiles.isV2Config("language: en\nupdate-check: true\nmine-defaults: {}\n"));
+        assertFalse(ConfigFiles.isV2Config("prefix: x\nannounceUpdate: true\nupdate-check: true\n"),
+                "already updated once: v3 settings were added to it");
+        assertFalse(ConfigFiles.isV2Config("not: [valid"));
+    }
 }
