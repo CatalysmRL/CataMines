@@ -56,7 +56,7 @@ run in addition to these messages.
 
 | Key | Default | |
 |---|---|---|
-| `reset-teleport` | `top` | Players inside a region that refills: `top` puts them on top of it, `location` sends them to `reset-teleport-location`, `none` leaves them. |
+| `reset-teleport` | `top` | Players inside a region that refills: `top` puts them on top of it (and of any layer the reset puts on it), `location` sends them to `reset-teleport-location`, `none` leaves them. |
 | `reset-teleport-location` | none | `{ world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }`. In the menu, switching to "location" uses where you stand. |
 | `reset-style` | `instant` | How a reset fills the mine: `instant` (all at once), `rising` (a layer at a time from the bottom up), `falling` (from the top down), `from-north`, `from-east`, `from-south` or `from-west` (from that side across the mine), or `random` (block by block in random order). Only while a player is near the mine (96 blocks); with nobody around it fills at once. With `rising`, players standing in the mine are lifted with each layer. Blocks mined while it fills don't count for the blocks left. The timer starts over when filling starts; the reset message and `on-reset` rules come once it's full. |
 | `reset-time` | `3s` | How long filling takes with a `reset-style` other than `instant`, up to `10m`. In the menu: shift click the reset button. |

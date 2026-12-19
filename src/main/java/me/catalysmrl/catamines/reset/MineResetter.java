@@ -432,7 +432,7 @@ public final class MineResetter {
                 return;
             }
             if (!stopping)
-                moveOutOf(compiledMine, filled);
+                moveOutOf(compiledMine, steps, filled);
             if (next >= sections.size()) {
                 long blocks = countBlocks(steps); // while the chunks are still held
                 stop();
@@ -608,7 +608,7 @@ public final class MineResetter {
                         lifted.setY(window.max() + 1);
                         player.teleport(lifted);
                     } else {
-                        player.teleport(teleportTarget(compiledMine, step, location));
+                        player.teleport(teleportTarget(compiledMine, steps, step, location));
                     }
                     break;
                 }
@@ -803,14 +803,15 @@ public final class MineResetter {
             for (CompiledMine.CompiledStep step : steps) {
                 if (!step.places() || !step.region().contains(location))
                     continue;
-                player.teleport(teleportTarget(compiled, step, location));
+                player.teleport(teleportTarget(compiled, steps, step, location));
                 break;
             }
         }
     }
 
     /** Moves players out of sections a spread reset just filled (feet or head inside). */
-    private static void moveOutOf(CompiledMine compiled, List<Section> filled) {
+    private static void moveOutOf(CompiledMine compiled, List<CompiledMine.CompiledStep> steps,
+            List<Section> filled) {
         if (filled.isEmpty() || compiled.definition().settings().resetTeleport() == MineSettings.ResetTeleport.NONE)
             return;
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -821,19 +822,44 @@ public final class MineResetter {
                 if (!section.step().region().world().getName().equals(location.getWorld().getName())
                         || !(section.fills(feet) || section.fills(head)))
                     continue;
-                player.teleport(teleportTarget(compiled, section.step(), location));
+                player.teleport(teleportTarget(compiled, steps, section.step(), location));
                 break;
             }
         }
     }
 
-    /** On top of the step's region, or the mine's reset location. */
-    private static Location teleportTarget(CompiledMine compiled, CompiledMine.CompiledStep step, Location location) {
+    /**
+     * On top of the step's region, or the mine's reset location. On top means above every region the reset fills
+     * there, so a layer placed on the player's region (like an arena floor on its stone) doesn't bury them.
+     */
+    private static Location teleportTarget(CompiledMine compiled, List<CompiledMine.CompiledStep> steps,
+            CompiledMine.CompiledStep step, Location location) {
         Location target = compiled.resetTeleportLocation();
         if (compiled.definition().settings().resetTeleport() == MineSettings.ResetTeleport.TOP || target == null) {
             target = location.clone();
             target.setY(step.region().region().getMaximumPoint().y() + 1);
+            lift(steps, target);
         }
         return target;
+    }
+
+    /** Moves the spot up until neither the feet nor the head are in a region one of the steps fills. */
+    private static void lift(List<CompiledMine.CompiledStep> steps, Location spot) {
+        // A pass that moves lifts the spot above one more region, so steps.size() passes are enough
+        for (int pass = 0; pass <= steps.size(); pass++) {
+            boolean moved = false;
+            for (CompiledMine.CompiledStep other : steps) {
+                if (!other.places())
+                    continue;
+                int top = other.region().region().getMaximumPoint().y() + 1;
+                if (top > spot.getY() && (other.region().contains(spot)
+                        || other.region().contains(spot.clone().add(0, 1, 0)))) {
+                    spot.setY(top);
+                    moved = true;
+                }
+            }
+            if (!moved)
+                return;
+        }
     }
 }
