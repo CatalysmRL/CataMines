@@ -32,7 +32,7 @@ for Spigot). Back up your server before updating, and report bugs in the
 
 - [Wiki](https://catalysmrl.github.io/CataMines/)
 - [Hangar](https://hangar.papermc.io/Catalysm/CataMines)
-- [Discord](https://discord.gg/2J8DwfFYwm)
+- [Discord](https://discord.gg/CFGKQ3rRD5)
 - [Spigot Page (CataMines 2)](https://www.spigotmc.org/resources/96457)
 - [bStats](https://bstats.org/plugin/bukkit/CataMines/12889)
 

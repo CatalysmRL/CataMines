@@ -35,4 +35,5 @@ up in the menus (`/cm gui`), and every change can be undone.
 
 ## Help
 
-Found a bug or missing something? Open an issue on [GitHub](https://github.com/CatalysmRL/CataMines/issues).
+Found a bug or missing something? Open an issue on [GitHub](https://github.com/CatalysmRL/CataMines/issues), or
+ask on [Discord](https://discord.gg/CFGKQ3rRD5).
