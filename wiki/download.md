@@ -6,7 +6,6 @@ Which version you need depends on your server.
 
 For Paper 1.21 - 26.3 and forks of Paper (Purpur, Pufferfish, Leaf, ...), with Java 21 or newer.
 
-- [Modrinth](https://modrinth.com/plugin/catamines/versions)
 - [Hangar](https://hangar.papermc.io/Catalysm/CataMines/versions)
 - [GitHub](https://github.com/CatalysmRL/CataMines/releases)
 

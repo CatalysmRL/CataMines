@@ -2,8 +2,8 @@
 
 A mines management plugin for Paper servers.
 
-**CataMines 3 is in beta.** Download it from [Modrinth](https://modrinth.com/plugin/catamines) or
-[Hangar](https://hangar.papermc.io/Catalysm/CataMines). Back up your server before updating, and report bugs in the
+**Download:** see the [download page](https://catalysmrl.github.io/CataMines/download/) (CataMines 3 for Paper, CataMines 2
+for Spigot). Back up your server before updating, and report bugs in the
 [issues](https://github.com/CatalysmRL/CataMines/issues).
 
 - Mines that reset on a timer, when they're mined out, or by command
@@ -31,7 +31,6 @@ A mines management plugin for Paper servers.
 ## 🔗 Links
 
 - [Wiki](https://catalysmrl.github.io/CataMines/)
-- [Modrinth](https://modrinth.com/plugin/catamines)
 - [Hangar](https://hangar.papermc.io/Catalysm/CataMines)
 - [Discord](https://discord.gg/2J8DwfFYwm)
 - [Spigot Page (CataMines 2)](https://www.spigotmc.org/resources/96457)
