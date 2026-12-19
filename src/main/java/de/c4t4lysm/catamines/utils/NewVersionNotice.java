@@ -12,8 +12,7 @@ import java.util.logging.Logger;
  */
 public final class NewVersionNotice {
 
-    private static final String MODRINTH = "https://modrinth.com/plugin/catamines";
-    private static final String HANGAR = "https://hangar.papermc.io/Catalysm/CataMines";
+    private static final String DOWNLOAD = "https://catalysmrl.github.io/CataMines/download/";
 
     private NewVersionNotice() {
     }
@@ -26,16 +25,14 @@ public final class NewVersionNotice {
     public static void log(Logger logger) {
         logger.info("CataMines 3 is out for Paper servers like yours: a rewrite with lots of new features.");
         logger.info("Your mines are converted automatically when you install it (the old files are kept in mines/v2-backup).");
-        logger.info("Back up your server first. Download: " + MODRINTH + " or " + HANGAR);
+        logger.info("Back up your server first. Download: " + DOWNLOAD);
         logger.info("To hide this message, set announceCataMines3 to false in the config.");
     }
 
     public static void send(Player player) {
         player.sendMessage(CataMines.PREFIX + "§bCataMines §63 §7is out for Paper servers like this one.\n"
                 + "§fYour mines are converted automatically.\n"
-                + "§7Download it from:\n"
-                + "§a" + MODRINTH + "\n"
-                + "§a" + HANGAR);
+                + "§7Download it from: §a" + DOWNLOAD);
     }
 
     private static boolean isPaper() {
