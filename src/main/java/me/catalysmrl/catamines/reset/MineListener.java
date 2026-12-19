@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.reset;
 
 import me.catalysmrl.catamines.api.event.CataMineBlockBreakEvent;
+import me.catalysmrl.catamines.api.event.CataMineDropEvent;
 import me.catalysmrl.catamines.api.ResetCause;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import me.catalysmrl.catamines.engine.ResetPlan;
@@ -296,7 +297,8 @@ public final class MineListener implements Listener {
             return;
         blockXp(event, hit);
         // Other plugins can skip the rules and drops of this break
-        if (!new CataMineBlockBreakEvent(event.getPlayer(), hit.mine(), hit.step().variant(), event).callEvent())
+        if (!new CataMineBlockBreakEvent(event.getPlayer(),
+                me.catalysmrl.catamines.apiimpl.MineView.of(hit.mine()), hit.step().variant(), event).callEvent())
             return;
         boolean drops = RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step(), hit.entry());
         if (RuleDispatcher.vanishing(event.getPlayer())) {
@@ -355,36 +357,57 @@ public final class MineListener implements Listener {
         return stacks;
     }
 
-    /** {@code drop-multiplier} for the block's own (vanilla) drops. Before {@link #moveDrops}. */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void multiplyDrops(BlockDropItemEvent event) {
+    /**
+     * The block's own (vanilla) drops: multiplied by {@code drop-multiplier}, shown to other plugins
+     * ({@link CataMineDropEvent}, they can change them), then into the player's inventory with
+     * {@code drops-to: inventory} (what doesn't fit drops) or onto the ground. Uses the actual drops, so Fortune,
+     * Silk Touch and other plugins' changes are respected.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void blockDrops(BlockDropItemEvent event) {
+        // The block is already gone here; its state from before the break has the type
         Location location = event.getBlock().getLocation();
-        if (!location.equals(multipliedAt))
-            return;
+        double m = location.equals(multipliedAt) ? multiplier : 1;
         multipliedAt = null;
-        List<ItemStack> extra = new java.util.ArrayList<>();
+        Hit hit = location.equals(lastBrokenAt) ? lastBrokenHit
+                : find(location, BlockMatcher.Seen.of(event.getBlockState()));
+        if (hit == null)
+            return;
+        MineSettings settings = hit.compiled().definition().settings();
+        List<ItemStack> stacks = new java.util.ArrayList<>();
+        for (Item item : event.getItems())
+            stacks.addAll(m == 1 ? List.of(item.getItemStack()) : multiply(item.getItemStack(), m));
+        CataMineDropEvent drop = new CataMineDropEvent(event.getPlayer(),
+                me.catalysmrl.catamines.apiimpl.MineView.of(hit.mine()), event.getBlock(), stacks,
+                CataMineDropEvent.Kind.BLOCK, settings.dropsTo() == MineSettings.DropsTo.INVENTORY);
+        if (!drop.callEvent()) {
+            event.getItems().clear();
+            return;
+        }
+        List<ItemStack> result = drop.getItems().stream().filter(MineListener::isItem).toList();
+        Location at = location.clone().add(0.5, 0.5, 0.5);
+        if (drop.isToInventory()) {
+            event.getItems().clear();
+            for (ItemStack stack : result)
+                give(event.getPlayer(), settings, at, stack, landed -> { });
+            return;
+        }
+        // The event's own item entities take the first stacks (other plugins still see them), the rest drop here
+        int i = 0;
         for (Iterator<Item> it = event.getItems().iterator(); it.hasNext(); ) {
             Item item = it.next();
-            List<ItemStack> stacks = multiply(item.getItemStack(), multiplier);
-            if (stacks.isEmpty()) {
-                it.remove();
-                continue;
-            }
-            item.setItemStack(stacks.getFirst());
-            extra.addAll(stacks.subList(1, stacks.size()));
-        }
-        if (extra.isEmpty())
-            return;
-        Hit hit = lastBrokenHit;
-        boolean toInventory = hit != null && location.equals(lastBrokenAt)
-                && hit.compiled().definition().settings().dropsTo() == MineSettings.DropsTo.INVENTORY;
-        Location at = location.clone().add(0.5, 0.5, 0.5);
-        for (ItemStack stack : extra) {
-            if (toInventory)
-                give(event.getPlayer(), hit.compiled().definition().settings(), at, stack, landed -> { });
+            if (i < result.size())
+                item.setItemStack(result.get(i++));
             else
-                ItemDrops.drop(at, stack);
+                it.remove();
         }
+        for (; i < result.size(); i++)
+            ItemDrops.drop(at, result.get(i));
+    }
+
+    /** A real item, not air or nothing (other plugins may put those into a drop list). */
+    private static boolean isItem(@Nullable ItemStack stack) {
+        return stack != null && !stack.getType().isAir() && stack.getAmount() > 0;
     }
 
     /** {@code xp:} of the block entry, else of the mine. Set before the rules, so they can still change it. */
@@ -439,17 +462,35 @@ public final class MineListener implements Listener {
             if (block.getType() == before)
                 return; // another plugin cancelled the break after us
             Location at = block.getLocation().add(0.5, 0.5, 0.5);
+            // Each stack remembers its drop (owner, effects); stacks other plugins add have none
+            Map<ItemStack, me.catalysmrl.catamines.model.Drops.Item> sources = new java.util.IdentityHashMap<>();
+            List<ItemStack> stacks = new java.util.ArrayList<>();
             for (CompiledDrops.Rolled drop : rolled) {
-                me.catalysmrl.catamines.model.Drops.Item source = drop.item().source();
-                for (ItemStack item : drop.stacks().stream()
-                        .flatMap(stack -> multiplier == 1 ? java.util.stream.Stream.of(stack) : multiply(stack, multiplier).stream())
-                        .toList()) {
-                    if (toInventory && player.isOnline()) {
-                        give(player, hit.compiled().definition().settings(), at, item,
-                                landed -> onGround(landed, player, source, ctx));
-                    } else {
-                        onGround(ItemDrops.drop(at, item), player, source, ctx);
+                for (ItemStack stack : drop.stacks()) {
+                    for (ItemStack item : multiplier == 1 ? List.of(stack) : multiply(stack, multiplier)) {
+                        sources.put(item, drop.item().source());
+                        stacks.add(item);
                     }
+                }
+            }
+            CataMineDropEvent dropEvent = new CataMineDropEvent(player,
+                    me.catalysmrl.catamines.apiimpl.MineView.of(hit.mine()), block, stacks,
+                    CataMineDropEvent.Kind.CUSTOM, toInventory);
+            if (!dropEvent.callEvent())
+                return;
+            for (ItemStack item : dropEvent.getItems()) {
+                if (!isItem(item))
+                    continue;
+                me.catalysmrl.catamines.model.Drops.Item source = sources.get(item);
+                if (dropEvent.isToInventory() && player.isOnline()) {
+                    give(player, hit.compiled().definition().settings(), at, item, landed -> {
+                        if (source != null)
+                            onGround(landed, player, source, ctx);
+                    });
+                } else {
+                    Item landed = ItemDrops.drop(at, item);
+                    if (source != null)
+                        onGround(landed, player, source, ctx);
                 }
             }
             // on-drop rules, once the items are out
@@ -518,38 +559,13 @@ public final class MineListener implements Listener {
         double beforePercent = mine.state().remainingPercent();
         long after = mine.state().blockBroken();
         double afterPercent = mine.state().remainingPercent();
+        new me.catalysmrl.catamines.api.event.CataMineBlocksLeftChangeEvent(
+                me.catalysmrl.catamines.apiimpl.MineView.of(mine), before, after).callEvent();
         if (hit.compiled().rules().has(RuleDispatcher.REMAINING))
             RuleDispatcher.fireRemaining(event, mine, hit.compiled(), before, beforePercent, after, afterPercent);
         BlocksLeft threshold = mine.definition().reset().remaining();
         if (threshold != null && before > 0 && threshold.reached(after, afterPercent))
             resetter.reset(mine, ResetCause.REMAINING).exceptionally(e -> null); // problems are logged by the resetter
-    }
-
-    /**
-     * {@code drops-to: inventory}: moves the block's drops into the player's inventory; what doesn't fit stays on the
-     * ground. Uses the actual drops, so Fortune, Silk Touch and other plugins' changes are respected.
-     */
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void moveDrops(BlockDropItemEvent event) {
-        // The block is already gone here; its state from before the break has the type
-        Location location = event.getBlock().getLocation();
-        Hit hit = location.equals(lastBrokenAt) ? lastBrokenHit
-                : find(location, BlockMatcher.Seen.of(event.getBlockState()));
-        if (hit == null || hit.compiled().definition().settings().dropsTo() != MineSettings.DropsTo.INVENTORY)
-            return;
-        Player player = event.getPlayer();
-        for (Iterator<Item> it = event.getItems().iterator(); it.hasNext(); ) {
-            Item item = it.next();
-            Map<Integer, ItemStack> leftover = player.getInventory().addItem(item.getItemStack());
-            if (leftover.isEmpty()) {
-                it.remove();
-                continue;
-            }
-            item.setItemStack(leftover.values().iterator().next());
-            if (hit.compiled().definition().settings().fullInventory() == MineSettings.FullInventory.OWNED)
-                item.setOwner(player.getUniqueId());
-            warnFull(player, hit.compiled().definition().settings());
-        }
     }
 
     /**

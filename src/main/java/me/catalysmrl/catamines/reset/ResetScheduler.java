@@ -157,9 +157,11 @@ public final class ResetScheduler {
         CompiledMine compiled = compiled(mine);
         if (compiled != null) {
             // Every warning time in [left, previous), so a lag spike that skips seconds doesn't skip warnings
+            SortedSet<Long> warned = new TreeSet<>();
             if (compiled.rules().hasWarnings()) {
                 ResetPlan next = resetter.nextPlan(mine);
                 SortedSet<Long> ruleTimes = compiled.rules().warningSeconds(next);
+                warned.addAll(ruleTimes.subSet(left.getAsLong(), previous));
                 for (long seconds : ruleTimes.subSet(left.getAsLong(), previous).reversed())
                     RuleDispatcher.fireWarning(mine, compiled, next, seconds);
             }
@@ -167,9 +169,13 @@ public final class ResetScheduler {
             if (MineSettings.on(settings.warnings()) && settings.warningTimes() != null) {
                 SortedSet<Long> times = new TreeSet<>();
                 settings.warningTimes().forEach(time -> times.add(time.toSeconds()));
+                warned.addAll(times.subSet(left.getAsLong(), previous));
                 for (long seconds : times.subSet(left.getAsLong(), previous).reversed())
                     Broadcasts.warning(mine, compiled, seconds);
             }
+            for (long seconds : warned.reversed())
+                new me.catalysmrl.catamines.api.event.CataMineResetWarningEvent(
+                        me.catalysmrl.catamines.apiimpl.MineView.of(mine), seconds).callEvent();
         }
         return true;
     }

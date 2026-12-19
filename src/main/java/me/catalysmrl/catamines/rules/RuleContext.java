@@ -98,6 +98,9 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
     private String resolve(String text, @Nullable Target target, boolean forText) {
         String resolved = Placeholders.apply(text, key -> {
             String value = forText ? textPlaceholder(key, target) : placeholder(key, target);
+            // Another plugin's values can hold what players typed: they mustn't change what a command means
+            if (!forText && value != null && externalPlaceholder(key) != null)
+                value = SafeText.inArgument(value);
             return value == null ? null : value.replace('%', PERCENT);
         });
         if (CompatibilityProvider.isPapiEnabled() && resolved.indexOf('%') >= 0) {
@@ -170,7 +173,8 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
             case "mine.players-near" -> playersNear(10);
             default -> key.startsWith("var.") ? variable(key.substring(4), target)
                     : key.startsWith("mine.players-near-") ? playersNear(key.substring("mine.players-near-".length()))
-                    : extra.get(key);
+                    : extra.containsKey(key) ? extra.get(key)
+                    : external(key, target);
         };
     }
 
@@ -186,6 +190,27 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
     private String playersNear(double distance) {
         return String.valueOf(org.bukkit.Bukkit.getOnlinePlayers().stream()
                 .filter(p -> compiled.isNear(p.getLocation(), distance)).count());
+    }
+
+    /** Another plugin's placeholder ({@code <prefix.key>}), raw; null if there's none or it failed. */
+    private @Nullable String external(String key, @Nullable Target target) {
+        RuleComponents.Placeholder placeholder = externalPlaceholder(key);
+        if (placeholder == null)
+            return null;
+        try {
+            return placeholder.value(this, target, key.substring(key.indexOf('.') + 1));
+        } catch (RuntimeException e) {
+            CataMines.getInstance().getLogger().log(java.util.logging.Level.WARNING,
+                    "The placeholder <" + key + "> of another plugin failed", e);
+            return null;
+        }
+    }
+
+    private static @Nullable RuleComponents.Placeholder externalPlaceholder(String key) {
+        int dot = key.indexOf('.');
+        CataMines plugin = CataMines.getInstance();
+        return dot <= 0 || plugin == null || plugin.getRuleRegistry() == null ? null
+                : plugin.getRuleRegistry().placeholder(key.substring(0, dot));
     }
 
     /** {@code <var.scope.name>}: the value, or 0 if it isn't set. */

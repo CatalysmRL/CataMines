@@ -1,7 +1,7 @@
 package me.catalysmrl.catamines.api.event;
 
 import me.catalysmrl.catamines.api.ResetCause;
-import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.api.CataMine;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
@@ -15,16 +15,17 @@ public class CataMineResetEvent extends Event implements Cancellable {
 
     private static final HandlerList HANDLERS = new HandlerList();
 
-    private final Mine mine;
+    private final CataMine mine;
     private final ResetCause cause;
     private boolean cancelled;
 
-    public CataMineResetEvent(Mine mine, ResetCause cause) {
+    public CataMineResetEvent(CataMine mine, ResetCause cause) {
         this.mine = mine;
         this.cause = cause;
     }
 
-    public Mine getMine() {
+    /** The mine (a view of it, see {@link CataMine}). */
+    public CataMine getMine() {
         return mine;
     }
 

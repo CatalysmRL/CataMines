@@ -1,6 +1,6 @@
 package me.catalysmrl.catamines.api.event;
 
-import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.api.CataMine;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -18,19 +18,20 @@ public class CataMineBlockBreakEvent extends PlayerEvent implements Cancellable 
 
     private static final HandlerList HANDLERS = new HandlerList();
 
-    private final Mine mine;
+    private final CataMine mine;
     private final String variant;
     private final BlockBreakEvent breakEvent;
     private boolean cancelled;
 
-    public CataMineBlockBreakEvent(Player player, Mine mine, String variant, BlockBreakEvent breakEvent) {
+    public CataMineBlockBreakEvent(Player player, CataMine mine, String variant, BlockBreakEvent breakEvent) {
         super(player);
         this.mine = mine;
         this.variant = variant;
         this.breakEvent = breakEvent;
     }
 
-    public Mine getMine() {
+    /** The mine (a view of it, see {@link CataMine}). */
+    public CataMine getMine() {
         return mine;
     }
 

@@ -117,6 +117,8 @@ public final class Regenerator implements Listener {
         }
         pending.remove(block);
         place(block, entry);
+        new me.catalysmrl.catamines.api.event.CataMineBlockRegrowEvent(
+                me.catalysmrl.catamines.apiimpl.MineView.of(mine), block).callEvent();
     }
 
     private void place(Block block, Pending entry) {

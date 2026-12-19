@@ -163,6 +163,12 @@ public final class CataMines extends JavaPlugin {
         holograms = new me.catalysmrl.catamines.hologram.Holograms(this, mineRegistry, resetter);
         holograms.start();
         getServer().getPluginManager().registerEvents(holograms, this);
+        // The API for other plugins (CataMinesApi.get())
+        mineRegistry.addListener(new me.catalysmrl.catamines.apiimpl.ApiEvents(this));
+        me.catalysmrl.catamines.apiimpl.Api api = new me.catalysmrl.catamines.apiimpl.Api(this);
+        getServer().getServicesManager().register(me.catalysmrl.catamines.api.CataMinesApi.class, api, this,
+                org.bukkit.plugin.ServicePriority.Normal);
+        getServer().getPluginManager().registerEvents(api, this); // removes what plugins added when they stop
         // Holograms and open menus show the new second on the tick it changes, like the boss bar
         resetScheduler.onSecondsChanged(mines -> {
             holograms.update(mines);

@@ -14,6 +14,8 @@ public final class RuleRegistry {
     private final Map<String, RuleComponents.Action> actions = new ConcurrentHashMap<>();
     private final Map<String, RuleComponents.Targeter> targeters = new ConcurrentHashMap<>();
     private final Map<String, RuleComponents.Condition> conditions = new ConcurrentHashMap<>();
+    /** Other plugins' placeholders by prefix ({@code <prefix.key>}). */
+    private final Map<String, RuleComponents.Placeholder> placeholders = new ConcurrentHashMap<>();
 
     public void registerAction(RuleComponents.Action action, String name, String... aliases) {
         put(actions, action, name, aliases);
@@ -25,6 +27,31 @@ public final class RuleRegistry {
 
     public void registerCondition(RuleComponents.Condition condition, String name, String... aliases) {
         put(conditions, condition, name, aliases);
+    }
+
+    public void registerPlaceholder(RuleComponents.Placeholder placeholder, String prefix) {
+        placeholders.put(prefix.toLowerCase(Locale.ROOT), placeholder);
+    }
+
+    public @Nullable RuleComponents.Placeholder placeholder(String prefix) {
+        return placeholders.get(prefix);
+    }
+
+    /** Removes components (by every name they were registered under), e.g. when the plugin that added them stops. */
+    public void unregisterActions(Iterable<String> names) {
+        names.forEach(name -> actions.remove(name.toLowerCase(Locale.ROOT)));
+    }
+
+    public void unregisterTargeters(Iterable<String> names) {
+        names.forEach(name -> targeters.remove(name.toLowerCase(Locale.ROOT)));
+    }
+
+    public void unregisterConditions(Iterable<String> names) {
+        names.forEach(name -> conditions.remove(name.toLowerCase(Locale.ROOT)));
+    }
+
+    public void unregisterPlaceholder(String prefix) {
+        placeholders.remove(prefix.toLowerCase(Locale.ROOT));
     }
 
     public @Nullable RuleComponents.Action action(String name) {

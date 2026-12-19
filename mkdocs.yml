@@ -70,4 +70,5 @@ nav:
   - Commands and permissions: commands.md
   - Messages and languages: messages.md
   - Integrations: integrations.md
+  - Developer API: developers.md
   - FAQ: faq.md

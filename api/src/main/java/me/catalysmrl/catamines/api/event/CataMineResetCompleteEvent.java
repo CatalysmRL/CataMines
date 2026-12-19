@@ -1,7 +1,7 @@
 package me.catalysmrl.catamines.api.event;
 
 import me.catalysmrl.catamines.api.ResetCause;
-import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.api.CataMine;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
@@ -13,19 +13,20 @@ public class CataMineResetCompleteEvent extends Event {
 
     private static final HandlerList HANDLERS = new HandlerList();
 
-    private final Mine mine;
+    private final CataMine mine;
     private final ResetCause cause;
     private final List<String> variants;
     private final long blocks;
 
-    public CataMineResetCompleteEvent(Mine mine, ResetCause cause, List<String> variants, long blocks) {
+    public CataMineResetCompleteEvent(CataMine mine, ResetCause cause, List<String> variants, long blocks) {
         this.mine = mine;
         this.cause = cause;
         this.variants = List.copyOf(variants);
         this.blocks = blocks;
     }
 
-    public Mine getMine() {
+    /** The mine (a view of it, see {@link CataMine}). */
+    public CataMine getMine() {
         return mine;
     }
 

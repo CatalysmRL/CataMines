@@ -11,6 +11,7 @@ description = "Mines management plugin"
 // Compile against the newest API that still targets Java 21 (1.21.11). Paper 26.x needs Java 25,
 // so building against it would drop 1.21.x servers. Java 21 bytecode runs on both.
 val paperApiVersion = "1.21.11-R0.1-SNAPSHOT"
+extra["paperApiVersion"] = paperApiVersion // the api project compiles against the same
 
 // Compile against the plain WorldEdit API so one jar runs on WorldEdit and FAWE (FAWE implements the
 // WorldEdit API; a jar compiled against FAWE can break on WorldEdit). 7.3.x is the last line that
@@ -62,6 +63,8 @@ dependencies {
     compileOnly("io.lumine:MythicLib-dist:1.7.1-SNAPSHOT") { isTransitive = false }
     compileOnly("io.lumine:Mythic-Dist:5.14.0") { isTransitive = false }
 
+    // The API for other plugins (api/), shaded in
+    implementation(project(":api"))
     implementation("org.bstats:bstats-bukkit:3.2.1")
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))

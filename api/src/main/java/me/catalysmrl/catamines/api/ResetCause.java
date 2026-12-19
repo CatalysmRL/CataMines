@@ -8,7 +8,7 @@ public enum ResetCause {
     REMAINING,
     /** {@code /cm reset}, also from the menu. */
     COMMAND,
-    /** Another plugin, through {@code CataMines.getInstance().getResetter().reset(mine, ResetCause.PLUGIN)}. */
+    /** Another plugin, through {@link CataMine#reset()}. */
     PLUGIN,
     /** A rule's {@code reset} action. */
     RULE

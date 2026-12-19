@@ -167,15 +167,5 @@ block (or with `at=player`, the player), and `@trigger` is the player.
 
 ## For developers
 
-Events in `me.catalysmrl.catamines.api.event`, all on the main thread. Every one has `getMine()` and `getMineName()`.
-
-| Event | When | Cancelling |
-|---|---|---|
-| `CataMineResetEvent` | Before a reset. `getCause()` | Skips the reset (a timer reset waits a full timer) |
-| `CataMineResetCompleteEvent` | After the reset and its `on-reset` rules. `getCause()`, `getVariants()`, `getBlocks()` | - |
-| `CataMineBlockBreakEvent` | A player breaks a mine block, before its rules and drops. `getBlock()`, `getVariant()`, `getBreakEvent()` | Skips the rules and drops (the block still breaks) |
-
-Find a mine with `CataMines.getInstance().getMineRegistry().get(name)` (an `Optional`) and reset it on the main
-thread with `getResetter().reset(mine, ResetCause.PLUGIN)`. It returns a `CompletableFuture` that completes on the
-main thread once the mine is filled. Add your own actions, targeters and conditions through
-`CataMines#getRuleRegistry()` in `onEnable`.
+Plugins can read and reset mines, use variables and listen to mine events through the API, see
+[Developer API](developers.md).

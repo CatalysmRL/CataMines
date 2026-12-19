@@ -4,3 +4,6 @@ plugins {
 }
 
 rootProject.name = "catamines"
+
+// The API other plugins compile against (published through JitPack); shaded into the plugin jar
+include("api")

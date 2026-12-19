@@ -263,7 +263,7 @@ public final class MineResetter {
         }
 
         // Before rolling, so a cancelled reset doesn't move cycles along
-        if (!new CataMineResetEvent(mine, cause).callEvent()) {
+        if (!new CataMineResetEvent(me.catalysmrl.catamines.apiimpl.MineView.of(mine), cause).callEvent()) {
             if (cause == ResetCause.TIMER) {
                 // Wait for the next full timer cycle instead of asking again every tick
                 mine.state().skipReset(System.currentTimeMillis());
@@ -357,7 +357,7 @@ public final class MineResetter {
                 cataMines.getBlockHealth().reset(mine);
             if (plugin instanceof me.catalysmrl.catamines.CataMines cataMines)
                 cataMines.refreshGlow(mine);
-            new CataMineResetCompleteEvent(mine, cause, plan.variants(), blocks).callEvent();
+            new CataMineResetCompleteEvent(me.catalysmrl.catamines.apiimpl.MineView.of(mine), cause, plan.variants(), blocks).callEvent();
         } finally {
             if (moveTrapped) // spread resets move them while filling
                 moveTrappedPlayers(compiledMine, steps);

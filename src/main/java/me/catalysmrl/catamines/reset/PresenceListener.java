@@ -1,5 +1,8 @@
 package me.catalysmrl.catamines.reset;
 
+import me.catalysmrl.catamines.api.event.CataMinePlayerEnterEvent;
+import me.catalysmrl.catamines.api.event.CataMinePlayerLeaveEvent;
+import me.catalysmrl.catamines.apiimpl.MineView;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.rules.CompiledRule;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
@@ -37,6 +40,8 @@ public final class PresenceListener implements Listener {
     private final MineResetter resetter;
     /** The mines (with enter/leave rules) and areas around them each player was in at the last check. */
     private final Map<UUID, Set<Area>> inside = new HashMap<>();
+    /** For the API's enter/leave events: the mines each player was in at the last check (only while listened to). */
+    private final Map<UUID, Set<String>> inMines = new HashMap<>();
 
     public PresenceListener(MineRegistry registry, MineResetter resetter) {
         this.registry = registry;
@@ -71,6 +76,7 @@ public final class PresenceListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         inside.remove(event.getPlayer().getUniqueId());
+        inMines.remove(event.getPlayer().getUniqueId());
     }
 
     /**
@@ -83,6 +89,8 @@ public final class PresenceListener implements Listener {
         Map<String, Mine> mines = new HashMap<>();
         Map<String, CompiledMine> watched = new HashMap<>();
         Set<Area> watchedAreas = new HashSet<>();
+        boolean api = apiListened();
+        Set<String> nowIn = new HashSet<>();
         for (Mine mine : registry.all()) {
             CompiledMine compiled;
             try {
@@ -90,6 +98,8 @@ public final class PresenceListener implements Listener {
             } catch (CompiledMine.CompileException e) {
                 continue;
             }
+            if (api && compiled.contains(location))
+                nowIn.add(mine.name());
             if (!compiled.rules().has(RuleDispatcher.ENTER) && !compiled.rules().has(RuleDispatcher.LEAVE))
                 continue;
             mines.put(mine.name(), mine);
@@ -121,6 +131,36 @@ public final class PresenceListener implements Listener {
                 .sorted(INSIDE_OUT.reversed())
                 .forEach(area -> RuleDispatcher.firePresence(RuleDispatcher.ENTER, mines.get(area.mine()),
                         watched.get(area.mine()), player, location, area.distance(), area.regions()));
+        apiEvents(player, location, api, nowIn);
+    }
+
+    /** Whether another plugin listens to the API's enter or leave event. */
+    private static boolean apiListened() {
+        return CataMinePlayerEnterEvent.getHandlerList().getRegisteredListeners().length > 0
+                || CataMinePlayerLeaveEvent.getHandlerList().getRegisteredListeners().length > 0;
+    }
+
+    /** The API's enter/leave events, for every mine: leaving first, then entering. */
+    private void apiEvents(Player player, Location location, boolean api, Set<String> nowIn) {
+        if (!api) {
+            inMines.clear(); // nobody listens: start fresh once someone does
+            return;
+        }
+        Set<String> wasIn = inMines.getOrDefault(player.getUniqueId(), Set.of());
+        if (nowIn.isEmpty())
+            inMines.remove(player.getUniqueId());
+        else
+            inMines.put(player.getUniqueId(), nowIn);
+        for (String name : wasIn) {
+            if (!nowIn.contains(name))
+                registry.get(name).ifPresent(mine -> new CataMinePlayerLeaveEvent(player, MineView.of(mine),
+                        location).callEvent());
+        }
+        for (String name : nowIn) {
+            if (!wasIn.contains(name))
+                registry.get(name).ifPresent(mine -> new CataMinePlayerEnterEvent(player, MineView.of(mine),
+                        location).callEvent());
+        }
     }
 
     /** The areas these rules watch, also the rules a {@code - delay} line holds back. */

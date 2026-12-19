@@ -55,6 +55,10 @@ public final class MineRegistry {
     /** Told about changes made through this registry (not about files reloaded by hand). */
     public interface ChangeListener {
 
+        /** A new mine (also by undo). */
+        default void created(Mine mine) {
+        }
+
         /** @param before the definition before the change */
         default void changed(Mine mine, MineDefinition before) {
         }
@@ -272,6 +276,7 @@ public final class MineRegistry {
         mines.put(definition.name(), mine);
         mine.state().setCreated(System.currentTimeMillis());
         saveState(mine);
+        tell(l -> l.created(mine));
         return mine;
     }
 
