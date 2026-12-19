@@ -36,7 +36,8 @@ class SettingsAndWarningsTest {
                   warning-times: [2m, 30s]
                   reset-message: false
                   countdown: bossbar
-                  broadcast-distance: 15
+                  messages-to: "@world"
+                  countdown-to: "@playersInRegion{r=top}"
                   warning-text: "<mine> in <time>"
                   countdown-text: "&bresets in <mine.next-reset>"
                   break-requires: [ "permission{p=mines.use}", "enchant{e=efficiency, min=3}" ]
@@ -54,7 +55,8 @@ class SettingsAndWarningsTest {
         assertEquals(List.of(java.time.Duration.ofMinutes(2), java.time.Duration.ofSeconds(30)), s.warningTimes());
         assertEquals(false, s.resetMessage());
         assertEquals(MineSettings.Countdown.BOSSBAR, s.countdown());
-        assertEquals(15.0, s.broadcastDistance());
+        assertEquals("@world", s.messagesTo());
+        assertEquals("@playersInRegion{r=top}", s.countdownTo());
         assertEquals("<mine> in <time>", s.warningText());
         assertNull(s.resetText());
         assertEquals("&bresets in <mine.next-reset>", s.countdownText());
@@ -92,6 +94,7 @@ class SettingsAndWarningsTest {
                   warnings: yes please
                   warning-times: [soon]
                   broadcast-distance: -1
+                  messages-to: world
                   autopickup: true
                 """));
         assertProblem(problems, "settings.drops-to: 'chest' isn't one of ground, inventory");
@@ -100,6 +103,7 @@ class SettingsAndWarningsTest {
         assertProblem(problems, "settings.warnings: must be true or false");
         assertProblem(problems, "settings.warning-times[0]: 'soon' isn't a duration");
         assertProblem(problems, "settings.broadcast-distance: must be 0 or more");
+        assertProblem(problems, "settings.messages-to: must be a targeter");
         assertProblem(problems, "settings.autopickup: unknown key");
     }
 

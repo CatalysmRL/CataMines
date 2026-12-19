@@ -143,7 +143,8 @@ class V2MigratorTest {
         assertEquals(true, settings.warnings());
         assertEquals(true, settings.resetMessage());
         assertEquals(MineSettings.Countdown.ACTIONBAR, settings.countdown());
-        assertEquals(10.0, settings.broadcastDistance());
+        assertEquals("@playersNearMine{d=10}", settings.messagesTo());
+        assertEquals("@playersNearMine{d=10}", settings.countdownTo());
         assertEquals(List.of(Duration.ofSeconds(60), Duration.ofSeconds(20), Duration.ofSeconds(5)),
                 settings.warningTimes());
         assertEquals("<prefix> &b<mine> &7resets in <time-long>!<newline>Get out!", settings.warningText());
@@ -347,5 +348,13 @@ class V2MigratorTest {
                 .definition().settings();
         assertEquals(MineSettings.ResetTeleport.LOCATION, settings.resetTeleport());
         assertEquals("Reveille", settings.resetTeleportLocation().world());
+    }
+
+    @Test
+    void warnGlobalSendsTheMessagesToEveryoneButKeepsTheCountdownNear() throws MineFormatException {
+        MineSettings settings = V2Migrator.migrate(V2.replace("warnGlobal: false", "warnGlobal: true"), "gold",
+                V2Migrator::plainItem).definition().settings();
+        assertEquals("@server", settings.messagesTo());
+        assertEquals("@playersNearMine{d=10}", settings.countdownTo());
     }
 }

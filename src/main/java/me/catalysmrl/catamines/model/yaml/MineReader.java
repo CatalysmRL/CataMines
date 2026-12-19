@@ -63,7 +63,7 @@ public final class MineReader {
     private static final Set<String> RESET_KEYS = Set.of("timer", "remaining", "remaining-below");
     private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
             "full-inventory", "full-inventory-text", "xp", "drop-multiplier",
-            "warnings", "warning-times", "reset-message", "broadcast-distance", "warning-text", "reset-text",
+            "warnings", "warning-times", "reset-message", "messages-to", "countdown-to", "broadcast-distance", "warning-text", "reset-text",
             "countdown", "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied",
             "hit-display", "hit-text", "glow-range", "glow-in-mine", "reset-style", "reset-time");
 
@@ -299,8 +299,8 @@ public final class MineReader {
         }
         // Older files: actionbar: true/false
         if (map.get("actionbar") instanceof Map<?, ?>) {
-            problem(path + ".actionbar", "is now countdown: actionbar; the text goes in countdown-text and the "
-                    + "distance in broadcast-distance");
+            problem(path + ".actionbar", "is now countdown: actionbar; the text goes in countdown-text and who "
+                    + "sees it in countdown-to");
         } else if (map.containsKey("actionbar")) {
             if (map.containsKey("countdown"))
                 problem(path + ".actionbar", "is the old name of countdown; keep only countdown");
@@ -313,12 +313,21 @@ public final class MineReader {
             warningTimes = durations(map.get("warning-times"), path + ".warning-times");
             failed |= warningTimes == null;
         }
-        Double broadcastDistance = null;
+        String messagesTo = map.containsKey("messages-to") ? targeter(map, "messages-to", path) : null;
+        String countdownTo = map.containsKey("countdown-to") ? targeter(map, "countdown-to", path) : null;
+        failed |= map.containsKey("messages-to") && messagesTo == null;
+        failed |= map.containsKey("countdown-to") && countdownTo == null;
+        // Older files: one distance for both
         if (map.containsKey("broadcast-distance")) {
-            broadcastDistance = number(map, "broadcast-distance", path, null);
-            if (broadcastDistance != null && broadcastDistance < 0)
+            Double distance = number(map, "broadcast-distance", path, null);
+            if (distance != null && distance < 0)
                 problem(path + ".broadcast-distance", "must be 0 or more");
-            failed |= broadcastDistance == null;
+            failed |= distance == null;
+            if (distance != null) {
+                String near = MineSettings.near(distance);
+                messagesTo = messagesTo == null ? near : messagesTo;
+                countdownTo = countdownTo == null ? near : countdownTo;
+            }
         }
         String warningText = map.containsKey("warning-text") ? string(map, "warning-text", path, null) : null;
         String resetText = map.containsKey("reset-text") ? string(map, "reset-text", path, null) : null;
@@ -380,7 +389,7 @@ public final class MineReader {
         if (failed || problemCount() > before)
             return null;
         return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
-                resetMessage, countdown, broadcastDistance, warningText, resetText, countdownText, hitDisplay, hitText,
+                resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText, hitDisplay, hitText,
                 xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine, resetStyle, resetTime);
     }
 
@@ -1265,6 +1274,19 @@ public final class MineReader {
     }
 
     /** @param def default if the key is missing; null means required */
+    /** A targeter like {@code @playersNearMine{d=10}}; whether it exists is checked when the mine is compiled. */
+    private @Nullable String targeter(Map<String, Object> map, String key, String path) {
+        String value = string(map, key, path, null);
+        if (value == null)
+            return null;
+        value = value.strip();
+        if (!value.startsWith("@") || value.length() < 2) {
+            problem(path + "." + key, "must be a targeter, like @playersNearMine{d=10}, @playersInMine or @world");
+            return null;
+        }
+        return value;
+    }
+
     private @Nullable String string(Map<String, Object> map, String key, String path, @Nullable String def) {
         if (!map.containsKey(key)) {
             if (def == null)

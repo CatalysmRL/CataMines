@@ -28,7 +28,7 @@ import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 
 /**
- * A mine's settings (v2's flags menu): message switches, their times and distance, where players go on a reset and
+ * A mine's settings (v2's flags menu): message switches, their times and who gets them, where players go on a reset and
  * where drops go. Switches glint when on. Left click changes, right click goes back to the default from
  * {@code config.yml}. Needs {@code catamines.settings}; changes can be undone with {@code /cm undo}.
  */
@@ -57,7 +57,7 @@ public final class MineSettingsMenu extends Menu {
         MineSettings own = mine.definition().settings();
         MineSettings effective = plugin.getResetter().effective(mine).settings();
 
-        // Top row: chat messages (10-12), countdown, their reach and the reset teleport (14-16)
+        // Chat messages (10-12), countdown (14), reset style (15) and reset teleport (16); who gets them above (2, 5)
         set(10, toggle(Material.BELL, Icons.SETTINGS_WARNINGS, effective.warnings(), own.warnings()),
                 type -> edit("warnings", s -> s.withWarnings(flip(type, effective.warnings()))));
         set(11, Icons.item(Material.CLOCK, Icons.SETTINGS_WARNING_TIMES, player, times(effective.warningTimes()),
@@ -81,11 +81,11 @@ public final class MineSettingsMenu extends Menu {
                 : Material.OAK_SIGN, Icons.SETTINGS_COUNTDOWN, player, countdown(player, countdown),
                 source(own.countdown())), countdown != MineSettings.Countdown.NONE), type -> edit("countdown", s -> s.withCountdown(type.isRightClick() ? null
                 : MineSettings.Countdown.values()[(countdown.ordinal() + 1) % MineSettings.Countdown.values().length])));
-        // The middle of the top row: how a reset fills the mine
+        // How a reset fills the mine, between the countdown and the reset teleport
         MineSettings.ResetStyle style = effective.resetStyle() == null ? MineSettings.ResetStyle.INSTANT
                 : effective.resetStyle();
         Duration time = effective.resetTime() == null ? Duration.ofSeconds(3) : effective.resetTime();
-        set(13, Icons.glow(Icons.item(switch (style) {
+        set(15, Icons.glow(Icons.item(switch (style) {
                     case INSTANT -> Material.PISTON;
                     case RISING -> Material.MAGMA_BLOCK;
                     case FALLING -> Material.SAND;
@@ -120,23 +120,11 @@ public final class MineSettingsMenu extends Menu {
         set(12, toggle(Material.PAPER, Icons.SETTINGS_RESET_MESSAGE, effective.resetMessage(), own.resetMessage()),
                 type -> edit("reset-message", s -> s.withResetMessage(flip(type, effective.resetMessage()))));
 
-        double distance = effective.broadcastDistance() == null ? 0 : effective.broadcastDistance();
-        set(15, Icons.item(Material.SPYGLASS, Icons.SETTINGS_DISTANCE, player, MineMenus.number(distance),
-                source(own.broadcastDistance())), type -> {
-            if (type == ClickType.DROP || type == ClickType.CONTROL_DROP) {
-                edit("broadcast-distance default", s -> s.withBroadcastDistance(null));
-                return;
-            }
-            Double value = switch (type) {
-                case LEFT -> distance + 1;
-                case RIGHT -> Math.max(0, distance - 1);
-                case SHIFT_LEFT -> distance + 5;
-                case SHIFT_RIGHT -> Math.max(0, distance - 5);
-                default -> null; // other clicks (middle, number keys) do nothing
-            };
-            if (value != null)
-                edit("broadcast-distance " + MineMenus.number(value), s -> s.withBroadcastDistance(value));
-        });
+        // Who gets them, above what they belong to: the chat messages (2), the countdown (5)
+        audience(2, Material.GOAT_HORN, Icons.SETTINGS_MESSAGES_TO, "messages-to", effective.messagesTo(),
+                own.messagesTo(), MineSettings::withMessagesTo);
+        audience(5, Material.SPYGLASS, Icons.SETTINGS_COUNTDOWN_TO, "countdown-to", effective.countdownTo(),
+                own.countdownTo(), MineSettings::withCountdownTo);
 
         // Bottom row: mining (28-30), drops (32-34)
         MineSettings.ResetTeleport mode = effective.resetTeleport();
@@ -280,6 +268,48 @@ public final class MineSettingsMenu extends Menu {
             case BOSSBAR -> Message.GUI_COUNTDOWN_BOSSBAR;
             case NONE -> Message.GUI_COUNTDOWN_NONE;
         }).component(viewer);
+    }
+
+    /** The choices left click goes through for who gets messages or the countdown. */
+    private static final List<String> AUDIENCES = List.of("@playersInMine", MineSettings.NEAR_DEFAULT, "@world",
+            "@server");
+
+    /**
+     * A button for a targeter setting: left click goes to the next of {@link #AUDIENCES}, shift click asks for any
+     * targeter (checked before it's saved), right click goes back to the default.
+     */
+    private void audience(int slot, Material material, Icons.Icon icon, String key, @Nullable String effective,
+            @Nullable String own, java.util.function.BiFunction<MineSettings, String, MineSettings> with) {
+        String current = effective == null ? MineSettings.NEAR_DEFAULT : effective;
+        set(slot, Icons.item(material, icon, player, current, source(own)), type -> {
+            if (type.isRightClick()) {
+                edit(key + " default", s -> with.apply(s, null));
+            } else if (type.isShiftClick()) {
+                if (!allowed("settings", name))
+                    return;
+                ChatInput.ask(plugin, player, Message.GUI_PROMPT_TARGETER, answer -> {
+                    String typed = answer.strip();
+                    if (typed.equalsIgnoreCase("default")) {
+                        edit(key + " default", s -> with.apply(s, null));
+                    } else {
+                        List<String> problems = new ArrayList<>();
+                        if (!typed.startsWith("@"))
+                            problems.add("'" + typed + "' must start with @, like @playersInMine");
+                        else
+                            me.catalysmrl.catamines.rules.CompiledRules.compileTargeter(typed, key,
+                                    plugin.getRuleRegistry(), plugin.getLogger(), problems);
+                        if (problems.isEmpty())
+                            edit(key + " " + typed, s -> with.apply(s, typed));
+                        else
+                            Message.GUI_INVALID_TARGETER.send(player, problems.getFirst());
+                    }
+                    reopenLater();
+                }, this::reopenLater);
+            } else if (type.isLeftClick()) {
+                String next = AUDIENCES.get((AUDIENCES.indexOf(current) + 1) % AUDIENCES.size());
+                edit(key + " " + next, s -> with.apply(s, next));
+            }
+        });
     }
 
     /** Changes the mine's own settings, saves them and records undo. */

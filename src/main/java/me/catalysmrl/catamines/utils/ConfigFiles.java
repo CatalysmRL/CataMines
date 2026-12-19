@@ -25,6 +25,26 @@ public final class ConfigFiles {
     private ConfigFiles() {
     }
 
+    private static final Pattern BROADCAST_DISTANCE = Pattern.compile(
+            "(?m)^( *)broadcast-distance: *([0-9]+(?:\\.[0-9]+)?) *(?:#.*)?$");
+
+    /**
+     * Turns an old {@code broadcast-distance: N} line into {@code messages-to} and {@code countdown-to} with the same
+     * distance, so the new settings aren't added with the default distance instead.
+     */
+    public static String replaceBroadcastDistance(String yaml) {
+        Matcher m = BROADCAST_DISTANCE.matcher(yaml);
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            String indent = m.group(1);
+            String near = me.catalysmrl.catamines.model.MineSettings.near(Double.parseDouble(m.group(2)));
+            m.appendReplacement(out, Matcher.quoteReplacement(indent + "messages-to: \"" + near + "\"\n" + indent
+                    + "countdown-to: \"" + near + "\""));
+        }
+        m.appendTail(out);
+        return out.toString();
+    }
+
     /**
      * Whether this is the config.yml of CataMines 2: it has its {@code announceUpdate} or {@code prefix} and none of
      * the current settings.

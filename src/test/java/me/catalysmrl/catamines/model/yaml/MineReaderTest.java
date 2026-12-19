@@ -99,7 +99,9 @@ class MineReaderTest {
         assertTrue(mine.triggers().get("reset").isEmpty());
         assertEquals(1, mine.triggers().get("warning").size());
         assertEquals(true, mine.settings().warnings());
-        assertEquals(10.0, mine.settings().broadcastDistance());
+        // The old broadcast-distance: the same distance for both
+        assertEquals("@playersNearMine{d=10}", mine.settings().messagesTo());
+        assertEquals("@playersNearMine{d=10}", mine.settings().countdownTo());
     }
 
     @Test

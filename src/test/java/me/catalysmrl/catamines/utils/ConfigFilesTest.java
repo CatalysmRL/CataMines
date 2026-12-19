@@ -165,4 +165,12 @@ class ConfigFilesTest {
                 "already updated once: v3 settings were added to it");
         assertFalse(ConfigFiles.isV2Config("not: [valid"));
     }
+
+    @Test
+    void oldBroadcastDistanceKeepsItsDistance() {
+        String old = "mine-defaults:\n  settings:\n    countdown: none\n    broadcast-distance: 12   # old comment\n    hit-display: text\n";
+        assertEquals("mine-defaults:\n  settings:\n    countdown: none\n    messages-to: \"@playersNearMine{d=12}\"\n"
+                + "    countdown-to: \"@playersNearMine{d=12}\"\n    hit-display: text\n", ConfigFiles.replaceBroadcastDistance(old));
+        assertEquals("a: 1\n", ConfigFiles.replaceBroadcastDistance("a: 1\n"));
+    }
 }

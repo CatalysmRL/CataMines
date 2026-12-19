@@ -53,8 +53,13 @@ public final class ResetScheduler {
     private final Map<String, Long> lastCountdown = new ConcurrentHashMap<>();
     /** Boss bar countdowns per mine, by the player who sees them. */
     private final Map<String, Map<UUID, BossBar>> bossBars = new HashMap<>();
+    /** Who each mine's countdown-to picked last, for placeholders asked many times a second. */
+    private final Map<String, Audience> countdownAudience = new ConcurrentHashMap<>();
     private BukkitTask task;
-    private long ticks;
+    private volatile long ticks;
+
+    private record Audience(long tick, CompiledMine compiled, Set<UUID> ids, List<Player> players) {
+    }
 
     public ResetScheduler(Plugin plugin, MineRegistry registry, MineResetter resetter) {
         this.plugin = plugin;
@@ -102,6 +107,7 @@ public final class ResetScheduler {
         }
         // Deleted or renamed mines
         if (ticks % 20 == 0) {
+            countdownAudience.keySet().removeIf(name -> registry.get(name).isEmpty());
             for (String name : List.copyOf(bossBars.keySet())) {
                 if (registry.get(name).isEmpty())
                     hideBossBars(name);
@@ -173,7 +179,7 @@ public final class ResetScheduler {
         if (mode != MineSettings.Countdown.BOSSBAR)
             hideBossBars(mine.name());
         if (mode == MineSettings.Countdown.ACTIONBAR) {
-            Broadcasts.forPlayersNear(compiled, player -> {
+            countdownPlayers(mine, compiled, true).forEach(player -> {
                 if (!ActionBars.held(player))
                     player.sendActionBar(Broadcasts.countdown(mine, compiled, player, left.getAsLong()));
             });
@@ -181,7 +187,7 @@ public final class ResetScheduler {
             float progress = progress(mine, now, left.getAsLong());
             Map<UUID, BossBar> bars = bossBars.computeIfAbsent(mine.name(), k -> new HashMap<>());
             Set<UUID> near = new HashSet<>();
-            Broadcasts.forPlayersNear(compiled, player -> {
+            countdownPlayers(mine, compiled, true).forEach(player -> {
                 near.add(player.getUniqueId());
                 Component text = Broadcasts.countdown(mine, compiled, player, left.getAsLong());
                 BossBar bar = bars.computeIfAbsent(player.getUniqueId(),
@@ -242,8 +248,8 @@ public final class ResetScheduler {
     }
 
     /**
-     * The mine whose messages reach the player: the one they're in, else the closest one they're within
-     * {@code broadcast-distance} of. {@code timed}: only mines with a timer.
+     * The mine whose countdown reaches the player: of the mines whose {@code countdown-to} picks them, the one they're
+     * in, else the closest. {@code timed}: only mines with a timer.
      */
     public java.util.Optional<Mine> nearMine(Player player, boolean timed) {
         org.bukkit.Location location = player.getLocation();
@@ -255,12 +261,9 @@ public final class ResetScheduler {
             if (timed && secondsUntilReset(mine, now).isEmpty())
                 continue;
             CompiledMine compiled = compiled(mine);
-            if (compiled == null)
+            if (compiled == null || !countdownAudience(mine, compiled, false).ids().contains(player.getUniqueId()))
                 continue;
-            Double range = compiled.definition().settings().broadcastDistance();
             double distance = compiled.distance(location);
-            if (distance > (range == null ? 0 : range))
-                continue;
             boolean inside = compiled.contains(location);
             if (best == null || (inside && !bestInside) || (inside == bestInside && distance < bestDistance)) {
                 best = mine;
@@ -269,6 +272,30 @@ public final class ResetScheduler {
             }
         }
         return java.util.Optional.ofNullable(best);
+    }
+
+    private List<Player> countdownPlayers(Mine mine, CompiledMine compiled, boolean fresh) {
+        return countdownAudience(mine, compiled, fresh).players();
+    }
+
+    /**
+     * The players {@code countdown-to} picks. Asked again when {@code fresh}, else kept for a second, so placeholders
+     * read many times a second don't run the targeter each time. Off the main thread (some plugins read placeholders
+     * there) only the last answer is used, as targeters need the server.
+     */
+    private Audience countdownAudience(Mine mine, CompiledMine compiled, boolean fresh) {
+        Audience last = countdownAudience.get(mine.name());
+        boolean current = last != null && last.compiled() == compiled;
+        if (!Bukkit.isPrimaryThread())
+            return current ? last : new Audience(0, compiled, Set.of(), List.of());
+        if (current && !fresh && ticks - last.tick() < COUNTDOWN_REFRESH_TICKS)
+            return last;
+        List<Player> players = RuleDispatcher.audience(mine, compiled, compiled.countdownTo());
+        Set<UUID> ids = new HashSet<>();
+        players.forEach(player -> ids.add(player.getUniqueId()));
+        Audience audience = new Audience(ticks, compiled, Set.copyOf(ids), players);
+        countdownAudience.put(mine.name(), audience);
+        return audience;
     }
 
     /** The countdown text the player would see (of {@link #nearMine}), whatever the mine's {@code countdown} is. */

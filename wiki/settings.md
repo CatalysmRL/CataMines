@@ -13,7 +13,8 @@ settings:
   warning-times: [60s, 20s, 5s]
   reset-message: true
   countdown: bossbar
-  broadcast-distance: 10
+  messages-to: "@server"
+  countdown-to: "@playersNearMine{d=10}"
   break-requires: [ "permission{p=mines.gold}" ]
   break-denied: "&cYou need rank Gold to mine here!"
 ```
@@ -31,8 +32,13 @@ and the glow settings.
 | `warning-times` | `[60s, 20s, 5s]` | When the warnings come. |
 | `reset-message` | `false` | A chat message after each reset. |
 | `countdown` | `none` | A countdown to the next reset for mines with a timer: `actionbar`, `bossbar` (a boss bar that empties) or `none`. The action bar countdown waits 2 seconds after other CataMines texts there (hits left, a full inventory, the `actionbar` action). Another plugin can show it: [`%catamines_countdown%`](integrations.md#placeholderapi). |
-| `broadcast-distance` | `5` | These messages go to players in the mine or this many blocks around it. |
+| `messages-to` | `"@playersNearMine{d=5}"` | Who gets the warnings and the reset message. Any player [targeter](rules/targeters.md) works: `@playersInMine`, `@playersNearMine{d=10}` (in the mine or 10 blocks around it), `@playersInRegion{r=top}`, `@world` (the mine's world), `@server` (everyone online), ... |
+| `countdown-to` | `"@playersNearMine{d=5}"` | Who sees the countdown, a targeter like `messages-to`. This also decides which mine is "near" a player for [placeholders without a mine name](integrations.md#the-mine-near-the-player). |
 | `warning-text`, `reset-text`, `countdown-text` | language file | Your own text for this mine instead of the [language file's](messages.md). |
+
+In the menu, left click switches between in the mine, near it, the mine's world and everyone; shift click lets you
+type any targeter. Mine files of older versions with `broadcast-distance: 10` still work: it means
+`@playersNearMine{d=10}` for both.
 
 Own texts can use `<mine>` (the display name), `<time>` (`7:45`), `<time-short>` (`7m45s`), `<time-long>`
 (`7 minutes 45 seconds`) and the [placeholders](rules/placeholders.md) of rules:

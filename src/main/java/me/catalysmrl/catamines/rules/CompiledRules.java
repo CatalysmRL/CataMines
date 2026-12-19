@@ -185,6 +185,24 @@ public final class CompiledRules {
         return new Compiler(registry, logger, problems).table(name, "table", List.of());
     }
 
+    /** A targeter on its own, like {@code settings.messages-to}: who something goes to. */
+    public record Audience(RuleComponents.Targeter targeter, Args args) {
+
+        public List<RuleContext.Target> targets(RuleContext ctx) {
+            return targeter.targets(ctx, args);
+        }
+    }
+
+    /**
+     * Compiles a targeter like {@code @playersNearMine{d=10}} on its own.
+     *
+     * @return null if it can't be compiled (then {@code problems} says why)
+     */
+    public static @Nullable Audience compileTargeter(String text, String path, RuleRegistry registry, Logger logger,
+            List<String> problems) {
+        return new Compiler(registry, logger, problems).audience(text, path);
+    }
+
     /** Compiles a list of condition lines, like {@code settings.break-requires}. */
     public static List<CompiledRule.Condition> compileConditions(List<String> lines, String path,
             RuleRegistry registry, Logger logger, List<String> problems) {
@@ -597,6 +615,30 @@ public final class CompiledRules {
             }
             Args args = validated(new Args(inline.condition().args()), condition::validate, path, name);
             return args == null ? null : new CompiledRule.Single(condition, args, inline.negated());
+        }
+
+        @Nullable Audience audience(String text, String path) {
+            ActionLine parsed;
+            try {
+                // Parsed as the targeter of a line, so it has the same syntax as in rules
+                parsed = LineParser.parseAction("audience " + text);
+            } catch (LineParser.ParseException e) {
+                problems.add(path + ": '" + text + "' isn't a valid targeter (" + e.getMessage() + ")");
+                return null;
+            }
+            if (parsed.targeter() == null || !parsed.conditions().isEmpty() || !parsed.action().args().isEmpty()) {
+                problems.add(path + ": '" + text + "' must be just a targeter, like @playersNearMine{d=10}");
+                return null;
+            }
+            String name = parsed.targeter().name();
+            RuleComponents.Targeter targeter = registry.targeter(name);
+            if (targeter == null) {
+                problems.add(path + ": unknown targeter '@" + name + "' (@"
+                        + String.join(", @", registry.targeterNames()) + ")");
+                return null;
+            }
+            Args args = validated(new Args(parsed.targeter().args()), targeter::validate, path, "@" + name);
+            return args == null ? null : new Audience(targeter, args);
         }
 
         private @Nullable Args validated(Args args, java.util.function.Consumer<Args> validator, String path,

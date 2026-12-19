@@ -52,7 +52,8 @@ class MineDefaultsTest {
         assertEquals(MineSettings.Countdown.BOSSBAR, s.countdown());
         assertEquals("default bar", s.countdownText());
         assertEquals(false, s.warnings()); // built-in: off
-        assertEquals(5.0, s.broadcastDistance());
+        assertEquals(MineSettings.NEAR_DEFAULT, s.messagesTo());
+        assertEquals(MineSettings.NEAR_DEFAULT, s.countdownTo());
         assertEquals(List.of(), s.breakRequires()); // built-in
         // Per trigger: the mine's own on-reset replaces the default one, on-warning comes from the defaults
         assertEquals(List.of("message{m=own reset}"), effective.triggers().get("reset").getFirst().actions());
@@ -63,7 +64,7 @@ class MineDefaultsTest {
 
         // The mine itself is unchanged, so saving it doesn't copy the defaults into its file
         assertEquals(new MineSettings(MineSettings.ResetTeleport.NONE, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null), own.settings());
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null), own.settings());
         assertFalse(MineWriter.write(own).contains("default"));
     }
 

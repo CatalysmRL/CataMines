@@ -84,11 +84,13 @@ public final class CompiledMine {
     private final List<CompiledRule.Condition> breakRequires;
     private final @Nullable Location resetTeleportLocation;
     private final List<CompiledDrops> extraDrops;
+    private final CompiledRules.Audience messagesTo;
+    private final CompiledRules.Audience countdownTo;
 
     private CompiledMine(MineDefinition definition, Map<String, CompiledRegion> regions,
             Map<ResetPlan.StepRef, CompiledStep> steps, CompiledRules rules,
             List<CompiledRule.Condition> breakRequires, @Nullable Location resetTeleportLocation,
-            List<CompiledDrops> extraDrops) {
+            List<CompiledDrops> extraDrops, CompiledRules.Audience messagesTo, CompiledRules.Audience countdownTo) {
         this.definition = definition;
         this.regions = regions;
         this.steps = steps;
@@ -96,6 +98,8 @@ public final class CompiledMine {
         this.breakRequires = breakRequires;
         this.resetTeleportLocation = resetTeleportLocation;
         this.extraDrops = extraDrops;
+        this.messagesTo = messagesTo;
+        this.countdownTo = countdownTo;
     }
 
     public MineDefinition definition() {
@@ -104,6 +108,16 @@ public final class CompiledMine {
 
     public CompiledRules rules() {
         return rules;
+    }
+
+    /** Who gets the warnings and the reset message ({@code settings.messages-to}). */
+    public CompiledRules.Audience messagesTo() {
+        return messagesTo;
+    }
+
+    /** Who sees the countdown ({@code settings.countdown-to}). */
+    public CompiledRules.Audience countdownTo() {
+        return countdownTo;
     }
 
     /** The mine's own {@code drops:} and {@code mine-defaults.drops}: for every block of the mine. */
@@ -286,6 +300,12 @@ public final class CompiledMine {
                 ruleRegistry, logger, problems);
         if (defaults != null)
             extraDrops.add(defaults);
+        CompiledRules.Audience messagesTo = CompiledRules.compileTargeter(
+                java.util.Objects.requireNonNullElse(mine.settings().messagesTo(), MineSettings.NEAR_DEFAULT),
+                "settings.messages-to", ruleRegistry, logger, problems);
+        CompiledRules.Audience countdownTo = CompiledRules.compileTargeter(
+                java.util.Objects.requireNonNullElse(mine.settings().countdownTo(), MineSettings.NEAR_DEFAULT),
+                "settings.countdown-to", ruleRegistry, logger, problems);
 
         Location teleport = null;
         String multiplier = mine.settings().dropMultiplier();
@@ -321,7 +341,8 @@ public final class CompiledMine {
 
         if (!problems.isEmpty())
             throw new CompileException(mine.name(), problems);
-        return new CompiledMine(mine, regions, steps, rules, breakRequires, teleport, List.copyOf(extraDrops));
+        return new CompiledMine(mine, regions, steps, rules, breakRequires, teleport, List.copyOf(extraDrops), messagesTo,
+                countdownTo);
     }
 
     private static @Nullable Pattern pattern(Step.Content content, World world, List<String> problems, String path) {

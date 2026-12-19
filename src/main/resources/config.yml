@@ -36,7 +36,10 @@ mine-defaults:
     warning-times: [60s, 20s, 5s]
     reset-message: false           # true or false: a message after each reset
     countdown: none                # none, actionbar or bossbar
-    broadcast-distance: 5          # messages reach players this many blocks around the mine
+    # Who gets the warnings and reset message, and who sees the countdown: any targeter, like @playersInMine,
+    # @playersNearMine{d=10} (in the mine or 10 blocks around it), @world (the mine's world) or @server
+    messages-to: "@playersNearMine{d=5}"
+    countdown-to: "@playersNearMine{d=5}"
     hit-display: text              # text, bossbar, actionbar or none: hits left on blocks with hits:
     # Own texts instead of the language files (<mine>, <time>, <time-short>, <time-long>):
     # warning-text: "<aqua><mine> <gray>resets in <green><time>"

@@ -48,7 +48,6 @@ public final class V2Migrator {
     }
 
     static final String MAIN = "main";
-    private static final double ALL_PLAYERS = 100_000;
 
     private V2Migrator() {
     }
@@ -341,9 +340,9 @@ public final class V2Migrator {
         boolean messages = bool(warn.get("enableWarn"));
         boolean actionbar = bool(warn.get("warnHotbar"));
         boolean global = bool(warn.get("warnGlobal"));
-        double distance = global ? ALL_PLAYERS : number(warn.get("warnDistance"), 5);
-        if (global && (messages || actionbar))
-            notes.add("its messages went to all players; now they go to all players in the mine's world");
+        // "Warn global" sent the chat messages to everyone; the action bar always stayed near the mine
+        String near = MineSettings.near(number(warn.get("warnDistance"), 5));
+        String messagesTo = global ? "@server" : near;
 
         List<Duration> times = null;
         if (warn.get("warnSeconds") instanceof List<?> seconds) {
@@ -369,7 +368,7 @@ public final class V2Migrator {
 
         return new MineSettings(teleport, location, null, breakRequires, null, messages,
                 messages ? times : null, messages,
-                actionbar ? MineSettings.Countdown.ACTIONBAR : MineSettings.Countdown.NONE, distance,
+                actionbar ? MineSettings.Countdown.ACTIONBAR : MineSettings.Countdown.NONE, messagesTo, near,
                 warningText, resetText, actionbarText, null, null, null, null, null, null, null, null, null, null);
     }
 

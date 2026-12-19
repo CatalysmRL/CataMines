@@ -122,8 +122,10 @@ public final class MineWriter {
         putIfSet(map, "reset-message", settings.resetMessage());
         if (settings.countdown() != null)
             map.put("countdown", choice(settings.countdown()));
-        if (settings.broadcastDistance() != null)
-            map.put("broadcast-distance", number(settings.broadcastDistance()));
+        if (settings.messagesTo() != null)
+            map.put("messages-to", settings.messagesTo());
+        if (settings.countdownTo() != null)
+            map.put("countdown-to", settings.countdownTo());
         putIfSet(map, "warning-text", settings.warningText());
         putIfSet(map, "reset-text", settings.resetText());
         putIfSet(map, "countdown-text", settings.countdownText());

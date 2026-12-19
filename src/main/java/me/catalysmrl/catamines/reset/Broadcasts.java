@@ -9,15 +9,14 @@ import me.catalysmrl.catamines.worldedit.CompiledMine;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 
 /**
- * The built-in mine messages switched on in {@code settings}: warnings, reset message, countdown. Sent to players
- * inside the mine or within {@code broadcast-distance}. The text is the mine's or {@code mine-defaults}' own
+ * The built-in mine messages switched on in {@code settings}: warnings, reset message, countdown. The messages go to
+ * the players of {@code messages-to}, the countdown to those of {@code countdown-to}. The text is the mine's or {@code mine-defaults}' own
  * ({@code warning-text}, ...) if set, else the language file's in each player's language. Main thread only.
  */
 final class Broadcasts {
@@ -27,13 +26,13 @@ final class Broadcasts {
 
     static void warning(Mine mine, CompiledMine compiled, long seconds) {
         String own = compiled.definition().settings().warningText();
-        forPlayersNear(compiled, player -> player.sendMessage(
+        forMessages(mine, compiled, player -> player.sendMessage(
                 text(own, Message.MINE_WARNING, mine, compiled, player, "warning", seconds)));
     }
 
     static void reset(Mine mine, CompiledMine compiled) {
         String own = compiled.definition().settings().resetText();
-        forPlayersNear(compiled, player -> player.sendMessage(
+        forMessages(mine, compiled, player -> player.sendMessage(
                 text(own, Message.MINE_RESET, mine, compiled, player, "reset", 0)));
     }
 
@@ -43,13 +42,8 @@ final class Broadcasts {
                 "countdown", secondsLeft);
     }
 
-    static void forPlayersNear(CompiledMine compiled, Consumer<Player> action) {
-        Double distance = compiled.definition().settings().broadcastDistance();
-        double d = distance == null ? 0 : distance;
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (compiled.isNear(player.getLocation(), d))
-                action.accept(player);
-        }
+    private static void forMessages(Mine mine, CompiledMine compiled, Consumer<Player> action) {
+        RuleDispatcher.audience(mine, compiled, compiled.messagesTo()).forEach(action);
     }
 
     /** {@code <mine>} (display name) and the times work in both; own texts also take rule placeholders. */

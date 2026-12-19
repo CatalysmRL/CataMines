@@ -458,6 +458,8 @@ public final class Message {
     public static final Message GUI_PROMPT_GLOW_RANGE = of("gui.input.glow-range");
     public static final Message GUI_PROMPT_RESET_TIME = of("gui.input.reset-time");
     public static final Message GUI_INVALID_RESET_TIME = of("gui.input.invalid-reset-time", "input");
+    public static final Message GUI_PROMPT_TARGETER = of("gui.input.targeter");
+    public static final Message GUI_INVALID_TARGETER = of("gui.input.invalid-targeter", "problem");
     public static final Message GUI_PROMPT_DROP_COLOR = of("gui.input.drop-color");
     public static final Message GUI_INVALID_COLOR = of("gui.input.invalid-color", "value");
     public static final Message GUI_PROMPT_OWNER = of("gui.input.owner");

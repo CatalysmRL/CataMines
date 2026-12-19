@@ -400,7 +400,8 @@ settings:
   warning-times: [60s, 20s, 5s]
   reset-message: true                  # a message after each reset
   countdown: bossbar                   # actionbar | bossbar | none (mines with a timer)
-  broadcast-distance: 10
+  messages-to: "@server"               # who gets the warnings and reset message (a targeter)
+  countdown-to: "@playersNearMine{d=10}" # who sees the countdown (a targeter)
   warning-text: "<aqua><mine> <gray>resets in <green><time>"   # optional, see "Language system"
   break-requires: [ "permission{p=mines.use}" ]
   break-denied: "&cYou can't mine here yet!"
@@ -423,7 +424,8 @@ settings:
 | `warning-times` | 60s, 20s, 5s | When the warnings come. |
 | `reset-message` | `false` | A message after each reset (any cause). |
 | `countdown` | `none` | A countdown to the next reset for mines with a reset timer: `actionbar` (above the hotbar), `bossbar` (a boss bar that empties as the reset gets closer) or `none`. The action bar one waits 2 seconds after another CataMines text there (hits left, a full inventory, the `actionbar` action). PlaceholderAPI: `%catamines_countdown%` is the text for the mine the player is in or near. |
-| `broadcast-distance` | `5` | These three go to players inside the mine or within this many blocks of it. |
+| `messages-to` | `"@playersNearMine{d=5}"` | Who gets the warnings and the reset message: any player targeter (see the components table below), like `@playersInMine`, `@playersNearMine{d=10}`, `@playersInRegion{r=top}`, `@world` or `@server`. Run like an `on-warning` rule (no trigger player, from the middle of the mine). |
+| `countdown-to` | `"@playersNearMine{d=5}"` | Who sees the countdown, a targeter like `messages-to`. Placeholders without a mine name (`%catamines_countdown%`, `%catamines_nextreset%`, ...) use the mine whose `countdown-to` picks the player: the one they're in, else the closest. Older files' `broadcast-distance: N` still loads as `@playersNearMine{d=N}` for both. |
 | `warning-text`, `reset-text`, `countdown-text` | language file | Own texts instead of the language file's `mine.*` texts (the same for every player). `<mine>` is the display name, `<time>`/`<time-short>`/`<time-long>` the time left (see "Times"); rule placeholders like `<mine.next-reset>` work too. |
 | `hit-display` | `text` | How the hits left of a block with `hits` are shown to the player hitting it: `text` (floating at the block, only they see it), `bossbar`, `actionbar` or `none` (only the cracks). |
 | `hit-text` | language file | Own text for that display instead of `mine.hit` (blocks with up to 10 hits) and `mine.hit-many` (more, where the bar of at most 10 squares needs the count). `<hp>` is the hits left, `<max-hp>` all hits, `<bar>` a bar of them. |
@@ -947,7 +949,8 @@ settings:
   warning-times: [60s, 20s, 5s]
   reset-message: false         # "<mine> has been reset!"
   countdown: none              # actionbar, bossbar or none
-  broadcast-distance: 10       # players within this many blocks of the mine see them
+  messages-to: "@playersNearMine{d=10}"   # who gets the warnings and reset message
+  countdown-to: "@playersInMine"          # who sees the countdown
   # warning-text, reset-text, countdown-text: optional texts (layer 1/2 above)
 ```
 
@@ -985,8 +988,8 @@ anymore (spaces) gets `_` instead. What carries over:
 | reset mode, delay, percentage | `reset.timer` and/or `reset.remaining` (0% becomes `0`, fully mined) |
 | stopped | no `reset:` (the mine only resets by command) |
 | teleport players, reset location | `settings.reset-teleport: top` or `location` with `reset-teleport-location` |
-| warn, warn seconds, warn distance | `warnings`, `reset-message`, `warning-times`, `broadcast-distance` |
-| warn global | a very large `broadcast-distance` (all players in the mine's world) |
+| warn, warn seconds, warn distance | `warnings`, `reset-message`, `warning-times`, `messages-to` and `countdown-to` as `@playersNearMine{d=<warn distance>}` |
+| warn global | `messages-to: "@server"` (the countdown stays near the mine) |
 | hotbar | `countdown: actionbar` |
 | own messages | `warning-text`, `reset-text`, `countdown-text`; `%mine%`, `%cm%`, `%seconds%`, `/n` and the like become `<mine>`, `<prefix>`, `<time>`, `<newline>`; "default" uses the language file |
 | minimum Efficiency level | `break-requires: enchant{e=efficiency, min=N}` |

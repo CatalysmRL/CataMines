@@ -131,6 +131,21 @@ public final class RuleDispatcher {
         RuleEvaluator.run(rules, ctx);
     }
 
+    /**
+     * The players a mine setting's targeter picks ({@code messages-to}, {@code countdown-to}), each once. Run like
+     * an {@code on-warning} rule: no trigger player, from the middle of the mine.
+     */
+    public static List<Player> audience(Mine mine, CompiledMine compiled, CompiledRules.Audience audience) {
+        RuleContext ctx = new RuleContext(WARNING, mine, compiled, null, null, center(compiled, ResetPlan.EMPTY), null,
+                null, Map.of());
+        java.util.LinkedHashSet<Player> players = new java.util.LinkedHashSet<>();
+        for (RuleContext.Target target : audience.targets(ctx)) {
+            if (target.player() != null && target.player().isOnline())
+                players.add(target.player());
+        }
+        return List.copyOf(players);
+    }
+
     /** The mine resets in {@code seconds}, filling {@code next}. */
     public static void fireWarning(Mine mine, CompiledMine compiled, ResetPlan next, long seconds) {
         List<CompiledRule> rules = compiled.rules().forWarning(seconds, next);

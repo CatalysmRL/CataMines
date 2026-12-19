@@ -152,7 +152,8 @@ public final class Icons {
     public static final Icon SETTINGS_WARNING_TIMES = of("gui.settings.warning-times", "times", "source");
     public static final Icon SETTINGS_RESET_MESSAGE = of("gui.settings.reset-message", "state", "source");
     public static final Icon SETTINGS_COUNTDOWN = of("gui.settings.countdown", "mode", "source");
-    public static final Icon SETTINGS_DISTANCE = of("gui.settings.broadcast-distance", "distance", "source");
+    public static final Icon SETTINGS_MESSAGES_TO = of("gui.settings.messages-to", "who", "source");
+    public static final Icon SETTINGS_COUNTDOWN_TO = of("gui.settings.countdown-to", "who", "source");
     public static final Icon SETTINGS_TELEPORT = of("gui.settings.reset-teleport", "mode", "source");
     public static final Icon SETTINGS_RESET_STYLE = of("gui.settings.reset-style", "style", "time", "source");
     public static final Icon SETTINGS_DROPS_TO = of("gui.settings.drops-to", "mode", "source");

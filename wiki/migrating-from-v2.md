@@ -28,8 +28,8 @@ start.
 | Reset mode, delay, percentage | The reset timer and/or the percentage of blocks left (0% becomes `0`: when it's fully mined) |
 | Stopped mines | No reset conditions: they only reset by command |
 | Teleport players, reset location | Where players inside go on a reset: on top, or to the location |
-| Warnings, warn seconds, warn distance | Warnings, warning times, reset message and message distance in the [settings](settings.md) |
-| Warn global | A very large message distance (everyone in the mine's world) |
+| Warnings, warn seconds, warn distance | Warnings, warning times and reset message in the [settings](settings.md). Messages and countdown go to players in the mine or within the warn distance (`messages-to`, `countdown-to`) |
+| Warn global | The messages go to everyone online (`messages-to: "@server"`), the countdown stays near the mine |
 | Hotbar | The countdown in the action bar |
 | Own messages | Own warning, reset and countdown texts. `%mine%`, `%cm%`, `%seconds%`, `%remainingblocksper%` and `/n` become `<mine>`, `<prefix>`, `<time>`, `<mine.remaining-percent>` and `<newline>`. |
 | Minimum Efficiency level | A break requirement: `enchant{e=efficiency, min=N}` |

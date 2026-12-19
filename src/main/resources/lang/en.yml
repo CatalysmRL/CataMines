@@ -478,6 +478,8 @@ gui:
     warning-times: "<prefix> <gray>When should the warnings come? For example <aqua>60s, 20s, 5s<gray>, or <aqua>default<gray>."
     reset-time: "<prefix> <gray>How long should filling the mine take? For example <aqua>3s<gray> (up to <aqua>10m<gray>), or <aqua>default<gray>."
     invalid-reset-time: "<prefix> <red>'<input>' isn't a time from 1s to 10m, like 3s."
+    targeter: "<prefix> <gray>Who should it go to? Type a targeter, like <aqua>@playersNearMine{d=10}<gray>, <aqua>@playersInMine<gray>, <aqua>@world<gray> or <aqua>@server<gray>, or <aqua>default<gray>."
+    invalid-targeter: "<prefix> <red>That doesn't work: <problem>"
     display-name: "<prefix> <gray>The new display name? Colors like <aqua>&b <gray>or <aqua>\\<aqua> <gray>work."
     rename: "<prefix> <gray>The new name? Letters, numbers, - and _ only."
     invalid-times: "<prefix> <gold><input> <red>aren't times. Use e.g. 60s, 20s, 5s."
@@ -715,14 +717,27 @@ gui:
         - ""
         - "<yellow>Left click <gray>to switch"
         - "<yellow>Right click <gray>for the default"
-    broadcast-distance:
-      name: "<gold>Message distance: <yellow><distance> <distance:block:blocks>"
+    messages-to:
+      name: "<gold>Messages to: <yellow><who>"
       lore:
-        - "<gray>Players this close to the mine get the messages."
+        - "<gray>Who gets the warnings and the reset message."
         - "<source>"
         - ""
-        - "<yellow>Left/right click <gray>+1 / -1, <yellow>shift <gray>+5 / -5"
-        - "<yellow><key:key.drop> <gray>for the default"
+        - "<yellow>Left click <gray>to switch: in the mine, near it,"
+        - "<gray>the mine's world, everyone"
+        - "<yellow>Shift click <gray>to type any targeter"
+        - "<yellow>Right click <gray>for the default"
+    countdown-to:
+      name: "<gold>Countdown to: <yellow><who>"
+      lore:
+        - "<gray>Who sees the countdown. Placeholders without"
+        - "<gray>a mine name use the mine that shows it to them."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to switch: in the mine, near it,"
+        - "<gray>the mine's world, everyone"
+        - "<yellow>Shift click <gray>to type any targeter"
+        - "<yellow>Right click <gray>for the default"
     reset-teleport:
       name: "<gold>Players in the mine on reset: <yellow><mode>"
       lore:

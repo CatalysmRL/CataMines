@@ -26,12 +26,13 @@ CataMines adds its own for scoreboards, holograms and other plugins. Replace `<m
 | `%catamines_top_<place>_name_<mine>%`, `%catamines_top_<place>_blocks_<mine>%` | The same for one mine |
 | `%catamines_prefix%` | The prefix |
 | `%catamines_var_...%` | [Variables](rules/variables.md#placeholderapi) |
-| `%catamines_countdown%` | The countdown text the player would see in the action bar, from the mine they're in or near (within its `broadcast-distance`), whatever the mine's `countdown` setting is. Empty when there's none. |
+| `%catamines_countdown%` | The countdown text the player would see in the action bar, from the mine they're in or near (see below), whatever the mine's `countdown` setting is. Empty when there's none. |
 
 ### The mine near the player
 
-Without `_<mine>`, the placeholders above are about the mine the player is in, or else the closest one they're within
-`broadcast-distance` of: `%catamines_nextreset%`, `%catamines_remaining%`, `%catamines_displayname%`. The `nextreset`
+Without `_<mine>`, the placeholders above are about the mine whose countdown reaches the player (its
+[`countdown-to`](settings.md#messages), by default players in the mine or 5 blocks around it): the one they're in,
+else the closest. For example `%catamines_nextreset%`, `%catamines_remaining%`, `%catamines_displayname%`. The `nextreset`
 ones only look at mines with a reset timer. Empty when there's no such mine, so you can show them always. Only the
 mining stats are different: `%catamines_blocks%` and `%catamines_allblocks%` count every mine.
 

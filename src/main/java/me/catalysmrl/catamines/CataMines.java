@@ -359,13 +359,17 @@ public final class CataMines extends JavaPlugin {
                 saveDefaultConfig();
                 return;
             }
-            ConfigFiles.Update update = ConfigFiles.addMissing(bundled, own, java.util.Set.of("worldguard.flags"));
-            if (!update.changed())
+            String renamed = ConfigFiles.replaceBroadcastDistance(own);
+            ConfigFiles.Update update = ConfigFiles.addMissing(bundled, renamed, java.util.Set.of("worldguard.flags"));
+            if (!update.changed() && renamed.equals(own))
                 return;
             Files.copy(file.toPath(), new File(getDataFolder(), "config.yml.old").toPath(),
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             Files.writeString(file.toPath(), update.yaml(), StandardCharsets.UTF_8);
-            getLogger().info("config.yml: added new settings " + String.join(", ", update.added()));
+            if (!renamed.equals(own))
+                getLogger().info("config.yml: broadcast-distance is now messages-to and countdown-to");
+            if (update.changed())
+                getLogger().info("config.yml: added new settings " + String.join(", ", update.added()));
         } catch (org.yaml.snakeyaml.error.YAMLException e) {
             // reported when the config is read
         } catch (IOException e) {
