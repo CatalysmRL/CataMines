@@ -17,7 +17,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("com.github.CatalysmRL.CataMines:catamines-api:v3.2.0")
+    compileOnly("com.github.CatalysmRL:CataMines:v3.2.0")
 }
 ```
 
@@ -30,8 +30,8 @@ Maven:
 </repository>
 
 <dependency>
-    <groupId>com.github.CatalysmRL.CataMines</groupId>
-    <artifactId>catamines-api</artifactId>
+    <groupId>com.github.CatalysmRL</groupId>
+    <artifactId>CataMines</artifactId>
     <version>v3.2.0</version>
     <scope>provided</scope>
 </dependency>
