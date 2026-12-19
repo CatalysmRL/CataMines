@@ -162,6 +162,11 @@ public final class CataMines extends JavaPlugin {
         resetScheduler.start();
         holograms = new me.catalysmrl.catamines.hologram.Holograms(this, mineRegistry, resetter);
         holograms.start();
+        // Holograms and open menus show the new second on the tick it changes, like the boss bar
+        resetScheduler.onSecondsChanged(mines -> {
+            holograms.update(mines);
+            MenuListener.refreshLive();
+        });
         dropEffects = new me.catalysmrl.catamines.items.DropEffects(this);
         dropEffects.start();
         blockHealth = new me.catalysmrl.catamines.reset.BlockHealth(this);

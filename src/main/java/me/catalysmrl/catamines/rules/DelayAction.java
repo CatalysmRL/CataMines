@@ -39,7 +39,7 @@ final class DelayAction implements RuleComponents.Action {
         }
         OptionalLong ticks = Ticks.parse(time);
         if (ticks.isEmpty())
-            throw new IllegalArgumentException("'" + time + "' isn't a time, like 20 (ticks), 2s or 1m");
+            throw new IllegalArgumentException("'" + time + "' isn't a time, like 20 (ticks), 2s, 1m or 1h");
         if (ticks.getAsLong() <= 0)
             throw new IllegalArgumentException("the delay must be longer than 0");
     }

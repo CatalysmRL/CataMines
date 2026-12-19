@@ -5,10 +5,10 @@ import java.util.OptionalLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Times for {@code delay} and {@code every}: {@code 20} or {@code 20t} (ticks), {@code 1.5s}, {@code 2m}. */
+/** Times for {@code delay} and {@code every}: {@code 20} or {@code 20t} (ticks), {@code 1.5s}, {@code 2m}, {@code 1h}. */
 public final class Ticks {
 
-    private static final Pattern TIME = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*(t|ticks?|s|sec|seconds?|m|min|minutes?)?");
+    private static final Pattern TIME = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*(t|ticks?|s|sec|seconds?|m|min|minutes?|h|hours?)?");
 
     private Ticks() {
     }
@@ -20,7 +20,7 @@ public final class Ticks {
             return OptionalLong.empty();
         double amount = Double.parseDouble(m.group(1));
         String unit = m.group(2) == null ? "t" : m.group(2);
-        double factor = unit.startsWith("t") ? 1 : unit.startsWith("s") ? 20 : 1200;
+        double factor = unit.startsWith("t") ? 1 : unit.startsWith("s") ? 20 : unit.startsWith("h") ? 72000 : 1200;
         return OptionalLong.of(Math.round(amount * factor));
     }
 }

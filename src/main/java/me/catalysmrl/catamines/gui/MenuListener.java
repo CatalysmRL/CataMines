@@ -20,13 +20,16 @@ public final class MenuListener implements Listener {
 
     public MenuListener(Plugin plugin) {
         this.plugin = plugin;
-        // Live menus (countdowns) redraw every second while someone has them open
-        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            for (Player player : Bukkit.getOnlinePlayers()) {
-                if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu menu && menu.isLive())
-                    menu.refresh();
-            }
-        }, 20L, 20L);
+        // Live menus (blocks left) redraw every second while someone has them open, and when a countdown changes
+        Bukkit.getScheduler().runTaskTimer(plugin, MenuListener::refreshLive, 20L, 20L);
+    }
+
+    /** Redraws the open menus that show live values (countdowns, blocks left). */
+    public static void refreshLive() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu menu && menu.isLive())
+                menu.refresh();
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH)

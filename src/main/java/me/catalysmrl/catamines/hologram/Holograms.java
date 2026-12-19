@@ -76,6 +76,11 @@ public final class Holograms {
             update(mine);
     }
 
+    /** Refreshes the displays of these mines right away (their countdown just changed). */
+    public void update(List<Mine> mines) {
+        mines.forEach(this::update);
+    }
+
     private void update(Mine mine) {
         List<Hologram> wanted = mine.definition().holograms();
         List<Shown> current = shown.getOrDefault(mine.name(), List.of());

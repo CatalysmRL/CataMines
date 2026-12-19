@@ -279,7 +279,7 @@ final class EffectComponents {
                     throw new IllegalArgumentException("'" + name + "' isn't a potion effect, like speed or haste");
                 String duration = args.raw("duration", "d");
                 if (duration != null && !placeholder(duration) && Ticks.parse(duration).orElse(0) <= 0)
-                    throw new IllegalArgumentException("'duration' must be a time, like 200 (ticks), 10s or 1m");
+                    throw new IllegalArgumentException("'duration' must be a time, like 200 (ticks), 10s, 1m or 1h");
             }
         }, "potion");
 

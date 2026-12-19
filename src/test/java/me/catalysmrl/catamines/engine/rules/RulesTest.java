@@ -65,14 +65,14 @@ class RulesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({ "20, 20", "20t, 20", "5 ticks, 5", "1s, 20", "1.5s, 30", "0.25 seconds, 5", "2m, 2400" })
+    @CsvSource({ "20, 20", "20t, 20", "5 ticks, 5", "1s, 20", "1.5s, 30", "0.25 seconds, 5", "2m, 2400", "1h, 72000", "1.5 hours, 108000" })
     void readsTimes(String time, long ticks) {
         assertEquals(ticks, Ticks.parse(time).orElseThrow());
     }
 
     @Test
     void rejectsOtherTimes() {
-        for (String time : List.of("", "abc", "-5", "1h", "5 s s", "1ms"))
+        for (String time : List.of("", "abc", "-5", "1d", "5 s s", "1ms"))
             assertTrue(Ticks.parse(time).isEmpty(), time);
     }
 

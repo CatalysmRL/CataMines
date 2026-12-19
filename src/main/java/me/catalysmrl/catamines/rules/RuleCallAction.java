@@ -113,7 +113,7 @@ final class RuleCallAction implements RuleComponents.Action {
             if (!args.has(REPEAT))
                 throw new IllegalArgumentException("'every' needs 'repeat'");
             if (!every.contains("<") && !every.contains("%") && Ticks.parse(every).orElse(0) <= 0)
-                throw new IllegalArgumentException("'every' must be a time, like 20 (ticks), 2s or 1m");
+                throw new IllegalArgumentException("'every' must be a time, like 20 (ticks), 2s, 1m or 1h");
         }
         definition.params().forEach((param, fallback) -> {
             if (fallback == null && !args.has(param))

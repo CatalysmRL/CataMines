@@ -506,7 +506,7 @@ final class PlayerComponents {
     static void requireTime(Args args, String... names) {
         String value = args.raw(names);
         if (value != null && !placeholder(value) && Ticks.parse(value).orElse(0) <= 0)
-            throw new IllegalArgumentException("'" + names[0] + "' must be a time, like 200 (ticks), 10s or 1m");
+            throw new IllegalArgumentException("'" + names[0] + "' must be a time, like 200 (ticks), 10s, 1m or 1h");
     }
 
     // ---- Items in the inventory ----

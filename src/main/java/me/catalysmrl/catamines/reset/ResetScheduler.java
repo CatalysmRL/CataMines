@@ -55,6 +55,8 @@ public final class ResetScheduler {
     private final Map<String, Map<UUID, BossBar>> bossBars = new HashMap<>();
     /** Who each mine's countdown-to picked last, for placeholders asked many times a second. */
     private final Map<String, Audience> countdownAudience = new ConcurrentHashMap<>();
+    /** Told once per tick about the mines whose seconds left changed (holograms and menus redraw then). */
+    private final List<java.util.function.Consumer<List<Mine>>> secondListeners = new java.util.ArrayList<>();
     private BukkitTask task;
     private volatile long ticks;
 
@@ -65,6 +67,11 @@ public final class ResetScheduler {
         this.plugin = plugin;
         this.registry = registry;
         this.resetter = resetter;
+    }
+
+    /** Runs {@code listener} on every tick in which the seconds left of some mines changed, with those mines. */
+    public void onSecondsChanged(java.util.function.Consumer<List<Mine>> listener) {
+        secondListeners.add(listener);
     }
 
     public void start() {
@@ -83,6 +90,7 @@ public final class ResetScheduler {
     private void tick() {
         long now = System.currentTimeMillis();
         ticks++;
+        List<Mine> secondChanged = new java.util.ArrayList<>();
         for (Mine mine : registry.all()) {
             boolean changed = false;
             if (!mine.isResetting()) {
@@ -97,6 +105,8 @@ public final class ResetScheduler {
             }
             if (ticks % 20 == 0)
                 timer(mine, ticks / 20);
+            if (changed)
+                secondChanged.add(mine);
             Long lastBar = lastCountdown.get(mine.name());
             if (changed || lastBar == null || ticks - lastBar >= COUNTDOWN_REFRESH_TICKS) {
                 lastCountdown.put(mine.name(), ticks);
@@ -105,6 +115,8 @@ public final class ResetScheduler {
                 moveBossBars(mine, now);
             }
         }
+        if (!secondChanged.isEmpty())
+            secondListeners.forEach(listener -> listener.accept(secondChanged));
         // Deleted or renamed mines
         if (ticks % 20 == 0) {
             countdownAudience.keySet().removeIf(name -> registry.get(name).isEmpty());
