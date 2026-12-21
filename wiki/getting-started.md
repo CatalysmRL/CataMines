@@ -78,6 +78,7 @@ Every change in the menus can be undone with `/cm undo`.
 
 ## Next steps
 
+- See the main features in action, step by step: [Quick tour](tour.md)
 - Announce resets: switch on warnings, the countdown or the reset message in the mine's [settings](settings.md).
 - Give rewards for mining: [Examples](rules/examples.md)
 - Change what blocks drop: [Drops and items](drops.md)

@@ -52,6 +52,7 @@ nav:
   - Home: index.md
   - Download: download.md
   - Getting started: getting-started.md
+  - Quick tour: tour.md
   - Migrating from CataMines 2: migrating-from-v2.md
   - Mines:
       - Mine files: mines.md
