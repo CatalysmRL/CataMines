@@ -414,8 +414,21 @@ public final class MineWriter {
         map.put("z", number(h.z()));
         if (h.preset() != null)
             map.put("preset", h.preset());
+        when(map, "show", h.when().showNow(), h.when().showNext());
+        when(map, "hide", h.when().hideNow(), h.when().hideNext());
         template(map, h.own());
         return map;
+    }
+
+    /** {@code show:} or {@code hide:} of a hologram, if it names variants; one variant without a list. */
+    private static void when(Map<String, Object> map, String key, List<String> now, List<String> next) {
+        Map<String, Object> lists = new LinkedHashMap<>();
+        if (!now.isEmpty())
+            lists.put("now", now.size() == 1 ? now.getFirst() : now);
+        if (!next.isEmpty())
+            lists.put("next", next.size() == 1 ? next.getFirst() : next);
+        if (!lists.isEmpty())
+            map.put(key, lists);
     }
 
     /** The look keys that are set (a hologram's own, or config's defaults and presets). */

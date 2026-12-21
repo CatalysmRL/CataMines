@@ -102,12 +102,12 @@ public record MineDefinition(
                 holograms, drops, blockSettings);
     }
 
-    /** Renames a variant, keeping its position in the file. */
+    /** Renames a variant, keeping its position in the file, also where holograms name it. */
     public MineDefinition withVariantRenamed(String from, String to) {
         LinkedHashMap<String, Variant> copy = new LinkedHashMap<>();
         variants.forEach((variantName, variant) -> copy.put(variantName.equals(from) ? to : variantName, variant));
         return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops, blockSettings);
+                holograms.stream().map(h -> h.withWhen(h.when().renamed(from, to))).toList(), drops, blockSettings);
     }
 
     /**
@@ -137,7 +137,7 @@ public record MineDefinition(
         LinkedHashMap<String, Variant> copy = new LinkedHashMap<>(variants);
         copy.remove(variantName);
         return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon,
-                holograms, drops, blockSettings);
+                holograms.stream().map(h -> h.withWhen(h.when().without(variantName))).toList(), drops, blockSettings);
     }
 
     public MineDefinition withReset(ResetConditions reset) {

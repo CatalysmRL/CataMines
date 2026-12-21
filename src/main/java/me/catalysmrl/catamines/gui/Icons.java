@@ -135,6 +135,9 @@ public final class Icons {
     public static final Icon HOLOGRAM_LINES_FROM = of("gui.hologram.lines-from", "source");
     public static final Icon HOLOGRAM_REMOVE = of("gui.hologram.remove");
     public static final Icon HOLOGRAM_HELP = of("gui.hologram.help");
+    public static final Icon HOLOGRAM_WHEN = of("gui.hologram.when", "when", "state");
+    public static final Icon HOLOGRAM_WHEN_VARIANT = of("gui.hologram.when-variant", "variant", "mode");
+    public static final Icon HOLOGRAM_WHEN_HELP = of("gui.hologram.when-help");
     public static final Icon HOLOGRAM_LINES_HELP = of("gui.hologram.lines-help");
     public static final Icon HOLOGRAM_TEXT_LINE = of("gui.hologram.text-line", "number", "text", "frames");
     public static final Icon HOLOGRAM_ITEM_LINE = of("gui.hologram.item-line", "number", "item", "size");

@@ -126,8 +126,11 @@ public final class Holograms implements Listener {
     private final Plugin plugin;
     private final MineRegistry registry;
     private final MineResetter resetter;
-    /** Per mine, what's shown now (in the order of its {@code holograms:}). */
-    private final Map<String, List<Shown>> shown = new HashMap<>();
+    /**
+     * Per mine, what's shown now, at the index of its hologram in {@code holograms:}: null for one that isn't shown
+     * (its chunk isn't loaded, or it's not for the mine's variants).
+     */
+    private final Map<String, List<@Nullable Shown>> shown = new HashMap<>();
     /** Per mine, the frames shown at the last update, for lines that take turns. */
     private final Map<String, String> frames = new HashMap<>();
     /** Items and blocks that couldn't be made, warned about once. */
@@ -148,7 +151,7 @@ public final class Holograms implements Listener {
         if (task != null)
             task.cancel();
         task = null;
-        shown.values().forEach(list -> list.forEach(Shown::remove));
+        shown.values().forEach(Holograms::removeAll);
         shown.clear();
         frames.clear();
     }
@@ -160,7 +163,7 @@ public final class Holograms implements Listener {
         } else if (tick % ANIMATION_TICKS == 0) {
             // Lines that take turns show their next frame when it's time
             for (Mine mine : registry.all()) {
-                List<Shown> list = shown.get(mine.name());
+                List<@Nullable Shown> list = shown.get(mine.name());
                 if (list != null && !Objects.equals(frames.get(mine.name()), frames(list, tick)))
                     update(mine);
             }
@@ -169,19 +172,26 @@ public final class Holograms implements Listener {
             animate(tick);
     }
 
-    private static String frames(List<Shown> list, long tick) {
+    private static void removeAll(List<@Nullable Shown> list) {
+        for (Shown s : list)
+            if (s != null)
+                s.remove();
+    }
+
+    private static String frames(List<@Nullable Shown> list, long tick) {
         StringBuilder sb = new StringBuilder();
-        list.forEach(s -> sb.append(s.frames(tick)).append(';'));
+        for (Shown s : list)
+            sb.append(s == null ? "" : s.frames(tick)).append(';');
         return sb.toString();
     }
 
     /** Brings the displays in line with the mines and refreshes their text. */
     public void update() {
         // Mines that were deleted or renamed
-        for (Iterator<Map.Entry<String, List<Shown>>> it = shown.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<String, List<Shown>> entry = it.next();
+        for (Iterator<Map.Entry<String, List<@Nullable Shown>>> it = shown.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<String, List<@Nullable Shown>> entry = it.next();
             if (registry.get(entry.getKey()).isEmpty()) {
-                entry.getValue().forEach(Shown::remove);
+                removeAll(entry.getValue());
                 frames.remove(entry.getKey());
                 it.remove();
             }
@@ -197,7 +207,7 @@ public final class Holograms implements Listener {
 
     private void update(Mine mine) {
         List<Hologram> wanted = mine.definition().holograms();
-        List<Shown> current = shown.getOrDefault(mine.name(), List.of());
+        List<@Nullable Shown> current = shown.getOrDefault(mine.name(), List.of());
         if (wanted.isEmpty() && current.isEmpty())
             return;
         CompiledMine compiled;
@@ -207,10 +217,26 @@ public final class Holograms implements Listener {
             compiled = null; // shown without placeholders until the mine is fixed
         }
         long tick = Bukkit.getCurrentTick();
+        // The variants the mine has now and the ones the next reset fills, for holograms with show: or hide:
+        List<String> nowVariants = null;
+        List<String> nextVariants = null;
 
-        List<Shown> next = new ArrayList<>();
+        List<@Nullable Shown> next = new ArrayList<>();
         for (int i = 0; i < wanted.size(); i++) {
             Hologram where = wanted.get(i);
+            Shown previous = i < current.size() ? current.get(i) : null;
+            if (!where.when().always()) {
+                if (nowVariants == null) {
+                    nowVariants = mine.currentPlan().variants();
+                    nextVariants = resetter.nextPlan(mine).variants();
+                }
+                if (!where.when().shown(nowVariants, nextVariants)) {
+                    if (previous != null)
+                        previous.remove();
+                    next.add(null);
+                    continue;
+                }
+            }
             // What it shows: its own look over its preset's over the default of holograms.yml
             if (where.preset() != null && !resetter.defaults().hologramPresets().containsKey(where.preset())
                     && warned.add("preset " + where.preset()))
@@ -223,7 +249,7 @@ public final class Holograms implements Listener {
                 if (line instanceof HologramLine.Item item && item.isIcon())
                     icons.computeIfAbsent(item.iconKind(),
                             kind -> MineMenus.hologramIcon(CataMines.getInstance(), mine, kind));
-            Shown old = i < current.size() ? current.get(i) : null;
+            Shown old = previous;
             List<String> defaultLines = hologram.lines().isEmpty() ? defaultLines() : List.of();
             if (old != null && (!old.where().equals(where) || !old.hologram().equals(hologram)
                     || !old.icons().equals(icons) || !old.defaultLines().equals(defaultLines)
@@ -236,6 +262,7 @@ public final class Holograms implements Listener {
                     (int) Math.floor(where.z()) >> 4)) {
                 if (old != null)
                     old.remove();
+                next.add(null);
                 continue;
             }
             Location at = new Location(world, where.x(), where.y(), where.z(), hologram.yawOrDefault(),
@@ -248,9 +275,8 @@ public final class Holograms implements Listener {
                 showText(piece, hologram, defaultLines, ctx, tick);
             next.add(old);
         }
-        for (int i = wanted.size(); i < current.size(); i++)
-            current.get(i).remove();
-        if (next.isEmpty()) {
+        removeAll(current.subList(Math.min(wanted.size(), current.size()), current.size()));
+        if (next.stream().allMatch(Objects::isNull)) {
             shown.remove(mine.name());
             frames.remove(mine.name());
         } else {
@@ -311,8 +337,10 @@ public final class Holograms implements Listener {
     }
 
     /** Shows the click boxes of a mine's holograms to the players who can change them, hides them from the rest. */
-    private void showHitboxes(Mine mine, List<Shown> list) {
+    private void showHitboxes(Mine mine, List<@Nullable Shown> list) {
         for (Shown s : list) {
+            if (s == null)
+                continue;
             for (Player player : s.hitbox().getWorld().getPlayers()) {
                 if (canEdit(player, mine.name()))
                     player.showEntity(plugin, s.hitbox());
@@ -331,10 +359,10 @@ public final class Holograms implements Listener {
     public void onClick(PlayerInteractEntityEvent event) {
         if (!(event.getRightClicked() instanceof Interaction hitbox) || event.getHand() != EquipmentSlot.HAND)
             return;
-        for (Map.Entry<String, List<Shown>> entry : shown.entrySet()) {
-            List<Shown> list = entry.getValue();
+        for (Map.Entry<String, List<@Nullable Shown>> entry : shown.entrySet()) {
+            List<@Nullable Shown> list = entry.getValue();
             for (int i = 0; i < list.size(); i++) {
-                if (!list.get(i).hitbox().equals(hitbox))
+                if (list.get(i) == null || !list.get(i).hitbox().equals(hitbox))
                     continue;
                 event.setCancelled(true);
                 Player player = event.getPlayer();
@@ -563,9 +591,9 @@ public final class Holograms implements Listener {
     // ---- Floating and spinning ----
 
     private void animate(long tick) {
-        for (List<Shown> list : shown.values()) {
+        for (List<@Nullable Shown> list : shown.values()) {
             for (Shown s : list) {
-                if (s.hologram().animated())
+                if (s != null && s.hologram().animated())
                     pose(s, tick + ANIMATION_TICKS, ANIMATION_TICKS);
             }
         }

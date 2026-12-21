@@ -292,7 +292,8 @@ public final class MineReader {
         Triggers triggers = triggers(map, "", Triggers.Level.MINE);
         MineSettings settings = map.containsKey("settings") ? settings(map.get("settings"), "settings")
                 : MineSettings.NONE;
-        List<Hologram> holograms = map.containsKey("holograms") ? list(map, "holograms", "", this::hologram) : List.of();
+        List<Hologram> holograms = map.containsKey("holograms") ? list(map, "holograms", "",
+                (value, path) -> hologram(value, path, variants == null ? null : variants.keySet())) : List.of();
         Drops drops = map.containsKey("drops") ? extraDrops(map.get("drops"), "drops") : Drops.NONE;
         List<BlockEntry> blockSettings = map.containsKey("block-settings")
                 ? list(map, "block-settings", "", (value, path) -> blockEntry(value, path, true)) : List.of();
@@ -520,11 +521,12 @@ public final class MineReader {
     /** The keys of a hologram's look (a hologram, or the defaults or a preset of holograms.yml). */
     private static final List<String> TEMPLATE_KEYS = concat(List.of("lines", "facing", "yaw", "pitch", "view-range",
             "spacing", "float", "float-time", "spin"), HologramStyle.KEYS);
-    private static final Set<String> HOLOGRAM_KEYS = Set.copyOf(concat(List.of("world", "x", "y", "z", "preset"),
-            TEMPLATE_KEYS));
+    private static final Set<String> HOLOGRAM_KEYS = Set.copyOf(concat(List.of("world", "x", "y", "z", "preset", "show",
+            "hide"), TEMPLATE_KEYS));
     private static final Set<String> TEXT_LINE_KEYS = Set.copyOf(concat(List.of("text", "frames", "frame-time"),
             HologramStyle.KEYS));
     private static final Set<String> ITEM_LINE_KEYS = Set.of("item", "block", "size", "spin", "glow", "brightness");
+    private static final Set<String> WHEN_KEYS = Set.of("now", "next");
     private static final Pattern PRESET_NAME = Pattern.compile("[a-z0-9_-]+");
 
     private static List<String> concat(List<String> a, List<String> b) {
@@ -534,10 +536,11 @@ public final class MineReader {
     }
 
     /**
-     * {@code { world: w, x: 1.5, y: 70, z: 1.5 }} with an optional {@code preset} and look keys. What it doesn't set
-     * comes from its preset, then the defaults of holograms.yml, then the language file's lines.
+     * {@code { world: w, x: 1.5, y: 70, z: 1.5 }} with an optional {@code preset}, {@code show}, {@code hide} and
+     * look keys. What it doesn't set comes from its preset, then the defaults of holograms.yml, then the language
+     * file's lines.
      */
-    private @Nullable Hologram hologram(Object value, String path) {
+    private @Nullable Hologram hologram(Object value, String path, @Nullable Set<String> variants) {
         Map<String, Object> map = map(value, path);
         if (map == null)
             return null;
@@ -554,9 +557,56 @@ public final class MineReader {
                 problem(path + ".preset", "must be a preset's name (letters, digits, - and _)");
         }
         HologramTemplate own = template(map, path);
-        if (problemCount() > before || world == null || x == null || y == null || z == null || own == null)
+        Hologram.When when = when(map, path, variants);
+        if (problemCount() > before || world == null || x == null || y == null || z == null || own == null
+                || when == null)
             return null;
-        return new Hologram(world, x, y, z, preset, own);
+        return new Hologram(world, x, y, z, preset, own, when);
+    }
+
+    /**
+     * {@code show:} and {@code hide:} of a hologram: {@code now:} and {@code next:}, each a variant or a list of them.
+     */
+    private Hologram.@Nullable When when(Map<String, Object> map, String path, @Nullable Set<String> variants) {
+        List<String> showNow = List.of(), showNext = List.of(), hideNow = List.of(), hideNext = List.of();
+        int before = problemCount();
+        for (String key : List.of("show", "hide")) {
+            if (!map.containsKey(key))
+                continue;
+            String at = join(path, key);
+            Map<String, Object> lists = map(map.get(key), at);
+            if (lists == null)
+                continue;
+            checkKeys(lists, at, WHEN_KEYS, false);
+            if (lists.isEmpty())
+                problem(at, "needs now: or next: (a variant or a list of them)");
+            List<String> now = lists.containsKey("now") ? variantNames(lists.get("now"), at + ".now", variants)
+                    : List.of();
+            List<String> next = lists.containsKey("next") ? variantNames(lists.get("next"), at + ".next", variants)
+                    : List.of();
+            if (now == null || next == null)
+                continue;
+            if (key.equals("show")) {
+                showNow = now;
+                showNext = next;
+            } else {
+                hideNow = now;
+                hideNext = next;
+            }
+        }
+        return problemCount() > before ? null : new Hologram.When(showNow, showNext, hideNow, hideNext);
+    }
+
+    private @Nullable List<String> variantNames(Object value, String path, @Nullable Set<String> variants) {
+        List<String> names = lines(value, path);
+        if (names == null)
+            return null;
+        names = names.stream().map(String::trim).distinct().toList();
+        for (String name : names) {
+            if (variants != null && !variants.contains(name))
+                problem(path, "unknown variant '" + name + "' (variants: " + String.join(", ", variants) + ")");
+        }
+        return names;
     }
 
     /** {@code presets:} of holograms.yml: name → look. */

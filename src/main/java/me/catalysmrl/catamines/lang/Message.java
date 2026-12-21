@@ -427,6 +427,16 @@ public final class Message {
     public static final Message GUI_HOLOGRAM_SOURCE_PRESET = of("gui.hologram.source-preset", "preset");
     public static final Message GUI_HOLOGRAM_SOURCE_DEFAULT = of("gui.hologram.source-default");
     public static final Message GUI_HOLOGRAM_PRESET_UNKNOWN = of("gui.hologram.preset-unknown", "preset");
+    public static final Message GUI_TITLE_HOLOGRAM_WHEN = of("gui.hologram.when-title", "number");
+    public static final Message GUI_HOLOGRAM_WHEN_ALWAYS = of("gui.hologram.when-always");
+    public static final Message GUI_HOLOGRAM_WHEN_VARIANTS = of("gui.hologram.when-variants");
+    public static final Message GUI_HOLOGRAM_WHEN_SHOWN = of("gui.hologram.when-shown");
+    public static final Message GUI_HOLOGRAM_WHEN_HIDDEN = of("gui.hologram.when-hidden");
+    public static final Message GUI_HOLOGRAM_WHEN_ANY = of("gui.hologram.when-any");
+    public static final Message GUI_HOLOGRAM_WHEN_SHOW_NOW = of("gui.hologram.when-show-now");
+    public static final Message GUI_HOLOGRAM_WHEN_SHOW_NEXT = of("gui.hologram.when-show-next");
+    public static final Message GUI_HOLOGRAM_WHEN_HIDE_NOW = of("gui.hologram.when-hide-now");
+    public static final Message GUI_HOLOGRAM_WHEN_HIDE_NEXT = of("gui.hologram.when-hide-next");
     public static final Message GUI_HOLOGRAM_WORLD_LIGHT = of("gui.hologram.world-light");
     public static final Message GUI_HOLOGRAM_BACKGROUND_DEFAULT = of("gui.hologram.background-default");
     public static final Message GUI_HOLOGRAM_VIEW_DEFAULT = of("gui.hologram.view-default");

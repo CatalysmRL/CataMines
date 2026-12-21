@@ -271,4 +271,73 @@ class HologramFormatTest {
         assertNull(HologramLine.Item.of("diamond", false).iconKind());
         assertTrue(HologramLine.Item.of("variant", false).isIcon());
     }
+
+    @Test
+    void showAndHideByVariant() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants: { main: { steps: [] }, jackpot: { steps: [] }, mega: { steps: [] } }
+                holograms:
+                  - { world: w, x: 0, y: 70, z: 0, hide: { next: jackpot } }
+                  - { world: w, x: 0, y: 70, z: 0, show: { next: [ jackpot, mega ] } }
+                  - { world: w, x: 0, y: 70, z: 0, show: { now: jackpot, next: main } }
+                  - { world: w, x: 0, y: 70, z: 0 }
+                """), "test");
+        Hologram.When normal = mine.holograms().get(0).when();
+        Hologram.When teaser = mine.holograms().get(1).when();
+        Hologram.When both = mine.holograms().get(2).when();
+        assertEquals(List.of("jackpot"), normal.hideNext());
+        assertEquals(List.of("jackpot", "mega"), teaser.showNext());
+        assertTrue(mine.holograms().get(3).when().always());
+
+        assertTrue(normal.shown(List.of("main"), List.of("main")));
+        assertFalse(normal.shown(List.of("main"), List.of("jackpot")));
+        assertFalse(teaser.shown(List.of("main"), List.of("main")));
+        assertTrue(teaser.shown(List.of("main"), List.of("mega")));
+        assertTrue(teaser.shown(List.of("main"), List.of("main", "jackpot")), "one of the variants is enough");
+        assertTrue(both.shown(List.of("jackpot"), List.of("main")));
+        assertFalse(both.shown(List.of("jackpot"), List.of("jackpot")), "now and next must both match");
+        assertFalse(both.shown(List.of("main"), List.of("main")));
+
+        // Written back: one variant without a list
+        String written = MineWriter.write(mine);
+        assertTrue(written.contains("next: jackpot"), written);
+        assertEquals(mine, MineReader.read(written, "test"));
+    }
+
+    @Test
+    void variantsInTheMenu() {
+        Hologram.When when = Hologram.When.ALWAYS.with("jackpot", Hologram.When.Mode.SHOW_NEXT);
+        assertEquals(Hologram.When.Mode.SHOW_NEXT, when.mode("jackpot"));
+        when = when.with("jackpot", Hologram.When.Mode.HIDE_NOW);
+        assertEquals(List.of(), when.showNext());
+        assertEquals(List.of("jackpot"), when.hideNow());
+        assertTrue(when.with("jackpot", Hologram.When.Mode.ANY).always());
+    }
+
+    @Test
+    void renamingOrDeletingAVariantChangesTheHolograms() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants: { main: { steps: [] }, jackpot: { steps: [] } }
+                holograms:
+                  - { world: w, x: 0, y: 70, z: 0, show: { next: jackpot }, hide: { now: main } }
+                """), "test");
+        Hologram.When renamed = mine.withVariantRenamed("jackpot", "gold").holograms().getFirst().when();
+        assertEquals(List.of("gold"), renamed.showNext());
+        Hologram.When deleted = mine.withoutVariant("main").holograms().getFirst().when();
+        assertEquals(List.of(), deleted.hideNow());
+        assertEquals(List.of("jackpot"), deleted.showNext());
+    }
+
+    @Test
+    void wrongShowAndHideAreProblems() {
+        List<String> problems = problems(mine("""
+                variants: { main: { steps: [] } }
+                holograms:
+                  - { world: w, x: 0, y: 70, z: 0, show: { next: gold }, hide: { soon: main } }
+                  - { world: w, x: 0, y: 70, z: 0, show: {} }
+                """));
+        assertProblem(problems, "holograms[0].show.next: unknown variant 'gold' (variants: main)");
+        assertProblem(problems, "holograms[0].hide.soon: unknown key");
+        assertProblem(problems, "holograms[1].show: needs now: or next:");
+    }
 }

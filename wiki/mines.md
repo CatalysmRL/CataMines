@@ -296,6 +296,7 @@ or without a number the one nearest to you, or the list of the mine's holograms.
 **Holograms** button under **Settings**. Click one to change it:
 
 - **Preset:** pick one of the [presets](#presets-and-defaults) of `holograms.yml`.
+- **Shown:** show or hide it for some variants, see [Holograms for some variants](#holograms-for-some-variants).
 - **The look of its text:** size, outline, shadow, background, opacity, brightness, seen through walls, alignment.
   Left click goes to the next common value, shift + left click lets you type one, right click goes back to the
   preset's or the default.
@@ -365,6 +366,40 @@ have `size` (1 = a block), `spin` (a time), `glow` (a color) and `brightness`.
 
 Holograms need no other plugin. They're not saved in the world, so removing CataMines leaves nothing behind.
 
+### Holograms for some variants
+
+A hologram can show only for some [variants](#variants), or hide for them: by the variant the mine has **now**, or
+the one the **next** reset fills. Two holograms in the same place swap when the jackpot is coming:
+
+```yaml
+holograms:
+  - world: world
+    x: 100.5
+    y: 72
+    z: 100.5
+    preset: title
+    hide: { next: jackpot }       # the normal one goes away while the jackpot is next
+  - world: world
+    x: 100.5
+    y: 72
+    z: 100.5
+    show: { next: jackpot }       # and this one takes its place
+    lines:
+      - { text: "<gold><bold>JACKPOT NEXT!", size: 3, outline: black }
+      - "<yellow>in <mine.next-reset>"
+```
+
+- `show: { next: jackpot }`: only while the next reset fills `jackpot`. Keep just this one for a hologram that only
+  comes up before a special variant.
+- `show: { now: jackpot }`: only while the mine has `jackpot`, like "JACKPOT ACTIVE".
+- `hide:` works the same the other way around.
+- A list is fine: `show: { next: [jackpot, mega] }` shows for either.
+- `now` and `next` together must both match: `show: { now: main, next: jackpot }`.
+
+In the menu it's the **Shown** button at the top: click each variant until it says what you want, right click the
+button to always show it again. A hidden hologram can still be changed with `/cm hologram edit`. Renaming or deleting
+a variant changes its holograms too.
+
 ### Presets and defaults
 
 So that every hologram doesn't need its own settings, `holograms.yml` (next to `config.yml`) has the look all
@@ -393,7 +428,7 @@ A hologram shows what it sets itself first, then what its preset sets, then the 
 as a whole: a hologram with its own lines shows only those, else its preset's, else the default's, else the
 language file's. Changing one setting in a preset changes every hologram using it after `/cm reload`.
 
-Presets take every setting from the tables above except the position and `preset`. Make your own by copying one
+Presets take every setting from the tables above except the position, `preset`, `show` and `hide`. Make your own by copying one
 in `holograms.yml` and giving it a new name (lowercase letters, digits, `-` and `_`):
 
 ```yaml

@@ -5,6 +5,7 @@ import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.Hologram;
 import me.catalysmrl.catamines.model.HologramStyle;
 import me.catalysmrl.catamines.model.HologramTemplate;
+import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -85,8 +86,9 @@ final class HologramMenu extends HologramEditMenu {
             return;
         HologramTemplate effective = defaults().effective(hologram);
 
-        // Top row: the preset
+        // Top row: the preset and which variants it's shown for
         drawPreset(hologram);
+        drawWhen(hologram);
 
         // Second row: the look of its text
         styleButtons(10, hologram);
@@ -209,7 +211,7 @@ final class HologramMenu extends HologramEditMenu {
                 : Message.GUI_HOLOGRAM_PRESET_UNKNOWN.component(player, preset);
         Component all = presets.isEmpty() ? Message.GUI_SETTING_NONE.component(player)
                 : Component.text(String.join(", ", presets));
-        set(4, Icons.glow(Icons.item(Material.ITEM_FRAME, Icons.HOLOGRAM_PRESET, player, name, all),
+        set(3, Icons.glow(Icons.item(Material.ITEM_FRAME, Icons.HOLOGRAM_PRESET, player, name, all),
                 preset != null), type -> {
                     if (type.isRightClick()) {
                         edit("preset none", h -> h.withPreset(null));
@@ -218,6 +220,25 @@ final class HologramMenu extends HologramEditMenu {
                         int at = preset == null ? -1 : presets.indexOf(preset);
                         String next = at + 1 < presets.size() ? presets.get(at + 1) : null;
                         edit("preset " + (next == null ? "none" : next), h -> h.withPreset(next));
+                    }
+                });
+    }
+
+    private void drawWhen(Hologram hologram) {
+        Hologram.When when = hologram.when();
+        Component state = Component.empty();
+        Mine found = plugin.getMineRegistry().get(mine).orElse(null);
+        if (!when.always() && found != null)
+            state = (when.shown(found.currentPlan().variants(), plugin.getResetter().nextPlan(found).variants())
+                    ? Message.GUI_HOLOGRAM_WHEN_SHOWN : Message.GUI_HOLOGRAM_WHEN_HIDDEN).component(player);
+        set(5, Icons.glow(Icons.item(Material.LEVER, Icons.HOLOGRAM_WHEN, player, (when.always()
+                ? Message.GUI_HOLOGRAM_WHEN_ALWAYS : Message.GUI_HOLOGRAM_WHEN_VARIANTS).component(player), state),
+                !when.always()), type -> {
+                    if (type.isRightClick()) {
+                        if (!when.always())
+                            edit("always shown", h -> h.withWhen(Hologram.When.ALWAYS));
+                    } else {
+                        new HologramWhenMenu(plugin, player, this, mine, index).open();
                     }
                 });
     }

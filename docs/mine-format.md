@@ -397,6 +397,8 @@ holograms:
 |---|---|---|---|
 | `world`, `x`, `y`, `z` | | required | Where its bottom is. |
 | `preset` | name | none | A preset from `holograms.yml` (see "Hologram presets and defaults"). Keys the hologram sets itself go over the preset's. |
+| `show` | `{ now: ..., next: ... }` | none | Only shown for these variants: `now` the ones the mine has (filled by the last reset), `next` the ones the next reset fills. Each is a variant or a list of them, one is enough; with both keys both must match. Renaming or deleting a variant changes them too. |
+| `hide` | `{ now: ..., next: ... }` | none | The same the other way around: hidden when it matches. A hologram is shown when `show` matches (or isn't set) and `hide` doesn't (or isn't set), checked every second and after each reset. |
 | `lines` | list | the language file's `mine.hologram` | Top to bottom. A line is a string (MiniMessage with rule placeholders, worked out without a player), a text line (below) or an item line (below). |
 | `facing` | `player`, `vertical`, `horizontal`, `fixed` | `player` | `player`: always faces the viewer. `vertical`: turns sideways to them, stays upright. `horizontal`: tilts up and down only. `fixed`: doesn't move, faces `yaw`. Items that don't spin turn sideways like `vertical` (flat items would be invisible from the side); blocks never turn. |
 | `yaw`, `pitch` | degrees | 0 | With `facing: fixed`: where it faces (0 = south, 90 = west) and its tilt. |
@@ -446,7 +448,7 @@ updated every second, on the tick a countdown second changes and when a frame ch
 ### Hologram presets and defaults
 
 `holograms.yml` (next to `config.yml`) has the look every hologram starts with under `defaults`, and named looks
-under `presets`. Both take every hologram key except `world`, `x`, `y`, `z` and `preset`:
+under `presets`. Both take every hologram key except `world`, `x`, `y`, `z`, `preset`, `show` and `hide`:
 
 ```yaml
 defaults:
