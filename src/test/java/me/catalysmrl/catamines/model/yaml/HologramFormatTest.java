@@ -260,4 +260,14 @@ class HologramFormatTest {
                   hologram: { size: 2 }
                 """));
     }
+
+    @Test
+    void iconWordsShowTheMinesIcons() {
+        assertEquals("icon", HologramLine.Item.of("ICON", false).iconKind());
+        assertEquals("variant", HologramLine.Item.of("variant", false).iconKind());
+        assertEquals("next-variant", HologramLine.Item.of("next-variant", false).iconKind());
+        assertNull(HologramLine.Item.of("next-variant", true).iconKind(), "a block line is a real block");
+        assertNull(HologramLine.Item.of("diamond", false).iconKind());
+        assertTrue(HologramLine.Item.of("variant", false).isIcon());
+    }
 }

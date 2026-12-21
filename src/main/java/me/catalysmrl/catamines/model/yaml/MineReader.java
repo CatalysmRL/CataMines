@@ -70,7 +70,7 @@ public final class MineReader {
             "full-inventory", "full-inventory-text", "xp", "drop-multiplier",
             "warnings", "warning-times", "reset-message", "messages-to", "countdown-to", "broadcast-distance", "warning-text", "reset-text",
             "countdown", "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied",
-            "hit-display", "hit-text", "glow-range", "glow-in-mine", "reset-style", "reset-time", "regenerate", "regenerate-block",
+            "hit-display", "hit-text", "hit-range", "glow-range", "glow-in-mine", "reset-style", "reset-time", "regenerate", "regenerate-block",
             "regenerate-placeholder");
 
     private final List<String> problems = new ArrayList<>();
@@ -400,6 +400,11 @@ public final class MineReader {
         }
         String fullInventoryText = map.containsKey("full-inventory-text")
                 ? string(map, "full-inventory-text", path, null) : null;
+        Double hitRange = map.containsKey("hit-range") ? number(map, "hit-range", path, null) : null;
+        if (hitRange != null && (hitRange < 1 || hitRange > 64)) {
+            problem(path + ".hit-range", "must be 1 to 64 (blocks)");
+            hitRange = null;
+        }
         Double glowRange = map.containsKey("glow-range") ? number(map, "glow-range", path, null) : null;
         if (glowRange != null && (glowRange < 1 || glowRange > 256)) {
             problem(path + ".glow-range", "must be 1 to 256 (blocks)");
@@ -430,7 +435,7 @@ public final class MineReader {
             return null;
         return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
                 resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText, hitDisplay, hitText,
-                xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine, resetStyle, resetTime,
+                hitRange, xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine, resetStyle, resetTime,
                 regenerate, regenerateBlock, regeneratePlaceholder);
     }
 

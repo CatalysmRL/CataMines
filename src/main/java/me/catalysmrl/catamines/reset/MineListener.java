@@ -150,7 +150,8 @@ public final class MineListener implements Listener {
         if (entry == null || entry.hits() <= 1 || player.getGameMode() == GameMode.CREATIVE)
             return;
         Block block = event.getBlock();
-        int hits = blockHealth.hit(hit.mine(), block, BukkitAdapter.asBlockType(block.getType()).id(), entry.hits());
+        int hits = blockHealth.hit(hit.mine(), block, BukkitAdapter.asBlockType(block.getType()).id(), entry.hits(),
+                hit.compiled().definition().settings());
         if (hits >= entry.hits()) {
             blockHealth.broken(player);
             return; // this one breaks it
@@ -159,7 +160,7 @@ public final class MineListener implements Listener {
         blockHealth.hitWithoutBreaking(player, block);
         player.damageItemStack(org.bukkit.inventory.EquipmentSlot.HAND, 1);
         RuleDispatcher.fireHit(event, hit.mine(), hit.compiled(), hit.step(), entry, hits, entry.hits());
-        blockHealth.show(player, block, entry.hits() - hits, entry.hits(), hit.compiled().definition().settings());
+        blockHealth.show(player, block);
     }
 
     /**

@@ -788,7 +788,10 @@ public final class MineResetter {
         return count;
     }
 
-    /** Whether a step fills this position: a schematic's shape when filling one, else its whole region. */
+    /**
+     * Whether a step fills this position: a schematic's shape when filling one, else its whole region (a paste's air
+     * replaces what was there too).
+     */
     private static boolean covers(CompiledMine.CompiledStep step, BlockVector3 position) {
         if (!step.paste() && step.region().shape() != null)
             return step.region().shape().contains(position);

@@ -105,7 +105,7 @@ final class HologramLinesMenu extends PagedMenu<Integer> {
     /** What an item or block line shows, as a menu item (a barrier if it can't be made). */
     static ItemStack preview(CataMines plugin, String mine, HologramLine.Item item) {
         if (item.isIcon())
-            return plugin.getMineRegistry().get(mine).map(m -> MineMenus.icon(m.definition()))
+            return plugin.getMineRegistry().get(mine).map(m -> MineMenus.hologramIcon(plugin, m, item.iconKind()))
                     .orElse(new ItemStack(Material.BOOK));
         try {
             if (item.block()) {

@@ -24,12 +24,13 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -39,7 +40,8 @@ import java.util.UUID;
  *   <li>Hardness: while a player digs such a block, their break speed is scaled for it (an attribute modifier, so
  *   the game itself shows the slower breaking).</li>
  *   <li>Hits: every hit but the last is a cancelled break. The block keeps cracks for everyone nearby and shows its
- *   hits left to the player hitting it ({@code hit-display}). Damage is kept until the block breaks or the mine
+ *   hits left to the players hitting it ({@code hit-display}): each sees it in their own language (and a text on
+ *   their own side), and it changes for all of them with every hit, whoever hits. Damage is kept until the block breaks or the mine
  *   resets; it isn't saved over restarts.</li>
  * </ul>
  */
@@ -55,10 +57,22 @@ public final class BlockHealth {
     private final NamespacedKey hardnessKey;
     /** Damaged blocks per mine: the block type and the hits it took. */
     private final Map<String, Map<MineState.Pos, Damage>> damage = new HashMap<>();
-    private final Map<MineState.Pos, Shown> texts = new HashMap<>();
-    private final Map<UUID, Shown> bars = new HashMap<>();
+    /** The block each player hit last and how they see its hits left, until it fades out. */
+    private final Map<UUID, Watch> watching = new HashMap<>();
 
-    private record Damage(String type, int hits, int maxHits) {
+    /** A damaged block: its type, the hits it took and its mine's settings for showing them. */
+    private record Damage(String type, int hits, int maxHits, Block block, MineSettings settings) {
+        MineSettings.HitDisplay display() {
+            return settings.hitDisplay() == null ? MineSettings.HitDisplay.TEXT : settings.hitDisplay();
+        }
+
+        /** Whether {@code player} is close enough to see the hits left without hitting it ({@code hit-range}). */
+        boolean inRange(Player player) {
+            Double range = settings.hitRange();
+            if (range == null || player.getWorld() != block.getWorld())
+                return false;
+            return player.getLocation().distanceSquared(block.getLocation().add(0.5, 0.5, 0.5)) <= range * range;
+        }
     }
 
     /** The hardness each player's break speed is scaled for right now (missing = normal). */
@@ -96,26 +110,51 @@ public final class BlockHealth {
         }
     }
 
-    /** A floating text or boss bar and the task that hides it. */
-    private static final class Shown {
+    /**
+     * A player's view of a damaged block's hits left: their own floating text, boss bar or action bar. It stays while
+     * they keep hitting the block (or shortly after) or while they are within its {@code hit-range}.
+     */
+    private static final class Watch {
+        final Player viewer;
+        final MineState.Pos pos;
+        /** Until this tick they count as hitting the block. */
+        long activeUntil;
         @Nullable TextDisplay text;
         @Nullable BossBar bar;
-        @Nullable Player barViewer;
-        @Nullable BukkitTask hide;
+        /** The action bar text last sent, to clear it when the watch ends. */
+        @Nullable Component actionBar;
+        /** When to send the action bar again, before the game fades it out. */
+        long resendAt;
+
+        Watch(Player viewer, MineState.Pos pos) {
+            this.viewer = viewer;
+            this.pos = pos;
+        }
 
         void remove() {
-            if (hide != null)
-                hide.cancel();
             if (text != null && text.isValid())
                 text.remove();
-            if (bar != null && barViewer != null)
-                barViewer.hideBossBar(bar);
+            if (bar != null)
+                viewer.hideBossBar(bar);
+            if (actionBar != null)
+                ActionBars.clear(viewer, actionBar);
         }
     }
+
+    /** How long after their last hit or swing at the block the players hitting it still see the text or boss bar. */
+    private static final long IDLE_TICKS = SHOW_TICKS;
+    /** The same for the action bar: it goes away right after they stop digging. */
+    private static final long ACTIONBAR_IDLE_TICKS = 10;
+    /** The game fades an action bar out after 3 seconds: it is sent again this often. */
+    private static final long ACTIONBAR_RESEND_TICKS = 20;
+    /** How often players within {@code hit-range} are looked for, and floating texts follow their viewer. */
+    private static final long SCAN_TICKS = 5;
+    private long tick;
 
     public BlockHealth(Plugin plugin) {
         this.plugin = plugin;
         this.hardnessKey = new NamespacedKey(plugin, "hardness");
+        plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
     }
 
     // ---- Hardness ----
@@ -215,13 +254,27 @@ public final class BlockHealth {
         afterHit.put(player.getUniqueId(), new Digging(block));
     }
 
-    /** A player swung their arm (every tick while digging): the digging sound after a hit, like the game's. */
+    /**
+     * A player swung their arm (every tick while digging): the digging sound after a hit, like the game's, and their
+     * hits left stay shown while they dig the block.
+     */
     public void swung(Player player) {
         Digging digging = afterHit.get(player.getUniqueId());
+        Watch watch = watching.get(player.getUniqueId());
+        if (digging == null && watch == null)
+            return;
+        Block target = player.getTargetBlockExact(DIG_RANGE);
+        if (watch != null) {
+            Damage damage = damageAt(watch.pos);
+            if (damage != null && damage.block().equals(target))
+                watch.activeUntil = Math.max(watch.activeUntil, tick + idleTicks(damage));
+            else if (damage != null && damage.display() == MineSettings.HitDisplay.ACTIONBAR)
+                watch.activeUntil = tick; // looked away
+        }
         if (digging == null)
             return;
         Block block = digging.block;
-        if (damageAt(pos(block)) == null || !block.equals(player.getTargetBlockExact(DIG_RANGE))) {
+        if (damageAt(pos(block)) == null || !block.equals(target)) {
             afterHit.remove(player.getUniqueId());
             return;
         }
@@ -247,16 +300,17 @@ public final class BlockHealth {
         afterHit.remove(player.getUniqueId());
         digging.remove(player.getUniqueId());
         Damage damage = damageAt(pos(block));
-        if (damage != null)
-            player.sendBlockDamage(block.getLocation(), damage.hits() / (float) damage.maxHits(), source(pos(block)));
+        if (damage == null)
+            return;
+        player.sendBlockDamage(block.getLocation(), damage.hits() / (float) damage.maxHits(), source(pos(block)));
+        Watch watch = watching.get(player.getUniqueId());
+        if (watch != null && watch.pos.equals(pos(block)) && damage.display() == MineSettings.HitDisplay.ACTIONBAR)
+            watch.activeUntil = tick; // the action bar goes away right away, not after the game's fade
     }
 
-    /** The block was broken by its last hit: the boss bar goes away right away. */
+    /** The player broke the block with its last hit (its hits left already went away for everyone). */
     public void broken(Player player) {
         afterHit.remove(player.getUniqueId());
-        Shown shown = bars.remove(player.getUniqueId());
-        if (shown != null)
-            shown.remove();
     }
 
     private @Nullable Damage damageAt(MineState.Pos pos) {
@@ -273,9 +327,10 @@ public final class BlockHealth {
     /**
      * Counts a hit on a block of {@code mine} that needs {@code maxHits} hits.
      *
+     * @param settings the mine's settings, for showing the hits left
      * @return the hits it took so far, this one included; {@code maxHits} means it breaks now
      */
-    public int hit(Mine mine, Block block, String type, int maxHits) {
+    public int hit(Mine mine, Block block, String type, int maxHits, MineSettings settings) {
         Map<MineState.Pos, Damage> blocks = damage.computeIfAbsent(mine.name(), k -> new HashMap<>());
         MineState.Pos pos = pos(block);
         Damage before = blocks.get(pos);
@@ -286,52 +341,140 @@ public final class BlockHealth {
             forget(pos, block);
             return maxHits;
         }
-        blocks.put(pos, new Damage(type, hits, maxHits));
+        blocks.put(pos, new Damage(type, hits, maxHits, block, settings));
         cracks(block, pos, hits / (float) maxHits);
         return hits;
     }
 
-    /** Shows the hits left to the player who hit the block. */
-    public void show(Player player, Block block, int hitsLeft, int maxHits, MineSettings settings) {
-        MineSettings.HitDisplay display = settings.hitDisplay() == null ? MineSettings.HitDisplay.TEXT
-                : settings.hitDisplay();
-        if (display == MineSettings.HitDisplay.NONE)
-            return;
-        Component text = text(player, hitsLeft, maxHits, settings.hitText());
-        if (display == MineSettings.HitDisplay.ACTIONBAR) {
-            ActionBars.send(player, text);
-            return;
-        }
-        if (display == MineSettings.HitDisplay.BOSSBAR) {
-            Shown shown = bars.computeIfAbsent(player.getUniqueId(), k -> new Shown());
-            float progress = Math.clamp(hitsLeft / (float) maxHits, 0, 1);
-            if (shown.bar == null) {
-                shown.bar = BossBar.bossBar(text, progress, BossBar.Color.RED, BossBar.Overlay.PROGRESS);
-                shown.barViewer = player;
-                player.showBossBar(shown.bar);
-            } else {
-                shown.bar.name(text);
-                shown.bar.progress(progress);
-            }
-            hideLater(shown, () -> bars.remove(player.getUniqueId(), shown));
-            return;
-        }
+    /**
+     * Shows the block's hits left to the player who hit it, and updates them for everyone else who sees them: players
+     * who hit it shortly before, and players within the mine's {@code hit-range}.
+     */
+    public void show(Player player, Block block) {
         MineState.Pos pos = pos(block);
-        Shown shown = texts.computeIfAbsent(pos, k -> new Shown());
-        Location at = textLocation(block, player);
-        if (shown.text == null || !shown.text.isValid()) {
-            shown.text = block.getWorld().spawn(at, TextDisplay.class, entity -> {
-                entity.setPersistent(false);
-                entity.setVisibleByDefault(false);
-                entity.setBillboard(Display.Billboard.CENTER);
-                entity.text(text);
-            });
-        } else {
-            shown.text.teleport(at);
-            shown.text.text(text);
+        Damage damage = damageAt(pos);
+        if (damage == null || damage.display() == MineSettings.HitDisplay.NONE)
+            return;
+        Watch own = watch(player, pos);
+        own.activeUntil = tick + idleTicks(damage);
+        for (Watch watch : List.copyOf(watching.values()))
+            if (watch.pos.equals(pos) && watch.viewer.isOnline())
+                render(watch, damage);
+    }
+
+    /** The player's watch of the block at {@code pos}, replacing the one of another block. */
+    private Watch watch(Player player, MineState.Pos pos) {
+        Watch watch = watching.get(player.getUniqueId());
+        if (watch == null || !watch.pos.equals(pos)) {
+            if (watch != null)
+                watch.remove();
+            watch = new Watch(player, pos);
+            watching.put(player.getUniqueId(), watch);
         }
-        player.showEntity(plugin, shown.text);
-        hideLater(shown, () -> texts.remove(pos, shown));
+        return watch;
+    }
+
+    private static long idleTicks(Damage damage) {
+        return damage.display() == MineSettings.HitDisplay.ACTIONBAR ? ACTIONBAR_IDLE_TICKS : IDLE_TICKS;
+    }
+
+    /** Shows the hits left of {@code damage} to the watch's player, in their language. */
+    private void render(Watch watch, Damage damage) {
+        Player viewer = watch.viewer;
+        int hitsLeft = damage.maxHits() - damage.hits();
+        Component text = text(viewer, hitsLeft, damage.maxHits(), damage.settings().hitText());
+        switch (damage.display()) {
+            case ACTIONBAR -> {
+                ActionBars.send(viewer, text);
+                watch.actionBar = text;
+                watch.resendAt = tick + ACTIONBAR_RESEND_TICKS;
+            }
+            case BOSSBAR -> {
+                float progress = Math.clamp(hitsLeft / (float) damage.maxHits(), 0, 1);
+                if (watch.bar == null) {
+                    watch.bar = BossBar.bossBar(text, progress, BossBar.Color.RED, BossBar.Overlay.PROGRESS);
+                    viewer.showBossBar(watch.bar);
+                } else {
+                    watch.bar.name(text);
+                    watch.bar.progress(progress);
+                }
+            }
+            case TEXT -> {
+                Block block = damage.block();
+                if (watch.text == null || !watch.text.isValid()) {
+                    watch.text = block.getWorld().spawn(textLocation(block, viewer), TextDisplay.class, entity -> {
+                        entity.setPersistent(false);
+                        entity.setVisibleByDefault(false);
+                        entity.setBillboard(Display.Billboard.CENTER);
+                        entity.setTeleportDuration((int) SCAN_TICKS);
+                        entity.text(text);
+                    });
+                    viewer.showEntity(plugin, watch.text);
+                } else {
+                    watch.text.teleport(textLocation(block, viewer));
+                    watch.text.text(text);
+                }
+            }
+            case NONE -> {
+            }
+        }
+    }
+
+    /**
+     * Every tick: ends watches whose player stopped hitting and isn't within range, keeps action bars up, and every
+     * few ticks gives players within a {@code hit-range} the nearest damaged block and moves texts to their side.
+     */
+    private void tick() {
+        tick++;
+        if (watching.isEmpty() && damage.isEmpty())
+            return;
+        for (Iterator<Watch> it = watching.values().iterator(); it.hasNext(); ) {
+            Watch watch = it.next();
+            Damage damage = damageAt(watch.pos);
+            if (damage == null || !watch.viewer.isOnline()
+                    || (tick >= watch.activeUntil && !damage.inRange(watch.viewer))) {
+                watch.remove();
+                it.remove();
+            } else if (damage.display() == MineSettings.HitDisplay.ACTIONBAR && tick >= watch.resendAt) {
+                render(watch, damage);
+            }
+        }
+        if (tick % SCAN_TICKS != 0)
+            return;
+        for (Watch watch : watching.values()) {
+            Damage damage = damageAt(watch.pos);
+            if (damage != null && watch.text != null && watch.text.isValid())
+                watch.text.teleport(textLocation(damage.block(), watch.viewer));
+        }
+        List<Damage> ranged = new ArrayList<>();
+        for (Map<MineState.Pos, Damage> blocks : damage.values())
+            for (Damage found : blocks.values())
+                if (found.settings().hitRange() != null && found.display() != MineSettings.HitDisplay.NONE)
+                    ranged.add(found);
+        if (ranged.isEmpty())
+            return;
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            Watch current = watching.get(player.getUniqueId());
+            if (current != null && tick < current.activeUntil)
+                continue; // hitting a block: they see that one
+            Damage nearest = null;
+            double best = Double.MAX_VALUE;
+            for (Damage found : ranged) {
+                if (!found.inRange(player))
+                    continue;
+                double distance = player.getLocation().distanceSquared(found.block().getLocation());
+                if (distance < best) {
+                    best = distance;
+                    nearest = found;
+                }
+            }
+            if (nearest == null)
+                continue;
+            MineState.Pos pos = pos(nearest.block());
+            if (current != null && current.pos.equals(pos))
+                continue;
+            render(watch(player, pos), nearest);
+        }
     }
 
     /** The mine reset: its damage is gone, and with it the cracks and texts. */
@@ -348,29 +491,20 @@ public final class BlockHealth {
 
     /** Removes everything shown (plugin disabled). */
     public void clear() {
-        texts.values().forEach(Shown::remove);
-        texts.clear();
-        bars.values().forEach(Shown::remove);
-        bars.clear();
+        watching.values().forEach(Watch::remove);
+        watching.clear();
         damage.clear();
         plugin.getServer().getOnlinePlayers().forEach(this::clearHardness);
     }
 
     private void forget(MineState.Pos pos, Block block) {
         cracks(block, pos, 0);
-        Shown shown = texts.remove(pos);
-        if (shown != null)
-            shown.remove();
-    }
-
-    private void hideLater(Shown shown, Runnable forget) {
-        if (shown.hide != null)
-            shown.hide.cancel();
-        shown.hide = plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            shown.hide = null;
-            shown.remove();
-            forget.run();
-        }, SHOW_TICKS);
+        watching.values().removeIf(watch -> {
+            if (!watch.pos.equals(pos))
+                return false;
+            watch.remove();
+            return true;
+        });
     }
 
     private Component text(Player player, int hitsLeft, int maxHits, @Nullable String own) {

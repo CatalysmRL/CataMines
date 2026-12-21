@@ -170,7 +170,8 @@ position). Empty lists and compounds are left out of the NBT. A block of a type 
 it, with the normal cracks). With `hits: 5`, mining the block four times only cracks it more; the fifth time it
 breaks. Every hit but the last runs `on-hit` rules (`<hit.number>`, `<hit.left>`, `<hit.total>`) and wears the tool
 down; only the last hit runs `on-break`, gives drops and counts for the blocks left. Everyone near sees the cracks; the
-player hitting it also sees the hits left (`hit-display` in the settings). The damage stays until the block breaks or
+players hitting it (and with `hit-range` everyone near) also see the hits left, which changes for all of them with
+every hit (`hit-display` in the settings). The damage stays until the block breaks or
 the mine resets, not over restarts. In creative mode blocks break right away. Both work together: `hardness: 2` with
 `hits: 5` is five slow hits.
 
@@ -432,7 +433,7 @@ Item line keys (a map with `item` or `block`):
 
 | Key | Type | Default | |
 |---|---|---|---|
-| `item` | item | | Anything an item string can be (`diamond_pickaxe`, `"@my_item"`, `nexo:ruby`, a player head with its profile), or `icon`: the mine's icon from the menus (its own `icon:`, else picked from its blocks), so one preset fits every mine. |
+| `item` | item | | Anything an item string can be (`diamond_pickaxe`, `"@my_item"`, `nexo:ruby`, a player head with its profile), or one of the mine's icons, so one preset fits every mine: `icon` (the mine's icon from the menus: its own `icon:`, else picked from its blocks), `variant` (the icon of the variant it has now) or `next-variant` (the icon of the variant the next reset fills, so the hologram shows what's coming, like a jackpot). With several variants in one reset, the first one's. Redrawn when it changes. |
 | `block` | block | | Instead of `item`: a block with states, no NBT (`oak_log[axis=x]`). |
 | `size` | 0.1-10 | 1 | 1 = a block. |
 | `spin` | time | none | Turns around once in this time (at least `0.5s`). |
@@ -498,7 +499,7 @@ or removed by other means aren't tracked).
 settings:
   reset-teleport: top                  # top | none | location
   reset-teleport-location: { world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }
-  reset-style: rising                  # instant | rising | falling | from-north | from-east | from-south | from-west | random
+  reset-style: rising                  # instant | rising | falling | from-north | from-east | from-south | from-west | outward | inward | random
   reset-time: 3s                       # how long a reset that isn't instant takes
   regenerate: none                     # none | instant | a time like 5s: mined blocks grow back
   regenerate-block: roll               # roll | same
@@ -520,7 +521,7 @@ settings:
 |---|---|---|
 | `reset-teleport` | `top` | Players inside a region that gets refilled: `top` puts them on top of that region (and of any layer the same reset fills there), `location` sends them to `reset-teleport-location`, `none` leaves them. |
 | `reset-teleport-location` | none | Required for `reset-teleport: location`. `yaw`/`pitch` default to 0. |
-| `reset-style` | `instant` | How a reset fills the mine: `instant` (all at once), `rising` (from the bottom up, a layer at a time), `falling` (from the top down), `from-north`, `from-east`, `from-south`, `from-west` (from that side across), `random` (block by block in random order). Every piece goes through all steps in order. Only while a player is within 96 blocks of the mine; without anyone around, it fills at once. Players in the way are moved like after any reset; with `rising` and `reset-teleport: top` they're lifted with each layer. Blocks mined while it fills don't count for the blocks left. The timer starts over when filling starts; `on-reset` rules and the reset message come when it's full, so they see the new blocks. |
+| `reset-style` | `instant` | How a reset fills the mine: `instant` (all at once), `rising` (from the bottom up, a layer at a time), `falling` (from the top down), `from-north`, `from-east`, `from-south`, `from-west` (from that side across), `outward` (from the middle of the mine out, in growing shells), `inward` (from the outside in to the middle), `random` (block by block in random order). The middle is the middle of the whole mine. Every piece goes through all steps in order. Only while a player is within 96 blocks of the mine; without anyone around, it fills at once. Players in the way are moved like after any reset; with `rising` and `reset-teleport: top` they're lifted with each layer. Blocks mined while it fills don't count for the blocks left. The timer starts over when filling starts; `on-reset` rules and the reset message come when it's full, so they see the new blocks. |
 | `reset-time` | `3s` | How long a `reset-style` other than `instant` takes, up to `10m`. |
 | `regenerate` | `none` | What a mined block does until the next reset: `none` (stays gone), `instant` (a new block on the next tick, a one-block mine that is always there) or a time like `5s` (it grows back after that). It waits while a player or mob stands in the spot, and is skipped once the mine resets or something else is there. Placed without WorldEdit and without physics, NBT included. Blocks that grow back don't count as mined for the blocks left, so they never trigger a `remaining` reset (it only counts steps without `regenerate`). Steps can set their own. Blocks still waiting come back when the server stops. |
 | `regenerate-block` | `roll` | What grows back: `roll` (a new pick from the step that placed the block, by the weights; a pattern block; for a pasted schematic its own block) or `same` (the broken block). |
@@ -539,8 +540,9 @@ settings:
 | `messages-to` | `"@playersNearMine{d=5}"` | Who gets the warnings and the reset message: any player targeter (see the components table below), like `@playersInMine`, `@playersNearMine{d=10}`, `@playersInRegion{r=top}`, `@world` or `@server`. Run like an `on-warning` rule (no trigger player, from the middle of the mine). |
 | `countdown-to` | `"@playersNearMine{d=5}"` | Who sees the countdown, a targeter like `messages-to`. Placeholders without a mine name (`%catamines_countdown%`, `%catamines_nextreset%`, ...) use the mine whose `countdown-to` picks the player: the one they're in, else the closest. Older files' `broadcast-distance: N` still loads as `@playersNearMine{d=N}` for both. |
 | `warning-text`, `reset-text`, `countdown-text` | language file | Own texts instead of the language file's `mine.*` texts (the same for every player). `<mine>` is the display name, `<time>`/`<time-short>`/`<time-long>` the time left (see "Times"); rule placeholders like `<mine.next-reset>` work too. |
-| `hit-display` | `text` | How the hits left of a block with `hits` are shown to the player hitting it: `text` (floating at the block, only they see it), `bossbar`, `actionbar` or `none` (only the cracks). |
+| `hit-display` | `text` | How the hits left of a block with `hits` are shown to the players hitting it: `text` (floating at the block, each player sees their own), `bossbar`, `actionbar` or `none` (only the cracks). The action bar stays while the player digs the block and is cleared as soon as they stop. |
 | `hit-text` | language file | Own text for that display instead of `mine.hit` (blocks with up to 10 hits) and `mine.hit-many` (more, where the bar of at most 10 squares needs the count). `<hp>` is the hits left, `<max-hp>` all hits, `<bar>` a bar of them. |
+| `hit-range` | none | Players within this many blocks (1 to 64) of a block that was hit see its hits left too, not only the players hitting it; every hit updates it for all of them, and near several such blocks they see the closest one. Without it, only the players hitting a block see it. |
 | `break-requires` | none | Conditions (rule syntax) that must all hold to break a mine block, checked after protection plugins. Bypass: `catamines-admin.bypass` (not in `catamines.*`). |
 | `break-denied` | none | Message when `break-requires` denies a break. |
 

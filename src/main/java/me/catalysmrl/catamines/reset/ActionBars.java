@@ -16,13 +16,27 @@ public final class ActionBars {
     /** How long the countdown leaves a player's action bar alone after another text. */
     private static final long HOLD_MILLIS = 2000;
     private static final Map<UUID, Long> held = new ConcurrentHashMap<>();
+    /** The text each player got last through {@link #send}. */
+    private static final Map<UUID, Component> last = new ConcurrentHashMap<>();
 
     private ActionBars() {
     }
 
     public static void send(Player player, Component text) {
         held.put(player.getUniqueId(), System.currentTimeMillis() + HOLD_MILLIS);
+        last.put(player.getUniqueId(), text);
         player.sendActionBar(text);
+    }
+
+    /**
+     * Empties the player's action bar right away if it still shows {@code text} (nothing else was sent through
+     * {@link #send} since), and lets the countdown show again.
+     */
+    public static void clear(Player player, Component text) {
+        if (!last.remove(player.getUniqueId(), text))
+            return;
+        held.remove(player.getUniqueId());
+        player.sendActionBar(Component.empty());
     }
 
     /** Whether another text is showing in the player's action bar, so the countdown waits. */

@@ -194,6 +194,7 @@ public final class Icons {
     public static final Icon MORE_RESET_TEXT = of("gui.more-settings.reset-text", "text", "source");
     public static final Icon MORE_COUNTDOWN_TEXT = of("gui.more-settings.countdown-text", "text", "source");
     public static final Icon MORE_HIT_TEXT = of("gui.more-settings.hit-text", "text", "source");
+    public static final Icon MORE_HIT_RANGE = of("gui.more-settings.hit-range", "range", "source");
     public static final Icon MORE_FULL_INVENTORY_TEXT = of("gui.more-settings.full-inventory-text", "text", "source");
     public static final Icon MORE_DROP_MULTIPLIER = of("gui.more-settings.drop-multiplier", "multiplier", "source");
     public static final Icon MORE_GLOW_RANGE = of("gui.more-settings.glow-range", "range", "source");

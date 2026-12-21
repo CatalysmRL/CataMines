@@ -97,7 +97,7 @@ public final class Holograms implements Listener {
         @Nullable String text;
     }
 
-    private record Shown(Hologram where, HologramTemplate hologram, @Nullable ItemStack icon, List<Piece> pieces,
+    private record Shown(Hologram where, HologramTemplate hologram, Map<String, ItemStack> icons, List<Piece> pieces,
             List<String> defaultLines, Interaction hitbox) {
 
         boolean valid() {
@@ -214,13 +214,16 @@ public final class Holograms implements Listener {
                 plugin.getLogger().warning("Mine " + mine.name() + ": there's no hologram preset '" + where.preset()
                         + "' in holograms.yml");
             HologramTemplate hologram = resetter.defaults().effective(where);
-            // item: icon shows the mine's icon (redrawn when it changes)
-            ItemStack icon = hologram.lines().stream().anyMatch(l -> l instanceof HologramLine.Item item && item.isIcon())
-                    ? me.catalysmrl.catamines.gui.MineMenus.icon(mine.definition()) : null;
+            // item: icon, variant and next-variant show the mine's icons (redrawn when one changes, like after a reset)
+            Map<String, ItemStack> icons = new java.util.HashMap<>();
+            for (HologramLine line : hologram.lines())
+                if (line instanceof HologramLine.Item item && item.isIcon())
+                    icons.computeIfAbsent(item.iconKind(),
+                            kind -> me.catalysmrl.catamines.gui.MineMenus.hologramIcon(CataMines.getInstance(), mine, kind));
             Shown old = i < current.size() ? current.get(i) : null;
             List<String> defaultLines = hologram.lines().isEmpty() ? defaultLines() : List.of();
             if (old != null && (!old.where().equals(where) || !old.hologram().equals(hologram)
-                    || !java.util.Objects.equals(old.icon(), icon) || !old.defaultLines().equals(defaultLines)
+                    || !old.icons().equals(icons) || !old.defaultLines().equals(defaultLines)
                     || !old.valid())) {
                 old.remove();
                 old = null;
@@ -235,7 +238,7 @@ public final class Holograms implements Listener {
             Location at = new Location(world, where.x(), where.y(), where.z(), hologram.yawOrDefault(),
                     hologram.pitchOrDefault());
             if (old == null)
-                old = spawn(where, hologram, icon, defaultLines, at, tick);
+                old = spawn(where, hologram, icons, defaultLines, at, tick);
             RuleContext ctx = compiled == null ? null
                     : new RuleContext("hologram", mine, compiled, null, null, at, null, null, Map.of());
             for (Piece piece : old.pieces())
@@ -261,16 +264,16 @@ public final class Holograms implements Listener {
 
     // ---- Making the displays ----
 
-    private Shown spawn(Hologram where, HologramTemplate hologram, @Nullable ItemStack icon, List<String> defaultLines,
+    private Shown spawn(Hologram where, HologramTemplate hologram, Map<String, ItemStack> icons, List<String> defaultLines,
             Location at, long tick) {
         List<Piece> pieces = layout(hologram, defaultLines);
         for (Piece piece : pieces) {
             if (piece.item == null)
                 spawnText(piece, hologram, at);
             else
-                spawnItem(piece, hologram, icon, at);
+                spawnItem(piece, hologram, icons, at);
         }
-        Shown shown = new Shown(where, hologram, icon, pieces, defaultLines, hitbox(pieces, at));
+        Shown shown = new Shown(where, hologram, icons, pieces, defaultLines, hitbox(pieces, at));
         pose(shown, tick, 0);
         return shown;
     }
@@ -438,7 +441,7 @@ public final class Holograms implements Listener {
         });
     }
 
-    private void spawnItem(Piece piece, HologramTemplate hologram, @Nullable ItemStack icon, Location at) {
+    private void spawnItem(Piece piece, HologramTemplate hologram, Map<String, ItemStack> icons, Location at) {
         HologramLine.Item item = Objects.requireNonNull(piece.item);
         boolean turns = item.spinTicks() != null || hologram.spin() != null;
         Display display;
@@ -451,7 +454,8 @@ public final class Holograms implements Listener {
             // A block display's corner is where it is: its middle goes in the middle
             piece.offsets.add(new Vector3f(-piece.scale / 2, 0, -piece.scale / 2));
         } else {
-            ItemStack stack = item.isIcon() && icon != null ? icon.clone() : itemStack(item.id());
+            ItemStack icon = item.isIcon() ? icons.get(item.iconKind()) : null;
+            ItemStack stack = icon != null ? icon.clone() : itemStack(item.id());
             display = at.getWorld().spawn(at, ItemDisplay.class, d -> {
                 common(d, hologram, item.brightness());
                 d.setItemStack(stack);

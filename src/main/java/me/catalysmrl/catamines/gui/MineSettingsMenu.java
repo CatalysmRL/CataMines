@@ -248,6 +248,8 @@ public final class MineSettingsMenu extends Menu {
             case FROM_EAST -> Message.GUI_RESET_FROM_EAST;
             case FROM_SOUTH -> Message.GUI_RESET_FROM_SOUTH;
             case FROM_WEST -> Message.GUI_RESET_FROM_WEST;
+            case OUTWARD -> Message.GUI_RESET_OUTWARD;
+            case INWARD -> Message.GUI_RESET_INWARD;
             case RANDOM -> Message.GUI_RESET_RANDOM;
         }).component(viewer);
     }

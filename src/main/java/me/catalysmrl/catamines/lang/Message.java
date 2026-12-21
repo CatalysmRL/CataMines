@@ -350,6 +350,8 @@ public final class Message {
     public static final Message GUI_RESET_FROM_EAST = of("gui.value.reset-from-east");
     public static final Message GUI_RESET_FROM_SOUTH = of("gui.value.reset-from-south");
     public static final Message GUI_RESET_FROM_WEST = of("gui.value.reset-from-west");
+    public static final Message GUI_RESET_OUTWARD = of("gui.value.reset-outward");
+    public static final Message GUI_RESET_INWARD = of("gui.value.reset-inward");
     public static final Message GUI_RESET_RANDOM = of("gui.value.reset-random");
     public static final Message GUI_INPUT_HINT = of("gui.input.hint", "cancel");
     public static final Message GUI_INPUT_CANCELLED = of("gui.input.cancelled");
@@ -439,6 +441,7 @@ public final class Message {
     public static final Message GUI_GLOW_FIRST = of("gui.drops.glow-first");
     public static final Message GUI_FROM_MINE = of("gui.value.from-mine", "value");
     public static final Message GUI_GLOW_FAR = of("gui.value.glow-far");
+    public static final Message GUI_HIT_RANGE_HITTERS = of("gui.value.hit-range-hitters");
     public static final Message GUI_OWNER_FOREVER = of("gui.value.owner-forever");
     public static final Message GUI_COLOR_OF_ITEM = of("gui.value.color-of-item");
     public static final Message GUI_SHOW_NAME_ITEM = of("gui.value.show-name-item");
@@ -491,6 +494,7 @@ public final class Message {
     public static final Message GUI_PROMPT_DROP_ITEM = of("gui.input.drop-item");
     public static final Message GUI_INVALID_ITEM = of("gui.input.invalid-item", "item");
     public static final Message GUI_PROMPT_GLOW_RANGE = of("gui.input.glow-range");
+    public static final Message GUI_PROMPT_HIT_RANGE = of("gui.input.hit-range");
     public static final Message GUI_PROMPT_RESET_TIME = of("gui.input.reset-time");
     public static final Message GUI_INVALID_RESET_TIME = of("gui.input.invalid-reset-time", "input");
     public static final Message GUI_PROMPT_TARGETER = of("gui.input.targeter");

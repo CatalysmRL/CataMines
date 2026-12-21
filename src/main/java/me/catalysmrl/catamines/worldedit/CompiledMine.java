@@ -71,9 +71,12 @@ public final class CompiledMine {
             return paste || pattern != null;
         }
 
-        /** The positions it fills: a schematic's shape when filling one with blocks, else the whole region. */
+        /**
+         * The positions it leaves a block at: a schematic's shape (its non-air blocks, also when pasting it as it is,
+         * since the air it pastes isn't a block), else the whole region.
+         */
         public Iterable<BlockVector3> positions() {
-            return !paste && region.shape() != null ? region.shape() : region.region();
+            return region.shape() != null ? region.shape() : region.region();
         }
     }
 

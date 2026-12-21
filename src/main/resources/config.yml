@@ -24,7 +24,7 @@ worldguard:
 mine-defaults:
   settings:
     reset-teleport: top            # top, location or none
-    reset-style: instant           # instant, rising, falling, from-north/east/south/west or random
+    reset-style: instant           # instant, rising, falling, from-north/east/south/west, outward, inward or random
     reset-time: 3s                 # how long filling takes when it isn't instant
     regenerate: none               # mined blocks: none (gone until the reset), instant, or a time like 5s
     regenerate-block: roll         # what grows back: roll (a new pick from the step) or same
@@ -44,6 +44,7 @@ mine-defaults:
     messages-to: "@playersNearMine{d=5}"
     countdown-to: "@playersNearMine{d=5}"
     hit-display: text              # text, bossbar, actionbar or none: hits left on blocks with hits:
+    # hit-range: 16                # players this close to a hit block see its hits left too, not only the players hitting it
     # Own texts instead of the language files (<mine>, <time>, <time-short>, <time-long>):
     # warning-text: "<aqua><mine> <gray>resets in <green><time>"
     # reset-text: "<aqua><mine> <gray>has been reset!"

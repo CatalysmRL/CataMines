@@ -41,6 +41,19 @@ public final class MineMenus {
                 .orElse(new ItemStack(EMPTY));
     }
 
+    /**
+     * What a hologram's {@code item: icon}, {@code variant} or {@code next-variant} shows: the mine's icon, or the icon
+     * of the variant it has now or the next reset fills (the first, if a reset fills several).
+     */
+    public static ItemStack hologramIcon(CataMines plugin, Mine mine, String kind) {
+        if (kind.equals(me.catalysmrl.catamines.model.HologramLine.Item.ICON))
+            return icon(mine.definition());
+        List<String> variants = kind.equals(me.catalysmrl.catamines.model.HologramLine.Item.VARIANT)
+                ? mine.currentPlan().variants() : plugin.getResetter().nextPlan(mine).variants();
+        Variant variant = variants.isEmpty() ? null : mine.definition().variants().get(variants.getFirst());
+        return variant == null ? icon(mine.definition()) : iconItem(variant);
+    }
+
     /** A variant's icon: its own {@code icon:}, else the icon of its last step that isn't empty. */
     static ItemStack iconItem(Variant variant) {
         ItemStack own = own(variant.icon());

@@ -13,7 +13,7 @@ import static me.catalysmrl.catamines.model.yaml.MineReaderTest.mine;
 import static me.catalysmrl.catamines.model.yaml.MineReaderTest.problems;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** {@code hardness}, {@code hits}, {@code on-hit} and {@code hit-display} in mine files. */
+/** {@code hardness}, {@code hits}, {@code on-hit} and {@code hit-display}, {@code hit-range} in mine files. */
 class BlockHealthFormatTest {
 
     @Test
@@ -34,6 +34,7 @@ class BlockHealthFormatTest {
                 settings:
                   hit-display: bossbar
                   hit-text: "<hp> of <max-hp>"
+                  hit-range: 12
                 """), "test");
         List<BlockEntry> blocks = ((Step.Blocks) mine.variants().get("v").steps().getFirst().content()).entries();
         assertEquals(BlockEntry.DEFAULT_HARDNESS, blocks.get(0).hardness());
@@ -43,6 +44,7 @@ class BlockHealthFormatTest {
         assertEquals(1, blocks.get(1).triggers().get("hit").size());
         assertEquals(MineSettings.HitDisplay.BOSSBAR, mine.settings().hitDisplay());
         assertEquals("<hp> of <max-hp>", mine.settings().hitText());
+        assertEquals(12.0, mine.settings().hitRange());
 
         String written = MineWriter.write(mine);
         assertEquals(mine, MineReader.read(written, "test"), written);
@@ -65,12 +67,14 @@ class BlockHealthFormatTest {
                             on-hit: [ "message{m=hi}" ]
                 settings:
                   hit-display: hologram
+                  hit-range: 100
                 """));
         assertProblem(problems, "variants.v.steps[0].blocks[0].hardness: must be between 0.01 and 1000");
         assertProblem(problems, "variants.v.steps[0].blocks[1].hits: must be between 1 and 10000");
         assertProblem(problems, "variants.v.steps[0].blocks[2].hits: must be a whole number");
         assertProblem(problems, "variants.v.steps[0].blocks[3].on-hit: only runs for blocks with hits: 2 or more");
         assertProblem(problems, "settings.hit-display: 'hologram' isn't one of text, bossbar, actionbar, none");
+        assertProblem(problems, "settings.hit-range: must be 1 to 64 (blocks)");
     }
 
     @Test

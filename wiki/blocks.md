@@ -69,7 +69,8 @@ Blocks can carry NBT, like a player head with a skin or a chest with items:
 and the tool still count.
 
 **Hits** make a block take several hits: with `hits: 5`, mining it four times only cracks it more, the fifth time it
-breaks. The player hitting it sees the hits left (see `hit-display` in the [settings](settings.md)). Every hit but
+breaks. Players hitting it see the hits left, counting down for everyone mining the same block. With `hit-range`,
+everyone near the block sees it too (see `hit-display` and `hit-range` in the [settings](settings.md)). Every hit but
 the last runs the block's `on-hit` rules; only the last one runs `on-break`, gives drops and counts as mined. The
 damage stays until the block breaks or the mine resets. In creative mode blocks break right away.
 

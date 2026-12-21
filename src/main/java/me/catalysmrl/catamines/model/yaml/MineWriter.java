@@ -120,6 +120,8 @@ public final class MineWriter {
         if (settings.hitDisplay() != null)
             map.put("hit-display", choice(settings.hitDisplay()));
         putIfSet(map, "hit-text", settings.hitText());
+        if (settings.hitRange() != null)
+            map.put("hit-range", number(settings.hitRange()));
         if (settings.xp() != null)
             map.put("xp", xp(settings.xp()));
         if (settings.dropMultiplier() != null)

@@ -108,6 +108,24 @@ final class MoreSettingsMenu extends Menu {
         set(33, Icons.glow(Icons.item(Material.GLOW_INK_SAC, Icons.MORE_GLOW_IN_MINE, player,
                 (inMine ? Message.GUI_ON : Message.GUI_OFF).component(player), source(own.glowInMine())), inMine),
                 type -> edit("glow-in-mine", s -> s.withGlow(s.glowRange(), type.isRightClick() ? null : !inMine)));
+        Component hitRange = effective.hitRange() == null ? Message.GUI_HIT_RANGE_HITTERS.component(player)
+                : Component.text(MineMenus.number(effective.hitRange()));
+        set(30, Icons.glow(Icons.item(Material.TARGET, Icons.MORE_HIT_RANGE, player, hitRange,
+                source(own.hitRange())), own.hitRange() != null), type -> {
+            if (type.isRightClick()) {
+                edit("hit-range default", s -> s.withHitRange(null));
+            } else if (allowed("settings", name)) {
+                ask(Message.GUI_PROMPT_HIT_RANGE, answer -> {
+                    boolean reset = answer.trim().equalsIgnoreCase("default");
+                    Double typed = reset ? null : MineMenus.parsePositive(answer);
+                    if (!reset && (typed == null || typed < 1 || typed > 64))
+                        Message.GUI_INVALID_NUMBER.send(player, answer);
+                    else
+                        edit("hit-range " + (reset ? "default" : MineMenus.number(typed)),
+                                s -> s.withHitRange(typed));
+                });
+            }
+        });
     }
 
     /** One of the own texts: left click types it, right click goes back to the language file's. */

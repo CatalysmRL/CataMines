@@ -354,8 +354,14 @@ On the hologram:
 | `spacing` | Extra room between lines, in blocks. |
 
 Items and blocks are lines too: `{ item: diamond_pickaxe }` (any item, also `"@name"` from `/cm item save`) or
-`{ block: diamond_ore }`, or `{ item: icon }` for the mine's icon from the menus (its main block, unless you gave it
-another icon), with `size` (1 = a block), `spin` (a time), `glow` (a color) and `brightness`.
+`{ block: diamond_ore }`. Three words show the mine's icons instead, so one preset fits every mine:
+
+- `{ item: icon }`: the mine's icon from the menus (its main block, unless you gave it another icon)
+- `{ item: variant }`: the icon of the [variant](#variants) the mine has now
+- `{ item: next-variant }`: the icon of the variant the next reset fills, like a gold block when the jackpot is next
+
+The block changes by itself after each reset. Give a variant its own icon in its menu to choose what shows. Item lines
+have `size` (1 = a block), `spin` (a time), `glow` (a color) and `brightness`.
 
 Holograms need no other plugin. They're not saved in the world, so removing CataMines leaves nothing behind.
 
