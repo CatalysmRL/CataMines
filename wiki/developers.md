@@ -7,7 +7,7 @@ server.
 ## Adding it to your plugin
 
 The API is published through [JitPack](https://jitpack.io/#CatalysmRL/CataMines). Use the release tag of the
-CataMines version you need, like `v3.2.0`.
+CataMines version you need, like `v3.3.0`.
 
 Gradle (Kotlin):
 
@@ -17,7 +17,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("com.github.CatalysmRL:CataMines:v3.2.0")
+    compileOnly("com.github.CatalysmRL:CataMines:v3.3.0")
 }
 ```
 
@@ -32,7 +32,7 @@ Maven:
 <dependency>
     <groupId>com.github.CatalysmRL</groupId>
     <artifactId>CataMines</artifactId>
-    <version>v3.2.0</version>
+    <version>v3.3.0</version>
     <scope>provided</scope>
 </dependency>
 ```
