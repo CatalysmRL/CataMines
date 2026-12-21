@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.items;
 
+import me.catalysmrl.catamines.model.yaml.V2Migrator;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -7,10 +8,14 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.Nullable;
+import org.yaml.snakeyaml.Yaml;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -170,11 +175,11 @@ public final class ItemLibrary {
      * {@code components}). A plain item stays plain ({@code diamond}); one with a name, lore, enchantments and the
      * like is saved here under {@code name} and referenced as {@code @name}, so Minecraft updates it with the server.
      */
-    public me.catalysmrl.catamines.model.yaml.V2Migrator.Item importV2(Map<?, ?> serialized, String name) {
+    public V2Migrator.Item importV2(Map<?, ?> serialized, String name) {
         ItemStack item = fromBukkitMap(serialized);
         String give = toGiveSyntax(item);
         if (give.equals(item.getType().getKey().asMinimalString()))
-            return new me.catalysmrl.catamines.model.yaml.V2Migrator.Item(give, item.getAmount());
+            return new V2Migrator.Item(give, item.getAmount());
         // The same item may already be there (the mine was converted before); otherwise find a free name
         String free = name;
         for (int n = 2; entries.containsKey(free); n++) {
@@ -188,14 +193,14 @@ public final class ItemLibrary {
                 save(free, item);
         } catch (IOException e) {
             logger.warning("Could not save item " + free + " to items.yml: " + e.getMessage());
-            return new me.catalysmrl.catamines.model.yaml.V2Migrator.Item(give, item.getAmount());
+            return new V2Migrator.Item(give, item.getAmount());
         }
-        return new me.catalysmrl.catamines.model.yaml.V2Migrator.Item(PREFIX + free, item.getAmount());
+        return new V2Migrator.Item(PREFIX + free, item.getAmount());
     }
 
     private static ItemStack fromBukkitMap(Map<?, ?> serialized) {
         // CataMines 2 saved the map without the class marker Bukkit needs to read it back as an item
-        Map<Object, Object> marked = new java.util.LinkedHashMap<>();
+        Map<Object, Object> marked = new LinkedHashMap<>();
         marked.put("==", "org.bukkit.inventory.ItemStack");
         serialized.forEach((key, value) -> {
             if (!"==".equals(key))
@@ -204,7 +209,7 @@ public final class ItemLibrary {
         YamlConfiguration yaml = new YamlConfiguration();
         try {
             // Let Bukkit read it the way it was written, nested item meta included
-            yaml.loadFromString(new org.yaml.snakeyaml.Yaml().dump(Map.of("item", marked)));
+            yaml.loadFromString(new Yaml().dump(Map.of("item", marked)));
         } catch (InvalidConfigurationException e) {
             throw new IllegalArgumentException("unreadable item");
         }
@@ -239,7 +244,7 @@ public final class ItemLibrary {
         File temp = new File(file.getParentFile(), file.getName() + ".tmp");
         yaml.save(temp);
         if (!temp.renameTo(file)) {
-            java.nio.file.Files.move(temp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
     }
 }

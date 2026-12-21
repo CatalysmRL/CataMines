@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.worldedit;
 
 import com.sk89q.worldedit.IncompleteRegionException;
+import com.sk89q.worldedit.LocalSession;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.BlockVector2;
@@ -13,6 +14,13 @@ import com.sk89q.worldedit.regions.CylinderRegion;
 import com.sk89q.worldedit.regions.EllipsoidRegion;
 import com.sk89q.worldedit.regions.Polygonal2DRegion;
 import com.sk89q.worldedit.regions.Region;
+import com.sk89q.worldedit.regions.RegionSelector;
+import com.sk89q.worldedit.regions.selector.ConvexPolyhedralRegionSelector;
+import com.sk89q.worldedit.regions.selector.CuboidRegionSelector;
+import com.sk89q.worldedit.regions.selector.CylinderRegionSelector;
+import com.sk89q.worldedit.regions.selector.EllipsoidRegionSelector;
+import com.sk89q.worldedit.regions.selector.Polygonal2DRegionSelector;
+import com.sk89q.worldedit.regions.selector.limit.PermissiveSelectorLimits;
 import com.sk89q.worldedit.world.World;
 import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition.Vec2;
@@ -57,21 +65,21 @@ public final class Regions {
      */
     public static void select(Player player, Region region) {
         com.sk89q.worldedit.entity.Player actor = BukkitAdapter.adapt(player);
-        com.sk89q.worldedit.LocalSession session = WorldEdit.getInstance().getSessionManager().get(actor);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(actor);
         World world = region.getWorld();
         Region shape = region instanceof CutRegion cut ? cut.inner() : region;
-        com.sk89q.worldedit.regions.RegionSelector selector = switch (shape) {
-            case CuboidRegion c -> new com.sk89q.worldedit.regions.selector.CuboidRegionSelector(world, c.getPos1(),
+        RegionSelector selector = switch (shape) {
+            case CuboidRegion c -> new CuboidRegionSelector(world, c.getPos1(),
                     c.getPos2());
-            case EllipsoidRegion e -> new com.sk89q.worldedit.regions.selector.EllipsoidRegionSelector(world,
+            case EllipsoidRegion e -> new EllipsoidRegionSelector(world,
                     e.getCenter().toBlockPoint(), e.getRadius());
-            case CylinderRegion c -> new com.sk89q.worldedit.regions.selector.CylinderRegionSelector(world,
+            case CylinderRegion c -> new CylinderRegionSelector(world,
                     c.getCenter().toVector2().toBlockPoint(), c.getRadius(), c.getMinimumY(), c.getMaximumY());
-            case Polygonal2DRegion p -> new com.sk89q.worldedit.regions.selector.Polygonal2DRegionSelector(world,
+            case Polygonal2DRegion p -> new Polygonal2DRegionSelector(world,
                     p.getPoints(), p.getMinimumY(), p.getMaximumY());
             case ConvexPolyhedralRegion c -> {
-                var convex = new com.sk89q.worldedit.regions.selector.ConvexPolyhedralRegionSelector(world);
-                var limits = com.sk89q.worldedit.regions.selector.limit.PermissiveSelectorLimits.getInstance();
+                var convex = new ConvexPolyhedralRegionSelector(world);
+                var limits = PermissiveSelectorLimits.getInstance();
                 boolean first = true;
                 for (BlockVector3 vertex : c.getVertices()) {
                     if (first)
@@ -82,7 +90,7 @@ public final class Regions {
                 }
                 yield convex;
             }
-            default -> new com.sk89q.worldedit.regions.selector.CuboidRegionSelector(world,
+            default -> new CuboidRegionSelector(world,
                     region.getMinimumPoint(), region.getMaximumPoint());
         };
         session.setRegionSelector(world, selector);

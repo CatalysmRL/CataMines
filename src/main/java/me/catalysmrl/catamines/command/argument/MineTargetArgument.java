@@ -26,6 +26,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static me.catalysmrl.catamines.command.target.CommandTarget.WILDCARD;
@@ -136,7 +137,7 @@ public final class MineTargetArgument implements CustomArgumentType<CommandTarge
             if (!CommandTarget.matches(variant, name))
                 return;
             Map<String, Long> counts = v.steps().stream()
-                    .collect(java.util.stream.Collectors.groupingBy(Step::region, java.util.stream.Collectors.counting()));
+                    .collect(Collectors.groupingBy(Step::region, Collectors.counting()));
             counts.forEach((region, count) -> {
                 suggestions.add(region);
                 for (int i = 1; count > 1 && i <= count; i++)

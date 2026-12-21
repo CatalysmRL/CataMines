@@ -6,6 +6,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.api.ResetCause;
 import me.catalysmrl.catamines.model.yaml.Ticks;
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.reset.GlowingBlocks;
 import me.catalysmrl.catamines.rules.mythic.MythicMobs;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
@@ -30,6 +31,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
@@ -39,13 +41,16 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Components about the world and the mine: {@code setblock}, {@code reset}, {@code firework}, {@code summon},
@@ -86,7 +91,7 @@ public final class WorldComponents {
 
     /** A block {@code setblock} put into the mine glows if it should (its entry or block-settings say so). */
     private static void glowPlaced(RuleContext ctx, Block block) {
-        me.catalysmrl.catamines.reset.GlowingBlocks glowing = CataMines.getInstance().getGlowingBlocks();
+        GlowingBlocks glowing = CataMines.getInstance().getGlowingBlocks();
         if (glowing != null && ctx.compiled().contains(block.getLocation()))
             glowing.placed(ctx.mine().name(), block);
     }
@@ -162,12 +167,12 @@ public final class WorldComponents {
         registry.registerAction(new RuleComponents.Action() {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
-                me.catalysmrl.catamines.reset.GlowingBlocks glowing = CataMines.getInstance().getGlowingBlocks();
+                GlowingBlocks glowing = CataMines.getInstance().getGlowingBlocks();
                 if (glowing == null)
                     return;
                 String colorText = args.text(ctx, target, "color", "c");
-                org.bukkit.Color color = colorText == null ? org.bukkit.Color.WHITE
-                        : me.catalysmrl.catamines.reset.GlowingBlocks.color(colorText.trim());
+                Color color = colorText == null ? Color.WHITE
+                        : GlowingBlocks.color(colorText.trim());
                 if (color == null)
                     return;
                 long ticks = args.has("duration", "d")
@@ -192,12 +197,12 @@ public final class WorldComponents {
                 args.allowOnly(Set.of("color", "c", "duration", "d", "for", "range", "at"));
                 String color = args.raw("color", "c");
                 if (color != null && !color.contains("<")
-                        && me.catalysmrl.catamines.reset.GlowingBlocks.color(color.trim()) == null)
+                        && GlowingBlocks.color(color.trim()) == null)
                     throw new IllegalArgumentException("'color' must be a color like gold or aqua, or #rrggbb");
                 PlayerComponents.requireTime(args, "duration", "d");
                 String only = args.raw("for");
                 if (only != null
-                        && !Set.of("trigger", "everyone", "mine").contains(only.toLowerCase(java.util.Locale.ROOT)))
+                        && !Set.of("trigger", "everyone", "mine").contains(only.toLowerCase(Locale.ROOT)))
                     throw new IllegalArgumentException("'for' must be everyone, mine (players in the mine) or trigger "
                             + "(only the player who caused it)");
                 args.requireNumber(1, 256, "range");
@@ -494,7 +499,7 @@ public final class WorldComponents {
                     return false;
                 int radius = (int) Math.clamp(args.number(ctx, target, 3, RADIUS), 1, MAX_BLOCKS_RADIUS);
                 int wanted = (int) Math.max(1, args.number(ctx, target, 1, AMOUNT));
-                org.bukkit.World world = origin.getWorld();
+                World world = origin.getWorld();
                 int ox = origin.getBlockX(), oy = origin.getBlockY(), oz = origin.getBlockZ();
                 int found = 0;
                 for (int x = ox - radius; x <= ox + radius; x++) {
@@ -604,7 +609,7 @@ public final class WorldComponents {
             public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
                 // The block's variant, else every variant of the last reset
                 Set<String> variants = ctx.variant() != null ? Set.of(ctx.variant())
-                        : ctx.mine().currentPlan().steps().stream().map(s -> s.variant()).collect(java.util.stream.Collectors.toSet());
+                        : ctx.mine().currentPlan().steps().stream().map(s -> s.variant()).collect(Collectors.toSet());
                 return PlayerComponents.anyOf(args.text(ctx, target, "v", "variant"),
                         name -> variants.stream().anyMatch(name::equalsIgnoreCase));
             }
@@ -674,7 +679,7 @@ public final class WorldComponents {
             @Override
             public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
                 Player player = PlayerComponents.player(ctx, target);
-                org.bukkit.block.Block block = ctx.eventBlock();
+                Block block = ctx.eventBlock();
                 if (player == null || block == null)
                     return false;
                 return block.isPreferredTool(player.getInventory().getItemInMainHand());
@@ -690,7 +695,7 @@ public final class WorldComponents {
         registry.registerCondition(new RuleComponents.Condition() {
             @Override
             public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
-                if (!(ctx.event() instanceof org.bukkit.event.player.PlayerInteractEvent event))
+                if (!(ctx.event() instanceof PlayerInteractEvent event))
                     return false;
                 String click = event.getAction().isLeftClick() ? "left" : "right";
                 return PlayerComponents.anyOf(args.text(ctx, target, "c", "click"), click::equalsIgnoreCase);
@@ -712,7 +717,7 @@ public final class WorldComponents {
     }
 
     /** A condition about where the target is (a player's feet or a place), else where it happened. */
-    private static RuleComponents.Condition placeCondition(PlaceTest test, java.util.function.Consumer<Args> validate) {
+    private static RuleComponents.Condition placeCondition(PlaceTest test, Consumer<Args> validate) {
         return new RuleComponents.Condition() {
             @Override
             public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
@@ -802,7 +807,7 @@ public final class WorldComponents {
                 int radius = (int) Math.clamp(args.number(ctx, null, 5, RADIUS), 1, MAX_BLOCKS_RADIUS);
                 int amount = (int) Math.clamp(args.number(ctx, null, MAX_PLACES, AMOUNT), 1, MAX_PLACES);
                 Location origin = EffectComponents.origin(ctx);
-                org.bukkit.World world = origin.getWorld();
+                World world = origin.getWorld();
                 List<Location> found = new ArrayList<>();
                 int ox = origin.getBlockX(), oy = origin.getBlockY(), oz = origin.getBlockZ();
                 for (int x = ox - radius; x <= ox + radius; x++) {
@@ -821,7 +826,7 @@ public final class WorldComponents {
                         }
                     }
                 }
-                found.sort(java.util.Comparator.comparingDouble(at -> at.distanceSquared(origin)));
+                found.sort(Comparator.comparingDouble(at -> at.distanceSquared(origin)));
                 return found.stream().limit(amount).map(WorldComponents::place).toList();
             }
 
@@ -1077,7 +1082,7 @@ public final class WorldComponents {
 
     @FunctionalInterface
     private interface PlayerList {
-        java.util.Collection<? extends Player> players(RuleContext ctx, Args args);
+        Collection<? extends Player> players(RuleContext ctx, Args args);
     }
 
     private static RuleComponents.Targeter players(PlayerList list) {

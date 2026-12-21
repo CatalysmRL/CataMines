@@ -11,6 +11,7 @@ import me.catalysmrl.catamines.engine.rules.ActionLine;
 import me.catalysmrl.catamines.engine.rules.ConditionTree;
 import me.catalysmrl.catamines.engine.rules.Expression;
 import me.catalysmrl.catamines.engine.rules.LineParser;
+import me.catalysmrl.catamines.items.DropTables;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.RollMode;
@@ -18,18 +19,27 @@ import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
+import me.catalysmrl.catamines.model.Xp;
 import me.catalysmrl.catamines.worldedit.BlockMatcher;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 
 /**
  * All rules of one mine, compiled and indexed by where they're attached: block entry, step, variant, mine.
@@ -40,7 +50,7 @@ public final class CompiledRules {
      * A block entry of a {@code blocks:} step: how broken blocks are recognized as it, its rules and drops.
      */
     public record Entry(BlockMatcher matcher, Map<String, List<CompiledRule>> rules, @Nullable CompiledDrops drops,
-            double hardness, int hits, me.catalysmrl.catamines.model.@Nullable Xp xp) {
+            double hardness, int hits, @Nullable Xp xp) {
     }
 
     private final Map<String, List<CompiledRule>> mine;
@@ -72,7 +82,7 @@ public final class CompiledRules {
         entries.values().forEach(list -> list.forEach(e -> present.addAll(e.rules().keySet())));
         settings.forEach(e -> present.addAll(e.rules().keySet()));
         this.present = Set.copyOf(present);
-        this.hasHardness = java.util.stream.Stream.concat(entries.values().stream().flatMap(List::stream),
+        this.hasHardness = Stream.concat(entries.values().stream().flatMap(List::stream),
                 settings.stream()).anyMatch(e -> e.hardness() != 1);
     }
 
@@ -136,8 +146,8 @@ public final class CompiledRules {
     }
 
     /** Seconds-before-reset at which {@code on-warning} rules fire, before a reset that fills {@code next}. */
-    public java.util.SortedSet<Long> warningSeconds(ResetPlan next) {
-        java.util.SortedSet<Long> seconds = new java.util.TreeSet<>();
+    public SortedSet<Long> warningSeconds(ResetPlan next) {
+        SortedSet<Long> seconds = new TreeSet<>();
         for (CompiledRule rule : warnings(next))
             seconds.addAll(rule.atSeconds());
         return seconds;
@@ -300,7 +310,7 @@ public final class CompiledRules {
         }
         // Most specific first: nbt, states, type, and within those the entries that name more states and NBT.
         // The sort is stable, so file order decides the rest.
-        list.sort(java.util.Comparator.<Entry>comparingInt(e -> -e.matcher().mode().ordinal())
+        list.sort(Comparator.<Entry>comparingInt(e -> -e.matcher().mode().ordinal())
                 .thenComparingInt(e -> -e.matcher().specificity()));
         return List.copyOf(list);
     }
@@ -348,7 +358,7 @@ public final class CompiledRules {
                 for (int i = compiled.size() - 1; i >= 0; i--) {
                     CompiledRule rule = compiled.get(i);
                     if (rule.waits()) {
-                        java.util.Collections.reverse(grouped);
+                        Collections.reverse(grouped);
                         CompiledRule delay = rule.withFollowing(grouped);
                         grouped = new ArrayList<>();
                         grouped.add(delay);
@@ -356,7 +366,7 @@ public final class CompiledRules {
                         grouped.add(rule);
                     }
                 }
-                java.util.Collections.reverse(grouped);
+                Collections.reverse(grouped);
                 if (!grouped.isEmpty())
                     result.put(trigger, grouped);
             });
@@ -398,7 +408,7 @@ public final class CompiledRules {
 
             if (problems.size() > before)
                 return null;
-            List<Long> at = rule.at().stream().map(java.time.Duration::toSeconds).toList();
+            List<Long> at = rule.at().stream().map(Duration::toSeconds).toList();
             long cooldown = rule.cooldown() == null ? 0 : rule.cooldown().toMillis();
             long every = rule.every() == null ? 0 : Math.max(1, rule.every().toSeconds());
             return new CompiledRule(path, mask, conditions, lines, elseLines, rule.isFinal(), at, rule.atLeft(),
@@ -407,7 +417,7 @@ public final class CompiledRules {
 
         /** Condition lines, each possibly with {@code ||}, {@code &&}, {@code !} and parentheses. */
         List<CompiledRule.Condition> conditionLines(List<String> sources,
-                java.util.function.IntFunction<String> pathOf) {
+                IntFunction<String> pathOf) {
             List<CompiledRule.Condition> conditions = new ArrayList<>();
             for (int i = 0; i < sources.size(); i++) {
                 String conditionPath = pathOf.apply(i);
@@ -457,7 +467,7 @@ public final class CompiledRules {
          * Action lines in order; {@code cancel} and {@code canceldrops} can't come after a {@code delay}, and a delay
          * can't be the last line.
          */
-        private List<CompiledRule.Line> actionLines(List<String> sources, java.util.function.IntFunction<String> pathOf) {
+        private List<CompiledRule.Line> actionLines(List<String> sources, IntFunction<String> pathOf) {
             List<CompiledRule.Line> lines = new ArrayList<>();
             boolean afterDelay = false;
             RuleComponents.Action cancelDrops = registry.action("canceldrops");
@@ -569,19 +579,19 @@ public final class CompiledRules {
                         + name + ")");
                 return null;
             }
-            me.catalysmrl.catamines.items.DropTables library = CataMines.getInstance().getDropTables();
+            DropTables library = CataMines.getInstance().getDropTables();
             Drops table = library.get(name);
             if (table == null) {
                 List<String> names = library.names();
                 problems.add(path + ": there's no table '" + name + "' in "
-                        + me.catalysmrl.catamines.items.DropTables.FILE
+                        + DropTables.FILE
                         + (names.isEmpty() ? "" : " (" + String.join(", ", names) + ")"));
                 return null;
             }
             List<String> chain = new ArrayList<>(tables);
             chain.add(name);
             int before = problems.size();
-            CompiledDrops compiled = drops(table, me.catalysmrl.catamines.items.DropTables.FILE + " " + name, true,
+            CompiledDrops compiled = drops(table, DropTables.FILE + " " + name, true,
                     chain);
             if (problems.size() > before)
                 return null;
@@ -641,7 +651,7 @@ public final class CompiledRules {
             return args == null ? null : new Audience(targeter, args);
         }
 
-        private @Nullable Args validated(Args args, java.util.function.Consumer<Args> validator, String path,
+        private @Nullable Args validated(Args args, Consumer<Args> validator, String path,
                 String component) {
             try {
                 validator.accept(args);

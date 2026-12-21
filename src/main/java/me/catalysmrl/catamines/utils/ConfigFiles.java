@@ -1,11 +1,13 @@
 package me.catalysmrl.catamines.utils;
 
+import me.catalysmrl.catamines.model.MineSettings;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
@@ -37,7 +39,7 @@ public final class ConfigFiles {
         StringBuilder out = new StringBuilder();
         while (m.find()) {
             String indent = m.group(1);
-            String near = me.catalysmrl.catamines.model.MineSettings.near(Double.parseDouble(m.group(2)));
+            String near = MineSettings.near(Double.parseDouble(m.group(2)));
             m.appendReplacement(out, Matcher.quoteReplacement(indent + "messages-to: \"" + near + "\"\n" + indent
                     + "countdown-to: \"" + near + "\""));
         }
@@ -56,7 +58,7 @@ public final class ConfigFiles {
         } catch (RuntimeException e) {
             return false;
         }
-        if (!(loaded instanceof java.util.Map<?, ?> map))
+        if (!(loaded instanceof Map<?, ?> map))
             return false;
         boolean old = map.containsKey("announceUpdate") || map.containsKey("prefix");
         boolean current = map.containsKey("mine-defaults") || map.containsKey("update-check")

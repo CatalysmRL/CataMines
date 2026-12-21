@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.model.yaml;
 
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.RollMode;
+import me.catalysmrl.catamines.model.Triggers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -54,9 +55,9 @@ class ValuesTest {
     @Test
     void convertsSimplePercentPatterns() {
         assertEquals(Optional.of(List.of(
-                new BlockEntry("stone", 65, me.catalysmrl.catamines.model.Triggers.NONE),
+                new BlockEntry("stone", 65, Triggers.NONE),
                 new BlockEntry("minecraft:oak_stairs[facing=north,half=top]", 35,
-                        me.catalysmrl.catamines.model.Triggers.NONE))),
+                        Triggers.NONE))),
                 PercentPattern.toBlocks("65%stone, 35%minecraft:oak_stairs[facing=north,half=top]"));
 
         // NBT with commas stays in one entry

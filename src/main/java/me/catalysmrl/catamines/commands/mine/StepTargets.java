@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.commands.mine;
 
 import me.catalysmrl.catamines.command.target.CommandTarget;
+import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Variant;
@@ -8,6 +9,7 @@ import me.catalysmrl.catamines.model.Variant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
 /**
@@ -32,7 +34,7 @@ final class StepTargets {
 
     /** @param byDefault which step counts when no region is given (the variant's first one that matches) */
     static List<Located> resolve(MineDefinition mine, CommandTarget target,
-            java.util.function.Predicate<Step> byDefault) {
+            Predicate<Step> byDefault) {
         List<Located> result = new ArrayList<>();
         boolean defaultVariant = target.second() == null;
         String region = CommandTarget.stepRegion(target.third());
@@ -82,7 +84,7 @@ final class StepTargets {
 
     /** Replaces the given steps' block lists. */
     static MineDefinition update(MineDefinition mine, List<Located> steps,
-            UnaryOperator<List<me.catalysmrl.catamines.model.BlockEntry>> change) {
+            UnaryOperator<List<BlockEntry>> change) {
         MineDefinition result = mine;
         for (Located located : steps) {
             if (!(located.step().content() instanceof Step.Blocks blocks))

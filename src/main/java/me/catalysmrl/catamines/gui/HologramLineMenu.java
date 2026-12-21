@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
@@ -65,7 +66,7 @@ final class HologramLineMenu extends HologramEditMenu {
     }
 
     @Override
-    protected Component source(Hologram hologram, java.util.function.Function<HologramStyle, Object> key) {
+    protected Component source(Hologram hologram, Function<HologramStyle, Object> key) {
         return (key.apply(style(hologram)) != null ? Message.GUI_HOLOGRAM_SOURCE_OWN
                 : Message.GUI_HOLOGRAM_SOURCE_HOLOGRAM).component(player);
     }

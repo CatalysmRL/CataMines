@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /**
  * One hologram: its preset, how its text looks (lines can change it for themselves), its lines, how it faces
@@ -73,7 +74,7 @@ final class HologramMenu extends HologramEditMenu {
         return source(hologram, key.apply(hologram.own()), key.apply(defaults().preset(hologram)));
     }
 
-    private void look(String what, java.util.function.UnaryOperator<HologramTemplate> change) {
+    private void look(String what, UnaryOperator<HologramTemplate> change) {
         edit(what, h -> h.edit(change));
     }
 

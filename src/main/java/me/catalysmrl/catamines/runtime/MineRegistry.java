@@ -12,15 +12,21 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
@@ -38,8 +44,8 @@ public final class MineRegistry {
     private final Map<String, MineFormatException> broken = new ConcurrentHashMap<>();
     private @Nullable Variables variables;
     private BiFunction<Map<?, ?>, String, V2Migrator.Item> v2Items = V2Migrator::plainItem;
-    private java.util.function.Function<String, @Nullable String> v2Worlds = key -> null;
-    private final java.util.List<ChangeListener> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private Function<String, @Nullable String> v2Worlds = key -> null;
+    private final List<ChangeListener> listeners = new CopyOnWriteArrayList<>();
 
     public MineRegistry(Path minesDir, Path stateDir, Logger logger) {
         this.minesDir = minesDir;
@@ -75,7 +81,7 @@ public final class MineRegistry {
         listeners.add(listener);
     }
 
-    private void tell(java.util.function.Consumer<ChangeListener> event) {
+    private void tell(Consumer<ChangeListener> event) {
         for (ChangeListener listener : listeners) {
             try {
                 event.accept(listener);
@@ -91,7 +97,7 @@ public final class MineRegistry {
     }
 
     /** Finds the name of a world by its key (minecraft:overworld) when old mine files are converted. */
-    public void setV2Worlds(java.util.function.Function<String, @Nullable String> v2Worlds) {
+    public void setV2Worlds(Function<String, @Nullable String> v2Worlds) {
         this.v2Worlds = v2Worlds;
     }
 
@@ -228,21 +234,21 @@ public final class MineRegistry {
 
     /** Names of mine files like {@link #fileNames()}, the newest mine first. */
     public List<String> newestFirst() {
-        Map<String, Long> created = new java.util.HashMap<>();
+        Map<String, Long> created = new HashMap<>();
         for (String name : fileNames()) {
             Mine mine = mines.get(name);
             created.put(name, mine != null && mine.state().created() > 0 ? mine.state().created()
                     : fileCreated(mineFile(name)));
         }
         List<String> names = new ArrayList<>(created.keySet());
-        names.sort(java.util.Comparator.<String>comparingLong(created::get).reversed()
+        names.sort(Comparator.<String>comparingLong(created::get).reversed()
                 .thenComparing(String.CASE_INSENSITIVE_ORDER));
         return names;
     }
 
     private static long fileCreated(Path file) {
         try {
-            return Files.readAttributes(file, java.nio.file.attribute.BasicFileAttributes.class).creationTime()
+            return Files.readAttributes(file, BasicFileAttributes.class).creationTime()
                     .toMillis();
         } catch (IOException e) {
             return 0;

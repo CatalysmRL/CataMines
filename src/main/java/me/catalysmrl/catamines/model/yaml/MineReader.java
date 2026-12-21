@@ -31,13 +31,19 @@ import org.yaml.snakeyaml.error.YAMLException;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.BiFunction;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Reads mine files (see {@code docs/mine-format.md}). Strict: unknown keys and unknown triggers are errors, so
@@ -57,7 +63,7 @@ public final class MineReader {
     /** {@code block-settings:} entries: like a block entry, without a weight. */
     private static final Set<String> BLOCK_SETTING_KEYS = BLOCK_KEYS.stream()
             .filter(key -> !key.equals("weight") && !key.equals("chance"))
-            .collect(java.util.stream.Collectors.toUnmodifiableSet());
+            .collect(Collectors.toUnmodifiableSet());
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items", "chance");
     private static final Set<String> DROP_KEYS = Set.of("item", "table", "amount", "chance", "fortune", "owner", "pity",
             "glow", "beam", "beam-style", "show-name", "if", "on-drop");
@@ -149,8 +155,8 @@ public final class MineReader {
         return defaults.withHolograms(look, presets);
     }
 
-    private static final java.util.regex.Pattern LIBRARY_NAME = java.util.regex.Pattern.compile("[a-z0-9_-]+");
-    private static final java.util.regex.Pattern PARAM_USE = java.util.regex.Pattern.compile("<param\\.([A-Za-z0-9_-]+)>");
+    private static final Pattern LIBRARY_NAME = Pattern.compile("[a-z0-9_-]+");
+    private static final Pattern PARAM_USE = Pattern.compile("<param\\.([A-Za-z0-9_-]+)>");
 
     /**
      * Reads {@code rules.yml}: named rules with parameters, called from mines with {@code rule{r=name}}.
@@ -225,9 +231,9 @@ public final class MineReader {
         lines.addAll(rule.actions());
         lines.addAll(rule.elseActions());
         for (String line : lines) {
-            java.util.regex.Matcher used = PARAM_USE.matcher(line);
+            Matcher used = PARAM_USE.matcher(line);
             while (used.find()) {
-                String param = used.group(1).toLowerCase(java.util.Locale.ROOT);
+                String param = used.group(1).toLowerCase(Locale.ROOT);
                 if (!params.containsKey(param))
                     problem(name, "uses <param." + param + "> but has no parameter '" + param + "'"
                             + (params.isEmpty() ? " (add params: [ " + param + " ])" : " (" + String.join(", ", params.keySet()) + ")"));
@@ -543,7 +549,7 @@ public final class MineReader {
         Double z = number(map, "z", path, null);
         String preset = null;
         if (map.containsKey("preset")) {
-            preset = String.valueOf(map.get("preset")).trim().toLowerCase(java.util.Locale.ROOT);
+            preset = String.valueOf(map.get("preset")).trim().toLowerCase(Locale.ROOT);
             if (!PRESET_NAME.matcher(preset).matches())
                 problem(path + ".preset", "must be a preset's name (letters, digits, - and _)");
         }
@@ -700,7 +706,7 @@ public final class MineReader {
         Boolean seeThrough = optionalBool(map, "see-through", path);
         String align = null;
         if (map.containsKey("align")) {
-            align = String.valueOf(map.get("align")).trim().toLowerCase(java.util.Locale.ROOT);
+            align = String.valueOf(map.get("align")).trim().toLowerCase(Locale.ROOT);
             if (!HologramStyle.ALIGNS.contains(align))
                 problem(path + ".align", "must be left, center or right");
         }
@@ -739,7 +745,7 @@ public final class MineReader {
 
     /** A time like {@code 3s}, {@code 1.5s} or {@code 40} (ticks), at least {@code min} ticks. */
     private @Nullable Integer ticks(Map<String, Object> map, String key, String path, int min) {
-        java.util.OptionalLong ticks = Ticks.parse(String.valueOf(map.get(key)));
+        OptionalLong ticks = Ticks.parse(String.valueOf(map.get(key)));
         if (ticks.isEmpty() || ticks.getAsLong() < min || ticks.getAsLong() > 72000 * 24) {
             problem(join(path, key), "must be a time like 3s, 1.5s or 1m (at least " + min / 20.0 + "s)");
             return null;
@@ -783,8 +789,8 @@ public final class MineReader {
             if (value.name().replace('_', '-').equalsIgnoreCase(raw))
                 return value;
         }
-        List<String> names = java.util.Arrays.stream(type.getEnumConstants())
-                .map(e -> e.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-')).toList();
+        List<String> names = Arrays.stream(type.getEnumConstants())
+                .map(e -> e.name().toLowerCase(Locale.ROOT).replace('_', '-')).toList();
         problem(join(path, key), "'" + raw + "' isn't one of " + String.join(", ", names));
         return null;
     }
@@ -1252,7 +1258,7 @@ public final class MineReader {
     /** {@code 3} or {@code 1-3}. */
     private int @Nullable [] amount(Object value, String path) {
         String raw = String.valueOf(value).trim();
-        java.util.regex.Matcher m = AMOUNT.matcher(raw);
+        Matcher m = AMOUNT.matcher(raw);
         if (!(value instanceof Integer || value instanceof String) || !m.matches()) {
             problem(path, "'" + raw + "' must be an amount like 2, a range like 1-3 or math like 1 + <var.player.luck>");
             return null;
@@ -1430,7 +1436,7 @@ public final class MineReader {
     /** A percent or a list of them, 0-99: {@code 50%} or {@code [50%, 10, 0%]}. Highest first. */
     private @Nullable List<BlocksLeft> blocksLeft(Object value, String path) {
         List<?> raw = value instanceof List<?> l ? l : List.of(value);
-        java.util.TreeSet<BlocksLeft> result = new java.util.TreeSet<>(BlocksLeft.ORDER);
+        TreeSet<BlocksLeft> result = new TreeSet<>(BlocksLeft.ORDER);
         for (int i = 0; i < raw.size(); i++) {
             Object entry = raw.get(i);
             String entryPath = value instanceof List<?> ? path + "[" + i + "]" : path;

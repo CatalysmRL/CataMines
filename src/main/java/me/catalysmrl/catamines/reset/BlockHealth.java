@@ -84,7 +84,7 @@ public final class BlockHealth {
      *
      * @param at where they clicked, to forget it once they walk away
      */
-    private record HardnessOverride(String mine, double value, org.bukkit.Location at) {
+    private record HardnessOverride(String mine, double value, Location at) {
     }
 
     /** How far from the last click a rule's hardness still counts, for blocks outside the mine. */
@@ -198,7 +198,7 @@ public final class BlockHealth {
         HardnessOverride found = overrides.get(player.getUniqueId());
         if (found == null)
             return null;
-        org.bukkit.Location here = player.getLocation();
+        Location here = player.getLocation();
         if (here.getWorld() != found.at().getWorld() || here.distance(found.at()) > OVERRIDE_RANGE) {
             overrides.remove(player.getUniqueId());
             return null;

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Reading and updating language files. No Bukkit, so it can be unit tested. */
 public final class LangFiles {
@@ -79,7 +80,7 @@ public final class LangFiles {
             else
                 customized.add(key);
         });
-        Map<Object, Object> merged = merge(load(bundledYaml), load(userYaml), "", java.util.Set.copyOf(updated));
+        Map<Object, Object> merged = merge(load(bundledYaml), load(userYaml), "", Set.copyOf(updated));
         return new Update(header(bundledYaml) + dump(merged), List.copyOf(added), List.copyOf(updated),
                 List.copyOf(customized));
     }
@@ -112,7 +113,7 @@ public final class LangFiles {
     /** @param replace dotted keys whose text is taken from the bundled file even though the user has one */
     @SuppressWarnings("unchecked")
     private static Map<Object, Object> merge(Map<?, ?> bundled, Map<?, ?> user, String prefix,
-            java.util.Set<String> replace) {
+            Set<String> replace) {
         // Keys aren't always strings: YAML reads "1:" (time words) as a number
         Map<Object, Object> result = new LinkedHashMap<>();
         bundled.forEach((key, value) -> {

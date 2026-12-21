@@ -25,7 +25,9 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
+import java.util.SortedSet;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -76,10 +78,10 @@ public class VarCommand extends SubCommand {
         return argument("variable", StringArgumentType.word())
                 .suggests((ctx, b) -> {
                     // Variables that have a value, the boosters of the default drop-multiplier, then the scopes
-                    java.util.SortedSet<String> names = variables().names();
+                    SortedSet<String> names = variables().names();
                     names.add("global.booster");
                     names.add("player.booster");
-                    names.addAll(java.util.List.of("global.", "mine.", "player.", "mine.player."));
+                    names.addAll(List.of("global.", "mine.", "player.", "mine.player."));
                     return suggest(b, names.toArray(String[]::new));
                 });
     }

@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Locale;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 
 /**
@@ -72,7 +73,7 @@ public final class MythicMobs {
         return call(() -> MythicHook.cast(caster, skill, trigger, origin, entities, locations, power), false);
     }
 
-    private static <T> T call(java.util.function.Supplier<T> call, T fallback) {
+    private static <T> T call(Supplier<T> call, T fallback) {
         try {
             return call.get();
         } catch (RuntimeException | LinkageError e) {

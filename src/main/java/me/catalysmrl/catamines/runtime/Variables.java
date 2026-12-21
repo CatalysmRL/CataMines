@@ -11,13 +11,20 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.SortedSet;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
 
 /**
@@ -87,7 +94,7 @@ public final class Variables {
     private final Map<String, Map<UUID, Map<String, String>>> minePlayers = new HashMap<>();
     /** When values set with {@link #setFor} end, in epoch millis. */
     private final Map<Slot, Long> expiries = new HashMap<>();
-    private java.util.function.LongSupplier clock = System::currentTimeMillis;
+    private LongSupplier clock = System::currentTimeMillis;
     private boolean changed;
 
     public Variables(Path file) {
@@ -102,7 +109,7 @@ public final class Variables {
     }
 
     /** For tests. */
-    void clock(java.util.function.LongSupplier clock) {
+    void clock(LongSupplier clock) {
         this.clock = clock;
     }
 
@@ -123,7 +130,7 @@ public final class Variables {
         if (values == null)
             return;
         String old = value == null ? values.remove(ref.name()) : values.put(ref.name(), value);
-        if (!java.util.Objects.equals(old, value)) {
+        if (!Objects.equals(old, value)) {
             changed = true;
             if (value == null)
                 cleanUp(ref.scope(), mine, player);
@@ -137,7 +144,7 @@ public final class Variables {
      * the end, so rules can change a value without making it last forever.
      */
     public synchronized void setFor(Ref ref, @Nullable String mine, @Nullable UUID player, String value,
-            @Nullable java.time.Duration lasting) {
+            @Nullable Duration lasting) {
         if (values(ref.scope(), mine, player, true) == null)
             return;
         set(ref, mine, player, value);
@@ -151,11 +158,11 @@ public final class Variables {
     }
 
     /** How long until the value ends, or null if it doesn't (or isn't set). */
-    public synchronized @Nullable java.time.Duration timeLeft(Ref ref, @Nullable String mine, @Nullable UUID player) {
+    public synchronized @Nullable Duration timeLeft(Ref ref, @Nullable String mine, @Nullable UUID player) {
         Slot slot = Slot.of(ref, mine, player);
         expireIfDue(slot);
         Long end = expiries.get(slot);
-        return end == null ? null : java.time.Duration.ofMillis(Math.max(0, end - clock.getAsLong()));
+        return end == null ? null : Duration.ofMillis(Math.max(0, end - clock.getAsLong()));
     }
 
     private void expireIfDue(Slot slot) {
@@ -165,8 +172,8 @@ public final class Variables {
     }
 
     /** Every variable that has a value somewhere, like {@code mine.player.blocks}. */
-    public synchronized java.util.SortedSet<String> names() {
-        java.util.SortedSet<String> names = new java.util.TreeSet<>();
+    public synchronized SortedSet<String> names() {
+        SortedSet<String> names = new TreeSet<>();
         global.keySet().forEach(n -> names.add(Scope.GLOBAL.prefix + "." + n));
         mines.values().forEach(v -> v.keySet().forEach(n -> names.add(Scope.MINE.prefix + "." + n)));
         players.values().forEach(v -> v.keySet().forEach(n -> names.add(Scope.PLAYER.prefix + "." + n)));
@@ -193,7 +200,7 @@ public final class Variables {
         if (byPlayer.isEmpty() && ref.scope() == Scope.MINE_PLAYER)
             minePlayers.remove(mine);
         changed |= expiries.keySet().removeIf(s -> s.ref().equals(ref)
-                && (ref.scope() == Scope.PLAYER || java.util.Objects.equals(s.mine(), mine)));
+                && (ref.scope() == Scope.PLAYER || Objects.equals(s.mine(), mine)));
     }
 
     /**
@@ -331,7 +338,7 @@ public final class Variables {
         if (!players.isEmpty())
             root.put("players", byPlayer(players));
         if (!expiries.isEmpty()) {
-            List<Map<String, Object>> ends = new java.util.ArrayList<>();
+            List<Map<String, Object>> ends = new ArrayList<>();
             expiries.forEach((slot, end) -> {
                 Map<String, Object> entry = new LinkedHashMap<>();
                 entry.put("variable", slot.ref().toString());
@@ -342,7 +349,7 @@ public final class Variables {
                 entry.put("ends", end);
                 ends.add(entry);
             });
-            ends.sort(java.util.Comparator.comparing(Object::toString));
+            ends.sort(Comparator.comparing(Object::toString));
             root.put("ends", ends);
         }
         DumperOptions options = new DumperOptions();

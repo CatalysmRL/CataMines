@@ -59,7 +59,7 @@ final class StepEdits {
 
     /** Opens the region list; the picked region becomes the step's. */
     void pickRegion(Menu from) {
-        java.util.function.Consumer<String> pick = region -> {
+        Consumer<String> pick = region -> {
             edit(from, "region " + region, s -> s.withRegion(region));
             from.open();
         };

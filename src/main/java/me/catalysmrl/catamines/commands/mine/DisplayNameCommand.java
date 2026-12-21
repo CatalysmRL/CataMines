@@ -6,6 +6,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.command.argument.MineTargetArgument.Kind;
+import me.catalysmrl.catamines.command.target.CommandTarget;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.lang.Lang;
 
@@ -20,7 +21,7 @@ public class DisplayNameCommand extends SubCommand {
     protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
         node.then(target(Kind.MINE).then(argument("name", StringArgumentType.greedyString()).suggests((ctx, builder) -> {
             // The current display name, to fix a small mistake without typing it all again
-            me.catalysmrl.catamines.command.target.CommandTarget target = typedTarget(ctx);
+            CommandTarget target = typedTarget(ctx);
             if (target != null && !target.isGlobal())
                 registry().get(target.mine()).ifPresent(mine -> suggestCurrent(builder, mine.definition().displayName()));
             return builder.buildFuture();

@@ -1,5 +1,7 @@
 package me.catalysmrl.catamines.lang;
 
+import me.catalysmrl.catamines.gui.Icons;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -9,9 +11,11 @@ import org.junit.jupiter.api.Test;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -49,7 +53,7 @@ class LangTest {
     @Test
     void noTagLostItsOpeningBracket() throws Exception {
         // "<yellow>F gray>for its rules": a word directly before > without its < shows as text in the game
-        java.util.regex.Pattern broken = java.util.regex.Pattern.compile("(?<![<:/.#\\w-])[a-z_]+>");
+        Pattern broken = Pattern.compile("(?<![<:/.#\\w-])[a-z_]+>");
         List<String> problems = new ArrayList<>();
         for (String language : Lang.BUNDLED) {
             LangFiles.read(bundled(language)).forEach((key, text) -> {
@@ -80,7 +84,7 @@ class LangTest {
         List<String> problems = new ArrayList<>();
         for (String language : Lang.BUNDLED) {
             Map<String, Object> texts = LangFiles.read(bundled(language));
-            for (me.catalysmrl.catamines.gui.Icons.Icon icon : me.catalysmrl.catamines.gui.Icons.all()) {
+            for (Icons.Icon icon : Icons.all()) {
                 Object name = texts.get(icon.key() + ".name");
                 if (name == null) {
                     problems.add(language + ": missing " + icon.key() + ".name");
@@ -226,7 +230,7 @@ class LangTest {
         for (String language : Lang.BUNDLED) {
             String yaml = bundled(language);
             Map<String, Object> texts = LangFiles.read(yaml);
-            Map<String, Object> older = new java.util.LinkedHashMap<>(texts);
+            Map<String, Object> older = new LinkedHashMap<>(texts);
             older.put("time.long.day.1", "an old default");
             String user = yaml.replace("\"1 day\"", "\"an old default\"");
             LangFiles.Update update = LangFiles.update(yaml, user, older);
@@ -307,8 +311,8 @@ class LangTest {
         assertFalse(Lang.startsWithReset("<red>Test<reset>"));
         // What a hologram line "<aqua><bold><mine.display-name>" becomes with the name "<reset>Test"
         var line = MiniMessage.miniMessage().deserialize("<aqua><bold><reset>Test").compact();
-        assertNotEquals(net.kyori.adventure.text.format.TextDecoration.State.TRUE,
-                line.decoration(net.kyori.adventure.text.format.TextDecoration.BOLD));
+        assertNotEquals(TextDecoration.State.TRUE,
+                line.decoration(TextDecoration.BOLD));
         assertNull(line.color());
     }
 }

@@ -5,6 +5,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.Vector3;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
@@ -79,7 +80,7 @@ public class ShowCommand extends SubCommand {
             for (CompiledMine.CompiledRegion region : compiled.regions().values()) {
                 Color color = COLORS[i++ % COLORS.length];
                 if (t.second() == null || t.second().equals(region.name()))
-                    outlines.add(new Outline(com.sk89q.worldedit.bukkit.BukkitAdapter.adapt(region.world()), RegionOutline.of(region.region()), color));
+                    outlines.add(new Outline(BukkitAdapter.adapt(region.world()), RegionOutline.of(region.region()), color));
             }
             if (outlines.isEmpty())
                 throw fail(sender, Message.INVALID_TARGET, t.raw());

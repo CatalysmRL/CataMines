@@ -2,6 +2,8 @@ package me.catalysmrl.catamines.model;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -32,7 +34,7 @@ public record Variant(double weight, List<Step> steps, RollMode stepsRoll, Trigg
     }
 
     public Variant withStep(int index, Step step) {
-        java.util.List<Step> copy = new java.util.ArrayList<>(steps);
+        List<Step> copy = new ArrayList<>(steps);
         copy.set(index, step);
         return new Variant(weight, copy, stepsRoll, triggers, icon);
     }
@@ -43,20 +45,20 @@ public record Variant(double weight, List<Step> steps, RollMode stepsRoll, Trigg
 
     /** With {@code step} added at the end (it runs last). */
     public Variant withAddedStep(Step step) {
-        java.util.List<Step> copy = new java.util.ArrayList<>(steps);
+        List<Step> copy = new ArrayList<>(steps);
         copy.add(step);
         return new Variant(weight, copy, stepsRoll, triggers, icon);
     }
 
     /** With two steps swapped, to change the order they run in. */
     public Variant withStepsSwapped(int a, int b) {
-        java.util.List<Step> copy = new java.util.ArrayList<>(steps);
-        java.util.Collections.swap(copy, a, b);
+        List<Step> copy = new ArrayList<>(steps);
+        Collections.swap(copy, a, b);
         return new Variant(weight, copy, stepsRoll, triggers, icon);
     }
 
     public Variant withoutStep(int index) {
-        java.util.List<Step> copy = new java.util.ArrayList<>(steps);
+        List<Step> copy = new ArrayList<>(steps);
         copy.remove(index);
         return new Variant(weight, copy, stepsRoll, triggers, icon);
     }

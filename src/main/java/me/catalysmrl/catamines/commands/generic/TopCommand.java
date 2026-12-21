@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.command.ChatLayout;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.runtime.MiningStats;
@@ -51,11 +52,11 @@ public class TopCommand extends SubCommand {
             Message.TOP_EMPTY.send(sender);
             return Command.SINGLE_SUCCESS;
         }
-        me.catalysmrl.catamines.command.ChatLayout.header(sender, mine == null ? Message.TOP_HEADER.component(sender)
+        ChatLayout.header(sender, mine == null ? Message.TOP_HEADER.component(sender)
                 : Message.TOP_HEADER_MINE.component(sender, mine));
         for (int i = 0; i < top.size(); i++)
             Message.TOP_ENTRY.send(sender, i + 1, top.get(i).name(), top.get(i).blocks());
-        me.catalysmrl.catamines.command.ChatLayout.footer(sender);
+        ChatLayout.footer(sender);
         return Command.SINGLE_SUCCESS;
     }
 }

@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 import me.catalysmrl.catamines.model.yaml.Durations;
 
 import java.time.Duration;
+import java.util.Locale;
 
 /**
  * {@code regenerate:} what happens to a mined block until the next reset: it stays gone ({@link #NONE}), a new block
@@ -49,7 +50,7 @@ public record Regenerate(@Nullable Duration after) {
 
     /** {@code none}, {@code instant} or a time like {@code 5s}; null if it's none of them. */
     public static @Nullable Regenerate parse(String text) {
-        String value = text.trim().toLowerCase(java.util.Locale.ROOT);
+        String value = text.trim().toLowerCase(Locale.ROOT);
         if (value.equals("none") || value.equals("false"))
             return NONE;
         if (value.equals("instant") || value.equals("0") || value.equals("0s"))

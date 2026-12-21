@@ -9,6 +9,7 @@ import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Registry;
@@ -470,7 +471,7 @@ final class EffectComponents {
             try {
                 return CataMines.getInstance().getItemLibrary().create(item != null ? item : "stone");
             } catch (IllegalArgumentException e) {
-                return new ItemStack(org.bukkit.Material.STONE);
+                return new ItemStack(Material.STONE);
             }
         }
         if (type == Float.class)

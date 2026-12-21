@@ -4,6 +4,7 @@ import ch.njol.skript.lang.function.Function;
 import ch.njol.skript.lang.function.Functions;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
+import org.skriptlang.skript.common.function.Parameter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +29,7 @@ public final class SkriptFunctions {
         values.add(player);
         values.add(mine);
         values.addAll(args);
-        org.skriptlang.skript.common.function.Parameter<?>[] parameters = function.signature().parameters().all();
+        Parameter<?>[] parameters = function.signature().parameters().all();
         Object[][] arguments = new Object[parameters.length][];
         for (int i = 0; i < parameters.length; i++) {
             Object value = i < values.size() ? convert(values.get(i), elementType(parameters[i].type())) : null;

@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.lang;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -70,7 +71,7 @@ public record Translations(Map<String, Map<String, Object>> files, Map<String, M
                 Map<String, Object> file = source.get(lang);
                 if (file == null)
                     continue;
-                Map<String, String> section = new java.util.LinkedHashMap<>();
+                Map<String, String> section = new LinkedHashMap<>();
                 file.forEach((key, value) -> {
                     if (key.startsWith(start) && value instanceof String text)
                         section.put(key.substring(start.length()), text);

@@ -1,7 +1,10 @@
 package me.catalysmrl.catamines.hologram;
 
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.gui.HologramsMenu;
+import me.catalysmrl.catamines.gui.MineMenus;
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.Hologram;
 import me.catalysmrl.catamines.model.HologramLine;
 import me.catalysmrl.catamines.model.HologramStyle;
@@ -215,11 +218,11 @@ public final class Holograms implements Listener {
                         + "' in holograms.yml");
             HologramTemplate hologram = resetter.defaults().effective(where);
             // item: icon, variant and next-variant show the mine's icons (redrawn when one changes, like after a reset)
-            Map<String, ItemStack> icons = new java.util.HashMap<>();
+            Map<String, ItemStack> icons = new HashMap<>();
             for (HologramLine line : hologram.lines())
                 if (line instanceof HologramLine.Item item && item.isIcon())
                     icons.computeIfAbsent(item.iconKind(),
-                            kind -> me.catalysmrl.catamines.gui.MineMenus.hologramIcon(CataMines.getInstance(), mine, kind));
+                            kind -> MineMenus.hologramIcon(CataMines.getInstance(), mine, kind));
             Shown old = i < current.size() ? current.get(i) : null;
             List<String> defaultLines = hologram.lines().isEmpty() ? defaultLines() : List.of();
             if (old != null && (!old.where().equals(where) || !old.hologram().equals(hologram)
@@ -338,9 +341,9 @@ public final class Holograms implements Listener {
                 if (!canEdit(player, entry.getKey()))
                     return;
                 if (player.isSneaking())
-                    me.catalysmrl.catamines.gui.HologramsMenu.open(CataMines.getInstance(), player, entry.getKey(), i);
+                    HologramsMenu.open(CataMines.getInstance(), player, entry.getKey(), i);
                 else
-                    player.sendActionBar(me.catalysmrl.catamines.lang.Message.HOLOGRAM_CLICK_HINT.component(player));
+                    player.sendActionBar(Message.HOLOGRAM_CLICK_HINT.component(player));
                 return;
             }
         }

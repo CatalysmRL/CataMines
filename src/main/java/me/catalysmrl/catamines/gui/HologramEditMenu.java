@@ -4,12 +4,15 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.Hologram;
 import me.catalysmrl.catamines.model.HologramStyle;
+import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.yaml.Ticks;
+import me.catalysmrl.catamines.reset.GlowingBlocks;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -20,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.OptionalLong;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
@@ -53,7 +57,7 @@ abstract class HologramEditMenu extends Menu {
     }
 
     /** {@code mine-defaults} of config.yml and the hologram defaults and presets of holograms.yml. */
-    protected final me.catalysmrl.catamines.model.MineDefaults defaults() {
+    protected final MineDefaults defaults() {
         return plugin.getResetter().defaults();
     }
 
@@ -82,7 +86,7 @@ abstract class HologramEditMenu extends Menu {
      * Where a look value shows from: set here, or (unset) where it's inherited from (the preset, holograms.yml or the
      * hologram).
      */
-    protected abstract Component source(Hologram hologram, java.util.function.Function<HologramStyle, Object> key);
+    protected abstract Component source(Hologram hologram, Function<HologramStyle, Object> key);
 
     private static final List<Double> SIZES = List.of(0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0);
     private static final List<String> OUTLINES = List.of("none", "black", "dark_gray", "white", "gold", "dark_red",
@@ -207,7 +211,7 @@ abstract class HologramEditMenu extends Menu {
     protected final Component color(@Nullable String value) {
         if (value == null)
             return Message.GUI_SETTING_NONE.component(player);
-        org.bukkit.Color color = me.catalysmrl.catamines.reset.GlowingBlocks.color(value);
+        Color color = GlowingBlocks.color(value);
         return color == null ? Component.text(value) : Component.text(value, TextColor.color(color.asRGB()));
     }
 

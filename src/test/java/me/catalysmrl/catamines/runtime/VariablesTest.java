@@ -3,6 +3,8 @@ package me.catalysmrl.catamines.runtime;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -67,7 +69,7 @@ class VariablesTest {
         assertEquals("x", vars.get(Variables.parse("mine.player.other"), "gold", a));
 
         assertEquals(1, vars.clear(blocks, null));
-        assertEquals(java.util.Set.of("mine.player.other"), vars.names());
+        assertEquals(Set.of("mine.player.other"), vars.names());
         assertEquals(0, vars.clear(Variables.parse("player.nothing"), null));
     }
 
@@ -95,9 +97,9 @@ class VariablesTest {
         Variables vars = new Variables(Path.of("unused.yml"));
         vars.clock(() -> now[0]);
         Variables.Ref booster = Variables.parse("player.booster");
-        vars.setFor(booster, null, ALEX, "2", java.time.Duration.ofMinutes(30));
+        vars.setFor(booster, null, ALEX, "2", Duration.ofMinutes(30));
         vars.set(booster, null, ALEX, "3"); // rules keep the end
-        assertEquals(java.time.Duration.ofMinutes(30), vars.timeLeft(booster, null, ALEX));
+        assertEquals(Duration.ofMinutes(30), vars.timeLeft(booster, null, ALEX));
 
         // The end survives saving and loading
         Variables loaded = new Variables(Path.of("unused.yml"));
@@ -105,16 +107,16 @@ class VariablesTest {
         loaded.read(vars.write());
         assertEquals("3", loaded.get(booster, null, ALEX));
 
-        now[0] += java.time.Duration.ofMinutes(30).toMillis();
+        now[0] += Duration.ofMinutes(30).toMillis();
         assertNull(vars.get(booster, null, ALEX));
         assertNull(vars.timeLeft(booster, null, ALEX));
         assertNull(loaded.get(booster, null, ALEX));
         assertFalse(vars.write().contains("ends"));
 
         // Setting it again without a time makes it last
-        vars.setFor(booster, null, STEVE, "2", java.time.Duration.ofMinutes(1));
+        vars.setFor(booster, null, STEVE, "2", Duration.ofMinutes(1));
         vars.setFor(booster, null, STEVE, "2", null);
-        now[0] += java.time.Duration.ofHours(1).toMillis();
+        now[0] += Duration.ofHours(1).toMillis();
         assertEquals("2", vars.get(booster, null, STEVE));
     }
 }

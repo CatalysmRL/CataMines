@@ -4,6 +4,9 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.CommandErrors;
 import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.utils.undo.UndoManager;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -16,9 +19,14 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 
 /**
@@ -247,26 +255,26 @@ public abstract class Menu implements InventoryHolder {
      * @return whether the mine changed
      */
     protected boolean editMine(String mine, String permission, String what,
-            java.util.function.UnaryOperator<me.catalysmrl.catamines.model.MineDefinition> change) {
+            UnaryOperator<MineDefinition> change) {
         if (!allowed(permission, mine))
             return false;
-        me.catalysmrl.catamines.runtime.Mine found = plugin.getMineRegistry().get(mine).orElse(null);
+        Mine found = plugin.getMineRegistry().get(mine).orElse(null);
         if (found == null)
             return false;
-        me.catalysmrl.catamines.model.MineDefinition before = found.definition();
-        me.catalysmrl.catamines.model.MineDefinition after = change.apply(before);
+        MineDefinition before = found.definition();
+        MineDefinition after = change.apply(before);
         if (after.equals(before)) {
             refresh();
             return false;
         }
         try {
             plugin.getMineRegistry().update(found, after);
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             plugin.getLogger().log(Level.SEVERE, "Could not save mine " + mine, e);
             Message.SAVE_FAILED.send(player, mine);
             return false;
         }
-        me.catalysmrl.catamines.utils.undo.UndoManager.record(player, Map.of(mine, before),
+        UndoManager.record(player, Map.of(mine, before),
                 "/cm gui: " + mine + " " + what);
         refresh();
         return true;
@@ -277,15 +285,15 @@ public abstract class Menu implements InventoryHolder {
      * in a condition, ...). If it does, they're shown and nothing is saved.
      */
     protected boolean editMineChecked(String mine, String permission, String what,
-            java.util.function.UnaryOperator<me.catalysmrl.catamines.model.MineDefinition> change) {
+            UnaryOperator<MineDefinition> change) {
         if (!allowed(permission, mine))
             return false;
-        me.catalysmrl.catamines.runtime.Mine found = plugin.getMineRegistry().get(mine).orElse(null);
+        Mine found = plugin.getMineRegistry().get(mine).orElse(null);
         if (found == null)
             return false;
-        me.catalysmrl.catamines.model.MineDefinition before = found.definition();
-        me.catalysmrl.catamines.model.MineDefinition after = change.apply(before);
-        java.util.List<String> problems = new java.util.ArrayList<>(plugin.getResetter().check(after));
+        MineDefinition before = found.definition();
+        MineDefinition after = change.apply(before);
+        List<String> problems = new ArrayList<>(plugin.getResetter().check(after));
         problems.removeAll(plugin.getResetter().problems(found));
         if (!problems.isEmpty()) {
             Message.GUI_EDIT_INVALID.send(player);
@@ -298,7 +306,7 @@ public abstract class Menu implements InventoryHolder {
     }
 
     /** Asks in chat, then runs {@code answer} and opens this menu again (also on cancel). */
-    protected void ask(Message prompt, java.util.function.Consumer<String> answer, Object... args) {
+    protected void ask(Message prompt, Consumer<String> answer, Object... args) {
         ChatInput.ask(plugin, player, prompt, value -> {
             answer.accept(value);
             reopenLater();
@@ -309,7 +317,7 @@ public abstract class Menu implements InventoryHolder {
      * Like {@link #ask}, but after an answer {@code answer} decides what opens next (nothing, another menu, or
      * {@link #reopenLater()}). Cancelling still opens this menu again.
      */
-    protected void askThen(Message prompt, java.util.function.Consumer<String> answer, Object... args) {
+    protected void askThen(Message prompt, Consumer<String> answer, Object... args) {
         ChatInput.ask(plugin, player, prompt, answer, this::reopenLater, args);
     }
 

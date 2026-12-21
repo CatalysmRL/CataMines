@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.model.yaml;
 
+import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
@@ -59,7 +60,7 @@ class MineDefaultsTest {
         assertEquals(List.of("message{m=own reset}"), effective.triggers().get("reset").getFirst().actions());
         assertEquals(1, effective.triggers().get("warning").size());
         // Default drops come on top of the mine's own, so they stay apart from it
-        assertEquals(List.of(me.catalysmrl.catamines.model.Drops.Item.ofTable("keys")), defaults.drops().items());
+        assertEquals(List.of(Drops.Item.ofTable("keys")), defaults.drops().items());
         assertTrue(effective.drops().isEmpty());
 
         // The mine itself is unchanged, so saving it doesn't copy the defaults into its file

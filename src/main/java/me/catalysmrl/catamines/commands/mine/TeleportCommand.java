@@ -17,6 +17,8 @@ import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
+import java.util.List;
+
 /** {@code /cm teleport <mine[:region]> [players]}: to the top center of the mine, or of one of its regions. */
 public class TeleportCommand extends SubCommand {
 
@@ -27,12 +29,12 @@ public class TeleportCommand extends SubCommand {
     @Override
     protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
         node.then(single(MineTargetArgument.Kind.REGION)
-                .executes(ctx -> teleport(ctx, java.util.List.of(player(ctx))))
+                .executes(ctx -> teleport(ctx, List.of(player(ctx))))
                 .then(argument("players", ArgumentTypes.players()).executes(ctx -> teleport(ctx,
                         ctx.getArgument("players", PlayerSelectorArgumentResolver.class).resolve(ctx.getSource())))));
     }
 
-    private int teleport(CommandContext<CommandSourceStack> ctx, java.util.List<Player> players)
+    private int teleport(CommandContext<CommandSourceStack> ctx, List<Player> players)
             throws CommandSyntaxException {
         Mine mine = mine(ctx);
         CommandTarget target = ctx.getArgument(TARGET, CommandTarget.class);

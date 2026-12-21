@@ -12,10 +12,13 @@ import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -65,7 +68,7 @@ public final class RegionsMenu extends PagedMenu<String> {
         RegionDefinition region = definition.regions().get(name);
         List<String> users = definition.variants().entrySet().stream()
                 .filter(e -> e.getValue().steps().stream().anyMatch(s -> s.region().equals(name)))
-                .map(java.util.Map.Entry::getKey).toList();
+                .map(Map.Entry::getKey).toList();
         String usedBy = users.isEmpty() ? "-" : String.join(", ", users);
         if (region instanceof RegionDefinition.Schematic schematic)
             return Icons.item(Material.STRUCTURE_BLOCK, Icons.REGION_SCHEMATIC, player, name, schematic.file(),
@@ -84,7 +87,7 @@ public final class RegionsMenu extends PagedMenu<String> {
                 case LEFT, RIGHT -> {
                     boolean schematic = definition().map(d -> d.regions().get(name))
                             .orElse(null) instanceof RegionDefinition.Schematic;
-                    if (schematic && type == org.bukkit.event.inventory.ClickType.RIGHT)
+                    if (schematic && type == ClickType.RIGHT)
                         rotate(name);
                     else if (allowed("redefine", mine))
                         waitForSelection(schematic ? Message.GUI_SELECT_MOVE_SCHEMATIC : Message.GUI_SELECT_REDEFINE,
@@ -144,7 +147,7 @@ public final class RegionsMenu extends PagedMenu<String> {
             }
             player.closeInventory();
             ClickCallback.Options options = ClickCallback.Options.builder().uses(ClickCallback.UNLIMITED_USES)
-                    .lifetime(java.time.Duration.ofMinutes(10)).build();
+                    .lifetime(Duration.ofMinutes(10)).build();
             Runnable done = () -> {
                 if (plugin.getMineRegistry().get(mine).map(m -> m.definition().regions().containsKey(name))
                         .orElse(false))

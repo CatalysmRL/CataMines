@@ -1,12 +1,15 @@
 package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.UnaryOperator;
 
 /**
@@ -63,7 +66,7 @@ record RuleScope(Level level, @Nullable String variant, int step, @Nullable Stri
                 yield entry == null ? null : entry.triggers();
             }
             case DROP -> {
-                me.catalysmrl.catamines.model.Drops drops = DropsMenu.Where.of(variant, step, block).get(mine);
+                Drops drops = DropsMenu.Where.of(variant, step, block).get(mine);
                 yield drops == null || drop >= drops.items().size() ? null : drops.items().get(drop).triggers();
             }
         };
@@ -146,14 +149,14 @@ record RuleScope(Level level, @Nullable String variant, int step, @Nullable Stri
             int index = mine.blockSettingIndex(block);
             if (index < 0)
                 return mine;
-            java.util.List<BlockEntry> settings = new java.util.ArrayList<>(mine.blockSettings());
+            List<BlockEntry> settings = new ArrayList<>(mine.blockSettings());
             settings.set(index, change.apply(settings.get(index)));
             return mine.withBlockSettings(settings);
         }
         return withStep(mine, variant, step, s -> {
             if (!(s.content() instanceof Step.Blocks blocks) || blocks.indexOf(block) < 0)
                 return s;
-            java.util.List<BlockEntry> entries = new java.util.ArrayList<>(blocks.entries());
+            List<BlockEntry> entries = new ArrayList<>(blocks.entries());
             int index = blocks.indexOf(block);
             entries.set(index, change.apply(entries.get(index)));
             return s.withContent(new Step.Blocks(entries));

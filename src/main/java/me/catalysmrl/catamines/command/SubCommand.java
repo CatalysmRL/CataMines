@@ -26,7 +26,9 @@ import org.jetbrains.annotations.Nullable;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 
@@ -62,9 +64,9 @@ public abstract class SubCommand {
     protected abstract void build(LiteralArgumentBuilder<CommandSourceStack> node);
 
     /** Shows how to use a command typed without its arguments (set by the help command). */
-    private static java.util.function.@Nullable BiConsumer<CommandSender, SubCommand> incomplete;
+    private static @Nullable BiConsumer<CommandSender, SubCommand> incomplete;
 
-    public static void onIncomplete(java.util.function.BiConsumer<CommandSender, SubCommand> handler) {
+    public static void onIncomplete(BiConsumer<CommandSender, SubCommand> handler) {
         incomplete = handler;
     }
 
@@ -79,7 +81,7 @@ public abstract class SubCommand {
                 node.executes(ctx -> {
                     if (incomplete != null)
                         incomplete.accept(ctx.getSource().getSender(), this);
-                    return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+                    return Command.SINGLE_SUCCESS;
                 });
             }
             return node.build();
@@ -158,7 +160,7 @@ public abstract class SubCommand {
      * what is typed so far still matches it.
      */
     protected static void suggestCurrent(SuggestionsBuilder builder, @Nullable String current) {
-        if (current != null && current.toLowerCase(java.util.Locale.ROOT).startsWith(builder.getRemainingLowerCase()))
+        if (current != null && current.toLowerCase(Locale.ROOT).startsWith(builder.getRemainingLowerCase()))
             builder.suggest(current);
     }
 

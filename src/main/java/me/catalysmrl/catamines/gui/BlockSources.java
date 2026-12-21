@@ -4,6 +4,7 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.registry.state.Property;
 import com.sk89q.worldedit.world.block.BaseBlock;
 import com.sk89q.worldedit.world.block.BlockState;
+import me.catalysmrl.catamines.items.ItemHooks;
 import me.catalysmrl.catamines.worldedit.BlockStrings;
 import org.bukkit.block.Block;
 import org.bukkit.inventory.ItemStack;
@@ -31,7 +32,7 @@ final class BlockSources {
      * plugin by its id ({@code oraxen:ruby_ore}).
      */
     static String fromItem(ItemStack item) {
-        String pluginBlock = me.catalysmrl.catamines.items.ItemHooks.blockIdOf(item);
+        String pluginBlock = ItemHooks.blockIdOf(item);
         if (pluginBlock != null)
             return pluginBlock;
         String id = item.getType().getKey().asMinimalString();
@@ -49,7 +50,7 @@ final class BlockSources {
      */
     @SuppressWarnings({ "unchecked", "rawtypes" })
     static String fromWorld(Block block) {
-        String pluginBlock = me.catalysmrl.catamines.items.ItemHooks.blockIdAt(block);
+        String pluginBlock = ItemHooks.blockIdAt(block);
         if (pluginBlock != null)
             return pluginBlock;
         BaseBlock full = BukkitAdapter.adapt(block.getWorld()).getFullBlock(BukkitAdapter.asBlockVector(

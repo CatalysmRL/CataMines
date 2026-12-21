@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.rules;
 
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.items.ItemHooks;
 import me.catalysmrl.catamines.model.yaml.Ticks;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Lang;
@@ -13,8 +14,10 @@ import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.block.Block;
 import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -28,6 +31,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
@@ -39,7 +43,7 @@ final class PlayerComponents {
     private static final String[] AMOUNT = { "amount", "a" };
     private static final String[] TEXT = { "m", "msg", "message", "text" };
     /** Boss bars with {@code while}, shown right now: player, mine and text. */
-    private static final Set<String> LIVE_BARS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<String> LIVE_BARS = ConcurrentHashMap.newKeySet();
     private static final String[] ITEM = { "item", "i" };
 
     private PlayerComponents() {
@@ -274,20 +278,20 @@ final class PlayerComponents {
 
         // Digging a block of this mine right now (also in on-timer, to hurt players while they mine)
         registry.registerCondition(playerCondition((ctx, target, args, player) -> {
-            org.bukkit.block.Block block = me.catalysmrl.catamines.CataMines.getInstance().getBlockHealth()
+            Block block = CataMines.getInstance().getBlockHealth()
                     .digging(player);
             return block != null && ctx.compiled().contains(block.getLocation());
         }, PlayerComponents::noArgs), "mining", "digging");
 
         // on-interact (left click): how hard the clicked block is for this player, while they mine it
         registry.registerAction(playerAction((ctx, target, args, player) -> {
-            if (!(ctx.event() instanceof org.bukkit.event.player.PlayerInteractEvent event)
+            if (!(ctx.event() instanceof PlayerInteractEvent event)
                     || !event.getAction().isLeftClick() || event.getClickedBlock() == null
                     || !event.getPlayer().equals(player))
                 return;
             double hardness = args.number(ctx, target, 1, "h", "hardness");
             if (hardness > 0)
-                me.catalysmrl.catamines.CataMines.getInstance().getBlockHealth()
+                CataMines.getInstance().getBlockHealth()
                         .overrideHardness(player, ctx.mine().name(), event.getClickedBlock(), hardness);
         }, args -> {
             args.allowOnly(Set.of("h", "hardness"));
@@ -515,7 +519,7 @@ final class PlayerComponents {
     private record Wanted(ItemStack item, boolean exact, @Nullable String hooked) {
         boolean matches(@Nullable ItemStack stack) {
             if (hooked != null) // another plugin's item: by its id
-                return me.catalysmrl.catamines.items.ItemHooks.matches(stack, hooked);
+                return ItemHooks.matches(stack, hooked);
             return stack != null && (exact ? stack.isSimilar(item) : stack.getType() == item.getType());
         }
     }
@@ -526,7 +530,7 @@ final class PlayerComponents {
             ItemStack item = CataMines.getInstance().getItemLibrary().create(input);
             String raw = args.raw(ITEM);
             return new Wanted(item, raw.contains("[") || raw.trim().startsWith(ItemLibrary.PREFIX),
-                    me.catalysmrl.catamines.items.ItemHooks.hookOf(input) != null ? input : null);
+                    ItemHooks.hookOf(input) != null ? input : null);
         } catch (IllegalArgumentException e) {
             return null;
         }

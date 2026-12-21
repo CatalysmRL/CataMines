@@ -27,10 +27,12 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletionException;
 import java.util.logging.Level;
 
 /**
@@ -115,7 +117,7 @@ public class CopyCommand extends SubCommand {
         }
         for (Map.Entry<String, RegionDefinition> e : from.regions().entrySet())
             regions.putIfAbsent(e.getKey(), e.getValue().moved(world, dx, dy, dz));
-        List<Hologram> holograms = new java.util.ArrayList<>();
+        List<Hologram> holograms = new ArrayList<>();
         for (Hologram h : from.holograms())
             holograms.add(h.moved(world, dx, dy, dz));
 
@@ -133,7 +135,7 @@ public class CopyCommand extends SubCommand {
 
         registry().get(name).ifPresent(mine -> plugin.getResetter().reset(mine, ResetCause.COMMAND)
                 .whenComplete((result, error) -> {
-                    Throwable cause = error instanceof java.util.concurrent.CompletionException
+                    Throwable cause = error instanceof CompletionException
                             ? error.getCause() : error;
                     if (cause instanceof CompiledMine.CompileException compile)
                         Message.RESET_FAILED.send(player, name, String.join("; ", compile.problems()));

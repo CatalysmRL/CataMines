@@ -3,6 +3,7 @@ package me.catalysmrl.catamines.gui;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.Hologram;
+import me.catalysmrl.catamines.model.HologramLine;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
@@ -78,7 +79,7 @@ public final class HologramsMenu extends PagedMenu<Integer> {
         Hologram hologram = holograms().get(index);
         String where = hologram.world() + " " + MineMenus.number(hologram.x()) + " " + MineMenus.number(hologram.y())
                 + " " + MineMenus.number(hologram.z());
-        List<me.catalysmrl.catamines.model.HologramLine> shown = plugin.getResetter().defaults().effective(hologram)
+        List<HologramLine> shown = plugin.getResetter().defaults().effective(hologram)
                 .lines();
         Object lines = shown.isEmpty() ? Message.GUI_HOLOGRAM_DEFAULT_LINES.component(player)
                 : RuleListMenu.summary(shown.stream().map(HologramsMenu::summary).toList());
@@ -87,10 +88,10 @@ public final class HologramsMenu extends PagedMenu<Integer> {
     }
 
     /** A line as text: the text, or the item or block. */
-    private static String summary(me.catalysmrl.catamines.model.HologramLine line) {
+    private static String summary(HologramLine line) {
         return switch (line) {
-            case me.catalysmrl.catamines.model.HologramLine.Text text -> text.frames().getFirst();
-            case me.catalysmrl.catamines.model.HologramLine.Item item -> "[" + item.id() + "]";
+            case HologramLine.Text text -> text.frames().getFirst();
+            case HologramLine.Item item -> "[" + item.id() + "]";
         };
     }
 

@@ -3,9 +3,19 @@ package me.catalysmrl.catamines.rules;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.api.ResetCause;
+import me.catalysmrl.catamines.engine.rules.Expression;
+import me.catalysmrl.catamines.engine.rules.LineParser;
+import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
+import me.catalysmrl.catamines.items.DropEffects;
+import me.catalysmrl.catamines.items.ItemHooks;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.model.Drops;
+import me.catalysmrl.catamines.model.yaml.Durations;
+import me.catalysmrl.catamines.reset.ActionBars;
+import me.catalysmrl.catamines.reset.BlockHealth;
+import me.catalysmrl.catamines.skript.SkriptFunctions;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
 import me.catalysmrl.catamines.utils.ItemDrops;
 import net.kyori.adventure.title.Title;
@@ -14,15 +24,22 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
+import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Cancellable;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -68,7 +85,7 @@ public final class BuiltInComponents {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
                 if (target.player() != null)
-                    me.catalysmrl.catamines.reset.ActionBars.send(target.player(), Lang.get().parseResolved(args.message(ctx, target, TEXT),
+                    ActionBars.send(target.player(), Lang.get().parseResolved(args.message(ctx, target, TEXT),
                             target.player()));
             }
 
@@ -183,10 +200,10 @@ public final class BuiltInComponents {
                 Location at = target.player() == null ? target.location()
                         : "player".equalsIgnoreCase(args.raw("at")) ? target.player().getLocation().add(0, 0.5, 0)
                         : EffectComponents.origin(ctx);
-                me.catalysmrl.catamines.items.DropEffects effects = CataMines.getInstance().getDropEffects();
+                DropEffects effects = CataMines.getInstance().getDropEffects();
                 Drops.Effects own = new Drops.Effects(effect(args.raw("glow")), effect(args.raw("beam")),
                         effect(args.raw("name")), "pillar".equalsIgnoreCase(args.raw("beam-style")));
-                java.time.Duration ownerTime = ownerTime(args.raw("owner"));
+                Duration ownerTime = ownerTime(args.raw("owner"));
                 Player owner = target.player() != null ? target.player() : ctx.player();
                 if (args.has(TABLE)) {
                     // Each item keeps what the table gives it; the action's effects and owner fill in the rest
@@ -198,9 +215,9 @@ public final class BuiltInComponents {
                                 item.beam() != null ? item.beam() : own.beam(),
                                 item.name() != null ? item.name() : own.name(),
                                 item.beam() != null ? item.pillar() : own.pillar());
-                        java.time.Duration time = source.owner() != null ? source.owner() : ownerTime;
+                        Duration time = source.owner() != null ? source.owner() : ownerTime;
                         for (ItemStack stack : drop.stacks()) {
-                            org.bukkit.entity.Item dropped = ItemDrops.drop(at, stack.clone());
+                            Item dropped = ItemDrops.drop(at, stack.clone());
                             effects.apply(dropped, merged, text -> ctx.resolveText(text, target));
                             if (owner != null)
                                 effects.own(dropped, owner.getUniqueId(), time);
@@ -209,7 +226,7 @@ public final class BuiltInComponents {
                     onDrop(ctx, rolled);
                     return;
                 }
-                org.bukkit.entity.Item dropped = ItemDrops.drop(at, item(ctx, target, args));
+                Item dropped = ItemDrops.drop(at, item(ctx, target, args));
                 effects.apply(dropped, own, text -> ctx.resolveText(text, target));
                 if (owner != null)
                     effects.own(dropped, owner.getUniqueId(), ownerTime);
@@ -239,7 +256,7 @@ public final class BuiltInComponents {
         registry.registerAction(new RuleComponents.Action() {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
-                if (ctx.event() instanceof org.bukkit.event.block.BlockBreakEvent breakEvent)
+                if (ctx.event() instanceof BlockBreakEvent breakEvent)
                     RuleDispatcher.cancelDrops(breakEvent);
             }
 
@@ -254,7 +271,7 @@ public final class BuiltInComponents {
         registry.registerAction(new RuleComponents.Action() {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
-                if (ctx.event() instanceof org.bukkit.event.Cancellable cancellable)
+                if (ctx.event() instanceof Cancellable cancellable)
                     cancellable.setCancelled(true);
             }
 
@@ -301,7 +318,7 @@ public final class BuiltInComponents {
         }, "money");
 
         registry.registerAction(new RuleComponents.Action() {
-            private final Set<String> warned = new java.util.HashSet<>();
+            private final Set<String> warned = new HashSet<>();
 
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
@@ -310,8 +327,8 @@ public final class BuiltInComponents {
                 String function = args.text(ctx, target, "f", "function");
                 String extra = args.text(ctx, target, "args");
                 List<String> values = extra == null || extra.isBlank() ? List.of()
-                        : java.util.Arrays.stream(extra.split(",")).map(String::trim).toList();
-                if (!me.catalysmrl.catamines.skript.SkriptFunctions.call(function, target.player(),
+                        : Arrays.stream(extra.split(",")).map(String::trim).toList();
+                if (!SkriptFunctions.call(function, target.player(),
                         ctx.mine().name(), values) && warned.add(function))
                     CataMines.getInstance().getLogger().warning("skript: there's no Skript function '" + function
                             + "' (used by mine " + ctx.mine().name() + ")");
@@ -331,7 +348,7 @@ public final class BuiltInComponents {
 
         VariableComponents.register(registry);
         registry.registerAction(new RuleCallAction(), "rule", "call");
-        registry.registerAction(new DelayAction(), me.catalysmrl.catamines.engine.rules.LineParser.DELAY, "wait");
+        registry.registerAction(new DelayAction(), LineParser.DELAY, "wait");
         EffectComponents.register(registry);
         PlayerComponents.register(registry);
         WorldComponents.register(registry);
@@ -372,10 +389,10 @@ public final class BuiltInComponents {
             @Override
             public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
                 List<RuleContext.Target> targets = new ArrayList<>();
-                me.catalysmrl.catamines.reset.BlockHealth health = me.catalysmrl.catamines.CataMines.getInstance()
+                BlockHealth health = CataMines.getInstance()
                         .getBlockHealth();
                 for (Player player : Bukkit.getOnlinePlayers()) {
-                    org.bukkit.block.Block block = health.digging(player);
+                    Block block = health.digging(player);
                     if (block != null && ctx.compiled().contains(block.getLocation()))
                         targets.add(new RuleContext.Target(player, player.getLocation()));
                 }
@@ -473,7 +490,7 @@ public final class BuiltInComponents {
                 args.require("c", "cause");
                 for (String cause : args.raw("c", "cause").split(",")) {
                     String name = cause.trim().toUpperCase(Locale.ROOT);
-                    if (java.util.Arrays.stream(me.catalysmrl.catamines.api.ResetCause.values())
+                    if (Arrays.stream(ResetCause.values())
                             .noneMatch(c -> c.name().equals(name)))
                         throw new IllegalArgumentException("'" + cause.trim() + "' isn't a reset cause (timer, "
                                 + "remaining, command, plugin, rule)");
@@ -552,14 +569,14 @@ public final class BuiltInComponents {
                 if (player == null)
                     return false;
                 String input = args.text(ctx, target, ITEM);
-                if (me.catalysmrl.catamines.items.ItemHooks.hookOf(input) != null) {
+                if (ItemHooks.hookOf(input) != null) {
                     // Another plugin's item: by its id, whatever its damage or name
                     PlayerInventory inventory = player.getInventory();
                     String hand = args.raw("hand");
                     boolean main = !"off".equalsIgnoreCase(hand)
-                            && me.catalysmrl.catamines.items.ItemHooks.matches(inventory.getItemInMainHand(), input);
+                            && ItemHooks.matches(inventory.getItemInMainHand(), input);
                     boolean off = ("off".equalsIgnoreCase(hand) || "any".equalsIgnoreCase(hand))
-                            && me.catalysmrl.catamines.items.ItemHooks.matches(inventory.getItemInOffHand(), input);
+                            && ItemHooks.matches(inventory.getItemInOffHand(), input);
                     return main || off;
                 }
                 // Library items are cached by the library itself and may change with /cm item save
@@ -681,15 +698,15 @@ public final class BuiltInComponents {
         return Bukkit.getPluginManager().isPluginEnabled("Vault");
     }
 
-    private static java.time.Duration ticks(double ticks) {
-        return java.time.Duration.ofMillis((long) (ticks * 50));
+    private static Duration ticks(double ticks) {
+        return Duration.ofMillis((long) (ticks * 50));
     }
 
     /** Whether {@code value} is math (or a placeholder), not a comparison. */
     private static boolean isMath(String value) {
         try {
-            return !me.catalysmrl.catamines.engine.rules.Expression.parse(value).isCondition();
-        } catch (me.catalysmrl.catamines.engine.rules.Expression.ExpressionException e) {
+            return !Expression.parse(value).isCondition();
+        } catch (Expression.ExpressionException e) {
             return false;
         }
     }
@@ -701,12 +718,12 @@ public final class BuiltInComponents {
     }
 
     /** {@code owner=true} (until it's gone) or a time; null for none or something else. */
-    private static java.time.@Nullable Duration ownerTime(@Nullable String value) {
+    private static @Nullable Duration ownerTime(@Nullable String value) {
         if (value == null || value.equalsIgnoreCase("false"))
             return null;
         if (value.equalsIgnoreCase("true"))
             return Drops.Item.OWNER_FOREVER;
-        return me.catalysmrl.catamines.model.yaml.Durations.parse(value).filter(d -> !d.isNegative() && !d.isZero())
+        return Durations.parse(value).filter(d -> !d.isNegative() && !d.isZero())
                 .orElse(null);
     }
 
@@ -747,7 +764,7 @@ public final class BuiltInComponents {
         try {
             for (CompiledDrops.Rolled drop : rolled) {
                 if (!drop.item().rules().isEmpty())
-                    me.catalysmrl.catamines.engine.rules.RuleEvaluator.run(drop.item().rules(), ctx.withExtra(Map.of(
+                    RuleEvaluator.run(drop.item().rules(), ctx.withExtra(Map.of(
                             "drop.item", drop.item().source().item(),
                             "drop.amount", String.valueOf(drop.amount()),
                             "drop.tries", String.valueOf(Math.max(1, drop.tries())))));
@@ -764,8 +781,8 @@ public final class BuiltInComponents {
     }
 
     private static void validateItem(Args args, String... extra) {
-        Set<String> allowed = new java.util.HashSet<>(Set.of("item", "i", "amount", "a", TABLE));
-        allowed.addAll(java.util.List.of(extra));
+        Set<String> allowed = new HashSet<>(Set.of("item", "i", "amount", "a", TABLE));
+        allowed.addAll(List.of(extra));
         args.allowOnly(allowed);
         if (args.has(TABLE) == args.has(ITEM))
             throw new IllegalArgumentException("needs 'item' or 'table' (one of them)");

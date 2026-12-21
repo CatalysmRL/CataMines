@@ -18,12 +18,14 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Converts a mine file of CataMines 2 (a {@code Mine:} section saved by Bukkit) into a mine of the current format.
@@ -119,8 +121,8 @@ public final class V2Migrator {
         if (blocks.isEmpty())
             notes.add("it had no blocks; add some with /cm set " + name + " <block> <weight>");
         // CataMines 2 told blocks apart by their states: keep that where a block type is in the list more than once
-        Map<String, Long> perType = blocks.keySet().stream().collect(java.util.stream.Collectors.groupingBy(
-                V2Migrator::typeOf, java.util.stream.Collectors.counting()));
+        Map<String, Long> perType = blocks.keySet().stream().collect(Collectors.groupingBy(
+                V2Migrator::typeOf, Collectors.counting()));
         List<BlockEntry> entries = blocks.values().stream().map(entry -> perType.get(typeOf(entry.block())) > 1
                 ? entry.withMatchBy(BlockEntry.MatchBy.STATES) : entry).toList();
         Step.Refill replace = bool(mine.get("replaceMode")) ? Step.Refill.AIR : Step.Refill.ALL;
@@ -346,7 +348,7 @@ public final class V2Migrator {
 
         List<Duration> times = null;
         if (warn.get("warnSeconds") instanceof List<?> seconds) {
-            TreeSet<Long> sorted = new TreeSet<>(java.util.Comparator.reverseOrder());
+            TreeSet<Long> sorted = new TreeSet<>(Comparator.reverseOrder());
             for (Object s : seconds) {
                 if (s instanceof Number n && n.longValue() > 0)
                     sorted.add(n.longValue());

@@ -1,22 +1,37 @@
 package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.items.ItemHooks;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.model.BlockEntry;
+import me.catalysmrl.catamines.model.HologramLine;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.worldedit.BaseBlockParser;
+import me.catalysmrl.catamines.worldedit.Snbt;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
+import org.enginehub.linbus.tree.LinCompoundTag;
+import org.enginehub.linbus.tree.LinTag;
+import org.jetbrains.annotations.Nullable;
 
+import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.OptionalLong;
+import java.util.function.DoubleConsumer;
 
 /** Shared helpers for the mine menus. */
 public final class MineMenus {
@@ -36,7 +51,7 @@ public final class MineMenus {
             return own;
         return mine.variants().values().stream()
                 .filter(variant -> variant.icon() != null || icon(variant) != EMPTY)
-                .max(java.util.Comparator.comparingDouble(Variant::weight))
+                .max(Comparator.comparingDouble(Variant::weight))
                 .map(MineMenus::iconItem)
                 .orElse(new ItemStack(EMPTY));
     }
@@ -46,9 +61,9 @@ public final class MineMenus {
      * of the variant it has now or the next reset fills (the first, if a reset fills several).
      */
     public static ItemStack hologramIcon(CataMines plugin, Mine mine, String kind) {
-        if (kind.equals(me.catalysmrl.catamines.model.HologramLine.Item.ICON))
+        if (kind.equals(HologramLine.Item.ICON))
             return icon(mine.definition());
-        List<String> variants = kind.equals(me.catalysmrl.catamines.model.HologramLine.Item.VARIANT)
+        List<String> variants = kind.equals(HologramLine.Item.VARIANT)
                 ? mine.currentPlan().variants() : plugin.getResetter().nextPlan(mine).variants();
         Variant variant = variants.isEmpty() ? null : mine.definition().variants().get(variants.getFirst());
         return variant == null ? icon(mine.definition()) : iconItem(variant);
@@ -71,7 +86,7 @@ public final class MineMenus {
         if (step.content() instanceof Step.Blocks blocks) {
             return blocks.entries().stream()
                     .filter(entry -> material(entry.block()) != Material.STONE || isStone(entry.block()))
-                    .min(java.util.Comparator.comparingDouble(me.catalysmrl.catamines.model.BlockEntry::weight))
+                    .min(Comparator.comparingDouble(BlockEntry::weight))
                     .map(entry -> item(entry.block()))
                     .orElseGet(() -> new ItemStack(icon(step)));
         }
@@ -79,12 +94,12 @@ public final class MineMenus {
     }
 
     /** Items for block strings, so live menus don't parse the same heads every second. */
-    private static final java.util.Map<String, ItemStack> ITEMS = new java.util.HashMap<>();
+    private static final Map<String, ItemStack> ITEMS = new HashMap<>();
 
     /** The item for a block string, like {@link #material}, with the skin if it's a player head. */
     static ItemStack item(String block) {
-        if (me.catalysmrl.catamines.worldedit.BaseBlockParser.isPluginBlock(block)) {
-            ItemStack item = me.catalysmrl.catamines.items.ItemHooks.blockItem(block);
+        if (BaseBlockParser.isPluginBlock(block)) {
+            ItemStack item = ItemHooks.blockItem(block);
             return item != null ? item : new ItemStack(Material.STONE);
         }
         Material material = material(block);
@@ -97,12 +112,12 @@ public final class MineMenus {
 
     private static ItemStack head(String block) {
         try {
-            org.enginehub.linbus.tree.LinCompoundTag nbt =
-                    me.catalysmrl.catamines.worldedit.BaseBlockParser.parse(block).getNbt();
-            org.enginehub.linbus.tree.LinTag<?> profile = nbt == null ? null : nbt.value().get("profile");
+            LinCompoundTag nbt =
+                    BaseBlockParser.parse(block).getNbt();
+            LinTag<?> profile = nbt == null ? null : nbt.value().get("profile");
             if (profile != null) {
-                return org.bukkit.Bukkit.getItemFactory().createItemStack("player_head[profile="
-                        + me.catalysmrl.catamines.worldedit.Snbt.write(profile) + "]");
+                return Bukkit.getItemFactory().createItemStack("player_head[profile="
+                        + Snbt.write(profile) + "]");
             }
         } catch (Exception e) {
             // Not a head the item can show: the plain head below
@@ -111,7 +126,7 @@ public final class MineMenus {
     }
 
     /** An own {@code icon:} as an item, or null if there's none or it doesn't work (an item since removed). */
-    private static @org.jetbrains.annotations.Nullable ItemStack own(@org.jetbrains.annotations.Nullable String icon) {
+    private static @Nullable ItemStack own(@Nullable String icon) {
         if (icon == null)
             return null;
         try {
@@ -143,7 +158,7 @@ public final class MineMenus {
         return switch (step.content()) {
             case Step.Blocks blocks -> blocks.entries().stream()
                     .filter(entry -> material(entry.block()) != Material.STONE || isStone(entry.block()))
-                    .min(java.util.Comparator.comparingDouble(me.catalysmrl.catamines.model.BlockEntry::weight))
+                    .min(Comparator.comparingDouble(BlockEntry::weight))
                     .map(entry -> material(entry.block()))
                     .orElse(blocks.entries().isEmpty() ? EMPTY : Material.STONE);
             case Step.Pattern ignored -> Material.PAPER;
@@ -160,8 +175,8 @@ public final class MineMenus {
      * plugin: the material of its item), else stone.
      */
     static Material material(String block) {
-        if (me.catalysmrl.catamines.worldedit.BaseBlockParser.isPluginBlock(block)) {
-            ItemStack item = me.catalysmrl.catamines.items.ItemHooks.blockItem(block);
+        if (BaseBlockParser.isPluginBlock(block)) {
+            ItemStack item = ItemHooks.blockItem(block);
             return item != null ? item.getType() : Material.STONE;
         }
         String id = block.split("[\\[{|]", 2)[0].trim().toLowerCase(Locale.ROOT);
@@ -184,7 +199,7 @@ public final class MineMenus {
     }
 
     /** A typed number above 0 ("25", "2.5", "25%"), or null. */
-    static @org.jetbrains.annotations.Nullable Double parsePositive(String input) {
+    static @Nullable Double parsePositive(String input) {
         try {
             double value = Double.parseDouble(input.replace("%", "").replace(',', '.').trim());
             return value > 0 && Double.isFinite(value) ? value : null;
@@ -297,7 +312,7 @@ public final class MineMenus {
      * @return whether the click was one of those
      */
     static boolean editOdds(Menu menu, Player player, String mine, Odds odds, double value, ClickType type,
-            double step, double max, java.util.function.DoubleConsumer set) {
+            double step, double max, DoubleConsumer set) {
         if (type != ClickType.SHIFT_LEFT && type != ClickType.SHIFT_RIGHT && type != ClickType.NUMBER_KEY)
             return false;
         if (!odds.used()) {
@@ -317,7 +332,7 @@ public final class MineMenus {
 
     /** Asks for a weight or a percent chance, then sets it. */
     static void askOdds(Menu menu, String mine, Odds odds, double max,
-            java.util.function.DoubleConsumer set) {
+            DoubleConsumer set) {
         if (!menu.allowed("set", mine))
             return;
         menu.ask(odds == Odds.WEIGHT ? Message.GUI_PROMPT_WEIGHT : Message.GUI_PROMPT_PERCENT, answer -> {
@@ -344,7 +359,7 @@ public final class MineMenus {
 
     /** A click on the anvil: left click types the number, shift click changes it by {@code step}. */
     static void oddsButtonClick(Menu menu, Player player, String mine, Odds odds, double value, ClickType type,
-            double step, double max, java.util.function.DoubleConsumer set) {
+            double step, double max, DoubleConsumer set) {
         if (type == ClickType.LEFT) {
             if (odds.used())
                 askOdds(menu, mine, odds, max, set);
@@ -356,13 +371,13 @@ public final class MineMenus {
     }
 
     /** How many rules a level has, over all triggers. */
-    static int ruleCount(me.catalysmrl.catamines.model.Triggers triggers) {
+    static int ruleCount(Triggers triggers) {
         return triggers.rules().values().stream().mapToInt(List::size).sum();
     }
 
     /** 5 → "5", 2.5 → "2.5". */
     static String number(double value) {
         return value == Math.rint(value) ? String.valueOf((long) value)
-                : java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
+                : BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 }

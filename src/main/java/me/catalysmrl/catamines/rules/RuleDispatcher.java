@@ -11,12 +11,19 @@ import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /** Fires triggers: collects the rules that apply, builds the context and runs them. Main thread only. */
 public final class RuleDispatcher {
@@ -44,7 +51,7 @@ public final class RuleDispatcher {
     }
 
     /** Types of blocks being broken, from before another plugin removed them (Oraxen does so during the event). */
-    private static final java.util.Map<BlockBreakEvent, String> BROKEN_TYPES = new java.util.WeakHashMap<>();
+    private static final Map<BlockBreakEvent, String> BROKEN_TYPES = new WeakHashMap<>();
 
     /** Remembers the type of the block {@code event} breaks, before other plugins handle it. Main thread only. */
     public static void rememberBrokenType(BlockBreakEvent event, String type) {
@@ -77,13 +84,13 @@ public final class RuleDispatcher {
     }
 
     /** Whether the player is breaking blocks with {@code breakblocks{drops=false}}: they vanish, nothing drops. */
-    public static boolean vanishing(org.bukkit.entity.Player player) {
+    public static boolean vanishing(Player player) {
         return AreaBreaking.vanishing(player);
     }
 
     /** Breaks whose drops a rule cancelled, until {@link #fireBreak} returns. Main thread only. */
-    private static final java.util.Set<BlockBreakEvent> DROPS_CANCELLED = java.util.Collections.newSetFromMap(
-            new java.util.WeakHashMap<>());
+    private static final Set<BlockBreakEvent> DROPS_CANCELLED = Collections.newSetFromMap(
+            new WeakHashMap<>());
 
     /** {@code canceldrops}: no vanilla drops, and no custom drops of the block. */
     static void cancelDrops(BlockBreakEvent event) {
@@ -109,7 +116,7 @@ public final class RuleDispatcher {
      * {@code on-interact}: a player left or right clicked a block of the mine. A rule can {@code cancel} it: no
      * mining it (left), no doors opening or blocks placed against it (right).
      */
-    public static void fireInteract(org.bukkit.event.player.PlayerInteractEvent event, Block block, Mine mine,
+    public static void fireInteract(PlayerInteractEvent event, Block block, Mine mine,
             CompiledMine compiled, ResetPlan.StepRef step, @Nullable CompiledRules.Entry entry) {
         List<CompiledRule> rules = compiled.rules().forBlock(INTERACT, step, entry);
         if (rules.isEmpty())
@@ -117,7 +124,7 @@ public final class RuleDispatcher {
         RuleEvaluator.run(rules, new RuleContext(INTERACT, mine, compiled, step.variant(), event.getPlayer(),
                 block.getLocation(), BukkitAdapter.asBlockType(block.getType()).id(), event, Map.of(
                         "interact.click", event.getAction().isLeftClick() ? "left" : "right",
-                        "interact.face", event.getBlockFace().name().toLowerCase(java.util.Locale.ROOT))));
+                        "interact.face", event.getBlockFace().name().toLowerCase(Locale.ROOT))));
     }
 
     /** A reset with this plan just finished. */
@@ -127,7 +134,7 @@ public final class RuleDispatcher {
             return;
         RuleContext ctx = new RuleContext(RESET, mine, compiled, plan.variants().isEmpty() ? null
                 : plan.variants().getFirst(), null, center(compiled, plan), null, null, Map.of(
-                "reset.cause", cause.name().toLowerCase(java.util.Locale.ROOT)));
+                "reset.cause", cause.name().toLowerCase(Locale.ROOT)));
         RuleEvaluator.run(rules, ctx);
     }
 
@@ -138,7 +145,7 @@ public final class RuleDispatcher {
     public static List<Player> audience(Mine mine, CompiledMine compiled, CompiledRules.Audience audience) {
         RuleContext ctx = new RuleContext(WARNING, mine, compiled, null, null, center(compiled, ResetPlan.EMPTY), null,
                 null, Map.of());
-        java.util.LinkedHashSet<Player> players = new java.util.LinkedHashSet<>();
+        LinkedHashSet<Player> players = new LinkedHashSet<>();
         for (RuleContext.Target target : audience.targets(ctx)) {
             if (target.player() != null && target.player().isOnline())
                 players.add(target.player());
@@ -159,7 +166,7 @@ public final class RuleDispatcher {
     }
 
     /** A player placed a block inside the mine. */
-    public static void firePlace(org.bukkit.event.block.BlockPlaceEvent event, Mine mine, CompiledMine compiled) {
+    public static void firePlace(BlockPlaceEvent event, Mine mine, CompiledMine compiled) {
         ResetPlan plan = mine.currentPlan();
         List<CompiledRule> rules = compiled.rules().forPlan(PLACE, plan);
         if (rules.isEmpty())

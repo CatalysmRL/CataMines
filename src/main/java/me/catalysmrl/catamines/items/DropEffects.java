@@ -8,23 +8,36 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
+import org.bukkit.DyeColor;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
+import org.bukkit.util.Transformation;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * Makes dropped items easy to spot ({@code glow}, {@code beam}, {@code show-name} on drops and the {@code drop}
@@ -44,7 +57,7 @@ public final class DropEffects {
     private final Plugin plugin;
     private final Map<Item, Color> beams = new LinkedHashMap<>();
     private final Map<Item, Team> glowing = new LinkedHashMap<>();
-    private final Map<Item, org.bukkit.entity.BlockDisplay> pillars = new LinkedHashMap<>();
+    private final Map<Item, BlockDisplay> pillars = new LinkedHashMap<>();
     private @Nullable BukkitTask task;
 
     public DropEffects(Plugin plugin) {
@@ -62,7 +75,7 @@ public final class DropEffects {
         task = null;
         beams.clear();
         glowing.clear();
-        pillars.values().forEach(org.bukkit.entity.Entity::remove);
+        pillars.values().forEach(Entity::remove);
         pillars.clear();
         clearTeams();
     }
@@ -73,7 +86,7 @@ public final class DropEffects {
      * @param resolveText fills in the placeholders of a {@code show-name} text, escaping their values
      *                    ({@code RuleContext.resolveText})
      */
-    public void apply(Item item, Drops.Effects effects, java.util.function.UnaryOperator<String> resolveText) {
+    public void apply(Item item, Drops.Effects effects, UnaryOperator<String> resolveText) {
         if (effects.isNone())
             return;
         ItemStack stack = item.getItemStack();
@@ -104,7 +117,7 @@ public final class DropEffects {
      * {@code owner}: only {@code owner} can pick the item up, for {@code time} ({@link Drops.Item#OWNER_FOREVER}
      * until it's gone). Mobs and hoppers still can, like with vanilla owners. Nothing for a null time.
      */
-    public void own(Item item, java.util.UUID owner, @Nullable java.time.Duration time) {
+    public void own(Item item, UUID owner, @Nullable Duration time) {
         if (time == null)
             return;
         item.setOwner(owner);
@@ -124,33 +137,33 @@ public final class DropEffects {
     private void pillar(Item item, TextColor color) {
         if (pillars.size() >= MAX_BEAMS)
             removePillar(pillars.keySet().iterator().next());
-        org.bukkit.Material glass = glass(color);
+        Material glass = glass(color);
         float width = 0.2f;
-        org.bukkit.entity.BlockDisplay display = item.getWorld().spawn(item.getLocation(),
-                org.bukkit.entity.BlockDisplay.class, d -> {
+        BlockDisplay display = item.getWorld().spawn(item.getLocation(),
+                BlockDisplay.class, d -> {
                     d.setPersistent(false);
                     d.setBlock(glass.createBlockData());
-                    d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
+                    d.setBrightness(new Display.Brightness(15, 15));
                     d.setViewRange(4); // about 4 x 64 blocks
-                    d.setTransformation(new org.bukkit.util.Transformation(
-                            new org.joml.Vector3f(-width / 2, 0.25f, -width / 2), new org.joml.Quaternionf(),
-                            new org.joml.Vector3f(width, (float) PILLAR_HEIGHT, width), new org.joml.Quaternionf()));
+                    d.setTransformation(new Transformation(
+                            new Vector3f(-width / 2, 0.25f, -width / 2), new Quaternionf(),
+                            new Vector3f(width, (float) PILLAR_HEIGHT, width), new Quaternionf()));
                 });
         item.addPassenger(display);
         pillars.put(item, display);
     }
 
     private void removePillar(Item item) {
-        org.bukkit.entity.BlockDisplay display = pillars.remove(item);
+        BlockDisplay display = pillars.remove(item);
         if (display != null)
             display.remove();
     }
 
     /** The stained glass closest to {@code color}. */
-    private static org.bukkit.Material glass(TextColor color) {
-        org.bukkit.DyeColor best = org.bukkit.DyeColor.WHITE;
+    private static Material glass(TextColor color) {
+        DyeColor best = DyeColor.WHITE;
         double bestDistance = Double.MAX_VALUE;
-        for (org.bukkit.DyeColor dye : org.bukkit.DyeColor.values()) {
+        for (DyeColor dye : DyeColor.values()) {
             Color c = dye.getColor();
             double dr = c.getRed() - color.red(), dg = c.getGreen() - color.green(), db = c.getBlue() - color.blue();
             double distance = 0.3 * dr * dr + 0.59 * dg * dg + 0.11 * db * db;
@@ -159,7 +172,7 @@ public final class DropEffects {
                 best = dye;
             }
         }
-        return org.bukkit.Material.valueOf(best.name() + "_STAINED_GLASS");
+        return Material.valueOf(best.name() + "_STAINED_GLASS");
     }
 
     /** {@code true}: {@code own}; a name like {@code gold}; or {@code #rrggbb}. */
@@ -180,7 +193,7 @@ public final class DropEffects {
         Component name = meta != null && meta.hasDisplayName() ? meta.displayName() : null;
         TextColor color = name == null ? null : name.color();
         if (color == null && name != null)
-            color = name.children().stream().map(Component::color).filter(java.util.Objects::nonNull).findFirst()
+            color = name.children().stream().map(Component::color).filter(Objects::nonNull).findFirst()
                     .orElse(null);
         return color != null ? color : NamedTextColor.WHITE;
     }
@@ -209,8 +222,8 @@ public final class DropEffects {
     }
 
     private void tick() {
-        for (Iterator<Map.Entry<Item, org.bukkit.entity.BlockDisplay>> it = pillars.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<Item, org.bukkit.entity.BlockDisplay> entry = it.next();
+        for (Iterator<Map.Entry<Item, BlockDisplay>> it = pillars.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Item, BlockDisplay> entry = it.next();
             if (!entry.getKey().isValid() || !entry.getValue().isValid()) {
                 entry.getValue().remove();
                 it.remove();
@@ -232,8 +245,8 @@ public final class DropEffects {
             }
             Location base = item.getLocation();
             // Who sees it, looked up once for the whole beam (not for each of its particles)
-            List<org.bukkit.entity.Player> receivers = new ArrayList<>();
-            for (org.bukkit.entity.Player player : base.getWorld().getPlayers()) {
+            List<Player> receivers = new ArrayList<>();
+            for (Player player : base.getWorld().getPlayers()) {
                 if (player.getLocation().distanceSquared(base) <= BEAM_VIEW_DISTANCE * BEAM_VIEW_DISTANCE)
                     receivers.add(player);
             }

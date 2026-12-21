@@ -1,9 +1,11 @@
 package me.catalysmrl.catamines.model;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 
 /**
  * {@code mine-defaults} from {@code config.yml}: settings and mine-level triggers for every mine that doesn't set
@@ -29,7 +31,7 @@ public record MineDefaults(MineSettings settings, Triggers triggers, Drops drops
         Objects.requireNonNull(triggers);
         Objects.requireNonNull(drops);
         Objects.requireNonNull(hologram);
-        hologramPresets = java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(hologramPresets));
+        hologramPresets = Collections.unmodifiableMap(new TreeMap<>(hologramPresets));
     }
 
     public MineDefaults(MineSettings settings, Triggers triggers, Drops drops) {

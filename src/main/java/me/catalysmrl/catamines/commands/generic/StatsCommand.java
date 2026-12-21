@@ -15,6 +15,7 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Locale;
 import java.util.Map;
 
 /** {@code /cm stats [player]}: how many blocks a player mined, in total and per mine. */
@@ -30,7 +31,7 @@ public class StatsCommand extends SubCommand {
                 .suggests((ctx, b) -> {
                     String typed = b.getRemainingLowerCase();
                     Bukkit.getOnlinePlayers().stream().map(Player::getName)
-                            .filter(n -> n.toLowerCase(java.util.Locale.ROOT).startsWith(typed)).forEach(b::suggest);
+                            .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(typed)).forEach(b::suggest);
                     return b.buildFuture();
                 })
                 .executes(this::show));

@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.model;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -87,7 +88,7 @@ public record MineDefinition(
 
     /** Adds or replaces a region (keeping its position in the file). */
     public MineDefinition withRegion(String regionName, RegionDefinition region) {
-        java.util.LinkedHashMap<String, RegionDefinition> copy = new java.util.LinkedHashMap<>(regions);
+        LinkedHashMap<String, RegionDefinition> copy = new LinkedHashMap<>(regions);
         copy.put(regionName, region);
         return new MineDefinition(name, displayName, copy, variants, variantsRoll, reset, triggers, settings, icon,
                 holograms, drops, blockSettings);
@@ -95,7 +96,7 @@ public record MineDefinition(
 
     /** Adds or replaces a variant (keeping its position in the file). */
     public MineDefinition withVariant(String variantName, Variant variant) {
-        java.util.LinkedHashMap<String, Variant> copy = new java.util.LinkedHashMap<>(variants);
+        LinkedHashMap<String, Variant> copy = new LinkedHashMap<>(variants);
         copy.put(variantName, variant);
         return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon,
                 holograms, drops, blockSettings);
@@ -103,7 +104,7 @@ public record MineDefinition(
 
     /** Renames a variant, keeping its position in the file. */
     public MineDefinition withVariantRenamed(String from, String to) {
-        java.util.LinkedHashMap<String, Variant> copy = new java.util.LinkedHashMap<>();
+        LinkedHashMap<String, Variant> copy = new LinkedHashMap<>();
         variants.forEach((variantName, variant) -> copy.put(variantName.equals(from) ? to : variantName, variant));
         return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon,
                 holograms, drops, blockSettings);
@@ -114,9 +115,9 @@ public record MineDefinition(
      * in {@code regions}.
      */
     public MineDefinition withRegionRenamed(String from, String to) {
-        java.util.LinkedHashMap<String, RegionDefinition> regionsCopy = new java.util.LinkedHashMap<>();
+        LinkedHashMap<String, RegionDefinition> regionsCopy = new LinkedHashMap<>();
         regions.forEach((regionName, region) -> regionsCopy.put(regionName.equals(from) ? to : regionName, region));
-        java.util.LinkedHashMap<String, Variant> variantsCopy = new java.util.LinkedHashMap<>();
+        LinkedHashMap<String, Variant> variantsCopy = new LinkedHashMap<>();
         variants.forEach((variantName, variant) -> variantsCopy.put(variantName, variant
                 .withTriggers(variant.triggers().withRegionRenamed(from, to))
                 .withSteps(variant.steps().stream()
@@ -126,14 +127,14 @@ public record MineDefinition(
     }
 
     public MineDefinition withoutRegion(String regionName) {
-        java.util.LinkedHashMap<String, RegionDefinition> copy = new java.util.LinkedHashMap<>(regions);
+        LinkedHashMap<String, RegionDefinition> copy = new LinkedHashMap<>(regions);
         copy.remove(regionName);
         return new MineDefinition(name, displayName, copy, variants, variantsRoll, reset, triggers, settings, icon,
                 holograms, drops, blockSettings);
     }
 
     public MineDefinition withoutVariant(String variantName) {
-        java.util.LinkedHashMap<String, Variant> copy = new java.util.LinkedHashMap<>(variants);
+        LinkedHashMap<String, Variant> copy = new LinkedHashMap<>(variants);
         copy.remove(variantName);
         return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon,
                 holograms, drops, blockSettings);

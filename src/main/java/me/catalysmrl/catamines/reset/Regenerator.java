@@ -7,6 +7,8 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.world.block.BaseBlock;
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.api.event.CataMineBlockRegrowEvent;
+import me.catalysmrl.catamines.apiimpl.MineView;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.Regenerate;
@@ -16,6 +18,7 @@ import me.catalysmrl.catamines.runtime.MineRegistry;
 import me.catalysmrl.catamines.worldedit.BaseBlockParser;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.event.EventHandler;
@@ -117,8 +120,8 @@ public final class Regenerator implements Listener {
         }
         pending.remove(block);
         place(block, entry);
-        new me.catalysmrl.catamines.api.event.CataMineBlockRegrowEvent(
-                me.catalysmrl.catamines.apiimpl.MineView.of(mine), block).callEvent();
+        new CataMineBlockRegrowEvent(
+                MineView.of(mine), block).callEvent();
     }
 
     private void place(Block block, Pending entry) {
@@ -151,7 +154,7 @@ public final class Regenerator implements Listener {
     private static boolean isPlaceholder(Block block, Pending entry) {
         return entry.placeholder() != null && block.getBlockData().equals(entry.placeholder())
                 && (entry.mine().state().lastReset() == entry.lastReset()
-                        || entry.step().refill() == me.catalysmrl.catamines.model.Step.Refill.AIR);
+                        || entry.step().refill() == Step.Refill.AIR);
     }
 
     /** The placeholder block a mine or step sets, or null for none. */
@@ -180,7 +183,7 @@ public final class Regenerator implements Listener {
     public void onBreak(BlockBreakEvent event) {
         Pending entry = pending.get(event.getBlock());
         if (entry != null && isPlaceholder(event.getBlock(), entry)
-                && event.getPlayer().getGameMode() != org.bukkit.GameMode.CREATIVE)
+                && event.getPlayer().getGameMode() != GameMode.CREATIVE)
             event.setCancelled(true);
     }
 

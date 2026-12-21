@@ -4,7 +4,9 @@ import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.MineDefinition;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** A loaded mine: its current definition plus runtime state. Edits replace the (immutable) definition. */
@@ -16,7 +18,7 @@ public final class Mine {
     // The plan a running reset is placing (resets can take a while without FAWE)
     private volatile @Nullable ResetPlan placing;
     // Rule cooldowns: key → until (millis)
-    private final java.util.Map<String, Long> cooldowns = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Long> cooldowns = new ConcurrentHashMap<>();
 
     Mine(MineDefinition definition, MineState state) {
         this.definition = Objects.requireNonNull(definition);

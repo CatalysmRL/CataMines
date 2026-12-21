@@ -6,6 +6,7 @@ import com.sk89q.worldedit.math.BlockVector3;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.AdminPermission;
 import me.catalysmrl.catamines.engine.ResetPlan;
+import me.catalysmrl.catamines.items.ItemHooks;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
@@ -20,15 +21,22 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.event.ClickEvent;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Tag;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -76,7 +84,7 @@ public final class BlockSettingsMenu extends PagedMenu<String> {
     @Override
     protected List<String> entries() {
         List<String> entries = new ArrayList<>(settings().stream().map(BlockEntry::block).toList());
-        Set<String> types = new java.util.HashSet<>();
+        Set<String> types = new HashSet<>();
         settings().forEach(e -> types.add(BlockStrings.typeOf(e.block())));
         for (String block : suggested) {
             if (!types.contains(BlockStrings.typeOf(block)))
@@ -117,7 +125,7 @@ public final class BlockSettingsMenu extends PagedMenu<String> {
             extras.add(Message.GUI_BLOCK_XP.component(player, entry.xp().toString()));
         if (entry.matchBy() != BlockEntry.MatchBy.TYPE)
             extras.add(Message.GUI_BLOCK_MATCHED_BY.component(player,
-                    entry.matchBy().name().toLowerCase(java.util.Locale.ROOT)));
+                    entry.matchBy().name().toLowerCase(Locale.ROOT)));
         Component extra = extras.isEmpty() ? Component.empty()
                 : Component.join(JoinConfiguration.separator(Component.text(", ")), extras);
         Drops drops = entry.drops();
@@ -158,7 +166,7 @@ public final class BlockSettingsMenu extends PagedMenu<String> {
 
     @Override
     protected boolean ownItemClicked(ItemStack item, ClickType type) {
-        String pluginBlock = me.catalysmrl.catamines.items.ItemHooks.blockIdOf(item);
+        String pluginBlock = ItemHooks.blockIdOf(item);
         if (pluginBlock != null)
             return addBlock(pluginBlock);
         Material material = item.getType();
@@ -245,9 +253,9 @@ public final class BlockSettingsMenu extends PagedMenu<String> {
     private void lookAtBlock() {
         player.closeInventory();
         ClickCallback.Options options = ClickCallback.Options.builder().uses(ClickCallback.UNLIMITED_USES)
-                .lifetime(java.time.Duration.ofMinutes(10)).build();
+                .lifetime(Duration.ofMinutes(10)).build();
         Component add = Message.GUI_BUTTON_ADD.component(player).clickEvent(ClickEvent.callback(audience -> {
-            org.bukkit.block.Block target = player.getTargetBlockExact(8);
+            Block target = player.getTargetBlockExact(8);
             if (target == null || target.getType().isAir()) {
                 Message.GUI_LOOK_NO_BLOCK.send(player);
                 return;
@@ -306,9 +314,9 @@ public final class BlockSettingsMenu extends PagedMenu<String> {
     }
 
     private static void tagTypes(String name, Set<String> types) {
-        org.bukkit.NamespacedKey key = org.bukkit.NamespacedKey.fromString(name.toLowerCase(java.util.Locale.ROOT));
-        org.bukkit.Tag<Material> tag = key == null ? null
-                : org.bukkit.Bukkit.getTag(org.bukkit.Tag.REGISTRY_BLOCKS, key, Material.class);
+        NamespacedKey key = NamespacedKey.fromString(name.toLowerCase(Locale.ROOT));
+        Tag<Material> tag = key == null ? null
+                : Bukkit.getTag(Tag.REGISTRY_BLOCKS, key, Material.class);
         if (tag == null)
             return;
         tag.getValues().stream().filter(Material::isBlock).map(m -> m.getKey().getKey()).sorted()

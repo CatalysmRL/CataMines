@@ -3,8 +3,12 @@ package me.catalysmrl.catamines.model;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The {@code on-<trigger>} lists of one level (mine, variant, step or block entry).
@@ -19,7 +23,7 @@ public record Triggers(Map<String, List<Rule>> rules) {
 
         @Override
         public String toString() {
-            return name().toLowerCase(java.util.Locale.ROOT);
+            return name().toLowerCase(Locale.ROOT);
         }
     }
 
@@ -40,12 +44,12 @@ public record Triggers(Map<String, List<Rule>> rules) {
      *
      * @param block whether it's about a block (so {@code match:} works)
      */
-    public record Kind(String name, java.util.Set<Level> levels, Timing timing, boolean block) {
+    public record Kind(String name, Set<Level> levels, Timing timing, boolean block) {
     }
 
-    private static final java.util.Set<Level> ALL_LEVELS = java.util.EnumSet.allOf(Level.class);
+    private static final Set<Level> ALL_LEVELS = EnumSet.allOf(Level.class);
     /** Mine-wide events: variant rules run while that variant is the mine's current one. */
-    private static final java.util.Set<Level> MINE_AND_VARIANT = java.util.EnumSet.of(Level.MINE, Level.VARIANT);
+    private static final Set<Level> MINE_AND_VARIANT = EnumSet.of(Level.MINE, Level.VARIANT);
 
     /** Every trigger, in the order menus show them. */
     public static final List<Kind> KINDS = List.of(
@@ -94,7 +98,7 @@ public record Triggers(Map<String, List<Rule>> rules) {
     /** With the rules of {@code trigger} replaced; an empty list removes the trigger. */
     /** The same rules, with {@code from} in their {@code regions} lists renamed to {@code to}. */
     public Triggers withRegionRenamed(String from, String to) {
-        java.util.LinkedHashMap<String, List<Rule>> copy = new java.util.LinkedHashMap<>();
+        LinkedHashMap<String, List<Rule>> copy = new LinkedHashMap<>();
         rules.forEach((trigger, list) -> copy.put(trigger, list.stream()
                 .map(rule -> rule.regions().contains(from) ? rule.withRegions(rule.regions().stream()
                         .map(region -> region.equals(from) ? to : region).toList()) : rule)
@@ -103,7 +107,7 @@ public record Triggers(Map<String, List<Rule>> rules) {
     }
 
     public Triggers with(String trigger, List<Rule> list) {
-        java.util.LinkedHashMap<String, List<Rule>> copy = new java.util.LinkedHashMap<>(rules);
+        LinkedHashMap<String, List<Rule>> copy = new LinkedHashMap<>(rules);
         if (list.isEmpty())
             copy.remove(trigger);
         else

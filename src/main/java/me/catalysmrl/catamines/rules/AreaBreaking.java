@@ -5,6 +5,7 @@ import com.sk89q.worldedit.regions.Region;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -12,9 +13,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerItemDamageEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 
 /**
  * {@code breakblocks}: the trigger player breaks more blocks of the mine around the broken one, each as if they mined
@@ -36,7 +42,7 @@ final class AreaBreaking {
     /** Players breaking an area right now, and whether their tool wears down. Main thread only. */
     private static final Map<UUID, Boolean> BREAKING = new HashMap<>();
     /** Players breaking an area with {@code drops=false} right now: the blocks vanish. */
-    private static final Set<UUID> VANISHING = new java.util.HashSet<>();
+    private static final Set<UUID> VANISHING = new HashSet<>();
     private static boolean listening;
 
     private enum Shape { CUBE, SPHERE, LAYER, LINE, MINE }
@@ -56,8 +62,8 @@ final class AreaBreaking {
                 int max = (int) Math.clamp(Math.round(args.number(ctx, target, 1000, "max")), 1, MAX_BLOCKS);
                 Block origin = ctx.location().getBlock();
                 List<String> regions = regions(args.text(ctx, target, "region"));
-                java.util.function.Predicate<org.bukkit.Material> only = types(args.text(ctx, target, "only"));
-                java.util.function.Predicate<org.bukkit.Material> except = types(args.text(ctx, target, "except"));
+                Predicate<Material> only = types(args.text(ctx, target, "only"));
+                Predicate<Material> except = types(args.text(ctx, target, "except"));
                 List<Block> blocks = new ArrayList<>();
                 for (Block block : blocks(ctx, target, args, shape, player, origin, regions)) {
                     if (blocks.size() >= max)
@@ -174,7 +180,7 @@ final class AreaBreaking {
                         all.add(world.getBlockAt(position.x(), position.y(), position.z()));
                 }
                 // Nearest first, like an explosion from where it happened
-                all.sort(java.util.Comparator.comparingDouble(block -> block.getLocation().distanceSquared(
+                all.sort(Comparator.comparingDouble(block -> block.getLocation().distanceSquared(
                         origin.getLocation())));
                 blocks.addAll(all);
             }
@@ -189,20 +195,20 @@ final class AreaBreaking {
     }
 
     /** {@code region}: region names, comma separated; empty for all. */
-    private static List<String> regions(@org.jetbrains.annotations.Nullable String value) {
+    private static List<String> regions(@Nullable String value) {
         if (value == null || value.isBlank())
             return List.of();
-        return java.util.Arrays.stream(value.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+        return Arrays.stream(value.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
     }
 
     /** {@code only} or {@code except}: blocks or block tags, null if not given. */
-    private static @org.jetbrains.annotations.Nullable java.util.function.Predicate<org.bukkit.Material> types(
-            @org.jetbrains.annotations.Nullable String value) {
+    private static @Nullable Predicate<Material> types(
+            @Nullable String value) {
         if (value == null || value.isBlank())
             return null;
-        List<java.util.function.Predicate<org.bukkit.Material>> matchers = new ArrayList<>();
+        List<Predicate<Material>> matchers = new ArrayList<>();
         PlayerComponents.anyOf(value, name -> {
-            java.util.function.Predicate<org.bukkit.Material> matcher = WorldComponents.blockMatcher(name);
+            Predicate<Material> matcher = WorldComponents.blockMatcher(name);
             if (matcher != null)
                 matchers.add(matcher);
             return false;

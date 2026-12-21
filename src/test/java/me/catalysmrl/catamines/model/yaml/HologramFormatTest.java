@@ -6,6 +6,7 @@ import me.catalysmrl.catamines.model.HologramStyle;
 import me.catalysmrl.catamines.model.HologramTemplate;
 import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.MineSettings;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -166,7 +167,7 @@ class HologramFormatTest {
         for (HologramTemplate preset : defaults.hologramPresets().values())
             assertFalse(preset.lines().isEmpty());
         assertEquals(HologramTemplate.Facing.PLAYER, defaults.hologram().facing());
-        assertFalse(defaults.settings().equals(me.catalysmrl.catamines.model.MineSettings.NONE)); // config.yml kept
+        assertFalse(defaults.settings().equals(MineSettings.NONE)); // config.yml kept
     }
 
     @Test

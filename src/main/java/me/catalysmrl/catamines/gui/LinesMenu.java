@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.IntStream;
 
@@ -136,7 +137,7 @@ public final class LinesMenu extends PagedMenu<Integer> {
         });
     }
 
-    private void change(String action, java.util.function.Consumer<List<String>> edit) {
+    private void change(String action, Consumer<List<String>> edit) {
         editMineChecked(mine, kind.permission().equals("set") && action.startsWith("remove") ? "unset"
                 : kind.permission(), what + " " + action, d -> {
             List<String> current = get.apply(d);

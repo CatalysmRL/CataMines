@@ -13,6 +13,7 @@ import net.kyori.adventure.text.JoinConfiguration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -166,7 +167,7 @@ final class DropMenu extends Menu {
 
     /** An item clicked in the player's inventory becomes the drop's item; everything else stays. */
     @Override
-    protected boolean ownItemClicked(ItemStack clicked, org.bukkit.event.inventory.ClickType type) {
+    protected boolean ownItemClicked(ItemStack clicked, ClickType type) {
         Drops.Item drop = drop();
         if (drop == null || drop.table() || !allowed("set", mine))
             return false;

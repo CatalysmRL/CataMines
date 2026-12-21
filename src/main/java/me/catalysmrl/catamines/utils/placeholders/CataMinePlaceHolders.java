@@ -1,16 +1,25 @@
 package me.catalysmrl.catamines.utils.placeholders;
 
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.model.BlocksLeft;
+import me.catalysmrl.catamines.runtime.MiningStats;
+import me.catalysmrl.catamines.runtime.Variables;
+import me.catalysmrl.catamines.worldedit.CompiledMine;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
+import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
 
 /**
  * {@code %catamines_<value>_<mine>%}: {@code name}, {@code displayname}, {@code remaining}, {@code total},
@@ -22,12 +31,12 @@ import java.util.OptionalLong;
 public class CataMinePlaceHolders extends PlaceholderExpansion {
 
     /** The values that take a mine; without one, the mine near the player. */
-    private static final java.util.Set<String> VALUES = java.util.Set.of("name", "displayname", "remaining",
+    private static final Set<String> VALUES = Set.of("name", "displayname", "remaining",
             "remainingblocks", "total", "totalblocks", "mined", "minedblocks", "remainingpercent",
             "remainingblockspercentage", "remainingblocksper", "players", "variant", "nextvariant", "nextreset", "time",
             "nextresetshort", "nextresetlong", "timestring", "nextresetseconds", "remainingseconds", "resetpercentage");
     /** The ones about the timer: without a mine, only mines with a timer count. */
-    private static final java.util.Set<String> TIMED = java.util.Set.of("nextreset", "time", "nextresetshort",
+    private static final Set<String> TIMED = Set.of("nextreset", "time", "nextresetshort",
             "nextresetlong", "timestring", "nextresetseconds", "remainingseconds");
 
     private final CataMines plugin;
@@ -63,9 +72,9 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
     private @Nullable String variable(@Nullable OfflinePlayer player, String written) {
         int colon = written.indexOf(':');
         String mine = colon < 0 ? null : written.substring(0, colon);
-        me.catalysmrl.catamines.runtime.Variables.Ref ref;
+        Variables.Ref ref;
         try {
-            ref = me.catalysmrl.catamines.runtime.Variables.parse(written.substring(colon + 1));
+            ref = Variables.parse(written.substring(colon + 1));
         } catch (IllegalArgumentException e) {
             return null;
         }
@@ -81,7 +90,7 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
             return Lang.legacy(Lang.get().text("prefix", player == null ? null : player.getPlayer()));
         if (identifier.startsWith("var_"))
             return variable(player, identifier.substring(4));
-        org.bukkit.entity.Player online = player == null ? null : player.getPlayer();
+        Player online = player == null ? null : player.getPlayer();
         if (identifier.equals("countdown"))
             return online == null ? "" : plugin.getResetScheduler().countdown(online).map(Lang::legacy).orElse("");
         String stats = stats(player, identifier);
@@ -90,7 +99,7 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
         int split = identifier.indexOf('_');
         if (split == 0)
             return null;
-        String value = (split < 0 ? identifier : identifier.substring(0, split)).toLowerCase(java.util.Locale.ROOT);
+        String value = (split < 0 ? identifier : identifier.substring(0, split)).toLowerCase(Locale.ROOT);
         Optional<Mine> found;
         if (split < 0) {
             // No mine: the one whose messages reach the player (with a timer for the countdowns); nothing if none
@@ -106,7 +115,7 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
         }
         Mine mine = found.get();
 
-        org.bukkit.entity.Player viewer = online;
+        Player viewer = online;
         // The second name of each pair is the one CataMines 2 used, so scoreboards keep working after an update
         return switch (value) {
             case "name" -> mine.name();
@@ -135,7 +144,7 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
      * {@code _<mine>} after them for one mine).
      */
     private @Nullable String stats(@Nullable OfflinePlayer player, String identifier) {
-        me.catalysmrl.catamines.runtime.MiningStats stats = plugin.getStats();
+        MiningStats stats = plugin.getStats();
         if (identifier.equals("blocks") || identifier.startsWith("blocks_")) {
             String mine = identifier.equals("blocks") ? null : mineName(identifier.substring(7));
             if (player == null || (mine == null && !identifier.equals("blocks")))
@@ -163,7 +172,7 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
         String mine = parts.length == 4 ? mineName(parts[3]) : null;
         if (place < 1 || place > 100 || (parts.length == 4 && mine == null))
             return null;
-        List<me.catalysmrl.catamines.runtime.MiningStats.Entry> top =
+        List<MiningStats.Entry> top =
                 stats.top(mine, place, System.currentTimeMillis());
         boolean name = parts[2].equals("name");
         if (!name && !parts[2].equals("blocks"))
@@ -178,7 +187,7 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
     }
 
     /** The time until the timer reset in a style of {@link Lang#time}, or in seconds; {@code -} without a timer. */
-    private String nextReset(Mine mine, String style, org.bukkit.entity.@Nullable Player viewer) {
+    private String nextReset(Mine mine, String style, @Nullable Player viewer) {
         OptionalLong seconds = plugin.getResetScheduler().secondsUntilReset(mine, System.currentTimeMillis());
         if (seconds.isEmpty())
             return "-";
@@ -188,24 +197,24 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
 
     /** The variant the next reset fills. Rolled on the main thread only, PlaceholderAPI may ask from others. */
     private String nextVariant(Mine mine) {
-        me.catalysmrl.catamines.engine.ResetPlan next = org.bukkit.Bukkit.isPrimaryThread()
+        ResetPlan next = Bukkit.isPrimaryThread()
                 ? CataMines.getInstance().getResetter().nextPlan(mine) : mine.state().peekNextPlan();
         return next == null ? "" : String.join(", ", next.variants());
     }
 
     private long players(Mine mine) {
         try {
-            me.catalysmrl.catamines.worldedit.CompiledMine compiled = plugin.getResetter().compile(mine);
+            CompiledMine compiled = plugin.getResetter().compile(mine);
             return plugin.getServer().getOnlinePlayers().stream()
                     .filter(p -> compiled.contains(p.getLocation())).count();
-        } catch (me.catalysmrl.catamines.worldedit.CompiledMine.CompileException e) {
+        } catch (CompiledMine.CompileException e) {
             return 0;
         }
     }
 
     /** The percent of blocks left that resets the mine (worked out for a number of blocks); 0 without one. */
     private String resetPercentage(Mine mine) {
-        me.catalysmrl.catamines.model.BlocksLeft at = mine.definition().reset().remaining();
+        BlocksLeft at = mine.definition().reset().remaining();
         if (at == null)
             return "0";
         if (at.percent())

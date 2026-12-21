@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.command.ChatLayout;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
@@ -17,6 +18,8 @@ import me.catalysmrl.catamines.lang.Message;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.command.CommandSender;
 
 import java.time.Duration;
@@ -42,15 +45,15 @@ public class InfoCommand extends SubCommand {
 
     private void show(CommandSender sender, Mine mine) {
         MineDefinition definition = mine.definition();
-        me.catalysmrl.catamines.command.ChatLayout.header(sender, Message.INFO_HEADER.component(sender, mine.name(),
+        ChatLayout.header(sender, Message.INFO_HEADER.component(sender, mine.name(),
                 Lang.get().parseName(definition.displayName(), sender)));
 
         // Click a region to teleport there
         definition.regions().forEach((name, region) -> sender.sendMessage(Message.INFO_REGION
                 .component(sender, name, describe(region), region.world())
-                .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(
+                .hoverEvent(HoverEvent.showText(
                         Message.INFO_REGION_HOVER.component(sender, name)))
-                .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/cm tp " + mine.name() + ":" + name))));
+                .clickEvent(ClickEvent.runCommand("/cm tp " + mine.name() + ":" + name))));
         definition.variants().forEach((name, variant) -> {
             Message.INFO_VARIANT.send(sender, name, SetCommand.format(variant.weight()), variant.stepsRoll());
             for (Step step : variant.steps())
@@ -79,7 +82,7 @@ public class InfoCommand extends SubCommand {
         } catch (CompiledMine.CompileException e) {
             e.problems().forEach(problem -> Message.INFO_PROBLEM.send(sender, problem));
         }
-        me.catalysmrl.catamines.command.ChatLayout.footer(sender);
+        ChatLayout.footer(sender);
     }
 
     private static String describe(RegionDefinition region) {

@@ -4,6 +4,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.TreeSet;
 
 /**
  * An amount of blocks left in a mine: a percent of its blocks ({@code 25%}) or a number of blocks ({@code 100}).
@@ -54,7 +55,7 @@ public record BlocksLeft(double amount, boolean percent) {
 
     /** {@code 50%, 100, 0}: amounts in {@link #ORDER} without duplicates; null if any part isn't one or there's none. */
     public static @Nullable List<BlocksLeft> parseList(String text) {
-        java.util.TreeSet<BlocksLeft> result = new java.util.TreeSet<>(ORDER);
+        TreeSet<BlocksLeft> result = new TreeSet<>(ORDER);
         for (String part : text.split("[,\\s]+")) {
             if (part.isBlank())
                 continue;

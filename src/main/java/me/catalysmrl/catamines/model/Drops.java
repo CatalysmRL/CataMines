@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -223,7 +224,7 @@ public record Drops(boolean replace, RollMode roll, List<Item> items, double cha
 
         /** Whether {@code value} is {@code true}, a glow color name or {@code #rrggbb}. */
         public static boolean isColor(String value) {
-            return value.equals(AUTO) || COLORS.contains(value.toLowerCase(java.util.Locale.ROOT))
+            return value.equals(AUTO) || COLORS.contains(value.toLowerCase(Locale.ROOT))
                     || value.matches("#[0-9a-fA-F]{6}");
         }
     }

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -195,7 +196,7 @@ class V2MigratorTest {
 
     @Test
     void itemsGetANameForTheLibrary() throws MineFormatException {
-        List<String> names = new java.util.ArrayList<>();
+        List<String> names = new ArrayList<>();
         V2Migrator.Result result = V2Migrator.migrate(V2, "Gold Mine", (stack, name) -> {
             names.add(name);
             return new V2Migrator.Item("@" + name, 2);

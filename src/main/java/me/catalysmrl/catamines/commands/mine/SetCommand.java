@@ -11,12 +11,15 @@ import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.command.argument.MineTargetArgument.Kind;
 import me.catalysmrl.catamines.command.AdminPermission;
 import me.catalysmrl.catamines.command.argument.WorldEditBlockArgument;
+import me.catalysmrl.catamines.command.target.CommandTarget;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.lang.Message;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -50,8 +53,8 @@ public class SetCommand extends SubCommand {
     }
 
     /** The typed block's weight in the first step the target names, if it's already there. */
-    private @org.jetbrains.annotations.Nullable String currentWeight(CommandContext<CommandSourceStack> ctx) {
-        me.catalysmrl.catamines.command.target.CommandTarget target = typedTarget(ctx);
+    private @Nullable String currentWeight(CommandContext<CommandSourceStack> ctx) {
+        CommandTarget target = typedTarget(ctx);
         if (target == null || target.isGlobal())
             return null;
         String block;
@@ -88,7 +91,7 @@ public class SetCommand extends SubCommand {
 
             // Keeps the block's rules and drops when only its weight changes
             MineDefinition updated = StepTargets.update(definition, steps,
-                    entries -> new java.util.ArrayList<>(new Step.Blocks(entries).withWeight(block, weight).entries()));
+                    entries -> new ArrayList<>(new Step.Blocks(entries).withWeight(block, weight).entries()));
 
             // One line per changed step, each with its own total. A single step keeps it short: just the mine's name
             List<StepTargets.Located> changed = StepTargets.resolve(updated, target).stream()

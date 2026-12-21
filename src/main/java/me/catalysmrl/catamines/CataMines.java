@@ -1,8 +1,15 @@
 package me.catalysmrl.catamines;
 
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import me.catalysmrl.catamines.api.CataMinesApi;
+import me.catalysmrl.catamines.apiimpl.Api;
+import me.catalysmrl.catamines.apiimpl.ApiEvents;
 import me.catalysmrl.catamines.command.CataCommand;
 import me.catalysmrl.catamines.gui.MenuListener;
+import me.catalysmrl.catamines.hologram.Holograms;
+import me.catalysmrl.catamines.items.DropEffects;
+import me.catalysmrl.catamines.items.DropTables;
+import me.catalysmrl.catamines.items.ItemHooks;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.model.yaml.MineFormatException;
 import me.catalysmrl.catamines.model.yaml.MineReader;
@@ -15,21 +22,52 @@ import me.catalysmrl.catamines.runtime.MineRegistry;
 import me.catalysmrl.catamines.utils.ConfigFiles;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
 import me.catalysmrl.catamines.lang.Lang;
+import me.catalysmrl.catamines.model.MineDefaults;
+import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.reset.BlockHealth;
+import me.catalysmrl.catamines.reset.GlowingBlocks;
+import me.catalysmrl.catamines.reset.PresenceListener;
+import me.catalysmrl.catamines.reset.Regenerator;
+import me.catalysmrl.catamines.rules.Freezing;
+import me.catalysmrl.catamines.rules.RuleLibrary;
+import me.catalysmrl.catamines.rules.RuleTasks;
+import me.catalysmrl.catamines.rules.WorldComponents;
+import me.catalysmrl.catamines.runtime.FeatureUsage;
+import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.runtime.MiningStats;
+import me.catalysmrl.catamines.runtime.PityCounters;
+import me.catalysmrl.catamines.runtime.Variables;
+import me.catalysmrl.catamines.skript.SkriptHook;
+import me.catalysmrl.catamines.utils.UpdateChecker;
 import me.catalysmrl.catamines.utils.placeholders.CataMinePlaceHolders;
+import me.catalysmrl.catamines.worldedit.CompiledMine;
+import me.catalysmrl.catamines.worldguard.MineRegions;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.AdvancedPie;
 import org.bstats.charts.SimplePie;
 import org.bstats.charts.SingleLineChart;
+import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.Nullable;
+import org.yaml.snakeyaml.error.YAMLException;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Level;
+import java.util.stream.Stream;
 
 public final class CataMines extends JavaPlugin {
 
@@ -42,23 +80,23 @@ public final class CataMines extends JavaPlugin {
     private final RuleRegistry ruleRegistry = new RuleRegistry();
     private MineRegistry mineRegistry;
     private ItemLibrary itemLibrary;
-    private me.catalysmrl.catamines.reset.BlockHealth blockHealth;
-    private me.catalysmrl.catamines.reset.Regenerator regenerator;
-    private me.catalysmrl.catamines.reset.GlowingBlocks glowingBlocks;
-    private me.catalysmrl.catamines.rules.RuleLibrary ruleLibrary;
-    private me.catalysmrl.catamines.items.DropTables dropTables;
-    private me.catalysmrl.catamines.items.DropEffects dropEffects;
-    private me.catalysmrl.catamines.runtime.PityCounters pity;
-    private me.catalysmrl.catamines.runtime.MiningStats stats;
-    private final me.catalysmrl.catamines.rules.RuleTasks ruleTasks = new me.catalysmrl.catamines.rules.RuleTasks(this);
+    private BlockHealth blockHealth;
+    private Regenerator regenerator;
+    private GlowingBlocks glowingBlocks;
+    private RuleLibrary ruleLibrary;
+    private DropTables dropTables;
+    private DropEffects dropEffects;
+    private PityCounters pity;
+    private MiningStats stats;
+    private final RuleTasks ruleTasks = new RuleTasks(this);
     private MineResetter resetter;
-    private me.catalysmrl.catamines.runtime.Variables variables;
-    private me.catalysmrl.catamines.hologram.Holograms holograms;
+    private Variables variables;
+    private Holograms holograms;
     private Metrics metrics;
     private ResetScheduler resetScheduler;
-    private @org.jetbrains.annotations.Nullable me.catalysmrl.catamines.worldguard.MineRegions mineRegions;
+    private @Nullable MineRegions mineRegions;
     private CataCommand cataCommand;
-    private me.catalysmrl.catamines.utils.UpdateChecker updateChecker;
+    private UpdateChecker updateChecker;
 
     @Override
     public void onLoad() {
@@ -81,18 +119,18 @@ public final class CataMines extends JavaPlugin {
         // Before the mines: converted CataMines 2 mines save their custom items in it
         itemLibrary = new ItemLibrary(new File(getDataFolder(), "items.yml"), getLogger());
         itemLibrary.load();
-        if (!new File(getDataFolder(), me.catalysmrl.catamines.items.DropTables.FILE).exists())
-            saveResource(me.catalysmrl.catamines.items.DropTables.FILE, false);
-        dropTables = new me.catalysmrl.catamines.items.DropTables(
-                getDataFolder().toPath().resolve(me.catalysmrl.catamines.items.DropTables.FILE), getLogger());
+        if (!new File(getDataFolder(), DropTables.FILE).exists())
+            saveResource(DropTables.FILE, false);
+        dropTables = new DropTables(
+                getDataFolder().toPath().resolve(DropTables.FILE), getLogger());
         dropTables.load();
         moveOldDataFiles();
         mineRegistry = new MineRegistry(getDataFolder().toPath().resolve("mines"),
                 getDataFolder().toPath().resolve("data").resolve("mines"), getLogger());
         mineRegistry.setV2Items(itemLibrary::importV2);
         mineRegistry.setV2Worlds(key -> {
-            org.bukkit.NamespacedKey parsed = org.bukkit.NamespacedKey.fromString(key);
-            org.bukkit.World world = parsed == null ? null : org.bukkit.Bukkit.getWorld(parsed);
+            NamespacedKey parsed = NamespacedKey.fromString(key);
+            World world = parsed == null ? null : Bukkit.getWorld(parsed);
             return world == null ? null : world.getName();
         });
         try {
@@ -103,14 +141,14 @@ public final class CataMines extends JavaPlugin {
             getLogger().log(Level.SEVERE, "Could not load mines", e);
         }
 
-        variables = new me.catalysmrl.catamines.runtime.Variables(getDataFolder().toPath().resolve("data").resolve("variables.yml"));
+        variables = new Variables(getDataFolder().toPath().resolve("data").resolve("variables.yml"));
         try {
             variables.load();
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "Could not load variables.yml", e);
         }
         mineRegistry.setVariables(variables);
-        stats = new me.catalysmrl.catamines.runtime.MiningStats(getDataFolder().toPath().resolve("data").resolve("stats.yml"));
+        stats = new MiningStats(getDataFolder().toPath().resolve("data").resolve("stats.yml"));
         try {
             stats.load();
         } catch (IOException | RuntimeException e) {
@@ -118,12 +156,12 @@ public final class CataMines extends JavaPlugin {
         }
         mineRegistry.addListener(new MineRegistry.ChangeListener() {
             @Override
-            public void renamed(me.catalysmrl.catamines.runtime.Mine mine,
-                    me.catalysmrl.catamines.model.MineDefinition before) {
+            public void renamed(Mine mine,
+                    MineDefinition before) {
                 stats.renameMine(before.name(), mine.name());
             }
         });
-        pity = new me.catalysmrl.catamines.runtime.PityCounters(getDataFolder().toPath().resolve("data").resolve("pity.yml"));
+        pity = new PityCounters(getDataFolder().toPath().resolve("data").resolve("pity.yml"));
         try {
             pity.load();
         } catch (IOException | RuntimeException e) {
@@ -135,7 +173,7 @@ public final class CataMines extends JavaPlugin {
         BuiltInComponents.register(ruleRegistry);
         if (!new File(getDataFolder(), "rules.yml").exists())
             saveResource("rules.yml", false);
-        ruleLibrary = new me.catalysmrl.catamines.rules.RuleLibrary(getDataFolder().toPath().resolve("rules.yml"),
+        ruleLibrary = new RuleLibrary(getDataFolder().toPath().resolve("rules.yml"),
                 ruleRegistry, getLogger());
         ruleLibrary.load();
         resetter = new MineResetter(this, mineRegistry, new File(getDataFolder(), "schematics"),
@@ -147,71 +185,71 @@ public final class CataMines extends JavaPlugin {
             ruleLibrary.compileAll();
             resetter.warmUp(mineRegistry.all());
         });
-        me.catalysmrl.catamines.items.ItemHooks.refreshBlockIds();
+        ItemHooks.refreshBlockIds();
         // ItemsAdder, Oraxen and Nexo load their items later: mines using them get another try then
-        me.catalysmrl.catamines.items.ItemHooks.whenItemsLoad(this, () -> {
-            me.catalysmrl.catamines.items.ItemHooks.refreshBlockIds();
+        ItemHooks.whenItemsLoad(this, () -> {
+            ItemHooks.refreshBlockIds();
             resetter.clearCache();
             resetter.warmUp(mineRegistry.all());
         });
         if (CompatibilityProvider.isWorldGuardEnabled()) {
-            mineRegions = new me.catalysmrl.catamines.worldguard.MineRegions(this);
+            mineRegions = new MineRegions(this);
             mineRegistry.addListener(mineRegions);
         }
         resetScheduler = new ResetScheduler(this, mineRegistry, resetter);
         resetScheduler.start();
-        holograms = new me.catalysmrl.catamines.hologram.Holograms(this, mineRegistry, resetter);
+        holograms = new Holograms(this, mineRegistry, resetter);
         holograms.start();
         getServer().getPluginManager().registerEvents(holograms, this);
         // The API for other plugins (CataMinesApi.get())
-        mineRegistry.addListener(new me.catalysmrl.catamines.apiimpl.ApiEvents(this));
-        me.catalysmrl.catamines.apiimpl.Api api = new me.catalysmrl.catamines.apiimpl.Api(this);
-        getServer().getServicesManager().register(me.catalysmrl.catamines.api.CataMinesApi.class, api, this,
-                org.bukkit.plugin.ServicePriority.Normal);
+        mineRegistry.addListener(new ApiEvents(this));
+        Api api = new Api(this);
+        getServer().getServicesManager().register(CataMinesApi.class, api, this,
+                ServicePriority.Normal);
         getServer().getPluginManager().registerEvents(api, this); // removes what plugins added when they stop
         // Holograms and open menus show the new second on the tick it changes, like the boss bar
         resetScheduler.onSecondsChanged(mines -> {
             holograms.update(mines);
             MenuListener.refreshLive();
         });
-        dropEffects = new me.catalysmrl.catamines.items.DropEffects(this);
+        dropEffects = new DropEffects(this);
         dropEffects.start();
-        blockHealth = new me.catalysmrl.catamines.reset.BlockHealth(this);
-        glowingBlocks = new me.catalysmrl.catamines.reset.GlowingBlocks(this);
+        blockHealth = new BlockHealth(this);
+        glowingBlocks = new GlowingBlocks(this);
         getServer().getPluginManager().registerEvents(glowingBlocks, this);
         mineRegistry.addListener(new MineRegistry.ChangeListener() {
             @Override
-            public void changed(me.catalysmrl.catamines.runtime.Mine mine,
-                    me.catalysmrl.catamines.model.MineDefinition before) {
+            public void changed(Mine mine,
+                    MineDefinition before) {
                 refreshGlow(mine);
             }
 
             @Override
-            public void renamed(me.catalysmrl.catamines.runtime.Mine mine,
-                    me.catalysmrl.catamines.model.MineDefinition before) {
+            public void renamed(Mine mine,
+                    MineDefinition before) {
                 glowingBlocks.remove(before.name());
                 refreshGlow(mine);
             }
 
             @Override
-            public void deleted(me.catalysmrl.catamines.model.MineDefinition definition) {
+            public void deleted(MineDefinition definition) {
                 glowingBlocks.remove(definition.name());
             }
         });
         // Once the worlds are there
         getServer().getScheduler().runTask(this, () -> mineRegistry.all().forEach(this::refreshGlow));
-        regenerator = new me.catalysmrl.catamines.reset.Regenerator(this, mineRegistry);
+        regenerator = new Regenerator(this, mineRegistry);
         getServer().getPluginManager().registerEvents(regenerator, this);
         getServer().getPluginManager().registerEvents(new MineListener(this, mineRegistry, resetter, blockHealth,
                 regenerator), this);
         getServer().getPluginManager().registerEvents(
-                new me.catalysmrl.catamines.reset.PresenceListener(mineRegistry, resetter), this);
+                new PresenceListener(mineRegistry, resetter), this);
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
 
         if (CompatibilityProvider.isSkriptEnabled()) {
             boolean on;
             try {
-                on = me.catalysmrl.catamines.skript.SkriptHook.enable(this);
+                on = SkriptHook.enable(this);
             } catch (LinkageError e) {
                 getLogger().warning("Skript support is off: this Skript version isn't supported: " + e);
                 on = false;
@@ -228,7 +266,7 @@ public final class CataMines extends JavaPlugin {
             new CataMinePlaceHolders(this).register();
 
         setupMetrics();
-        updateChecker = new me.catalysmrl.catamines.utils.UpdateChecker(this);
+        updateChecker = new UpdateChecker(this);
         updateChecker.start();
     }
 
@@ -240,8 +278,8 @@ public final class CataMines extends JavaPlugin {
             dropEffects.stop();
         if (regenerator != null)
             regenerator.growAll(); // before the glow stops: regenerated blocks still get theirs
-        me.catalysmrl.catamines.rules.WorldComponents.restoreBlocks();
-        me.catalysmrl.catamines.rules.Freezing.stop();
+        WorldComponents.restoreBlocks();
+        Freezing.stop();
         if (blockHealth != null)
             blockHealth.clear();
         if (glowingBlocks != null)
@@ -276,7 +314,7 @@ public final class CataMines extends JavaPlugin {
         metrics.addCustomChart(new SingleLineChart("mines", () -> mineRegistry.all().size()));
         // Only counts and names of features are sent, nothing about the mines themselves
         metrics.addCustomChart(new SimplePie("mine_count",
-                () -> me.catalysmrl.catamines.runtime.FeatureUsage.countRange(mineRegistry.all().size())));
+                () -> FeatureUsage.countRange(mineRegistry.all().size())));
         metrics.addCustomChart(new AdvancedPie("features", this::usedFeatures));
         metrics.addCustomChart(new AdvancedPie("integrations", () -> {
             Map<String, Integer> installed = new HashMap<>();
@@ -290,15 +328,15 @@ public final class CataMines extends JavaPlugin {
             return backups != null && backups.length > 0 ? "Yes" : "No";
         }));
         metrics.addCustomChart(new SimplePie("language",
-                () -> getConfig().getString("language", "en").toLowerCase(java.util.Locale.ROOT)));
+                () -> getConfig().getString("language", "en").toLowerCase(Locale.ROOT)));
     }
 
     /** Each feature the mines use, once (bStats adds them up over all servers). */
     private Map<String, Integer> usedFeatures() {
-        List<me.catalysmrl.catamines.model.MineDefinition> definitions = mineRegistry.all().stream()
-                .map(me.catalysmrl.catamines.runtime.Mine::definition).toList();
+        List<MineDefinition> definitions = mineRegistry.all().stream()
+                .map(Mine::definition).toList();
         Map<String, Integer> used = new HashMap<>();
-        for (String feature : me.catalysmrl.catamines.runtime.FeatureUsage.of(definitions))
+        for (String feature : FeatureUsage.of(definitions))
             used.put(feature, 1);
         if (!ruleLibrary.names().isEmpty())
             used.put("Rule library", 1);
@@ -315,7 +353,7 @@ public final class CataMines extends JavaPlugin {
         return used;
     }
 
-    public me.catalysmrl.catamines.utils.@org.jetbrains.annotations.Nullable UpdateChecker getUpdateChecker() {
+    public @Nullable UpdateChecker getUpdateChecker() {
         return updateChecker;
     }
 
@@ -324,7 +362,7 @@ public final class CataMines extends JavaPlugin {
     }
 
     /** Variables set by rules. */
-    public me.catalysmrl.catamines.runtime.Variables getVariables() {
+    public Variables getVariables() {
         return variables;
     }
 
@@ -368,7 +406,7 @@ public final class CataMines extends JavaPlugin {
             saveDefaultConfig();
             return;
         }
-        try (java.io.InputStream in = getResource("config.yml")) {
+        try (InputStream in = getResource("config.yml")) {
             if (in == null)
                 return;
             String bundled = new String(in.readAllBytes(), StandardCharsets.UTF_8);
@@ -379,17 +417,17 @@ public final class CataMines extends JavaPlugin {
                 return;
             }
             String renamed = ConfigFiles.replaceBroadcastDistance(own);
-            ConfigFiles.Update update = ConfigFiles.addMissing(bundled, renamed, java.util.Set.of("worldguard.flags"));
+            ConfigFiles.Update update = ConfigFiles.addMissing(bundled, renamed, Set.of("worldguard.flags"));
             if (!update.changed() && renamed.equals(own))
                 return;
             Files.copy(file.toPath(), new File(getDataFolder(), "config.yml.old").toPath(),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    StandardCopyOption.REPLACE_EXISTING);
             Files.writeString(file.toPath(), update.yaml(), StandardCharsets.UTF_8);
             if (!renamed.equals(own))
                 getLogger().info("config.yml: broadcast-distance is now messages-to and countdown-to");
             if (update.changed())
                 getLogger().info("config.yml: added new settings " + String.join(", ", update.added()));
-        } catch (org.yaml.snakeyaml.error.YAMLException e) {
+        } catch (YAMLException e) {
             // reported when the config is read
         } catch (IOException e) {
             getLogger().log(Level.WARNING, "Could not update config.yml", e);
@@ -401,13 +439,13 @@ public final class CataMines extends JavaPlugin {
      * {@code v2-backup/}, so the new config.yml starts clean. The mine files are converted on their own.
      */
     private void moveV2Files() throws IOException {
-        java.nio.file.Path folder = getDataFolder().toPath();
-        java.nio.file.Path backup = folder.resolve("v2-backup");
+        Path folder = getDataFolder().toPath();
+        Path backup = folder.resolve("v2-backup");
         Files.createDirectories(backup);
         for (String name : List.of("config.yml", "default_properties.yml", "languages")) {
-            java.nio.file.Path from = folder.resolve(name);
+            Path from = folder.resolve(name);
             if (Files.exists(from))
-                Files.move(from, backup.resolve(name), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                Files.move(from, backup.resolve(name), StandardCopyOption.REPLACE_EXISTING);
         }
         getLogger().info("Moved the config and language files of CataMines 2 to v2-backup/. Set the prefix, texts and "
                 + "language again in the new config.yml and lang/ files.");
@@ -418,16 +456,16 @@ public final class CataMines extends JavaPlugin {
      * top folder. Moves them to where they are now ({@code data/mines/}, {@code data/}), once.
      */
     private void moveOldDataFiles() {
-        java.nio.file.Path folder = getDataFolder().toPath();
-        java.nio.file.Path data = folder.resolve("data");
-        java.nio.file.Path states = data.resolve("mines");
+        Path folder = getDataFolder().toPath();
+        Path data = folder.resolve("data");
+        Path states = data.resolve("mines");
         List<String> managed = List.of("stats.yml", "pity.yml", "variables.yml");
         int moved = 0;
         try {
             if (Files.isDirectory(data) && !Files.exists(states)) {
                 Files.createDirectories(states);
-                try (java.util.stream.Stream<java.nio.file.Path> files = Files.list(data)) {
-                    for (java.nio.file.Path file : files.toList()) {
+                try (Stream<Path> files = Files.list(data)) {
+                    for (Path file : files.toList()) {
                         String name = file.getFileName().toString();
                         if (Files.isRegularFile(file) && name.endsWith(".yml") && !managed.contains(name)) {
                             Files.move(file, states.resolve(name));
@@ -437,7 +475,7 @@ public final class CataMines extends JavaPlugin {
                 }
             }
             for (String name : managed) {
-                java.nio.file.Path old = folder.resolve(name);
+                Path old = folder.resolve(name);
                 if (Files.isRegularFile(old) && !Files.exists(data.resolve(name))) {
                     Files.createDirectories(data);
                     Files.move(old, data.resolve(name));
@@ -454,7 +492,7 @@ public final class CataMines extends JavaPlugin {
 
     public List<String> loadMineDefaults() {
         File file = new File(getDataFolder(), "config.yml");
-        me.catalysmrl.catamines.model.MineDefaults defaults;
+        MineDefaults defaults;
         try {
             String yaml = file.exists() ? Files.readString(file.toPath(), StandardCharsets.UTF_8) : "";
             resetter.setMsPerTick(getConfig().getInt("reset-ms-per-tick", 10));
@@ -498,21 +536,21 @@ public final class CataMines extends JavaPlugin {
         mineRegistry.all().forEach(this::refreshGlow);
     }
 
-    public void refreshGlow(me.catalysmrl.catamines.runtime.Mine mine) {
+    public void refreshGlow(Mine mine) {
         if (glowingBlocks == null)
             return;
         try {
             glowingBlocks.refresh(mine, resetter.compile(mine));
-        } catch (me.catalysmrl.catamines.worldedit.CompiledMine.CompileException e) {
+        } catch (CompiledMine.CompileException e) {
             glowingBlocks.remove(mine.name());
         }
     }
 
-    public @org.jetbrains.annotations.Nullable me.catalysmrl.catamines.reset.GlowingBlocks getGlowingBlocks() {
+    public @Nullable GlowingBlocks getGlowingBlocks() {
         return glowingBlocks;
     }
 
-    public me.catalysmrl.catamines.reset.BlockHealth getBlockHealth() {
+    public BlockHealth getBlockHealth() {
         return blockHealth;
     }
 
@@ -521,40 +559,40 @@ public final class CataMines extends JavaPlugin {
     }
 
     /** Blocks mined per player. */
-    public me.catalysmrl.catamines.runtime.MiningStats getStats() {
+    public MiningStats getStats() {
         return stats;
     }
 
     /** Tries without a drop, for drops with pity. */
-    public me.catalysmrl.catamines.runtime.PityCounters getPity() {
+    public PityCounters getPity() {
         return pity;
     }
 
     /** Glows, beams and names of dropped items. */
-    public me.catalysmrl.catamines.items.DropEffects getDropEffects() {
+    public DropEffects getDropEffects() {
         return dropEffects;
     }
 
     /** The named drop lists of drop-tables.yml. */
-    public me.catalysmrl.catamines.items.DropTables getDropTables() {
+    public DropTables getDropTables() {
         return dropTables;
     }
 
     /** The named rules of rules.yml. */
-    public me.catalysmrl.catamines.rules.RuleLibrary getRuleLibrary() {
+    public RuleLibrary getRuleLibrary() {
         return ruleLibrary;
     }
 
-    public me.catalysmrl.catamines.rules.RuleTasks getRuleTasks() {
+    public RuleTasks getRuleTasks() {
         return ruleTasks;
     }
 
     /** The WorldGuard regions of mines, or null without WorldGuard. */
-    public @org.jetbrains.annotations.Nullable me.catalysmrl.catamines.worldguard.MineRegions getMineRegions() {
+    public @Nullable MineRegions getMineRegions() {
         return mineRegions;
     }
 
-    public me.catalysmrl.catamines.hologram.Holograms getHolograms() {
+    public Holograms getHolograms() {
         return holograms;
     }
 

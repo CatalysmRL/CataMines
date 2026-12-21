@@ -52,7 +52,7 @@ class SettingsAndWarningsTest {
         assertEquals("<red>Full!", s.fullInventoryText());
         assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
         assertEquals(true, s.warnings());
-        assertEquals(List.of(java.time.Duration.ofMinutes(2), java.time.Duration.ofSeconds(30)), s.warningTimes());
+        assertEquals(List.of(Duration.ofMinutes(2), Duration.ofSeconds(30)), s.warningTimes());
         assertEquals(false, s.resetMessage());
         assertEquals(MineSettings.Countdown.BOSSBAR, s.countdown());
         assertEquals("@world", s.messagesTo());

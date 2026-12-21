@@ -8,7 +8,9 @@ import org.enginehub.linbus.tree.LinTag;
 import org.enginehub.linbus.tree.LinTagType;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -125,13 +127,13 @@ public final class BlockStrings {
         if (tag instanceof LinCompoundTag compound)
             return prune(compound);
         if (tag instanceof LinListTag<?> list) {
-            java.util.List<LinTag<?>> kept = new java.util.ArrayList<>();
+            List<LinTag<?>> kept = new ArrayList<>();
             for (LinTag<?> element : list.value()) {
                 LinTag<?> value = prune(element);
                 if (value != null)
                     kept.add(value);
             }
-            return kept.isEmpty() ? null : LinListTag.of((LinTagType) list.elementType(), (java.util.List) kept);
+            return kept.isEmpty() ? null : LinListTag.of((LinTagType) list.elementType(), (List) kept);
         }
         return tag;
     }

@@ -7,15 +7,18 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.CataCommand;
+import me.catalysmrl.catamines.command.ChatLayout;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.lang.Message;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.Nullable;
@@ -47,7 +50,7 @@ public class HelpCommand extends SubCommand {
     private static final List<String> HIDDEN = List.of("confirm");
 
     /** The bold prefix, for people without permission. Not in the language files on purpose. */
-    private static final Component BOLD_PREFIX = net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()
+    private static final Component BOLD_PREFIX = MiniMessage.miniMessage()
             .deserialize("<bold><gradient:#55ffff:#55ff55>CataMines</gradient></bold> <dark_gray>»");
 
     private static final TextColor SLASH = NamedTextColor.AQUA;
@@ -107,13 +110,13 @@ public class HelpCommand extends SubCommand {
         }
         int index = Math.clamp(page, 1, pages.size()) - 1;
         Page shown = pages.get(index);
-        sender.sendMessage(me.catalysmrl.catamines.command.ChatLayout.divider(Message.HELP_HEADER.component(sender))
+        sender.sendMessage(ChatLayout.divider(Message.HELP_HEADER.component(sender))
                 .hoverEvent(HoverEvent.showText(Message.HELP_VERSION_HOVER.component(sender, version))));
         sender.sendMessage(Component.empty());
         for (SubCommand command : shown.commands()) {
             Component description = command.getDescription() == null ? Component.empty()
                     : command.getDescription().summary().component(sender);
-            Component hover = Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(),
+            Component hover = Component.join(JoinConfiguration.newlines(),
                     usageLines(sender, command)).append(Component.newline())
                     .append(Message.HELP_ENTRY_HOVER.component(sender));
             sender.sendMessage(Message.HELP_ENTRY.component(sender, command.getName(), description)
@@ -121,15 +124,15 @@ public class HelpCommand extends SubCommand {
                     .clickEvent(ClickEvent.suggestCommand("/cm " + command.getName() + " ")));
         }
         sender.sendMessage(Component.empty());
-        sender.sendMessage(me.catalysmrl.catamines.command.ChatLayout.divider(Message.HELP_FOOTER.component(sender,
-                me.catalysmrl.catamines.command.ChatLayout.arrow(sender, Message.HELP_PREVIOUS, index > 0 ? index : 0, "/cm help"),
+        sender.sendMessage(ChatLayout.divider(Message.HELP_FOOTER.component(sender,
+                ChatLayout.arrow(sender, Message.HELP_PREVIOUS, index > 0 ? index : 0, "/cm help"),
                 shown.title().component(sender), index + 1, pages.size(),
-                me.catalysmrl.catamines.command.ChatLayout.arrow(sender, Message.HELP_NEXT, index + 1 < pages.size() ? index + 2 : 0, "/cm help"))));
+                ChatLayout.arrow(sender, Message.HELP_NEXT, index + 1 < pages.size() ? index + 2 : 0, "/cm help"))));
     }
 
     /** How to use {@code command}: its description and every way to type it. */
     public void showCommand(CommandSender sender, SubCommand command) {
-        sender.sendMessage(me.catalysmrl.catamines.command.ChatLayout.divider(Message.HELP_COMMAND_HEADER.component(sender, "/cm " + command.getName())));
+        sender.sendMessage(ChatLayout.divider(Message.HELP_COMMAND_HEADER.component(sender, "/cm " + command.getName())));
         sender.sendMessage(Component.empty());
         if (command.getDescription() != null) {
             Message.HELP_COMMAND_DESCRIPTION.send(sender, command.getDescription().component(sender));
@@ -141,7 +144,7 @@ public class HelpCommand extends SubCommand {
                     .clickEvent(ClickEvent.suggestCommand(fillIn(typed))));
         }
         sender.sendMessage(Component.empty());
-        sender.sendMessage(me.catalysmrl.catamines.command.ChatLayout.divider(Message.HELP_LEGEND.component(sender)));
+        sender.sendMessage(ChatLayout.divider(Message.HELP_LEGEND.component(sender)));
     }
 
     private record Page(Message title, List<SubCommand> commands) {

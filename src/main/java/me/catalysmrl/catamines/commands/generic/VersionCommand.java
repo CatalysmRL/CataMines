@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.command.ChatLayout;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.runtime.Mine;
@@ -36,7 +37,7 @@ public class VersionCommand extends SubCommand {
         node.executes(ctx -> {
             CommandSender sender = sender(ctx);
             Map<String, String> lines = report();
-            me.catalysmrl.catamines.command.ChatLayout.header(sender, Message.VERSION_HEADER.component(sender));
+            ChatLayout.header(sender, Message.VERSION_HEADER.component(sender));
             StringBuilder copy = new StringBuilder();
             lines.forEach((name, value) -> {
                 Message.VERSION_LINE.send(sender, name, value);
@@ -44,10 +45,10 @@ public class VersionCommand extends SubCommand {
             });
             // Players get a button in the footer that copies the lines
             if (sender instanceof Player)
-                me.catalysmrl.catamines.command.ChatLayout.footer(sender, Message.VERSION_COPY.component(sender)
+                ChatLayout.footer(sender, Message.VERSION_COPY.component(sender)
                         .clickEvent(ClickEvent.copyToClipboard(copy.toString().strip())));
             else
-                me.catalysmrl.catamines.command.ChatLayout.footer(sender);
+                ChatLayout.footer(sender);
             return Command.SINGLE_SUCCESS;
         });
     }

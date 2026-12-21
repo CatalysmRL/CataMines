@@ -11,6 +11,7 @@ import io.papermc.paper.command.brigadier.Commands;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.command.argument.MineTargetArgument;
+import me.catalysmrl.catamines.command.target.CommandTarget;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
@@ -20,6 +21,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * {@code /cm region add <mine> <name> [schematic]}: a new region from your WorldEdit selection (or a schematic placed
@@ -47,7 +49,7 @@ public class RegionCommand extends SubCommand {
                 .then(Commands.literal("rename").then(single(MineTargetArgument.Kind.REGION)
                         .then(argument("name", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
-                                    me.catalysmrl.catamines.command.target.CommandTarget target = typedTarget(ctx);
+                                    CommandTarget target = typedTarget(ctx);
                                     if (target != null)
                                         suggestCurrent(builder, target.second());
                                     return builder.buildFuture();
@@ -157,7 +159,7 @@ public class RegionCommand extends SubCommand {
                 throw fail(sender, Message.REGION_LAST, mine.name());
             List<String> users = definition.variants().entrySet().stream()
                     .filter(e -> e.getValue().steps().stream().anyMatch(s -> s.region().equals(name)))
-                    .map(java.util.Map.Entry::getKey).toList();
+                    .map(Map.Entry::getKey).toList();
             if (!users.isEmpty())
                 throw fail(sender, Message.REGION_IN_USE, name, String.join(", ", users));
             Message.REGION_REMOVED.send(sender, mine.name(), name);

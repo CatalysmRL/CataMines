@@ -7,6 +7,7 @@ import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -156,7 +157,7 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
      * delay the block is gone). Delay rules keep the ones they hold back that match now.
      */
     private static List<CompiledRule> matchingNow(List<CompiledRule> rules, RuleContext ctx) {
-        List<CompiledRule> result = new java.util.ArrayList<>();
+        List<CompiledRule> result = new ArrayList<>();
         for (CompiledRule rule : rules) {
             if (rule.waits())
                 result.add(rule.withFollowing(matchingNow(rule.following, ctx)));

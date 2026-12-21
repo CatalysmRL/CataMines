@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
@@ -349,7 +350,7 @@ public final class Expression {
         }
     }
 
-    private static final java.util.Set<String> TWO_CHAR = java.util.Set.of("||", "&&", "==", "!=", "<=", ">=");
+    private static final Set<String> TWO_CHAR = Set.of("||", "&&", "==", "!=", "<=", ">=");
 
     private static List<Token> tokenize(String source) {
         List<Token> tokens = new ArrayList<>();

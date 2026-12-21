@@ -3,6 +3,10 @@ package me.catalysmrl.catamines.model.yaml;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.Drops;
+import me.catalysmrl.catamines.model.Hologram;
+import me.catalysmrl.catamines.model.HologramLine;
+import me.catalysmrl.catamines.model.HologramStyle;
+import me.catalysmrl.catamines.model.HologramTemplate;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.RegionDefinition;
@@ -11,13 +15,19 @@ import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
+import me.catalysmrl.catamines.model.Xp;
 import org.jetbrains.annotations.Nullable;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.nodes.Tag;
+import org.yaml.snakeyaml.representer.Representer;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -160,12 +170,12 @@ public final class MineWriter {
     }
 
     /** A number when it is one, else {@code vanilla} or {@code 2-6}. */
-    private static Object xp(me.catalysmrl.catamines.model.Xp xp) {
+    private static Object xp(Xp xp) {
         return !xp.vanilla() && xp.min() == xp.max() ? (Object) xp.min() : xp.toString();
     }
 
     private static String choice(Enum<?> value) {
-        return value.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
+        return value.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
     private static Map<String, Object> region(RegionDefinition region) {
@@ -371,16 +381,16 @@ public final class MineWriter {
     }
 
     /** A list written on one line, like {@code [100, 50, 100]} (coordinates, times). */
-    private static final class Inline extends java.util.ArrayList<Object> {
-        Inline(java.util.Collection<?> values) {
+    private static final class Inline extends ArrayList<Object> {
+        Inline(Collection<?> values) {
             super(values);
         }
     }
 
-    private static final class InlineRepresenter extends org.yaml.snakeyaml.representer.Representer {
+    private static final class InlineRepresenter extends Representer {
         InlineRepresenter(DumperOptions options) {
             super(options);
-            representers.put(Inline.class, data -> representSequence(org.yaml.snakeyaml.nodes.Tag.SEQ,
+            representers.put(Inline.class, data -> representSequence(Tag.SEQ,
                     (Inline) data, DumperOptions.FlowStyle.FLOW));
         }
     }
@@ -396,7 +406,7 @@ public final class MineWriter {
     }
 
     /** Whole numbers without ".0". */
-    private static Map<String, Object> hologram(me.catalysmrl.catamines.model.Hologram h) {
+    private static Map<String, Object> hologram(Hologram h) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("world", h.world());
         map.put("x", number(h.x()));
@@ -409,7 +419,7 @@ public final class MineWriter {
     }
 
     /** The look keys that are set (a hologram's own, or config's defaults and presets). */
-    static void template(Map<String, Object> map, me.catalysmrl.catamines.model.HologramTemplate t) {
+    static void template(Map<String, Object> map, HologramTemplate t) {
         if (t.facing() != null)
             map.put("facing", t.facing().key());
         if (t.yaw() != null)
@@ -431,10 +441,10 @@ public final class MineWriter {
             map.put("lines", t.lines().stream().map(MineWriter::hologramLine).toList());
     }
 
-    private static Object hologramLine(me.catalysmrl.catamines.model.HologramLine line) {
+    private static Object hologramLine(HologramLine line) {
         Map<String, Object> map = new LinkedHashMap<>();
         switch (line) {
-            case me.catalysmrl.catamines.model.HologramLine.Text text -> {
+            case HologramLine.Text text -> {
                 if (text.plain())
                     return text.frames().getFirst();
                 if (text.frames().size() == 1) {
@@ -446,7 +456,7 @@ public final class MineWriter {
                     map.put("frame-time", time(text.frameTicks()));
                 style(map, text.style());
             }
-            case me.catalysmrl.catamines.model.HologramLine.Item item -> {
+            case HologramLine.Item item -> {
                 map.put(item.block() ? "block" : "item", item.id());
                 if (item.size() != 1)
                     map.put("size", number(item.size()));
@@ -461,7 +471,7 @@ public final class MineWriter {
         return map;
     }
 
-    private static void style(Map<String, Object> map, me.catalysmrl.catamines.model.HologramStyle style) {
+    private static void style(Map<String, Object> map, HologramStyle style) {
         if (style.size() != null)
             map.put("size", number(style.size()));
         if (style.shadow() != null)
@@ -490,7 +500,7 @@ public final class MineWriter {
             return ticks / 1200 + "m";
         if (ticks % 20 == 0)
             return ticks / 20 + "s";
-        return java.math.BigDecimal.valueOf(ticks).divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros()
+        return BigDecimal.valueOf(ticks).divide(BigDecimal.valueOf(20)).stripTrailingZeros()
                 .toPlainString() + "s";
     }
 

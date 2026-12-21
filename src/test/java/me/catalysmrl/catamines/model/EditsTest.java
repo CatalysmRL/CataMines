@@ -3,6 +3,8 @@ package me.catalysmrl.catamines.model;
 import me.catalysmrl.catamines.model.yaml.MineReader;
 import org.junit.jupiter.api.Test;
 
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -11,8 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class EditsTest {
 
     static MineDefinition diamondMine() throws Exception {
-        try (java.io.InputStream in = EditsTest.class.getResourceAsStream("/mines/Diamond_Mine.yml")) {
-            return MineReader.read(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8), "Diamond_Mine");
+        try (InputStream in = EditsTest.class.getResourceAsStream("/mines/Diamond_Mine.yml")) {
+            return MineReader.read(new String(in.readAllBytes(), StandardCharsets.UTF_8), "Diamond_Mine");
         }
     }
 

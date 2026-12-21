@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -71,9 +73,9 @@ class ResetPlannerTest {
         ResetPlan normal = new ResetPlan(List.of(new ResetPlan.StepRef("normal", 0)));
         ResetPlan jackpot = new ResetPlan(List.of(new ResetPlan.StepRef("jackpot", 0),
                 new ResetPlan.StepRef("jackpot", 1)));
-        java.util.function.Predicate<String> inCenter = Set.of("cube", "center")::contains;
+        Predicate<String> inCenter = Set.of("cube", "center")::contains;
         // Which step places which block type: glass in the cube steps, diamond blocks in the jackpot center
-        java.util.function.Function<String, java.util.function.Predicate<ResetPlan.StepRef>> places = type ->
+        Function<String, Predicate<ResetPlan.StepRef>> places = type ->
                 ref -> ref.equals(new ResetPlan.StepRef("jackpot", 1)) ? type.equals("diamond_block")
                         : type.equals("glass");
 

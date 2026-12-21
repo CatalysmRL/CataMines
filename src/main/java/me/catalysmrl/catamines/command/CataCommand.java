@@ -15,6 +15,7 @@ import me.catalysmrl.catamines.commands.generic.TopCommand;
 import me.catalysmrl.catamines.commands.generic.RedoCommand;
 import me.catalysmrl.catamines.commands.generic.ReloadCommand;
 import me.catalysmrl.catamines.commands.generic.UndoCommand;
+import me.catalysmrl.catamines.commands.generic.VersionCommand;
 import me.catalysmrl.catamines.commands.mine.*;
 
 import java.util.List;
@@ -59,7 +60,7 @@ public final class CataCommand {
                 new WorldGuardCommand(plugin),
                 new GuiCommand(plugin),
                 new ReloadCommand(plugin),
-                new me.catalysmrl.catamines.commands.generic.VersionCommand(plugin),
+                new VersionCommand(plugin),
                 new ItemCommand(plugin),
                 new VarCommand(plugin),
                 new ConfirmCommand(plugin),

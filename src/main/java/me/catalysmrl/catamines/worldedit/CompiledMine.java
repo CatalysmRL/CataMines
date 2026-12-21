@@ -16,6 +16,7 @@ import com.sk89q.worldedit.regions.CuboidRegion;
 import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.world.World;
 import me.catalysmrl.catamines.engine.ResetPlan;
+import me.catalysmrl.catamines.engine.rules.Expression;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.MineDefinition;
@@ -34,11 +35,15 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.logging.Logger;
 
 /**
@@ -52,7 +57,7 @@ public final class CompiledMine {
      * {@code shape} the world positions of its non-air blocks (what a step with blocks or a pattern fills).
      */
     public record CompiledRegion(String name, World world, Region region, @Nullable Clipboard schematic,
-            @Nullable AffineTransform transform, @Nullable BlockVector3 origin, @Nullable java.util.Set<BlockVector3> shape) {
+            @Nullable AffineTransform transform, @Nullable BlockVector3 origin, @Nullable Set<BlockVector3> shape) {
 
         public boolean contains(Location location) {
             return location.getWorld() != null && location.getWorld().getName().equals(world.getName())
@@ -148,11 +153,11 @@ public final class CompiledMine {
 
     /** Whether the location is inside any region of this mine. */
     public boolean contains(Location location) {
-        return contains(location, java.util.List.of());
+        return contains(location, List.of());
     }
 
     /** Whether the location is inside any of these regions of this mine (all of them if {@code only} is empty). */
-    public boolean contains(Location location, java.util.Collection<String> only) {
+    public boolean contains(Location location, Collection<String> only) {
         for (CompiledRegion region : regions.values()) {
             if ((only.isEmpty() || only.contains(region.name())) && region.contains(location))
                 return true;
@@ -165,11 +170,11 @@ public final class CompiledMine {
      * grown by {@code distance} in every direction. Includes everything inside the mine.
      */
     public boolean isNear(Location location, double distance) {
-        return isNear(location, distance, java.util.List.of());
+        return isNear(location, distance, List.of());
     }
 
     /** {@link #isNear(Location, double)} for only these regions (all of them if {@code only} is empty). */
-    public boolean isNear(Location location, double distance, java.util.Collection<String> only) {
+    public boolean isNear(Location location, double distance, Collection<String> only) {
         if (location.getWorld() == null)
             return false;
         for (CompiledRegion region : regions.values()) {
@@ -216,7 +221,7 @@ public final class CompiledMine {
 
     /** Like {@link #topCenter()}, but of one region ({@code null}: all of them). */
     public Location topCenter(@Nullable String only) {
-        java.util.Collection<CompiledRegion> chosen = only == null || !regions.containsKey(only) ? regions.values()
+        Collection<CompiledRegion> chosen = only == null || !regions.containsKey(only) ? regions.values()
                 : List.of(regions.get(only));
         World world = chosen.iterator().next().world();
         BlockVector3 min = null;
@@ -304,19 +309,19 @@ public final class CompiledMine {
         if (defaults != null)
             extraDrops.add(defaults);
         CompiledRules.Audience messagesTo = CompiledRules.compileTargeter(
-                java.util.Objects.requireNonNullElse(mine.settings().messagesTo(), MineSettings.NEAR_DEFAULT),
+                Objects.requireNonNullElse(mine.settings().messagesTo(), MineSettings.NEAR_DEFAULT),
                 "settings.messages-to", ruleRegistry, logger, problems);
         CompiledRules.Audience countdownTo = CompiledRules.compileTargeter(
-                java.util.Objects.requireNonNullElse(mine.settings().countdownTo(), MineSettings.NEAR_DEFAULT),
+                Objects.requireNonNullElse(mine.settings().countdownTo(), MineSettings.NEAR_DEFAULT),
                 "settings.countdown-to", ruleRegistry, logger, problems);
 
         Location teleport = null;
         String multiplier = mine.settings().dropMultiplier();
         if (multiplier != null) {
             try {
-                if (me.catalysmrl.catamines.engine.rules.Expression.parse(multiplier).isCondition())
+                if (Expression.parse(multiplier).isCondition())
                     problems.add("settings.drop-multiplier: '" + multiplier + "' must be a number or math, not a comparison");
-            } catch (me.catalysmrl.catamines.engine.rules.Expression.ExpressionException e) {
+            } catch (Expression.ExpressionException e) {
                 problems.add("settings.drop-multiplier: '" + multiplier + "' isn't valid math (" + e.getMessage() + ")");
             }
         }
@@ -423,15 +428,15 @@ public final class CompiledMine {
     }
 
     /** World positions of a pasted schematic's non-air blocks. */
-    private static java.util.Set<BlockVector3> shape(Clipboard clipboard, AffineTransform transform,
+    private static Set<BlockVector3> shape(Clipboard clipboard, AffineTransform transform,
             BlockVector3 origin) {
-        java.util.Set<BlockVector3> shape = new java.util.HashSet<>();
+        Set<BlockVector3> shape = new HashSet<>();
         for (BlockVector3 position : clipboard.getRegion()) {
             if (clipboard.getBlock(position).getBlockType().getMaterial().isAir())
                 continue;
             shape.add(transform.apply(position.subtract(clipboard.getOrigin()).toVector3()).toBlockPoint().add(origin));
         }
-        return java.util.Set.copyOf(shape);
+        return Set.copyOf(shape);
     }
 
     /** Where a pasted schematic ends up: its clipboard bounds, rotated around the clipboard origin, moved to origin. */

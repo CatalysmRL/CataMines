@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The {@code regenerate} button of the mine settings and the step menus. Left click switches the time, right click
@@ -89,7 +90,7 @@ final class RegenerateButton {
             } else if (type.isRightClick()) {
                 Regenerate.Block next = effective.block() == Regenerate.Block.SAME ? Regenerate.Block.ROLL
                         : Regenerate.Block.SAME;
-                change.apply("regenerate-block " + next.name().toLowerCase(java.util.Locale.ROOT),
+                change.apply("regenerate-block " + next.name().toLowerCase(Locale.ROOT),
                         new Values(own.regenerate(), next, own.placeholder()));
             } else {
                 int at = CYCLE.indexOf(regenerate);

@@ -21,10 +21,12 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Level;
 
 /**
@@ -131,9 +133,9 @@ public final class MineRegions implements MineRegistry.ChangeListener {
         }
         ProtectedRegion template = old.values().stream().findFirst().orElse(null);
         // One region gone and one new: it was renamed, so it keeps its own flags
-        java.util.Set<String> gone = new java.util.HashSet<>(before.regions().keySet());
+        Set<String> gone = new HashSet<>(before.regions().keySet());
         gone.removeAll(mine.definition().regions().keySet());
-        java.util.Set<String> added = new java.util.HashSet<>(mine.definition().regions().keySet());
+        Set<String> added = new HashSet<>(mine.definition().regions().keySet());
         added.removeAll(before.regions().keySet());
         Map<String, String> renamedFrom = gone.size() == 1 && added.size() == 1
                 ? Map.of(added.iterator().next(), gone.iterator().next()) : Map.of();

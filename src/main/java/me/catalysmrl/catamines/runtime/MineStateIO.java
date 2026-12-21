@@ -7,10 +7,12 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Reads and writes {@link MineState}. Lenient: state is a cache CataMines rewrites freely, so anything
@@ -36,10 +38,10 @@ final class MineStateIO {
                 map.put("cycles", new LinkedHashMap<>(state.cycles()));
             if (!state.placedBlocks().isEmpty()) {
                 // world: [ "x y z type", ... ]
-                Map<String, List<String>> byWorld = new java.util.TreeMap<>();
+                Map<String, List<String>> byWorld = new TreeMap<>();
                 state.placedBlocks().forEach((pos, type) -> byWorld.computeIfAbsent(pos.world(), w -> new ArrayList<>())
                         .add(pos.x() + " " + pos.y() + " " + pos.z() + " " + type));
-                byWorld.values().forEach(java.util.Collections::sort);
+                byWorld.values().forEach(Collections::sort);
                 map.put("placed-blocks", byWorld);
             }
         }

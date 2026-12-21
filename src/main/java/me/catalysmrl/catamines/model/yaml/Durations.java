@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.model.yaml;
 
 import java.time.Duration;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -15,7 +16,7 @@ public final class Durations {
     }
 
     public static Optional<Duration> parse(String input) {
-        String s = input.trim().toLowerCase(java.util.Locale.ROOT);
+        String s = input.trim().toLowerCase(Locale.ROOT);
         if (!FULL.matcher(s).matches())
             return Optional.empty();
         Duration total = Duration.ZERO;

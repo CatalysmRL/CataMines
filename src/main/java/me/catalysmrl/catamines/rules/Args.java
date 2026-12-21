@@ -5,6 +5,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * A component's arguments. Each argument can have aliases ({@code m}, {@code msg}, {@code message}); getters take
@@ -68,14 +70,14 @@ public final class Args {
         }
     }
 
-    private static final java.util.regex.Pattern RANGE =
-            java.util.regex.Pattern.compile("(-?\\d+(?:\\.\\d+)?)(?:\\s*-\\s*(-?\\d+(?:\\.\\d+)?))?");
+    private static final Pattern RANGE =
+            Pattern.compile("(-?\\d+(?:\\.\\d+)?)(?:\\s*-\\s*(-?\\d+(?:\\.\\d+)?))?");
 
     /** {@code 10}, {@code 2.5}, {@code 5-20} or {@code -10} as {min, max}; null if it isn't one. */
     public static double @Nullable [] range(@Nullable String value) {
         if (value == null)
             return null;
-        java.util.regex.Matcher m = RANGE.matcher(value.trim());
+        Matcher m = RANGE.matcher(value.trim());
         if (!m.matches())
             return null;
         double min = Double.parseDouble(m.group(1));

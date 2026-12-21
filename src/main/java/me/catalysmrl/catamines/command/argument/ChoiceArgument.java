@@ -13,6 +13,7 @@ import org.bukkit.Bukkit;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -38,7 +39,7 @@ public final class ChoiceArgument<T> implements CustomArgumentType.Converted<T, 
     }
 
     public static <E extends Enum<E>> ChoiceArgument<E> ofEnum(Class<E> type, Message invalid) {
-        return of(java.util.List.of(type.getEnumConstants()), Enum::name, invalid);
+        return of(List.of(type.getEnumConstants()), Enum::name, invalid);
     }
 
     @Override

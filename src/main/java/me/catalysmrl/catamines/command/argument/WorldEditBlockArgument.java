@@ -10,12 +10,14 @@ import com.sk89q.worldedit.extension.input.InputParseException;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.CustomArgumentType;
 import me.catalysmrl.catamines.command.CommandErrors;
+import me.catalysmrl.catamines.items.ItemHooks;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.worldedit.BaseBlockParser;
 import org.bukkit.block.BlockState;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -80,8 +82,8 @@ public final class WorldEditBlockArgument implements CustomArgumentType<String, 
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         // The vanilla blocks, plus the blocks of other plugins (oraxen:ruby_ore) once something is typed
         String typed = builder.getRemainingLowerCase();
-        List<String> plugin = typed.isEmpty() ? List.of() : me.catalysmrl.catamines.items.ItemHooks.blockIds().stream()
-                .filter(id -> id.toLowerCase(java.util.Locale.ROOT).startsWith(typed)).toList();
+        List<String> plugin = typed.isEmpty() ? List.of() : ItemHooks.blockIds().stream()
+                .filter(id -> id.toLowerCase(Locale.ROOT).startsWith(typed)).toList();
         if (plugin.isEmpty())
             return getNativeType().listSuggestions(context, builder);
         SuggestionsBuilder own = builder.createOffset(builder.getStart());

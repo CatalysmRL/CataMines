@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -203,7 +204,7 @@ public final class RuleMenu extends Menu {
                         // A picked region is added, or removed if the rule has it already
                         new RegionPickMenu(plugin, player, this, mine, picked -> {
                             edit("region " + picked, r -> {
-                                List<String> now = new java.util.ArrayList<>(r.regions());
+                                List<String> now = new ArrayList<>(r.regions());
                                 if (!now.remove(picked))
                                     now.add(picked);
                                 return r.withRegions(now);
@@ -228,7 +229,7 @@ public final class RuleMenu extends Menu {
                     Triggers.Rule rule = rule(d);
                     if (triggers == null || rule == null)
                         return d;
-                    List<Triggers.Rule> rules = new java.util.ArrayList<>(triggers.get(trigger));
+                    List<Triggers.Rule> rules = new ArrayList<>(triggers.get(trigger));
                     rules.set(index, set.apply(rule, lines));
                     return scope.set(d, triggers.with(trigger, rules));
                 }).open();

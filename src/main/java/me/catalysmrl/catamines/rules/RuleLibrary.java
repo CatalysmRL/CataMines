@@ -11,8 +11,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Logger;
 
 /**
@@ -28,7 +30,7 @@ public final class RuleLibrary {
     private Map<String, LibraryRule> rules = Map.of();
     private final Map<String, CompiledRule> compiled = new HashMap<>();
     // Rules that didn't compile (already reported)
-    private final java.util.Set<String> failed = new java.util.HashSet<>();
+    private final Set<String> failed = new HashSet<>();
     private final List<String> problems = new ArrayList<>();
 
     public RuleLibrary(Path file, RuleRegistry registry, Logger logger) {

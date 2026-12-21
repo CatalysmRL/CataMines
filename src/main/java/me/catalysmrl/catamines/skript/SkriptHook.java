@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.skript;
 
 import ch.njol.skript.Skript;
+import ch.njol.skript.util.Timespan;
 import me.catalysmrl.catamines.api.event.CataMineBlockBreakEvent;
 import me.catalysmrl.catamines.api.event.CataMineResetCompleteEvent;
 import me.catalysmrl.catamines.api.event.CataMineResetEvent;
@@ -13,6 +14,8 @@ import org.skriptlang.skript.bukkit.registration.BukkitSyntaxInfos;
 import org.skriptlang.skript.registration.DefaultSyntaxInfos;
 import org.skriptlang.skript.registration.SyntaxInfo;
 import org.skriptlang.skript.registration.SyntaxRegistry;
+
+import java.util.logging.Level;
 
 /**
  * Registers CataMines' Skript syntax. Only loaded when Skript is installed; {@link #enable} catches errors from Skript
@@ -38,7 +41,7 @@ public final class SkriptHook {
                     + "newer): " + e);
             return false;
         } catch (RuntimeException e) {
-            plugin.getLogger().log(java.util.logging.Level.WARNING, "Skript support is off: registering the "
+            plugin.getLogger().log(Level.WARNING, "Skript support is off: registering the "
                     + "syntax failed", e);
             return false;
         }
@@ -100,7 +103,7 @@ public final class SkriptHook {
                 .addPatterns(ExprMineNumber.PATTERNS)
                 .build());
         syntax.register(SyntaxRegistry.EXPRESSION, DefaultSyntaxInfos.Expression
-                .builder(ExprTimeUntilReset.class, ch.njol.skript.util.Timespan.class)
+                .builder(ExprTimeUntilReset.class, Timespan.class)
                 .supplier(ExprTimeUntilReset::new)
                 .addPatterns("[the] time (until|before) [the] [next] reset of [the] mine %string%")
                 .build());

@@ -4,12 +4,16 @@ import me.catalysmrl.catamines.api.event.CataMineBlockBreakEvent;
 import me.catalysmrl.catamines.api.event.CataMineDropEvent;
 import me.catalysmrl.catamines.api.ResetCause;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
+import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.api.event.CataMineBlocksLeftChangeEvent;
+import me.catalysmrl.catamines.apiimpl.MineView;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.Xp;
 import me.catalysmrl.catamines.engine.rules.Expression;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
+import me.catalysmrl.catamines.items.DropEffects;
 import me.catalysmrl.catamines.rules.CompiledDrops;
 import me.catalysmrl.catamines.rules.CompiledRule;
 import me.catalysmrl.catamines.rules.RuleContext;
@@ -19,7 +23,9 @@ import me.catalysmrl.catamines.runtime.MineRegistry;
 import me.catalysmrl.catamines.runtime.MineState;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.rules.CompiledRules;
+import me.catalysmrl.catamines.utils.Attributes;
 import me.catalysmrl.catamines.worldedit.BlockMatcher;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import me.catalysmrl.catamines.utils.ItemDrops;
@@ -27,6 +33,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Item;
@@ -34,6 +41,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDamageAbortEvent;
 import org.bukkit.event.block.BlockDamageEvent;
@@ -41,17 +49,29 @@ import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerAnimationEvent;
+import org.bukkit.event.player.PlayerAnimationType;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.WorldLoadEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 
 /**
  * Block breaks in mines, in event order:
@@ -103,7 +123,7 @@ public final class MineListener implements Listener {
     private @Nullable Location multipliedAt;
     private double multiplier = 1;
     /** Multipliers that failed, so each is logged once. */
-    private final java.util.Set<String> badMultipliers = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Set<String> badMultipliers = ConcurrentHashMap.newKeySet();
 
     /** HIGH: after protection plugins, before rules, so a denied break never pays out. */
     /**
@@ -158,7 +178,7 @@ public final class MineListener implements Listener {
         }
         event.setCancelled(true);
         blockHealth.hitWithoutBreaking(player, block);
-        player.damageItemStack(org.bukkit.inventory.EquipmentSlot.HAND, 1);
+        player.damageItemStack(EquipmentSlot.HAND, 1);
         RuleDispatcher.fireHit(event, hit.mine(), hit.compiled(), hit.step(), entry, hits, entry.hits());
         blockHealth.show(player, block);
     }
@@ -188,14 +208,14 @@ public final class MineListener implements Listener {
 
     /** The arm swings every tick while digging: the digging sound after a hit (see {@link BlockHealth#swung}). */
     @EventHandler(ignoreCancelled = true)
-    public void onSwing(org.bukkit.event.player.PlayerAnimationEvent event) {
-        if (event.getAnimationType() == org.bukkit.event.player.PlayerAnimationType.ARM_SWING)
+    public void onSwing(PlayerAnimationEvent event) {
+        if (event.getAnimationType() == PlayerAnimationType.ARM_SWING)
             blockHealth.swung(event.getPlayer());
     }
 
     /** The block each player looked at last, so the hardness is only looked up when it changes. */
-    private final Map<java.util.UUID, Block> lookedAt = new java.util.HashMap<>();
-    private final Map<java.util.UUID, Material> lookedAtType = new java.util.HashMap<>();
+    private final Map<UUID, Block> lookedAt = new HashMap<>();
+    private final Map<UUID, Material> lookedAtType = new HashMap<>();
 
     /**
      * Every tick: sets each player's break speed for the hardness of the mine block they look at, before they start
@@ -205,7 +225,7 @@ public final class MineListener implements Listener {
         List<CompiledMine> hard = hardnessMines();
         if (hard.isEmpty() && !blockHealth.hasOverrides()) {
             if (!lookedAt.isEmpty()) {
-                lookedAt.keySet().stream().map(Bukkit::getPlayer).filter(java.util.Objects::nonNull)
+                lookedAt.keySet().stream().map(Bukkit::getPlayer).filter(Objects::nonNull)
                         .forEach(blockHealth::clearHardness);
                 lookedAt.clear();
                 lookedAtType.clear();
@@ -217,7 +237,7 @@ public final class MineListener implements Listener {
             GameMode mode = player.getGameMode();
             if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR)
                 continue;
-            java.util.UUID id = player.getUniqueId();
+            UUID id = player.getUniqueId();
             // Looking around costs a ray trace: only near a mine with hardness, or with a hardness from a rule (far
             // away the hardness goes back to normal). Not again while they look the same way at the same block:
             // starting to dig sets the hardness anyway (onDig)
@@ -228,12 +248,12 @@ public final class MineListener implements Listener {
             lookedFrom.put(id, eye);
             Block target = null;
             if (blockHealth.hasOverride(player) || near(hard, player.getLocation())) {
-                org.bukkit.attribute.AttributeInstance range = me.catalysmrl.catamines.utils.Attributes
+                AttributeInstance range = Attributes
                         .BLOCK_INTERACTION_RANGE == null ? null
-                        : player.getAttribute(me.catalysmrl.catamines.utils.Attributes.BLOCK_INTERACTION_RANGE);
+                        : player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
                 target = player.getTargetBlockExact((int) Math.ceil(range == null ? 4.5 : range.getValue()));
             }
-            if (java.util.Objects.equals(target, lookedAt.get(id))
+            if (Objects.equals(target, lookedAt.get(id))
                     && (target == null || target.getType() == lookedAtType.get(id)))
                 continue;
             lookedAt.put(id, target);
@@ -252,7 +272,7 @@ public final class MineListener implements Listener {
     private static final double LOOK_DISTANCE = 16;
 
     /** Where each player's eyes were and which way they looked when {@link #lookAround} last looked. */
-    private final Map<java.util.UUID, Location> lookedFrom = new java.util.HashMap<>();
+    private final Map<UUID, Location> lookedFrom = new HashMap<>();
 
     private static boolean near(List<CompiledMine> mines, Location location) {
         for (CompiledMine compiled : mines) {
@@ -264,7 +284,7 @@ public final class MineListener implements Listener {
 
     /** The mines with a block of another hardness than 1. */
     private List<CompiledMine> hardnessMines() {
-        List<CompiledMine> hard = new java.util.ArrayList<>();
+        List<CompiledMine> hard = new ArrayList<>();
         for (Mine mine : registry.all()) {
             try {
                 CompiledMine compiled = resetter.compile(mine);
@@ -299,7 +319,7 @@ public final class MineListener implements Listener {
         blockXp(event, hit);
         // Other plugins can skip the rules and drops of this break
         if (!new CataMineBlockBreakEvent(event.getPlayer(),
-                me.catalysmrl.catamines.apiimpl.MineView.of(hit.mine()), hit.step().variant(), event).callEvent())
+                MineView.of(hit.mine()), hit.step().variant(), event).callEvent())
             return;
         boolean drops = RuleDispatcher.fireBreak(event, hit.mine(), hit.compiled(), hit.step(), hit.entry());
         if (RuleDispatcher.vanishing(event.getPlayer())) {
@@ -347,7 +367,7 @@ public final class MineListener implements Listener {
         long total = (long) Math.floor(exact);
         if (ThreadLocalRandom.current().nextDouble() < exact - total)
             total++;
-        List<ItemStack> stacks = new java.util.ArrayList<>();
+        List<ItemStack> stacks = new ArrayList<>();
         int max = Math.max(1, item.getMaxStackSize());
         while (total > 0) {
             ItemStack stack = item.clone();
@@ -375,11 +395,11 @@ public final class MineListener implements Listener {
         if (hit == null)
             return;
         MineSettings settings = hit.compiled().definition().settings();
-        List<ItemStack> stacks = new java.util.ArrayList<>();
+        List<ItemStack> stacks = new ArrayList<>();
         for (Item item : event.getItems())
             stacks.addAll(m == 1 ? List.of(item.getItemStack()) : multiply(item.getItemStack(), m));
         CataMineDropEvent drop = new CataMineDropEvent(event.getPlayer(),
-                me.catalysmrl.catamines.apiimpl.MineView.of(hit.mine()), event.getBlock(), stacks,
+                MineView.of(hit.mine()), event.getBlock(), stacks,
                 CataMineDropEvent.Kind.BLOCK, settings.dropsTo() == MineSettings.DropsTo.INVENTORY);
         if (!drop.callEvent()) {
             event.getItems().clear();
@@ -450,7 +470,7 @@ public final class MineListener implements Listener {
         RuleContext ctx = RuleDispatcher.blockContext(event, hit.mine(), hit.compiled(), hit.step().variant());
         int fortune = player.getInventory().getItemInMainHand().getEnchantmentLevel(Enchantment.FORTUNE);
         // The block's own drops, then the mine's, then mine-defaults'
-        List<CompiledDrops.Rolled> rolled = new java.util.ArrayList<>();
+        List<CompiledDrops.Rolled> rolled = new ArrayList<>();
         if (drops != null)
             rolled.addAll(drops.roll(ctx, fortune, ThreadLocalRandom.current()));
         for (CompiledDrops more : extra)
@@ -464,8 +484,8 @@ public final class MineListener implements Listener {
                 return; // another plugin cancelled the break after us
             Location at = block.getLocation().add(0.5, 0.5, 0.5);
             // Each stack remembers its drop (owner, effects); stacks other plugins add have none
-            Map<ItemStack, me.catalysmrl.catamines.model.Drops.Item> sources = new java.util.IdentityHashMap<>();
-            List<ItemStack> stacks = new java.util.ArrayList<>();
+            Map<ItemStack, Drops.Item> sources = new IdentityHashMap<>();
+            List<ItemStack> stacks = new ArrayList<>();
             for (CompiledDrops.Rolled drop : rolled) {
                 for (ItemStack stack : drop.stacks()) {
                     for (ItemStack item : multiplier == 1 ? List.of(stack) : multiply(stack, multiplier)) {
@@ -475,14 +495,14 @@ public final class MineListener implements Listener {
                 }
             }
             CataMineDropEvent dropEvent = new CataMineDropEvent(player,
-                    me.catalysmrl.catamines.apiimpl.MineView.of(hit.mine()), block, stacks,
+                    MineView.of(hit.mine()), block, stacks,
                     CataMineDropEvent.Kind.CUSTOM, toInventory);
             if (!dropEvent.callEvent())
                 return;
             for (ItemStack item : dropEvent.getItems()) {
                 if (!isItem(item))
                     continue;
-                me.catalysmrl.catamines.model.Drops.Item source = sources.get(item);
+                Drops.Item source = sources.get(item);
                 if (dropEvent.isToInventory() && player.isOnline()) {
                     give(player, hit.compiled().definition().settings(), at, item, landed -> {
                         if (source != null)
@@ -497,7 +517,7 @@ public final class MineListener implements Listener {
             // on-drop rules, once the items are out
             for (CompiledDrops.Rolled drop : rolled) {
                 if (!drop.item().rules().isEmpty())
-                    RuleEvaluator.run(drop.item().rules(), ctx.withExtra(java.util.Map.of(
+                    RuleEvaluator.run(drop.item().rules(), ctx.withExtra(Map.of(
                             "drop.item", drop.item().source().item(),
                             "drop.amount", String.valueOf(drop.amount()),
                             "drop.tries", String.valueOf(Math.max(1, drop.tries())))));
@@ -506,10 +526,10 @@ public final class MineListener implements Listener {
     }
 
     /** A custom drop that landed on the ground: its {@code owner} and its effects (glow, beam, name). */
-    private static void onGround(Item item, Player player, me.catalysmrl.catamines.model.Drops.Item source,
+    private static void onGround(Item item, Player player, Drops.Item source,
             RuleContext ctx) {
-        me.catalysmrl.catamines.items.DropEffects effects =
-                me.catalysmrl.catamines.CataMines.getInstance().getDropEffects();
+        DropEffects effects =
+                CataMines.getInstance().getDropEffects();
         effects.apply(item, source.effects(), text -> ctx.resolveText(text, ctx.triggerTarget()));
         effects.own(item, player.getUniqueId(), source.owner());
     }
@@ -551,7 +571,7 @@ public final class MineListener implements Listener {
             return;
         Mine mine = hit.mine();
         if (event.getPlayer().getGameMode() != GameMode.CREATIVE)
-            me.catalysmrl.catamines.CataMines.getInstance().getStats().blockMined(event.getPlayer().getUniqueId(),
+            CataMines.getInstance().getStats().blockMined(event.getPlayer().getUniqueId(),
                     event.getPlayer().getName(), mine.name());
         // A block that grows back (regenerate) isn't really gone: it doesn't count for the blocks left
         if (regenerator.broken(mine, hit.compiled(), hit.step(), event.getBlock()))
@@ -560,8 +580,8 @@ public final class MineListener implements Listener {
         double beforePercent = mine.state().remainingPercent();
         long after = mine.state().blockBroken();
         double afterPercent = mine.state().remainingPercent();
-        new me.catalysmrl.catamines.api.event.CataMineBlocksLeftChangeEvent(
-                me.catalysmrl.catamines.apiimpl.MineView.of(mine), before, after).callEvent();
+        new CataMineBlocksLeftChangeEvent(
+                MineView.of(mine), before, after).callEvent();
         if (hit.compiled().rules().has(RuleDispatcher.REMAINING))
             RuleDispatcher.fireRemaining(event, mine, hit.compiled(), before, beforePercent, after, afterPercent);
         BlocksLeft threshold = mine.definition().reset().remaining();
@@ -574,7 +594,7 @@ public final class MineListener implements Listener {
      * them with {@code full-inventory: owned}), and they get the full inventory warning.
      */
     private static void give(Player player, MineSettings settings, Location at, ItemStack stack,
-            java.util.function.Consumer<Item> landed) {
+            Consumer<Item> landed) {
         Map<Integer, ItemStack> left = player.getInventory().addItem(stack);
         if (left.isEmpty())
             return;
@@ -651,14 +671,14 @@ public final class MineListener implements Listener {
     /** {@code on-interact}: a left or right click on a mine block, once per click (not again for the off hand). A left
      * click is when a player starts mining it. */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onInteract(org.bukkit.event.player.PlayerInteractEvent event) {
+    public void onInteract(PlayerInteractEvent event) {
         Block block = event.getClickedBlock();
-        org.bukkit.event.block.Action action = event.getAction();
-        if (block == null || (action != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK
-                && action != org.bukkit.event.block.Action.LEFT_CLICK_BLOCK)
-                || event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND)
+        Action action = event.getAction();
+        if (block == null || (action != Action.RIGHT_CLICK_BLOCK
+                && action != Action.LEFT_CLICK_BLOCK)
+                || event.getHand() != EquipmentSlot.HAND)
             return;
-        if (action == org.bukkit.event.block.Action.LEFT_CLICK_BLOCK)
+        if (action == Action.LEFT_CLICK_BLOCK)
             blockHealth.dropOverride(event.getPlayer()); // each dig asks the rules again
         Hit hit = find(block.getLocation(), BlockMatcher.Seen.of(block));
         if (hit != null && hit.compiled().rules().has(RuleDispatcher.INTERACT))

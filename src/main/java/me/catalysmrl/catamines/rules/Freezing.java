@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.rules;
 
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.model.yaml.Ticks;
+import me.catalysmrl.catamines.utils.Attributes;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -20,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -121,8 +123,8 @@ public final class Freezing {
             return Math.max(0, args.number(ctx, target, 0, name));
         try {
             double percent = Double.parseDouble(text.substring(0, text.length() - 1).trim());
-            AttributeInstance max = me.catalysmrl.catamines.utils.Attributes.MAX_HEALTH == null ? null
-                    : player.getAttribute(me.catalysmrl.catamines.utils.Attributes.MAX_HEALTH);
+            AttributeInstance max = Attributes.MAX_HEALTH == null ? null
+                    : player.getAttribute(Attributes.MAX_HEALTH);
             return Math.max(0, percent / 100 * (max == null ? 20 : max.getValue()));
         } catch (NumberFormatException e) {
             return 0;
@@ -186,7 +188,7 @@ public final class Freezing {
 
     /** Thaws everyone a rule froze. Called when the plugin stops. */
     public static void stop() {
-        for (UUID id : java.util.List.copyOf(FROZEN.keySet())) {
+        for (UUID id : List.copyOf(FROZEN.keySet())) {
             Player player = Bukkit.getPlayer(id);
             if (player != null)
                 release(player, true);

@@ -4,6 +4,8 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.sk89q.worldedit.WorldEdit;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.AdminPermission;
@@ -18,6 +20,7 @@ import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import me.catalysmrl.catamines.worldedit.PatternContent;
+import org.bukkit.command.CommandSender;
 
 import java.util.List;
 
@@ -46,14 +49,14 @@ public class PatternCommand extends SubCommand {
     }
 
     /** What WorldEdit suggests for {@code //set} (blocks, ##tags, percentages, ...), plus examples to start with. */
-    private static void suggestPatterns(com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+    private static void suggestPatterns(SuggestionsBuilder builder) {
         String typed = builder.getRemaining();
         if (typed.isEmpty()) {
             for (String example : EXAMPLES)
                 builder.suggest(example);
         }
         try {
-            for (String suggestion : com.sk89q.worldedit.WorldEdit.getInstance().getPatternFactory()
+            for (String suggestion : WorldEdit.getInstance().getPatternFactory()
                     .getSuggestions(typed))
                 builder.suggest(suggestion);
         } catch (RuntimeException | LinkageError e) {
@@ -85,7 +88,7 @@ public class PatternCommand extends SubCommand {
     }
 
     /** No step yet: a named region (no wildcard) gets a new step at the end of the variant. */
-    private MineDefinition addStep(org.bukkit.command.CommandSender sender, MineDefinition definition,
+    private MineDefinition addStep(CommandSender sender, MineDefinition definition,
             CommandTarget target, String pattern, String mineName) throws CommandSyntaxException {
         String region = target.third();
         String variantName = target.second() == null ? definition.variants().keySet().iterator().next()
@@ -100,7 +103,7 @@ public class PatternCommand extends SubCommand {
                 new Step(region, PatternContent.of(pattern), Step.DEFAULT_CHANCE, Triggers.NONE)));
     }
 
-    private static void check(org.bukkit.command.CommandSender sender, MineDefinition definition, String region,
+    private static void check(CommandSender sender, MineDefinition definition, String region,
             String pattern) throws CommandSyntaxException {
         RegionDefinition where = definition.regions().get(region);
         String problem = where == null ? null : CompiledMine.patternProblem(pattern, where.world());

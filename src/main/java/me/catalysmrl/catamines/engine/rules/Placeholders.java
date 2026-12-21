@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.engine.rules;
 
+import java.util.Locale;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -19,7 +20,7 @@ public final class Placeholders {
         Matcher m = PLACEHOLDER.matcher(text);
         StringBuilder sb = new StringBuilder();
         while (m.find()) {
-            String value = resolver.apply(m.group(1).toLowerCase(java.util.Locale.ROOT));
+            String value = resolver.apply(m.group(1).toLowerCase(Locale.ROOT));
             m.appendReplacement(sb, Matcher.quoteReplacement(value == null ? m.group() : value));
         }
         m.appendTail(sb);

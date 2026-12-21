@@ -1,5 +1,6 @@
 package me.catalysmrl.catamines.utils;
 
+import java.math.BigInteger;
 import java.util.Locale;
 
 /**
@@ -68,7 +69,7 @@ public final class Versions {
         boolean numA = !a.isEmpty() && a.chars().allMatch(Character::isDigit);
         boolean numB = !b.isEmpty() && b.chars().allMatch(Character::isDigit);
         if (numA && numB)
-            return new java.math.BigInteger(a).compareTo(new java.math.BigInteger(b));
+            return new BigInteger(a).compareTo(new BigInteger(b));
         if (numA != numB)
             return numA ? -1 : 1;
         return a.compareTo(b);

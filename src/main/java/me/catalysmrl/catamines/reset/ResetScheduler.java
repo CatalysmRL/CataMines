@@ -1,6 +1,8 @@
 package me.catalysmrl.catamines.reset;
 
 import me.catalysmrl.catamines.api.ResetCause;
+import me.catalysmrl.catamines.api.event.CataMineResetWarningEvent;
+import me.catalysmrl.catamines.apiimpl.MineView;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
@@ -10,22 +12,26 @@ import me.catalysmrl.catamines.worldedit.CompiledMine;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.UUID;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Time-based work on the main thread, checked every tick: timer resets, {@code on-warning} rules and the
@@ -56,7 +62,7 @@ public final class ResetScheduler {
     /** Who each mine's countdown-to picked last, for placeholders asked many times a second. */
     private final Map<String, Audience> countdownAudience = new ConcurrentHashMap<>();
     /** Told once per tick about the mines whose seconds left changed (holograms and menus redraw then). */
-    private final List<java.util.function.Consumer<List<Mine>>> secondListeners = new java.util.ArrayList<>();
+    private final List<Consumer<List<Mine>>> secondListeners = new ArrayList<>();
     private BukkitTask task;
     private volatile long ticks;
 
@@ -70,7 +76,7 @@ public final class ResetScheduler {
     }
 
     /** Runs {@code listener} on every tick in which the seconds left of some mines changed, with those mines. */
-    public void onSecondsChanged(java.util.function.Consumer<List<Mine>> listener) {
+    public void onSecondsChanged(Consumer<List<Mine>> listener) {
         secondListeners.add(listener);
     }
 
@@ -90,7 +96,7 @@ public final class ResetScheduler {
     private void tick() {
         long now = System.currentTimeMillis();
         ticks++;
-        List<Mine> secondChanged = new java.util.ArrayList<>();
+        List<Mine> secondChanged = new ArrayList<>();
         for (Mine mine : registry.all()) {
             boolean changed = false;
             if (!mine.isResetting()) {
@@ -174,8 +180,8 @@ public final class ResetScheduler {
                     Broadcasts.warning(mine, compiled, seconds);
             }
             for (long seconds : warned.reversed())
-                new me.catalysmrl.catamines.api.event.CataMineResetWarningEvent(
-                        me.catalysmrl.catamines.apiimpl.MineView.of(mine), seconds).callEvent();
+                new CataMineResetWarningEvent(
+                        MineView.of(mine), seconds).callEvent();
         }
         return true;
     }
@@ -269,8 +275,8 @@ public final class ResetScheduler {
      * The mine whose countdown reaches the player: of the mines whose {@code countdown-to} picks them, the one they're
      * in, else the closest. {@code timed}: only mines with a timer.
      */
-    public java.util.Optional<Mine> nearMine(Player player, boolean timed) {
-        org.bukkit.Location location = player.getLocation();
+    public Optional<Mine> nearMine(Player player, boolean timed) {
+        Location location = player.getLocation();
         long now = System.currentTimeMillis();
         Mine best = null;
         double bestDistance = Double.POSITIVE_INFINITY;
@@ -289,7 +295,7 @@ public final class ResetScheduler {
                 bestInside = inside;
             }
         }
-        return java.util.Optional.ofNullable(best);
+        return Optional.ofNullable(best);
     }
 
     private List<Player> countdownPlayers(Mine mine, CompiledMine compiled, boolean fresh) {
@@ -317,12 +323,12 @@ public final class ResetScheduler {
     }
 
     /** The countdown text the player would see (of {@link #nearMine}), whatever the mine's {@code countdown} is. */
-    public java.util.Optional<Component> countdown(Player player) {
+    public Optional<Component> countdown(Player player) {
         return nearMine(player, true).flatMap(mine -> {
             CompiledMine compiled = compiled(mine);
             OptionalLong left = secondsUntilReset(mine, System.currentTimeMillis());
-            return compiled == null || left.isEmpty() ? java.util.Optional.empty()
-                    : java.util.Optional.of(Broadcasts.countdown(mine, compiled, player, left.getAsLong()));
+            return compiled == null || left.isEmpty() ? Optional.empty()
+                    : Optional.of(Broadcasts.countdown(mine, compiled, player, left.getAsLong()));
         });
     }
 

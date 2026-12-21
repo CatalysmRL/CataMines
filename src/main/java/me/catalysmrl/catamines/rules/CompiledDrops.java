@@ -6,10 +6,13 @@ import me.catalysmrl.catamines.engine.Roller;
 import me.catalysmrl.catamines.engine.rules.Expression;
 import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.RollMode;
+import me.catalysmrl.catamines.runtime.PityCounters;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,10 +67,10 @@ public record CompiledDrops(boolean replace, RollMode roll, List<Item> items, do
                 : possible.stream().filter(item -> DropRoller.rollsChance(chances.get(item), random)).toList();
         // Pity: every try of an item counts, the ones that missed may drop anyway
         Map<Item, Integer> tries = new IdentityHashMap<>();
-        org.bukkit.entity.Player player = ctx.player();
+        Player player = ctx.player();
         if (player != null && roll.kind() == RollMode.Kind.EACH) {
-            me.catalysmrl.catamines.runtime.PityCounters pity = CataMines.getInstance().getPity();
-            Set<Item> hits = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+            PityCounters pity = CataMines.getInstance().getPity();
+            Set<Item> hits = Collections.newSetFromMap(new IdentityHashMap<>());
             hits.addAll(picked);
             List<Item> withPity = new ArrayList<>();
             for (Item item : possible) {

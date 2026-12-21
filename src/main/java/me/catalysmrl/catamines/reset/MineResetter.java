@@ -20,9 +20,11 @@ import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.regions.CuboidRegion;
 import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.session.ClipboardHolder;
+import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.api.ResetCause;
 import me.catalysmrl.catamines.api.event.CataMineResetCompleteEvent;
 import me.catalysmrl.catamines.api.event.CataMineResetEvent;
+import me.catalysmrl.catamines.apiimpl.MineView;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
@@ -32,17 +34,27 @@ import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 
 /**
@@ -67,9 +79,9 @@ public final class MineResetter {
     // Async fills still running, so shutdown can wait for them
     private volatile boolean stopping;
     // Plain WorldEdit resets being filled over several ticks
-    private final java.util.Set<SpreadFill> spreading = new java.util.LinkedHashSet<>();
+    private final Set<SpreadFill> spreading = new LinkedHashSet<>();
     // Resets with a reset-style, filling a piece per tick
-    private final java.util.Set<StyledRun> styled = ConcurrentHashMap.newKeySet();
+    private final Set<StyledRun> styled = ConcurrentHashMap.newKeySet();
     private volatile int msPerTick = 10;
 
     public MineResetter(Plugin plugin, MineRegistry registry, File schematicsDir, boolean async,
@@ -116,7 +128,7 @@ public final class MineResetter {
      * Compiles every mine ahead of time. The first block/pattern parse initializes WorldEdit's registries, which
      * would otherwise cause a lag spike on the first reset. Also reports broken mines (logged by compile).
      */
-    public void warmUp(java.util.Collection<Mine> mines) {
+    public void warmUp(Collection<Mine> mines) {
         for (Mine mine : mines) {
             try {
                 compile(mine);
@@ -126,10 +138,10 @@ public final class MineResetter {
     }
 
     /** Why a mine can't be used (it's suspended: no resets, no rules), or an empty list if it's fine. */
-    public java.util.List<String> problems(Mine mine) {
+    public List<String> problems(Mine mine) {
         try {
             compile(mine);
-            return java.util.List.of();
+            return List.of();
         } catch (CompiledMine.CompileException e) {
             return e.problems();
         }
@@ -139,11 +151,11 @@ public final class MineResetter {
      * The problems {@code definition} would have (with {@code mine-defaults} filled in), e.g. to check an edit before
      * saving it. Nothing is cached.
      */
-    public java.util.List<String> check(MineDefinition definition) {
+    public List<String> check(MineDefinition definition) {
         try {
             CompiledMine.compile(defaults.applyTo(definition), defaults.drops(), schematicsDir, ruleRegistry,
                     plugin.getLogger());
-            return java.util.List.of();
+            return List.of();
         } catch (CompiledMine.CompileException e) {
             return e.problems();
         }
@@ -177,7 +189,7 @@ public final class MineResetter {
      */
     /** How long {@link #shutdown()} waits for running async fills. */
     private static final long SHUTDOWN_WAIT_MILLIS = 3000;
-    private final java.util.concurrent.atomic.AtomicInteger asyncRunning = new java.util.concurrent.atomic.AtomicInteger();
+    private final AtomicInteger asyncRunning = new AtomicInteger();
 
     public void shutdown() {
         stopping = true;
@@ -263,7 +275,7 @@ public final class MineResetter {
         }
 
         // Before rolling, so a cancelled reset doesn't move cycles along
-        if (!new CataMineResetEvent(me.catalysmrl.catamines.apiimpl.MineView.of(mine), cause).callEvent()) {
+        if (!new CataMineResetEvent(MineView.of(mine), cause).callEvent()) {
             if (cause == ResetCause.TIMER) {
                 // Wait for the next full timer cycle instead of asking again every tick
                 mine.state().skipReset(System.currentTimeMillis());
@@ -288,7 +300,7 @@ public final class MineResetter {
         MineSettings settings = compiledMine.definition().settings();
         if (settings.resetStyle() != null && settings.resetStyle() != MineSettings.ResetStyle.INSTANT
                 && watched(compiledMine)) {
-            java.time.Duration time = settings.resetTime() == null ? java.time.Duration.ofSeconds(3)
+            Duration time = settings.resetTime() == null ? Duration.ofSeconds(3)
                     : settings.resetTime();
             new StyledRun(mine, cause, compiledMine, plan, steps, startedAt, future, new StyledFill(steps,
                     settings.resetStyle(), (int) (time.toMillis() / 50), random.nextLong())).start();
@@ -353,11 +365,11 @@ public final class MineResetter {
             if (MineSettings.on(compiledMine.definition().settings().resetMessage()))
                 Broadcasts.reset(mine, compiledMine);
             RuleDispatcher.fireReset(mine, compiledMine, plan, cause);
-            if (plugin instanceof me.catalysmrl.catamines.CataMines cataMines && cataMines.getBlockHealth() != null)
+            if (plugin instanceof CataMines cataMines && cataMines.getBlockHealth() != null)
                 cataMines.getBlockHealth().reset(mine);
-            if (plugin instanceof me.catalysmrl.catamines.CataMines cataMines)
+            if (plugin instanceof CataMines cataMines)
                 cataMines.refreshGlow(mine);
-            new CataMineResetCompleteEvent(me.catalysmrl.catamines.apiimpl.MineView.of(mine), cause, plan.variants(), blocks).callEvent();
+            new CataMineResetCompleteEvent(MineView.of(mine), cause, plan.variants(), blocks).callEvent();
         } finally {
             if (moveTrapped) // spread resets move them while filling
                 moveTrappedPlayers(compiledMine, steps);
@@ -391,9 +403,9 @@ public final class MineResetter {
         /** The next section to fill. */
         private int next;
         /** Chunks asked for, and those loaded and held by a ticket. */
-        private final java.util.Set<ChunkRef> requested = new java.util.HashSet<>();
-        private final java.util.Set<ChunkRef> ready = new java.util.HashSet<>();
-        private volatile org.bukkit.scheduler.BukkitTask task;
+        private final Set<ChunkRef> requested = new HashSet<>();
+        private final Set<ChunkRef> ready = new HashSet<>();
+        private volatile BukkitTask task;
         private boolean done;
 
         SpreadFill(Mine mine, ResetCause cause, CompiledMine compiledMine, ResetPlan plan,
@@ -487,7 +499,7 @@ public final class MineResetter {
         }
     }
 
-    private record ChunkRef(org.bukkit.World world, int x, int z) {
+    private record ChunkRef(World world, int x, int z) {
     }
 
     /** How close someone must be for a reset-style to be used; without anyone around the mine fills at once. */
@@ -516,10 +528,10 @@ public final class MineResetter {
         private final long startedAt;
         private final CompletableFuture<Result> future;
         private final StyledFill fill;
-        private final java.util.concurrent.atomic.AtomicBoolean busy = new java.util.concurrent.atomic.AtomicBoolean();
+        private final AtomicBoolean busy = new AtomicBoolean();
         private int tick;
         private volatile boolean done;
-        private org.bukkit.scheduler.BukkitTask task;
+        private BukkitTask task;
 
         StyledRun(Mine mine, ResetCause cause, CompiledMine compiledMine, ResetPlan plan,
                 List<CompiledMine.CompiledStep> steps, long startedAt, CompletableFuture<Result> future,
@@ -645,7 +657,7 @@ public final class MineResetter {
 
         /** Its chunks and the ones around them (placing a block updates its neighbors). */
         List<ChunkRef> chunks() {
-            org.bukkit.World world = BukkitAdapter.adapt(step.region().world());
+            World world = BukkitAdapter.adapt(step.region().world());
             BlockVector3 min = min();
             BlockVector3 max = max();
             List<ChunkRef> chunks = new ArrayList<>();
@@ -693,7 +705,7 @@ public final class MineResetter {
             if (step.paste() && region.schematic() != null) {
                 sections.add(new Section(step, null, null)); // pasted in one go
             } else if (step.pattern() != null && region.shape() != null) {
-                java.util.TreeMap<Long, List<BlockVector3>> bySection = new java.util.TreeMap<>();
+                TreeMap<Long, List<BlockVector3>> bySection = new TreeMap<>();
                 for (BlockVector3 position : region.shape())
                     bySection.computeIfAbsent(sectionKey(position.x() >> 4, position.y() >> 4, position.z() >> 4),
                             k -> new ArrayList<>()).add(position);

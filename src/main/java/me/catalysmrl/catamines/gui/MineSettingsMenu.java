@@ -7,6 +7,7 @@ import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.Xp;
 import me.catalysmrl.catamines.model.yaml.Durations;
+import me.catalysmrl.catamines.rules.CompiledRules;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.utils.undo.UndoManager;
 import net.kyori.adventure.text.Component;
@@ -22,8 +23,10 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 
@@ -113,7 +116,7 @@ public final class MineSettingsMenu extends Menu {
             } else {
                 MineSettings.ResetStyle next = MineSettings.ResetStyle.values()[(style.ordinal() + 1)
                         % MineSettings.ResetStyle.values().length];
-                edit("reset-style " + next.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'),
+                edit("reset-style " + next.name().toLowerCase(Locale.ROOT).replace('_', '-'),
                         s -> s.withReset(next, s.resetTime()));
             }
         });
@@ -272,7 +275,7 @@ public final class MineSettingsMenu extends Menu {
      * targeter (checked before it's saved), right click goes back to the default.
      */
     private void audience(int slot, Material material, Icons.Icon icon, String key, @Nullable String effective,
-            @Nullable String own, java.util.function.BiFunction<MineSettings, String, MineSettings> with) {
+            @Nullable String own, BiFunction<MineSettings, String, MineSettings> with) {
         String current = effective == null ? MineSettings.NEAR_DEFAULT : effective;
         set(slot, Icons.item(material, icon, player, current, source(own)), type -> {
             if (type.isRightClick()) {
@@ -289,7 +292,7 @@ public final class MineSettingsMenu extends Menu {
                         if (!typed.startsWith("@"))
                             problems.add("'" + typed + "' must start with @, like @playersInMine");
                         else
-                            me.catalysmrl.catamines.rules.CompiledRules.compileTargeter(typed, key,
+                            CompiledRules.compileTargeter(typed, key,
                                     plugin.getRuleRegistry(), plugin.getLogger(), problems);
                         if (problems.isEmpty())
                             edit(key + " " + typed, s -> with.apply(s, typed));

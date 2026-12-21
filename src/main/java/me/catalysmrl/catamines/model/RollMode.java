@@ -3,6 +3,7 @@ package me.catalysmrl.catamines.model;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * How entries of a group are picked: {@code weighted}, {@code weighted{count=N}}, {@code weighted{count=N-M}},
@@ -32,7 +33,7 @@ public record RollMode(Kind kind, int count, int maxCount) {
     /** The most a count can be. */
     public static final int MAX_COUNT = 1000;
 
-    private static final java.util.regex.Pattern SYNTAX = java.util.regex.Pattern
+    private static final Pattern SYNTAX = Pattern
             .compile("(weighted|each|all|cycle)(?:\\{count=(\\d{1,4})(?:\\s*-\\s*(\\d{1,4}))?})?");
 
     public RollMode {

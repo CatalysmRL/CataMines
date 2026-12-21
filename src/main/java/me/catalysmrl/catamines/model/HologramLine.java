@@ -3,7 +3,9 @@ package me.catalysmrl.catamines.model;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 /** One line of a hologram: text, or a floating item or block. */
 public sealed interface HologramLine permits HologramLine.Text, HologramLine.Item {
@@ -78,7 +80,7 @@ public sealed interface HologramLine permits HologramLine.Text, HologramLine.Ite
         public static final String VARIANT = "variant";
         /** {@code item: next-variant}: the icon of the variant the next reset fills. */
         public static final String NEXT_VARIANT = "next-variant";
-        public static final java.util.Set<String> ICONS = java.util.Set.of(ICON, VARIANT, NEXT_VARIANT);
+        public static final Set<String> ICONS = Set.of(ICON, VARIANT, NEXT_VARIANT);
 
         /** Whether it shows one of the mine's icons ({@link #ICONS}) instead of a fixed item. */
         public boolean isIcon() {
@@ -87,7 +89,7 @@ public sealed interface HologramLine permits HologramLine.Text, HologramLine.Ite
 
         /** Which of {@link #ICONS} it shows (lowercase), null for a fixed item or block. */
         public @Nullable String iconKind() {
-            String kind = id.toLowerCase(java.util.Locale.ROOT);
+            String kind = id.toLowerCase(Locale.ROOT);
             return !block && ICONS.contains(kind) ? kind : null;
         }
 

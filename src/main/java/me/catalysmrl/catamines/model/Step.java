@@ -1,5 +1,8 @@
 package me.catalysmrl.catamines.model;
 
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -14,9 +17,9 @@ import java.util.Objects;
  * @param regeneratePlaceholder this step's own {@code regenerate-placeholder} (null: the mine's)
  */
 public record Step(String region, Content content, double chance, Refill refill, Triggers triggers,
-        @org.jetbrains.annotations.Nullable Regenerate regenerate,
-        @org.jetbrains.annotations.Nullable Regenerate.Block regenerateBlock,
-        @org.jetbrains.annotations.Nullable String regeneratePlaceholder) {
+        @Nullable Regenerate regenerate,
+        @Nullable Regenerate.Block regenerateBlock,
+        @Nullable String regeneratePlaceholder) {
 
     public static final double DEFAULT_CHANCE = 100;
 
@@ -62,9 +65,9 @@ public record Step(String region, Content content, double chance, Refill refill,
         return new Step(region, content, chance, refill, triggers, regenerate, regenerateBlock, regeneratePlaceholder);
     }
 
-    public Step withRegenerate(@org.jetbrains.annotations.Nullable Regenerate regenerate,
-            @org.jetbrains.annotations.Nullable Regenerate.Block regenerateBlock,
-            @org.jetbrains.annotations.Nullable String regeneratePlaceholder) {
+    public Step withRegenerate(@Nullable Regenerate regenerate,
+            @Nullable Regenerate.Block regenerateBlock,
+            @Nullable String regeneratePlaceholder) {
         return new Step(region, content, chance, refill, triggers, regenerate, regenerateBlock, regeneratePlaceholder);
     }
 
@@ -89,7 +92,7 @@ public record Step(String region, Content content, double chance, Refill refill,
 
         /** Sets a block's weight, keeping its rules and drops; adds the block if it isn't in the list. */
         public Blocks withWeight(String block, double weight) {
-            java.util.List<BlockEntry> copy = new java.util.ArrayList<>(entries);
+            List<BlockEntry> copy = new ArrayList<>(entries);
             int index = indexOf(block);
             if (index >= 0)
                 copy.set(index, copy.get(index).withWeight(weight));
@@ -100,7 +103,7 @@ public record Step(String region, Content content, double chance, Refill refill,
 
         /** Changes an entry's block (a state, the NBT, ...), keeping its weight, drops, rules and the rest. */
         public Blocks withBlockChanged(String block, String changed) {
-            java.util.List<BlockEntry> copy = new java.util.ArrayList<>(entries);
+            List<BlockEntry> copy = new ArrayList<>(entries);
             int index = indexOf(block);
             if (index >= 0)
                 copy.set(index, copy.get(index).withBlock(changed));
@@ -108,7 +111,7 @@ public record Step(String region, Content content, double chance, Refill refill,
         }
 
         public Blocks without(String block) {
-            java.util.List<BlockEntry> copy = new java.util.ArrayList<>(entries);
+            List<BlockEntry> copy = new ArrayList<>(entries);
             copy.removeIf(entry -> entry.block().equalsIgnoreCase(block));
             return new Blocks(copy);
         }

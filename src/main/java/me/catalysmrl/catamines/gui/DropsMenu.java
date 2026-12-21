@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.items.ItemHooks;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.BlockEntry;
@@ -421,7 +422,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
         one.setAmount(1);
         if (one.isSimilar(plain))
             return item.getType().getKey().asMinimalString();
-        String hooked = me.catalysmrl.catamines.items.ItemHooks.idOf(one);
+        String hooked = ItemHooks.idOf(one);
         if (hooked != null) // another plugin's item: by its own id, so changes in that plugin carry over
             return hooked;
         ItemLibrary library = plugin.getItemLibrary();

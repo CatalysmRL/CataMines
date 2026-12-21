@@ -10,6 +10,7 @@ import me.catalysmrl.catamines.runtime.Variables;
 import me.catalysmrl.catamines.utils.helper.CompatibilityProvider;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import me.clip.placeholderapi.PlaceholderAPI;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.block.Block;
@@ -19,9 +20,12 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalLong;
+import java.util.UUID;
+import java.util.logging.Level;
 import java.util.regex.Matcher;
 
 /**
@@ -51,7 +55,7 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
 
     /** The same context with more trigger-specific placeholders. */
     public RuleContext withExtra(Map<String, String> more) {
-        Map<String, String> merged = new java.util.HashMap<>(extra);
+        Map<String, String> merged = new HashMap<>(extra);
         merged.putAll(more);
         return new RuleContext(trigger, mine, compiled, variant, player, location, blockType, event, merged);
     }
@@ -147,7 +151,7 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
             case "mine.total" -> String.valueOf(mine.state().totalBlocks());
             case "mine.mined" -> String.valueOf(mine.state().totalBlocks() - mine.state().remainingBlocks());
             case "mine.remaining-percent" -> String.valueOf(Math.round(mine.state().remainingPercent()));
-            case "mine.players" -> String.valueOf(org.bukkit.Bukkit.getOnlinePlayers().stream()
+            case "mine.players" -> String.valueOf(Bukkit.getOnlinePlayers().stream()
                     .filter(p -> compiled.contains(p.getLocation())).count());
             case "variant.name" -> variant;
             case "mine.variant" -> String.join(", ", mine.currentPlan().variants());
@@ -188,7 +192,7 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
     }
 
     private String playersNear(double distance) {
-        return String.valueOf(org.bukkit.Bukkit.getOnlinePlayers().stream()
+        return String.valueOf(Bukkit.getOnlinePlayers().stream()
                 .filter(p -> compiled.isNear(p.getLocation(), distance)).count());
     }
 
@@ -200,7 +204,7 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
         try {
             return placeholder.value(this, target, key.substring(key.indexOf('.') + 1));
         } catch (RuntimeException e) {
-            CataMines.getInstance().getLogger().log(java.util.logging.Level.WARNING,
+            CataMines.getInstance().getLogger().log(Level.WARNING,
                     "The placeholder <" + key + "> of another plugin failed", e);
             return null;
         }
@@ -226,7 +230,7 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
     }
 
     /** The player whose variables {@code player.} scopes use: the target's, else the trigger's. */
-    public @Nullable java.util.UUID playerId(@Nullable Target target) {
+    public @Nullable UUID playerId(@Nullable Target target) {
         Player p = target != null && target.player() != null ? target.player() : player;
         return p == null ? null : p.getUniqueId();
     }

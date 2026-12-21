@@ -7,22 +7,29 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.command.ChatLayout;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.utils.ItemDrops;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 
 /**
@@ -56,8 +63,8 @@ public class ItemCommand extends SubCommand {
         return argument("name", StringArgumentType.word()).suggests((ctx, builder) -> suggestNames(builder));
     }
 
-    private java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestNames(
-            com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+    private CompletableFuture<Suggestions> suggestNames(
+            SuggestionsBuilder builder) {
         String partial = builder.getRemainingLowerCase();
         library().names().stream().filter(name -> name.startsWith(partial)).forEach(builder::suggest);
         return builder.buildFuture();
@@ -71,12 +78,12 @@ public class ItemCommand extends SubCommand {
             Message.ITEM_LIST_EMPTY.send(sender);
             return Command.SINGLE_SUCCESS;
         }
-        List<net.kyori.adventure.text.Component> entries = new java.util.ArrayList<>();
+        List<Component> entries = new ArrayList<>();
         for (String name : library().names()) {
             String item = library().get(name).display();
-            net.kyori.adventure.text.Component entry = Message.ITEM_LIST_ENTRY.component(sender, name,
+            Component entry = Message.ITEM_LIST_ENTRY.component(sender, name,
                     item.length() > 40 ? item.substring(0, 37) + "..." : item)
-                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand("/cm item give " + name + " "));
+                    .clickEvent(ClickEvent.suggestCommand("/cm item give " + name + " "));
             try {
                 // Hover: the item itself
                 entry = entry.hoverEvent(library().create(ItemLibrary.PREFIX + name).asHoverEvent());
@@ -84,7 +91,7 @@ public class ItemCommand extends SubCommand {
             }
             entries.add(entry);
         }
-        me.catalysmrl.catamines.command.ChatLayout.paged(sender, Message.ITEM_LIST_HEADER.component(sender,
+        ChatLayout.paged(sender, Message.ITEM_LIST_HEADER.component(sender,
                 entries.size()), entries, page, PER_PAGE, "/cm item list");
         library().problems().forEach(problem -> Message.RELOAD_PROBLEM.send(sender, problem));
         return Command.SINGLE_SUCCESS;

@@ -4,10 +4,14 @@ import me.catalysmrl.catamines.engine.DropRoller;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.Triggers;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.SplittableRandom;
 
 import static me.catalysmrl.catamines.model.yaml.MineReaderTest.assertProblem;
@@ -125,10 +129,10 @@ class DropsTest {
                 """), "test");
         Drops drops = firstEntry(mine).drops();
         assertTrue(drops.replace());
-        assertEquals(me.catalysmrl.catamines.model.RollMode.WEIGHTED, drops.roll());
+        assertEquals(RollMode.WEIGHTED, drops.roll());
         assertEquals(drops, firstEntry(MineReader.read(MineWriter.write(mine), "test")).drops());
         // The plain list form stays when nothing else is set
-        Drops each = drops.withRoll(me.catalysmrl.catamines.model.RollMode.EACH);
+        Drops each = drops.withRoll(RollMode.EACH);
         assertEquals(each, firstEntry(MineReader.read(MineWriter.write(mine.withVariant("v",
                 mine.variants().get("v").withStep(0, mine.variants().get("v").steps().getFirst()
                         .withContent(new Step.Blocks(List.of(firstEntry(mine).withDrops(each)))))
@@ -166,7 +170,7 @@ class DropsTest {
                                     do: [ "message{m=\\"Lucky!\\"} @trigger" ]
                 """), "test");
         Drops.Item key = firstEntry(mine).drops().items().getFirst();
-        List<me.catalysmrl.catamines.model.Triggers.Rule> rules = key.triggers().get(Drops.Item.DROP);
+        List<Triggers.Rule> rules = key.triggers().get(Drops.Item.DROP);
         assertEquals(2, rules.size());
         assertEquals(List.of("sound{s=ui.toast.challenge_complete} @trigger"), rules.get(0).actions());
         assertEquals(List.of("permission{p=vip}"), rules.get(1).conditions());
@@ -247,7 +251,7 @@ class DropsTest {
         assertEquals(5, items.get(2).chance());
         assertNull(items.get(2).chanceMath());
         assertEquals(Drops.Item.OWNER_FOREVER, items.get(2).owner());
-        assertEquals(java.time.Duration.ofSeconds(30), items.get(3).owner());
+        assertEquals(Duration.ofSeconds(30), items.get(3).owner());
 
         assertFalse(mine.drops().replace());
         assertEquals(List.of(Drops.Item.ofTable("keys"), new Drops.Item("gold_nugget", 1, 1, 10, false, List.of())),
@@ -298,11 +302,11 @@ class DropsTest {
                 """);
         assertEquals(List.of("keys", "gems"), List.copyOf(tables.keySet()));
         assertTrue(tables.get("keys").items().get(1).table());
-        assertEquals(me.catalysmrl.catamines.model.RollMode.Kind.WEIGHTED, tables.get("gems").roll().kind());
+        assertEquals(RollMode.Kind.WEIGHTED, tables.get("gems").roll().kind());
         assertEquals(5, tables.get("gems").chance());
         assertEquals(100, tables.get("keys").chance());
         // Written in the long form, so the chance is kept
-        assertEquals(5.0, ((java.util.Map<?, ?>) MineWriter.drops(tables.get("gems"), true)).get("chance"));
+        assertEquals(5.0, ((Map<?, ?>) MineWriter.drops(tables.get("gems"), true)).get("chance"));
         assertInstanceOf(List.class, MineWriter.drops(tables.get("keys"), true)); // the short form without one
         assertTrue(MineReader.readDropTables("").isEmpty());
 
@@ -421,7 +425,7 @@ class DropsTest {
                               roll: weighted{count=0-2}
                               items: [ coal, iron_ingot, gold_ingot ]
                 """), "test");
-        assertEquals(new me.catalysmrl.catamines.model.RollMode(me.catalysmrl.catamines.model.RollMode.Kind.WEIGHTED,
+        assertEquals(new RollMode(RollMode.Kind.WEIGHTED,
                 0, 2), firstEntry(mine).drops().roll());
         assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
 

@@ -3,6 +3,7 @@ package me.catalysmrl.catamines.gui;
 import me.catalysmrl.catamines.CataMines;
 import com.sk89q.worldedit.extension.input.InputParseException;
 import me.catalysmrl.catamines.command.AdminPermission;
+import me.catalysmrl.catamines.items.ItemHooks;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.worldedit.BaseBlockParser;
 import net.kyori.adventure.text.event.ClickCallback;
@@ -11,19 +12,24 @@ import me.catalysmrl.catamines.worldedit.BlockStrings;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import org.bukkit.Material;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 /**
  * The blocks of one step with their weights, like v2's composition menu. Click a block in your own inventory to add
@@ -123,7 +129,7 @@ public final class BlockListMenu extends PagedMenu<String> {
             extras.add(Message.GUI_BLOCK_XP.component(player, entry.xp().toString()));
         if (entry.matchBy() != BlockEntry.MatchBy.TYPE)
             extras.add(Message.GUI_BLOCK_MATCHED_BY.component(player,
-                    entry.matchBy().name().toLowerCase(java.util.Locale.ROOT)));
+                    entry.matchBy().name().toLowerCase(Locale.ROOT)));
         Component extra = extras.isEmpty() ? Component.empty()
                 : Component.join(JoinConfiguration.separator(Component.text(", ")), extras);
         Drops drops = entry.drops();
@@ -174,7 +180,7 @@ public final class BlockListMenu extends PagedMenu<String> {
      */
     @Override
     protected boolean ownItemClicked(ItemStack item, ClickType type) {
-        String pluginBlock = me.catalysmrl.catamines.items.ItemHooks.blockIdOf(item);
+        String pluginBlock = ItemHooks.blockIdOf(item);
         if (pluginBlock != null)
             return addBlock(pluginBlock);
         Material material = item.getType();
@@ -218,7 +224,7 @@ public final class BlockListMenu extends PagedMenu<String> {
                 : block.indexOf('[') >= 0 ? BlockEntry.MatchBy.STATES : BlockEntry.MatchBy.TYPE;
         editBlocks("set", block + " " + MineMenus.number(weight), b -> {
             List<BlockEntry> entries = new ArrayList<>(b.entries());
-            entries.add(new BlockEntry(block, weight, me.catalysmrl.catamines.model.Triggers.NONE).withMatchBy(matchBy));
+            entries.add(new BlockEntry(block, weight, Triggers.NONE).withMatchBy(matchBy));
             return new Step.Blocks(entries);
         });
         return true;
@@ -231,9 +237,9 @@ public final class BlockListMenu extends PagedMenu<String> {
     private void lookAtBlock() {
         player.closeInventory();
         ClickCallback.Options options = ClickCallback.Options.builder().uses(ClickCallback.UNLIMITED_USES)
-                .lifetime(java.time.Duration.ofMinutes(10)).build();
+                .lifetime(Duration.ofMinutes(10)).build();
         Component add = Message.GUI_BUTTON_ADD.component(player).clickEvent(ClickEvent.callback(audience -> {
-            org.bukkit.block.Block target = player.getTargetBlockExact(8);
+            Block target = player.getTargetBlockExact(8);
             if (target == null || target.getType().isAir()) {
                 Message.GUI_LOOK_NO_BLOCK.send(player);
                 return;
@@ -284,7 +290,7 @@ public final class BlockListMenu extends PagedMenu<String> {
         editBlocks("set", block + " " + MineMenus.number(weight), b -> b.withWeight(block, weight));
     }
 
-    private void editBlocks(String permission, String what, java.util.function.UnaryOperator<Step.Blocks> change) {
+    private void editBlocks(String permission, String what, UnaryOperator<Step.Blocks> change) {
         editMine(mine, permission, "variant " + variant + " step " + (stepIndex + 1) + " " + what, d -> {
             Variant v = d.variants().get(variant);
             if (v == null || stepIndex >= v.steps().size() || !(v.steps().get(stepIndex).content()

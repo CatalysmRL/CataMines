@@ -8,6 +8,7 @@ import org.bukkit.Location;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -102,7 +103,7 @@ final class RuleCallAction implements RuleComponents.Action {
             throw new IllegalArgumentException("there's no rule '" + name + "' in rules.yml"
                     + (names.isEmpty() ? "" : " (" + String.join(", ", names) + ")"));
         }
-        Set<String> allowed = new java.util.HashSet<>(definition.params().keySet());
+        Set<String> allowed = new HashSet<>(definition.params().keySet());
         allowed.addAll(List.of(NAME));
         allowed.addAll(List.of(REPEAT));
         allowed.addAll(List.of(EVERY));

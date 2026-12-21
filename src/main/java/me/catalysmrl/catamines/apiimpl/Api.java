@@ -22,9 +22,17 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 /** {@link CataMinesApi}, registered with Bukkit's services when the plugin is enabled. */
 public final class Api implements CataMinesApi, Listener {
@@ -89,18 +97,18 @@ public final class Api implements CataMinesApi, Listener {
 
     // ---- Rule components and placeholders of other plugins ----
 
-    private static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile("[a-z][a-z0-9_-]*");
+    private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9_-]*");
     /** Placeholder prefixes CataMines uses itself. */
-    private static final java.util.Set<String> OWN_PREFIXES = java.util.Set.of("mine", "block", "var", "trigger",
+    private static final Set<String> OWN_PREFIXES = Set.of("mine", "block", "var", "trigger",
             "target", "stats", "warning", "param", "reset", "drop", "hit", "interact", "repeat", "variant", "text",
             "lang", "region", "player", "item");
     /** What each plugin added, removed again when it's disabled. */
-    private final java.util.Map<Plugin, java.util.List<Runnable>> added = new java.util.HashMap<>();
+    private final Map<Plugin, List<Runnable>> added = new HashMap<>();
 
     @Override
     public synchronized void registerAction(Plugin plugin, String name, RuleAction action, String... aliases) {
         RuleRegistry rules = plugin().getRuleRegistry();
-        java.util.List<String> names = names(name, aliases, n -> rules.action(n) != null, "action");
+        List<String> names = names(name, aliases, n -> rules.action(n) != null, "action");
         rules.registerAction(new RuleComponents.Action() {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
@@ -119,7 +127,7 @@ public final class Api implements CataMinesApi, Listener {
     public synchronized void registerCondition(Plugin plugin, String name, RuleCondition condition,
             String... aliases) {
         RuleRegistry rules = plugin().getRuleRegistry();
-        java.util.List<String> names = names(name, aliases, n -> rules.condition(n) != null, "condition");
+        List<String> names = names(name, aliases, n -> rules.condition(n) != null, "condition");
         rules.registerCondition(new RuleComponents.Condition() {
             @Override
             public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
@@ -138,12 +146,12 @@ public final class Api implements CataMinesApi, Listener {
     public synchronized void registerTargeter(Plugin plugin, String name, RuleTargeter targeter,
             String... aliases) {
         RuleRegistry rules = plugin().getRuleRegistry();
-        java.util.List<String> names = names(name, aliases, n -> rules.targeter(n) != null, "targeter");
+        List<String> names = names(name, aliases, n -> rules.targeter(n) != null, "targeter");
         rules.registerTargeter(new RuleComponents.Targeter() {
             @Override
-            public java.util.List<RuleContext.Target> targets(RuleContext ctx, Args args) {
-                java.util.List<RuleTarget> targets = targeter.targets(new Call(ctx, ctx.triggerTarget(), args));
-                return targets == null ? java.util.List.of() : targets.stream().filter(java.util.Objects::nonNull)
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                List<RuleTarget> targets = targeter.targets(new Call(ctx, ctx.triggerTarget(), args));
+                return targets == null ? List.of() : targets.stream().filter(Objects::nonNull)
                         .map(Call::internal).toList();
             }
 
@@ -168,11 +176,11 @@ public final class Api implements CataMinesApi, Listener {
     }
 
     /** The name and aliases, checked: valid and not taken. */
-    private static java.util.List<String> names(String name, String[] aliases,
-            java.util.function.Predicate<String> taken, String kind) {
-        java.util.List<String> names = new java.util.ArrayList<>();
+    private static List<String> names(String name, String[] aliases,
+            Predicate<String> taken, String kind) {
+        List<String> names = new ArrayList<>();
         names.add(name);
-        names.addAll(java.util.List.of(aliases));
+        names.addAll(List.of(aliases));
         for (String n : names) {
             if (n == null || !NAME.matcher(n).matches())
                 throw new IllegalArgumentException(kind + " name '" + n + "': start with a lowercase letter, then letters, digits, _ and -");
@@ -184,13 +192,13 @@ public final class Api implements CataMinesApi, Listener {
 
     /** Remembers what to remove when the plugin stops, and loads the mines again (they may use it now). */
     private void added(Plugin plugin, Runnable remove) {
-        added.computeIfAbsent(plugin, p -> new java.util.ArrayList<>()).add(remove);
+        added.computeIfAbsent(plugin, p -> new ArrayList<>()).add(remove);
         plugin().getResetter().clearCache();
     }
 
     @EventHandler
     public synchronized void onDisable(PluginDisableEvent event) {
-        java.util.List<Runnable> removals = added.remove(event.getPlugin());
+        List<Runnable> removals = added.remove(event.getPlugin());
         if (removals == null)
             return;
         removals.forEach(Runnable::run);
