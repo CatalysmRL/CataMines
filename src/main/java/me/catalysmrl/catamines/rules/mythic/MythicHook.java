@@ -35,6 +35,11 @@ final class MythicHook {
         }
     }
 
+    static @Nullable String nameOf(Entity entity) {
+        return MythicBukkit.inst().getMobManager().getActiveMob(entity.getUniqueId())
+                .map(mob -> mob.getType().getInternalName()).orElse(null);
+    }
+
     static boolean cast(Entity caster, String skill, @Nullable Entity trigger, Location origin,
             Collection<Entity> entities, Collection<Location> locations, float power) {
         return api().castSkill(caster, skill, trigger, origin, entities, locations, power);

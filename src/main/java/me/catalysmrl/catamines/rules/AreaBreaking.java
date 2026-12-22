@@ -45,7 +45,7 @@ final class AreaBreaking {
     private static final Set<UUID> VANISHING = new HashSet<>();
     private static boolean listening;
 
-    private enum Shape { CUBE, SPHERE, LAYER, LINE, MINE }
+    private enum Shape { CUBE, SPHERE, LAYER, LINE, MINE, VEIN }
 
     private AreaBreaking() {
     }
@@ -59,13 +59,16 @@ final class AreaBreaking {
                     return;
                 Shape shape = shape(args.raw("shape", "s"));
                 double chance = args.number(ctx, target, 100, "chance", "c");
-                int max = (int) Math.clamp(Math.round(args.number(ctx, target, 1000, "max")), 1, MAX_BLOCKS);
+                int max = (int) Math.clamp(Math.round(args.number(ctx, target, shape == Shape.VEIN ? Veins.DEFAULT_MAX : 1000, "max")), 1, MAX_BLOCKS);
                 Block origin = ctx.location().getBlock();
                 List<String> regions = regions(args.text(ctx, target, "region"));
                 Predicate<Material> only = types(args.text(ctx, target, "only"));
                 Predicate<Material> except = types(args.text(ctx, target, "except"));
                 List<Block> blocks = new ArrayList<>();
-                for (Block block : blocks(ctx, target, args, shape, player, origin, regions)) {
+                Iterable<Block> found = shape == Shape.VEIN
+                        ? vein(ctx, target, args, origin, regions, except, chance < 100 ? MAX_BLOCKS : max)
+                        : blocks(ctx, target, args, shape, player, origin, regions);
+                for (Block block : found) {
                     if (blocks.size() >= max)
                         break;
                     if (block.equals(origin) || block.isEmpty() || block.isLiquid()
@@ -101,7 +104,10 @@ final class AreaBreaking {
             @Override
             public void validate(Args args) {
                 args.allowOnly(Set.of("shape", "s", "radius", "r", "length", "l", "chance", "c", "max",
-                        "damage-tool", "region", "only", "except", "drops"));
+                        "damage-tool", "region", "only", "except", "drops", "corners"));
+                if (args.has("corners") && shape(args.raw("shape", "s")) != Shape.VEIN)
+                    throw new IllegalArgumentException("'corners' is only for shape=vein");
+                PlayerComponents.requireBoolean(args, "corners");
                 shape(args.raw("shape", "s"));
                 args.requireNumber(0, 10, RADIUS);
                 args.requireNumber(1, 100, LENGTH);
@@ -125,8 +131,17 @@ final class AreaBreaking {
         try {
             return Shape.valueOf(raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("'shape' must be cube, sphere, layer, line or mine, not '" + raw + "'");
+            throw new IllegalArgumentException("'shape' must be cube, sphere, layer, line, mine or vein, not '" + raw + "'");
         }
+    }
+
+    /** The vein of the broken block. Blocks that may not break end it: nothing behind them is reached. */
+    private static List<Block> vein(RuleContext ctx, RuleContext.Target target, Args args, Block origin,
+            List<String> regions, @Nullable Predicate<Material> except, int max) {
+        String only = args.text(ctx, target, "only");
+        return Veins.find(ctx, origin, only == null || only.isBlank() ? null : WorldComponents.blockTypes(only),
+                Veins.corners(args), max, block -> (except == null || !except.test(block.getType()))
+                        && (regions.isEmpty() || ctx.compiled().contains(block.getLocation(), regions)));
     }
 
     /** The blocks of the shape, nearest first for cubes and spheres. */
@@ -184,6 +199,7 @@ final class AreaBreaking {
                         origin.getLocation())));
                 blocks.addAll(all);
             }
+            case VEIN -> throw new IllegalStateException(); // see vein()
             case LINE -> {
                 int length = (int) Math.clamp(Math.round(args.number(ctx, target, 5, LENGTH)), 1, 100);
                 BlockFace face = facing(player);

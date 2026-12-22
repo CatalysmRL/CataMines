@@ -19,7 +19,9 @@ import me.catalysmrl.catamines.worldedit.BaseBlockParser;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -33,6 +35,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Level;
@@ -52,10 +55,11 @@ public final class Regenerator implements Listener {
 
     /**
      * A block waiting to grow back. {@code same} is the broken block, for {@code regenerate-block: same};
-     * {@code placeholder} stands in its place meanwhile.
+     * {@code placeholder} stands in its place meanwhile. An {@code instant} block doesn't wait for who sank into the
+     * spot: they're lifted onto it.
      */
     private record Pending(Mine mine, CompiledMine.CompiledStep step, long lastReset, @Nullable BaseBlock same,
-            @Nullable BlockData placeholder, BukkitTask[] task) {
+            @Nullable BlockData placeholder, boolean instant, BukkitTask[] task) {
     }
 
     /** Placeholder blocks by their text; empty if WorldEdit can't read it (logged once). */
@@ -90,7 +94,7 @@ public final class Regenerator implements Listener {
         boolean instant = regenerate.ticks() == 0;
         BlockData placeholder = instant ? null : placeholder(mine, step.regeneratePlaceholder() != null
                 ? step.regeneratePlaceholder() : settings.regeneratePlaceholder());
-        Pending entry = new Pending(mine, compiledStep, mine.state().lastReset(), same, placeholder, task);
+        Pending entry = new Pending(mine, compiledStep, mine.state().lastReset(), same, placeholder, instant, task);
         pending.put(block, entry);
         if (placeholder != null) // once the block is gone
             Bukkit.getScheduler().runTask(plugin, () -> {
@@ -114,12 +118,15 @@ public final class Regenerator implements Listener {
             pending.remove(block);
             return;
         }
-        if (standIn ? mine.isResetting() : occupied(block)) {
+        List<LivingEntity> inside = standIn ? List.of() : inside(block);
+        if (standIn ? mine.isResetting()
+                : !inside.isEmpty() && !(entry.instant() && canLift(block, inside))) {
             entry.task()[0] = Bukkit.getScheduler().runTaskLater(plugin, () -> grow(block, entry), BLOCKED_RETRY);
             return;
         }
         pending.remove(block);
         place(block, entry);
+        lift(block, inside);
         new CataMineBlockRegrowEvent(
                 MineView.of(mine), block).callEvent();
     }
@@ -189,8 +196,44 @@ public final class Regenerator implements Listener {
 
     /** A player or mob stands in the spot: the block would trap them. */
     private static boolean occupied(Block block) {
-        BoundingBox box = BoundingBox.of(block);
-        return !block.getWorld().getNearbyEntities(box, entity -> entity instanceof LivingEntity).isEmpty();
+        return !inside(block).isEmpty();
+    }
+
+    private static List<LivingEntity> inside(Block block) {
+        List<LivingEntity> inside = new ArrayList<>();
+        block.getWorld().getNearbyEntities(BoundingBox.of(block), entity -> entity instanceof LivingEntity)
+                .forEach(entity -> inside.add((LivingEntity) entity));
+        return inside;
+    }
+
+    /**
+     * Whether everyone in the spot stands in it (they broke the block under their feet and started to fall) and has
+     * room to stand on top of it.
+     */
+    private static boolean canLift(Block block, List<LivingEntity> inside) {
+        for (LivingEntity entity : inside) {
+            if (entity.getLocation().getY() < block.getY() || entity.isInsideVehicle())
+                return false;
+            for (int up = 1; up <= Math.ceil(entity.getHeight()); up++) {
+                if (!block.getRelative(BlockFace.UP, up).isPassable())
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    /** Puts them on top of the block that grew back. */
+    private static void lift(Block block, List<LivingEntity> inside) {
+        double top = block.getCollisionShape().getBoundingBoxes().stream().mapToDouble(BoundingBox::getMaxY).max()
+                .orElse(0);
+        for (LivingEntity entity : inside) {
+            Location at = entity.getLocation();
+            if (at.getY() >= block.getY() + top)
+                continue;
+            at.setY(block.getY() + top);
+            entity.setFallDistance(0);
+            entity.teleport(at);
+        }
     }
 
     private void cancel(Block block) {

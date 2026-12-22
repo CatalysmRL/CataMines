@@ -101,7 +101,7 @@ public final class Api implements CataMinesApi, Listener {
     /** Placeholder prefixes CataMines uses itself. */
     private static final Set<String> OWN_PREFIXES = Set.of("mine", "block", "var", "trigger",
             "target", "stats", "warning", "param", "reset", "drop", "hit", "interact", "repeat", "variant", "text",
-            "lang", "region", "player", "item");
+            "lang", "region", "player", "item", "mob", "killer");
     /** What each plugin added, removed again when it's disabled. */
     private final Map<Plugin, List<Runnable>> added = new HashMap<>();
 

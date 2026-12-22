@@ -405,6 +405,19 @@ public final class CompiledMine {
         }
     }
 
+    /** The blocks a region covers (for schematics their bounds), or null if it can't be made. */
+    public static @Nullable Region shape(RegionDefinition definition, org.bukkit.World world, File schematicsDir) {
+        World adapted = BukkitAdapter.adapt(world);
+        try {
+            if (!(definition instanceof RegionDefinition.Schematic schematic))
+                return Regions.toWorldEdit(definition, adapted);
+            CompiledRegion compiled = schematic("", schematic, adapted, schematicsDir, new ArrayList<>(), "");
+            return compiled == null ? null : compiled.region();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     private static @Nullable CompiledRegion schematic(String name, RegionDefinition.Schematic definition, World world,
             File schematicsDir, List<String> problems, String path) {
         File file = new File(schematicsDir, definition.file());

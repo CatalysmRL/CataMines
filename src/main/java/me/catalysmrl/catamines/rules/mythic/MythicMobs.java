@@ -65,6 +65,11 @@ public final class MythicMobs {
         return call(() -> MythicHook.spawn(name, at, level), null);
     }
 
+    /** The MythicMobs name of a mob, or null if it isn't one of its mobs. */
+    public static @Nullable String nameOf(Entity entity) {
+        return enabled() ? call(() -> MythicHook.nameOf(entity), null) : null;
+    }
+
     /** Casts a MythicMobs skill; false if it couldn't. */
     public static boolean cast(Entity caster, String skill, @Nullable Entity trigger, Location origin,
             Collection<Entity> entities, Collection<Location> locations, float power) {

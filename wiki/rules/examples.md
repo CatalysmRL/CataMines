@@ -218,6 +218,19 @@ Every block that breaks counts like a mined one: its drops, its rules, Fortune a
 line where the player looks (a laser). The size can also come from a variable, like
 `breakblocks{radius=<var.player.explosive>}` for levels players buy.
 
+## Vein mining
+
+Breaking one ore breaks the whole vein:
+
+```yaml
+on-break:
+  - if: [ "enchant{e=efficiency}", "!sneaking" ]
+    do:
+      - breakblocks{shape=vein, only="#minecraft:diamond_ores, #minecraft:iron_ores", max=32, damage-tool=true}
+```
+
+A diamond vein only takes diamonds, an iron vein only iron. Without `only` it works for every block, stone too.
+
 ## Spreading infection
 
 Sculk that slowly takes over the mine unless players mine it out. Every 5 seconds each sculk block may turn one
@@ -288,6 +301,44 @@ on-timer:
 `rule{...} @blocksInMine{b=sculk}` runs the rule once for every sculk block, from where that block is, so `@origin` and
 `@adjacent` in the rule are that block and its neighbours. Mined-out space stays empty: the infection only spreads
 through stone, so tunnels stop it. A faster or slower infection: change the chance or the timer.
+
+## A mine boss
+
+Halfway through the mine a boss appears where the last block broke. Whoever kills it gets a reward, and the next reset
+is the jackpot:
+
+```yaml
+on-remaining:
+  - at: [ 50% ]
+    do:
+      - summon{mob=zombie, name="<red>Mine Boss", id=boss, despawn=reset} @origin
+      - message{m="<red>The mine boss is here!"} @playersNearMine
+on-kill:
+  - if: [ "mob{id=boss}" ]
+    do:
+      - money{amount=500} @trigger
+      - popup{m="<gold>+$500", size=2} @trigger
+      - nextvariant{v=jackpot}
+      - message{m="<gold><trigger.name> <gray>killed the mine boss!"} @playersNearMine
+```
+
+`jackpot` is a variant of the mine. With `despawn=reset` a boss nobody killed goes when the mine resets.
+
+Summon mobs where there's room: a mob inside solid blocks suffocates.
+
+## Fighting in a mine
+
+```yaml
+on-death:
+  - distance: 3                     # on top of the mine counts too
+    if: [ pvp ]
+    cooldown: 5m                    # per player who died, so friends can't farm it
+    do:
+      - money{amount=50} @killer
+      - message{m="<red><killer.name> <gray>took out <red><trigger.name><gray>!"} @playersNearMine
+```
+
+Items for a player who just died drop where they died. Effects and experience don't reach them anymore.
 
 ## Deadly cold
 

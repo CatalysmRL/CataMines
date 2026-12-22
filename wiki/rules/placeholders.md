@@ -44,6 +44,8 @@ the [settings](../settings.md).
 | `<reset.cause>`: `timer`, `remaining`, `command`, `plugin` or `rule` | `on-reset` |
 | `<hit.number>`, `<hit.left>`, `<hit.total>` | `on-hit` |
 | `<interact.click>`: `left` or `right`; `<interact.face>`: the clicked side, `up`, `down`, `north`, `east`, `south` or `west` | `on-interact` |
+| `<mob.type>`: like `cave_spider`; `<mob.name>`: the name over its head, else its type; `<mob.id>`: its `id` from `summon` | `on-kill`; `on-death` if a mob did it |
+| `<killer.name>`: the player or mob that killed, empty if nobody did | `on-kill`, `on-death` |
 | `<drop.item>`, `<drop.amount>` | `on-drop` |
 | `<repeat.number>`, `<repeat.total>` | Rules called with `repeat` |
 | `<param.x>` | Rules of the [rule library](rule-library.md) |

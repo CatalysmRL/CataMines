@@ -21,27 +21,30 @@ public final class TriggersMenu extends Menu {
     private record Look(Material material, Icons.Icon icon) {
     }
 
-    private static final Map<String, Look> LOOKS = Map.of(
-            "break", new Look(Material.IRON_PICKAXE, Icons.RULES_BREAK),
-            "hit", new Look(Material.ANVIL, Icons.RULES_HIT),
-            "place", new Look(Material.BRICKS, Icons.RULES_PLACE),
-            "interact", new Look(Material.LEVER, Icons.RULES_INTERACT),
-            "enter", new Look(Material.OAK_DOOR, Icons.RULES_ENTER),
-            "leave", new Look(Material.IRON_DOOR, Icons.RULES_LEAVE),
-            "remaining", new Look(Material.HOPPER, Icons.RULES_REMAINING),
-            "timer", new Look(Material.DAYLIGHT_DETECTOR, Icons.RULES_TIMER),
-            "warning", new Look(Material.BELL, Icons.RULES_WARNING),
-            "reset", new Look(Material.CLOCK, Icons.RULES_RESET));
+    private static final Map<String, Look> LOOKS = Map.ofEntries(
+            Map.entry("break", new Look(Material.IRON_PICKAXE, Icons.RULES_BREAK)),
+            Map.entry("hit", new Look(Material.ANVIL, Icons.RULES_HIT)),
+            Map.entry("place", new Look(Material.BRICKS, Icons.RULES_PLACE)),
+            Map.entry("interact", new Look(Material.LEVER, Icons.RULES_INTERACT)),
+            Map.entry("enter", new Look(Material.OAK_DOOR, Icons.RULES_ENTER)),
+            Map.entry("leave", new Look(Material.IRON_DOOR, Icons.RULES_LEAVE)),
+            Map.entry("kill", new Look(Material.IRON_SWORD, Icons.RULES_KILL)),
+            Map.entry("death", new Look(Material.SKELETON_SKULL, Icons.RULES_DEATH)),
+            Map.entry("remaining", new Look(Material.HOPPER, Icons.RULES_REMAINING)),
+            Map.entry("timer", new Look(Material.DAYLIGHT_DETECTOR, Icons.RULES_TIMER)),
+            Map.entry("warning", new Look(Material.BELL, Icons.RULES_WARNING)),
+            Map.entry("reset", new Look(Material.CLOCK, Icons.RULES_RESET)));
 
     /**
      * Where each trigger goes, the same at every level (a step has only some of them). Top row: mining and clicking on the left,
-     * walking in and out on the right. Third row: blocks left and the timer on the left, the reset on the right.
+     * walking in and out on the right, kills and deaths below. Third row: blocks left and the timer on the left, the reset on the right.
      */
-    private static final Map<String, Integer> SLOTS = Map.of(
-            "break", 10, "hit", 11, "place", 12, "interact", 13,
-            "enter", 15, "leave", 16,
-            "remaining", 28, "timer", 29,
-            "warning", 33, "reset", 34);
+    private static final Map<String, Integer> SLOTS = Map.ofEntries(
+            Map.entry("break", 10), Map.entry("hit", 11), Map.entry("place", 12), Map.entry("interact", 13),
+            Map.entry("enter", 15), Map.entry("leave", 16),
+            Map.entry("kill", 24), Map.entry("death", 25),
+            Map.entry("remaining", 28), Map.entry("timer", 29),
+            Map.entry("warning", 33), Map.entry("reset", 34));
 
     private final String mine;
     private final RuleScope scope;

@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.runtime;
 
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.yaml.MineReader;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -194,5 +195,32 @@ class MineRegistryTest {
         MineRegistry fresh = new MineRegistry(mines, data, Logger.getLogger("test"));
         fresh.loadAll();
         assertEquals(List.of("third", "second", "first"), fresh.newestFirst());
+    }
+
+    @Test
+    void knowsWhereBrokenMinesAre() throws Exception {
+        registry.create(definition("rule"));
+        registry.create(definition("yaml"));
+        registry.create(definition("gone"));
+        List<RegionDefinition> regions = List.copyOf(definition("x").regions().values());
+        String text = Files.readString(mines.resolve("yaml.yml"));
+        Files.writeString(mines.resolve("rule.yml"), Files.readString(mines.resolve("rule.yml")) + "nonsense: 1\n");
+        Files.writeString(mines.resolve("yaml.yml"), text + "on-break:\n  - \"unclosed\n");
+        Files.writeString(mines.resolve("gone.yml"), "format-version: 1\n");
+
+        // The last one only from when it still worked
+        assertEquals(0, registry.loadAll().loaded());
+        for (String name : List.of("rule", "yaml", "gone"))
+            assertEquals(regions, List.copyOf(registry.brokenRegions().get(name)), name);
+
+        // After a restart, from the files
+        MineRegistry fresh = new MineRegistry(mines, data, Logger.getLogger("test"));
+        fresh.loadAll();
+        assertEquals(regions, List.copyOf(fresh.brokenRegions().get("yaml")));
+        assertTrue(fresh.brokenRegions().get("gone").isEmpty());
+
+        Files.writeString(mines.resolve("yaml.yml"), text);
+        fresh.reload("yaml");
+        assertFalse(fresh.brokenRegions().containsKey("yaml"));
     }
 }

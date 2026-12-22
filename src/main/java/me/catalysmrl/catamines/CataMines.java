@@ -16,6 +16,7 @@ import me.catalysmrl.catamines.model.yaml.MineReader;
 import me.catalysmrl.catamines.reset.MineListener;
 import me.catalysmrl.catamines.reset.MineResetter;
 import me.catalysmrl.catamines.reset.ResetScheduler;
+import me.catalysmrl.catamines.reset.SuspendedMines;
 import me.catalysmrl.catamines.rules.BuiltInComponents;
 import me.catalysmrl.catamines.rules.RuleRegistry;
 import me.catalysmrl.catamines.runtime.MineRegistry;
@@ -26,9 +27,12 @@ import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.reset.BlockHealth;
 import me.catalysmrl.catamines.reset.GlowingBlocks;
+import me.catalysmrl.catamines.reset.DeathListener;
 import me.catalysmrl.catamines.reset.PresenceListener;
 import me.catalysmrl.catamines.reset.Regenerator;
 import me.catalysmrl.catamines.rules.Freezing;
+import me.catalysmrl.catamines.rules.MineMobs;
+import me.catalysmrl.catamines.rules.Popups;
 import me.catalysmrl.catamines.rules.RuleLibrary;
 import me.catalysmrl.catamines.rules.RuleTasks;
 import me.catalysmrl.catamines.rules.WorldComponents;
@@ -81,6 +85,7 @@ public final class CataMines extends JavaPlugin {
     private MineRegistry mineRegistry;
     private ItemLibrary itemLibrary;
     private BlockHealth blockHealth;
+    private MineMobs mineMobs;
     private Regenerator regenerator;
     private GlowingBlocks glowingBlocks;
     private RuleLibrary ruleLibrary;
@@ -244,6 +249,12 @@ public final class CataMines extends JavaPlugin {
                 regenerator), this);
         getServer().getPluginManager().registerEvents(
                 new PresenceListener(mineRegistry, resetter), this);
+        getServer().getPluginManager().registerEvents(new SuspendedMines(mineRegistry, resetter,
+                new File(getDataFolder(), "schematics")), this);
+        getServer().getPluginManager().registerEvents(new DeathListener(mineRegistry, resetter), this);
+        mineMobs = new MineMobs(this, mineRegistry);
+        getServer().getPluginManager().registerEvents(mineMobs, this);
+        getServer().getScheduler().runTask(this, mineMobs::start);
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
 
         if (CompatibilityProvider.isSkriptEnabled()) {
@@ -280,6 +291,7 @@ public final class CataMines extends JavaPlugin {
             regenerator.growAll(); // before the glow stops: regenerated blocks still get theirs
         WorldComponents.restoreBlocks();
         Freezing.stop();
+        Popups.stop();
         if (blockHealth != null)
             blockHealth.clear();
         if (glowingBlocks != null)
@@ -552,6 +564,10 @@ public final class CataMines extends JavaPlugin {
 
     public BlockHealth getBlockHealth() {
         return blockHealth;
+    }
+
+    public MineMobs getMineMobs() {
+        return mineMobs;
     }
 
     public ItemLibrary getItemLibrary() {

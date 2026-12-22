@@ -32,8 +32,12 @@ final class RuleCallAction implements RuleComponents.Action {
 
     @Override
     public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+        call(args.raw(NAME), ctx, target, args);
+    }
+
+    /** Runs the rule {@code name} for the target, with the parameters in {@code args}. */
+    void call(String name, RuleContext ctx, RuleContext.Target target, Args args) {
         RuleLibrary library = CataMines.getInstance().getRuleLibrary();
-        String name = args.raw(NAME);
         LibraryRule definition = library.get(name);
         CompiledRule rule = library.compiled(name);
         if (definition == null || rule == null)
@@ -49,6 +53,7 @@ final class RuleCallAction implements RuleComponents.Action {
 
         Map<String, String> extra = new HashMap<>(ctx.extra());
         extra.keySet().removeIf(key -> key.startsWith("param.") || key.startsWith("repeat.")
+                || key.startsWith("area.") // the caller's distance and region: the called rule has none
                 || key.startsWith(RuleContext.TEXT_FORM)); // only this call's
         definition.params().forEach((param, fallback) -> {
             // Filled in now, for the caller's target: rule{r=x, finder=<trigger.name>} keeps the finder's name
@@ -95,7 +100,17 @@ final class RuleCallAction implements RuleComponents.Action {
     @Override
     public void validate(Args args) {
         args.require(NAME);
-        String name = args.raw(NAME);
+        validateCall(args.raw(NAME), args);
+    }
+
+    /** The parameters of the rule {@code name}, null if there's no such rule. */
+    static @Nullable Set<String> params(String name) {
+        LibraryRule definition = CataMines.getInstance().getRuleLibrary().get(name);
+        return definition == null ? null : definition.params().keySet();
+    }
+
+    /** @throws IllegalArgumentException if there's no rule {@code name} or {@code args} don't fit it */
+    static void validateCall(String name, Args args) {
         RuleLibrary library = CataMines.getInstance().getRuleLibrary();
         LibraryRule definition = library.get(name);
         if (definition == null) {

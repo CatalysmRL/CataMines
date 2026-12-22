@@ -59,11 +59,16 @@ public record Triggers(Map<String, List<Rule>> rules) {
             new Kind("interact", ALL_LEVELS, Timing.NONE, true),
             new Kind("enter", MINE_AND_VARIANT, Timing.NONE, false),
             new Kind("leave", MINE_AND_VARIANT, Timing.NONE, false),
+            new Kind("kill", MINE_AND_VARIANT, Timing.NONE, false),
+            new Kind("death", MINE_AND_VARIANT, Timing.NONE, false),
             new Kind("remaining", MINE_AND_VARIANT, Timing.BLOCKS_LEFT, false),
             new Kind("timer", MINE_AND_VARIANT, Timing.EVERY, false),
             // On a variant: only while it's the one the next reset will fill (rolled ahead)
             new Kind("warning", MINE_AND_VARIANT, Timing.BEFORE_RESET, false),
             new Kind("reset", ALL_LEVELS, Timing.NONE, false));
+
+    /** Triggers about where a player or mob is: their rules can have {@code distance} and {@code region}. */
+    public static final List<String> WITH_AREA = List.of("enter", "leave", "kill", "death");
 
     /** Triggers that exist. Unknown {@code on-*} keys are errors, so typos like {@code on-brake} are caught. */
     public static final List<String> KNOWN = KINDS.stream().map(Kind::name).toList();
@@ -128,10 +133,10 @@ public record Triggers(Map<String, List<Rule>> rules) {
      * @param every      {@code on-timer} only: how often the rule runs; null elsewhere
      * @param cooldown   after running, the rule waits this long before it runs again (per player; for triggers
      *                   without a player, for the mine); null for none
-     * @param distance   {@code on-enter}/{@code on-leave} only: blocks around the mine the rule watches instead of
+     * @param distance   {@link #WITH_AREA} only: blocks around the mine the rule watches instead of
      *                   the mine itself (it fires when the player comes that close or goes further away); null for
      *                   the mine itself
-     * @param regions    {@code on-enter}/{@code on-leave} only: the regions the rule watches; empty for the whole mine
+     * @param regions    {@link #WITH_AREA} only: the regions the rule watches; empty for the whole mine
      * @param shorthand  written as a single string in the file (kept when saving)
      */
     public record Rule(@Nullable String match, List<String> conditions, List<String> actions,

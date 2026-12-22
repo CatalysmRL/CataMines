@@ -48,6 +48,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -249,6 +250,38 @@ public final class WorldComponents {
         }, "reset", "resetmine");
 
         registry.registerAction(new RuleComponents.Action() {
+            /** Mines and variants already warned about, so a rule on every break doesn't fill the log. */
+            private final Set<String> warned = new HashSet<>();
+
+            @Override
+            public void run(RuleContext ctx, RuleContext.Target target, Args args) {
+                String name = args.text(ctx, target, "mine", "m");
+                Mine mine = name == null ? ctx.mine()
+                        : CataMines.getInstance().getMineRegistry().get(name.trim()).orElse(null);
+                String variant = args.text(ctx, target, "variant", "v").trim();
+                if (mine == null)
+                    return;
+                if (!mine.definition().variants().containsKey(variant)) {
+                    if (warned.size() < 100 && warned.add(mine.name() + ":" + variant))
+                        CataMines.getInstance().getLogger().warning("nextvariant: mine " + mine.name()
+                                + " has no variant '" + variant + "'");
+                    return;
+                }
+                if (mine.state().forceNextVariant(mine.definition(), variant, ThreadLocalRandom.current()))
+                    CataMines.getInstance().getMineRegistry().saveState(mine);
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("mine", "m", "variant", "v"));
+                args.require("variant", "v");
+                String mine = args.raw("mine", "m");
+                if (mine != null && !PlayerComponents.placeholder(mine) && !mine.trim().matches("[A-Za-z0-9_-]+"))
+                    throw new IllegalArgumentException("'" + mine + "' isn't a mine name");
+            }
+        }, "nextvariant", "setnextvariant");
+
+        registry.registerAction(new RuleComponents.Action() {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
                 Location at = target.player() != null ? target.player().getLocation() : target.location();
@@ -305,6 +338,11 @@ public final class WorldComponents {
                 int amount = (int) Math.clamp(args.number(ctx, target, 1, AMOUNT), 1, 50);
                 int level = (int) Math.clamp(args.number(ctx, target, 1, "level", "l"), 1, MAX_LEVEL);
                 String name = args.raw("name", "n") == null ? null : args.message(ctx, target, "name", "n");
+                String id = args.text(ctx, target, "id");
+                String despawn = args.text(ctx, target, "despawn");
+                long ticks = despawn == null || MineMobs.isReset(despawn) ? 0 : Ticks.parse(despawn).orElse(0);
+                if (despawn != null && !MineMobs.isReset(despawn) && ticks <= 0)
+                    despawn = null;
                 for (int i = 0; i < amount; i++) {
                     Entity entity = mythic != null ? MythicMobs.spawn(mythic, at, level)
                             : at.getWorld().spawnEntity(at, type);
@@ -314,12 +352,21 @@ public final class WorldComponents {
                         entity.customName(Lang.get().parseResolved(name, target.player()));
                         entity.setCustomNameVisible(true);
                     }
+                    CataMines.getInstance().getMineMobs().summoned(entity, ctx.mine(), id, despawn, ticks);
                 }
             }
 
             @Override
             public void validate(Args args) {
-                args.allowOnly(Set.of("mob", "type", "t", "amount", "a", "name", "n", "at", "level", "l"));
+                args.allowOnly(Set.of("mob", "type", "t", "amount", "a", "name", "n", "at", "level", "l", "id",
+                        "despawn"));
+                String id = args.raw("id");
+                if (id != null && !PlayerComponents.placeholder(id) && !id.matches("[A-Za-z0-9_-]+"))
+                    throw new IllegalArgumentException("'id' may only use letters, numbers, _ and -, got '" + id + "'");
+                String despawn = args.raw("despawn");
+                if (despawn != null && !PlayerComponents.placeholder(despawn) && !MineMobs.isReset(despawn)
+                        && Ticks.parse(despawn).orElse(0) <= 0)
+                    throw new IllegalArgumentException("'despawn' must be reset or a time, like 30s or 5m");
                 args.require("mob", "type", "t");
                 args.requireNumber(1, 50, AMOUNT);
                 args.requireNumber(1, MAX_LEVEL, "level", "l");
@@ -393,7 +440,7 @@ public final class WorldComponents {
     }
 
     /** Where an action for places happens: at the place, or for players at the origin ({@code at=player}: them). */
-    private static Location where(RuleContext ctx, RuleContext.Target target, Args args) {
+    static Location where(RuleContext ctx, RuleContext.Target target, Args args) {
         if (target.player() == null)
             return target.location();
         return "player".equalsIgnoreCase(args.raw("at")) ? target.player().getLocation()
@@ -413,7 +460,7 @@ public final class WorldComponents {
         return block.getBlockData();
     }
 
-    private static void requireAt(Args args) {
+    static void requireAt(Args args) {
         String at = args.raw("at");
         if (at != null && !at.equalsIgnoreCase("origin") && !at.equalsIgnoreCase("player"))
             throw new IllegalArgumentException("'at' must be origin or player, not '" + at + "'");
@@ -486,6 +533,51 @@ public final class WorldComponents {
     // ---- Conditions ----
 
     private static void registerConditions(RuleRegistry registry) {
+        // on-kill: the killed mob. on-death: the mob that killed the player
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
+                Map<String, String> about = ctx.extra();
+                if (!about.containsKey("mob.type"))
+                    return false;
+                if (args.has("type", "t", "mob") && !PlayerComponents.anyOf(args.text(ctx, target, "type", "t", "mob"),
+                        name -> {
+                            String mythic = MythicMobs.mobName(name);
+                            if (mythic != null)
+                                return mythic.equalsIgnoreCase(about.get("mob.mythic"));
+                            EntityType type = entityType(name);
+                            return type != null && type.getKey().getKey().equals(about.get("mob.type"));
+                        }))
+                    return false;
+                if (args.has("id") && !PlayerComponents.anyOf(args.text(ctx, target, "id"),
+                        id -> !id.isEmpty() && id.equalsIgnoreCase(about.get("mob.id"))))
+                    return false;
+                return !args.has("summoned") || args.raw("summoned").equalsIgnoreCase(about.get("mob.summoned"));
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("type", "t", "mob", "id", "summoned"));
+                PlayerComponents.requireBoolean(args, "summoned");
+                String types = args.raw("type", "t", "mob");
+                if (types != null)
+                    PlayerComponents.eachOf(types, name -> MythicMobs.mobName(name) != null || entityType(name) != null,
+                            "isn't a mob like zombie");
+            }
+        }, "mob");
+
+        registry.registerCondition(new RuleComponents.Condition() {
+            @Override
+            public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
+                return ctx.trigger().equals(RuleDispatcher.DEATH) && ctx.extra().containsKey(RuleDispatcher.KILLER);
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of());
+            }
+        }, "pvp");
+
         // Blocks of these types of the mine around the target (or the trigger player)
         registry.registerCondition(new RuleComponents.Condition() {
             @Override
@@ -776,8 +868,13 @@ public final class WorldComponents {
 
     /** The block types of {@code b}, as matchers; empty if none of them is a block. */
     private static List<Predicate<Material>> blockTypes(RuleContext ctx, Args args) {
+        return blockTypes(args.text(ctx, null, "b", "block"));
+    }
+
+    /** Comma-separated block types and tags, as matchers; empty if none of them is a block. */
+    static List<Predicate<Material>> blockTypes(@Nullable String names) {
         List<Predicate<Material>> types = new ArrayList<>();
-        PlayerComponents.anyOf(args.text(ctx, null, "b", "block"), name -> {
+        PlayerComponents.anyOf(names, name -> {
             Predicate<Material> matcher = blockMatcher(name);
             if (matcher != null)
                 types.add(matcher);
@@ -839,6 +936,27 @@ public final class WorldComponents {
                 args.requireNumber(1, MAX_PLACES, AMOUNT);
             }
         }, "blocksnear", "bnear");
+
+        // The vein the block at the origin belongs to, nearest first
+        registry.registerTargeter(new RuleComponents.Targeter() {
+            @Override
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                int amount = (int) Math.clamp(args.number(ctx, null, Veins.DEFAULT_MAX, AMOUNT), 1, MAX_PLACES);
+                return Veins.find(ctx, EffectComponents.origin(ctx).getBlock(),
+                                args.has("b", "block") ? blockTypes(ctx, args) : null, Veins.corners(args), amount,
+                                block -> true).stream()
+                        .map(block -> place(block.getLocation().add(0.5, 0.5, 0.5))).toList();
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of("b", "block", "amount", "a", "corners"));
+                if (args.has("b", "block"))
+                    requireBlockTypes(args);
+                args.requireNumber(1, MAX_PLACES, AMOUNT);
+                PlayerComponents.requireBoolean(args, "corners");
+            }
+        }, "vein");
 
         // Blocks of these types anywhere in the mine, in random order: with rule{r=...} each one runs a rule
         // from where it is, like an infection spreading from every infected block

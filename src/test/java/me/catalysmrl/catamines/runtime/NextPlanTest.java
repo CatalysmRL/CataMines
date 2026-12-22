@@ -78,4 +78,55 @@ class NextPlanTest {
         MineStateIO.read(MineStateIO.write(state), read);
         assertEquals(state.peekNextPlan(), read.peekNextPlan());
     }
+
+    /** A mine whose next reset was rolled as {@code common}. */
+    private static MineState commonNext() {
+        MineState state = new MineState();
+        state.setNextPlan(new ResetPlan(List.of(new ResetPlan.StepRef("common", 0))));
+        return state;
+    }
+
+    @Test
+    void theNextVariantCanBeForcedAndTheRollComesAfter() throws Exception {
+        MineDefinition mine = mine();
+        Random random = new Random(4);
+        MineState state = commonNext();
+        assertTrue(state.forceNextVariant(mine, "special", random));
+        assertFalse(state.forceNextVariant(mine, "special", random));
+        assertEquals(List.of("special"), state.nextPlan(mine, random).variants());
+        assertEquals(List.of("special"), state.takeNextPlan(mine, random).variants());
+        assertEquals(List.of("common"), state.peekNextPlan().variants());
+        assertNull(state.planAfterForced());
+    }
+
+    @Test
+    void forcingTwiceStillKeepsTheRoll() throws Exception {
+        MineDefinition mine = mine();
+        Random random = new Random(5);
+        MineState state = commonNext();
+        state.forceNextVariant(mine, "special", random);
+        state.forceNextVariant(mine, "common", random);
+        assertEquals(List.of("common"), state.takeNextPlan(mine, random).variants());
+        assertEquals(List.of("common"), state.takeNextPlan(mine, random).variants());
+    }
+
+    @Test
+    void aForcedVariantThatIsGoneFallsBackToTheRoll() throws Exception {
+        MineState state = commonNext();
+        state.setPlanAfterForced(state.peekNextPlan());
+        state.setNextPlan(new ResetPlan(List.of(new ResetPlan.StepRef("removed", 0))));
+        assertEquals(List.of("common"), state.nextPlan(mine(), new Random(6)).variants());
+        assertNull(state.planAfterForced());
+    }
+
+    @Test
+    void theForcedVariantIsSavedAndRenamed() throws Exception {
+        MineState state = commonNext();
+        state.forceNextVariant(mine(), "special", new Random(7));
+        state.renameVariant("common", "plain");
+        MineState read = new MineState();
+        MineStateIO.read(MineStateIO.write(state), read);
+        assertEquals(List.of("special"), read.peekNextPlan().variants());
+        assertEquals(List.of("plain"), read.planAfterForced().variants());
+    }
 }

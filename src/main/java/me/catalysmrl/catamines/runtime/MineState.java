@@ -5,6 +5,7 @@ import me.catalysmrl.catamines.engine.ResetPlanner;
 import me.catalysmrl.catamines.model.MineDefinition;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.random.RandomGenerator;
 
@@ -20,6 +21,8 @@ public final class MineState {
     private ResetPlan lastPlan = ResetPlan.EMPTY;
     // The next reset, rolled ahead so warnings and placeholders know it. Null: not rolled yet
     private ResetPlan nextPlan;
+    // The rolled plan that comes after a next reset forced to a variant. Null: the next reset isn't forced
+    private ResetPlan planAfterForced;
     private long lastReset;
     private long created;
     private long totalBlocks;
@@ -70,6 +73,10 @@ public final class MineState {
      * warnings announce is what comes. Rolled again if the mine was edited so it no longer fits.
      */
     public synchronized ResetPlan nextPlan(MineDefinition mine, RandomGenerator random) {
+        if (planAfterForced != null && !ResetPlanner.fits(nextPlan, mine)) {
+            nextPlan = planAfterForced;
+            planAfterForced = null;
+        }
         if (nextPlan == null || !ResetPlanner.fits(nextPlan, mine))
             nextPlan = ResetPlanner.plan(mine, cycles, random);
         return nextPlan;
@@ -87,8 +94,36 @@ public final class MineState {
     /** The plan for the reset that starts now: the one rolled ahead. The reset after it is rolled anew. */
     public synchronized ResetPlan takeNextPlan(MineDefinition mine, RandomGenerator random) {
         ResetPlan plan = nextPlan(mine, random);
-        nextPlan = null;
+        nextPlan = planAfterForced;
+        planAfterForced = null;
         return plan;
+    }
+
+    /**
+     * Makes the next reset fill only {@code variant} (it must exist). The plan rolled ahead comes after it.
+     *
+     * @return false if nothing changed: only this variant comes next already, or none of its steps were rolled
+     */
+    public synchronized boolean forceNextVariant(MineDefinition mine, String variant, RandomGenerator random) {
+        ResetPlan rolled = nextPlan(mine, random);
+        if (rolled.variants().equals(List.of(variant)))
+            return false;
+        ResetPlan forced = ResetPlanner.planVariant(mine, variant, cycles, random);
+        if (forced.steps().isEmpty())
+            return false;
+        if (planAfterForced == null)
+            planAfterForced = rolled;
+        nextPlan = forced;
+        return true;
+    }
+
+    /** The rolled plan that comes after a forced next reset, null if the next reset isn't forced. */
+    synchronized ResetPlan planAfterForced() {
+        return planAfterForced;
+    }
+
+    synchronized void setPlanAfterForced(ResetPlan plan) {
+        planAfterForced = plan;
     }
 
     /**
@@ -103,6 +138,8 @@ public final class MineState {
         lastPlan = renamed(lastPlan, from, to);
         if (nextPlan != null)
             nextPlan = renamed(nextPlan, from, to);
+        if (planAfterForced != null)
+            planAfterForced = renamed(planAfterForced, from, to);
         Integer cycle = cycles.remove(ResetPlanner.stepsCycleKey(from));
         if (cycle != null)
             cycles.put(ResetPlanner.stepsCycleKey(to), cycle);
@@ -113,6 +150,8 @@ public final class MineState {
         lastPlan = swapped(lastPlan, variant, a, b);
         if (nextPlan != null)
             nextPlan = swapped(nextPlan, variant, a, b);
+        if (planAfterForced != null)
+            planAfterForced = swapped(planAfterForced, variant, a, b);
     }
 
     private static ResetPlan renamed(ResetPlan plan, String from, String to) {

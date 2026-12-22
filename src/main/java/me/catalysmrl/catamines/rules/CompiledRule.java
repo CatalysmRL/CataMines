@@ -4,11 +4,13 @@ import com.sk89q.worldedit.function.mask.Mask;
 import com.sk89q.worldedit.math.BlockVector3;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.model.BlocksLeft;
+import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -121,12 +123,12 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
         return atLeft;
     }
 
-    /** {@code on-enter}/{@code on-leave} only: blocks around the mine it watches, 0 for the mine itself. */
+    /** {@link Triggers#WITH_AREA} only: blocks around the mine it watches, 0 for the mine itself. */
     public int distance() {
         return distance;
     }
 
-    /** {@code on-enter}/{@code on-leave} only: the regions it watches, empty for the whole mine. */
+    /** {@link Triggers#WITH_AREA} only: the regions it watches, empty for the whole mine. */
     public List<String> regions() {
         return regions;
     }
@@ -165,6 +167,18 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
                 result.add(rule.match == null ? rule : new CompiledRule(rule.id, null, rule.conditions, rule.lines,
                         rule.elseLines, rule.isFinal, rule.atSeconds, rule.atLeft, rule.everySeconds,
                         rule.cooldownMillis, rule.distance, rule.regions, rule.logger, rule.following));
+        }
+        return result;
+    }
+
+    /** The rules {@code wanted} accepts, delays keeping only those among the rules they hold back. */
+    static List<CompiledRule> filter(List<CompiledRule> rules, Predicate<CompiledRule> wanted) {
+        List<CompiledRule> result = new ArrayList<>();
+        for (CompiledRule rule : rules) {
+            if (rule.waits())
+                result.add(rule.withFollowing(filter(rule.following, wanted)));
+            else if (wanted.test(rule))
+                result.add(rule);
         }
         return result;
     }

@@ -87,7 +87,7 @@ them to people you would trust with console access.
 |---|---|
 | `catamines-admin.rules` | Edit rules in the menus (rules can run console commands). `catamines-admin.rules.<mine>` for one mine. |
 | `catamines-admin.nbt` | Use blocks with NBT in `/cm set`, `/cm pattern` and the menus (command blocks, signs with click events). |
-| `catamines-admin.bypass` | Mine without meeting a mine's `break-requires`. Nobody has it by default, not even operators, so you can test your requirements while opped. |
+| `catamines-admin.bypass` | Mine without meeting a mine's `break-requires`, and in suspended mines. Nobody has it by default, not even operators, so you can test your requirements while opped. |
 
 `rules` and `nbt` default to op. Rules and NBT in mine files written by hand always work, since only people with
 access to the server's files can write those.

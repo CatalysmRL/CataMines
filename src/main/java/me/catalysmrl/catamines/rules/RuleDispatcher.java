@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.rules;
 
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.Vector3;
+import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.api.ResetCause;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.engine.rules.RuleEvaluator;
@@ -9,6 +10,8 @@ import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -17,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +42,10 @@ public final class RuleDispatcher {
     public static final String TIMER = "timer";
     public static final String HIT = "hit";
     public static final String INTERACT = "interact";
+    public static final String KILL = "kill";
+    public static final String DEATH = "death";
+    /** The player who killed, for {@code @killer}. */
+    static final String KILLER = "killer.uuid";
 
     private RuleDispatcher() {
     }
@@ -219,6 +227,56 @@ public final class RuleDispatcher {
         if (!rules.isEmpty())
             RuleEvaluator.run(rules, new RuleContext(TIMER, mine, compiled, firstVariant(plan), null,
                     center(compiled, plan), null, null, Map.of()));
+    }
+
+    /** {@code <mob.type>} and the like for {@code mob}. */
+    public static Map<String, String> mobPlaceholders(Entity mob) {
+        return CataMines.getInstance().getMineMobs().placeholders(mob);
+    }
+
+    /**
+     * {@code on-kill}: a player killed a mob in the mine (or as far around it as the rule says). Mobs summoned for
+     * the mine count wherever they die, unless the rule is about certain regions.
+     */
+    public static void fireKill(Mine mine, CompiledMine compiled, Player killer, Entity mob, Map<String, String> about) {
+        boolean own = mine.name().equals(CataMines.getInstance().getMineMobs().mine(mob));
+        Map<String, String> extra = new HashMap<>(about);
+        extra.put("killer.name", killer.getName());
+        extra.put(KILLER, killer.getUniqueId().toString());
+        fireAt(KILL, mine, compiled, killer, mob.getLocation(), own, extra);
+    }
+
+    /**
+     * {@code on-death}: a player died in the mine (or as far around it as the rule says).
+     *
+     * @param killer the player who killed them, or null
+     * @param cause  what dealt the last damage, or null
+     */
+    public static void fireDeath(Mine mine, CompiledMine compiled, Player player, @Nullable Player killer,
+            @Nullable Entity cause) {
+        Map<String, String> extra = new HashMap<>();
+        extra.put("killer.name", "");
+        if (killer != null) {
+            extra.put("killer.name", killer.getName());
+            extra.put(KILLER, killer.getUniqueId().toString());
+        } else if (cause instanceof LivingEntity && !(cause instanceof Player)) {
+            extra.putAll(mobPlaceholders(cause));
+            extra.put("killer.name", extra.get("mob.name"));
+        }
+        fireAt(DEATH, mine, compiled, player, player.getLocation(), false, extra);
+    }
+
+    /** Runs the rules whose area ({@code distance}, {@code region}) {@code at} is in. */
+    private static void fireAt(String trigger, Mine mine, CompiledMine compiled, Player player, Location at,
+            boolean anywhere, Map<String, String> extra) {
+        ResetPlan plan = mine.currentPlan();
+        List<CompiledRule> rules = CompiledRule.filter(compiled.rules().forPlan(trigger, plan),
+                rule -> anywhere && rule.regions().isEmpty()
+                        || (rule.distance() == 0 ? compiled.contains(at, rule.regions())
+                                : compiled.isNear(at, rule.distance(), rule.regions())));
+        if (!rules.isEmpty())
+            RuleEvaluator.run(rules, new RuleContext(trigger, mine, compiled, firstVariant(plan), player, at, null, null,
+                    extra));
     }
 
     private static @Nullable String firstVariant(ResetPlan plan) {

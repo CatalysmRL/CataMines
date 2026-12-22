@@ -27,6 +27,8 @@ A trigger is when rules run. Write it as a key with a list of rules, on the mine
 | `on-interact` | A player left clicks (starts mining) or right clicks a block of the mine. [`click`](conditions.md) picks one. With `cancel`, they can't mine it (left), or doors and chests don't open and nothing is placed against it (right). | the player | everywhere |
 | `on-enter` | A player walks into the mine, or teleports, respawns or logs in there. With [`distance:`](#near-the-mine), when they come near it. | the player | mine, variant |
 | `on-leave` | A player walks or teleports out of the mine (also when a reset moves them out). | the player | mine, variant |
+| `on-kill` | A player kills a mob in the mine. Mobs a rule [summoned](actions.md) for the mine count outside too. See [A mine boss](examples.md#a-mine-boss). | the killer | mine, variant |
+| `on-death` | A player dies in the mine, no matter how. See [Fighting in a mine](examples.md#fighting-in-a-mine). | the player who died | mine, variant |
 | `on-remaining` | The blocks left drop to an amount in `at:`: percents or numbers of blocks, like `[50%, 100, 0]` (`0` is the last block). | the player whose break did it | mine, variant |
 | `on-timer` | Every `every:` (like `30s`), whether players are around or not. | nobody | mine, variant |
 | `on-warning` | Before a timer reset, at the times in `at:`. On a variant: only when that variant is the next one. | nobody | mine, variant |
@@ -70,6 +72,9 @@ on-leave:
     do:
       - actionbar{m="<gold>You warm up again."} @trigger
 ```
+
+`on-kill` and `on-death` can have a `distance:` too. Without it, only what happens inside the mine counts: players
+standing on top of a full mine are not in it, so `distance: 3` is a good idea for mines players fight on.
 
 The distance is measured from the box around the mine, up and down too. A mine can use several distances.
 
@@ -121,8 +126,8 @@ on-break:
 | `final` | When this rule ran, the rules after it don't. |
 | `at` | `on-warning`: how long before the reset (`[60s, 10s]`). `on-remaining`: percents or numbers of blocks (`[50%, 100, 0]`). |
 | `every` | `on-timer`: how often (`30s`, `5m`). |
-| `distance` | `on-enter` and `on-leave`: the rule watches the area this many blocks around the mine (1 to 100) instead of the mine itself, see below. |
-| `region` | `on-enter` and `on-leave`: the rule only watches these regions of the mine (`heart` or `[heart, core]`), see below. |
+| `distance` | `on-enter`, `on-leave`, `on-kill` and `on-death`: the rule watches the area this many blocks around the mine (1 to 100) instead of the mine itself, see below. |
+| `region` | `on-enter`, `on-leave`, `on-kill` and `on-death`: the rule only watches these regions of the mine (`heart` or `[heart, core]`), see below. |
 
 ## Action lines
 
@@ -148,7 +153,7 @@ Values with spaces, commas, semicolons or braces go in quotes: `m="Hello, world"
     `!`, `@`, `&` or `*`, or sits in a `[ ... ]` list.
 
 Mistakes (an unknown action, a typo in an argument) are reported when the mine loads, in the console and in
-`/cm info <mine>`, with the line they're in. A mine with problems doesn't reset or give rewards until they're fixed.
+`/cm info <mine>`, with the line they're in. A mine with problems doesn't reset and can't be mined until they're fixed.
 
 ## Which rules run on a break
 

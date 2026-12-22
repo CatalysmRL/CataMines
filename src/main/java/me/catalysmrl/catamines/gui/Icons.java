@@ -158,6 +158,8 @@ public final class Icons {
     public static final Icon RULES_INTERACT = of("gui.rules.interact", "count");
     public static final Icon RULES_ENTER = of("gui.rules.enter", "count");
     public static final Icon RULES_LEAVE = of("gui.rules.leave", "count");
+    public static final Icon RULES_KILL = of("gui.rules.kill", "count");
+    public static final Icon RULES_DEATH = of("gui.rules.death", "count");
     public static final Icon RULES_REMAINING = of("gui.rules.remaining", "count");
     public static final Icon RULES_TIMER = of("gui.rules.timer", "count");
     public static final Icon RULES_HELP = of("gui.rules.help");

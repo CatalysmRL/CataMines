@@ -30,6 +30,11 @@ public final class Args {
         return null;
     }
 
+    /** Every argument as written. */
+    Map<String, String> all() {
+        return raw;
+    }
+
     public boolean has(String... names) {
         return raw(names) != null;
     }

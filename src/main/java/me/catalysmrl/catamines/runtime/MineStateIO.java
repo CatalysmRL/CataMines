@@ -34,6 +34,8 @@ final class MineStateIO {
             map.put("last-plan", refs(state.lastPlan()));
             if (state.peekNextPlan() != null)
                 map.put("next-plan", refs(state.peekNextPlan()));
+            if (state.planAfterForced() != null)
+                map.put("plan-after-forced", refs(state.planAfterForced()));
             if (!state.cycles().isEmpty())
                 map.put("cycles", new LinkedHashMap<>(state.cycles()));
             if (!state.placedBlocks().isEmpty()) {
@@ -91,6 +93,8 @@ final class MineStateIO {
         state.setCreated(number(map.get("created")));
         if (map.get("next-plan") instanceof List<?>)
             state.setNextPlan(new ResetPlan(plan(map.get("next-plan"))));
+        if (map.get("next-plan") instanceof List<?> && map.get("plan-after-forced") instanceof List<?>)
+            state.setPlanAfterForced(new ResetPlan(plan(map.get("plan-after-forced"))));
     }
 
     private static List<String> refs(ResetPlan plan) {

@@ -63,6 +63,8 @@ break-requires: [ "tool{type=pickaxe, tier=iron}", "enchant{e=efficiency, min=3}
 | `gamemode` | `m` (`mode`): `survival`, `adventure`, `creative` or `spectator`, several in quotes |
 | `sneaking`, `sprinting`, `flying`, `swimming`, `gliding`, `inwater`, `onground` | none |
 | `mining` (`digging`) | none. They are mining a block of this mine right now. With `on-timer`, `@playersMining` already targets only them |
+| `mob` | In `on-kill` the killed mob, in `on-death` the mob that killed the player. `type` (`t`): like `zombie` or `mythic:SkeletonKing`, several in quotes; `id`: the `id` it was [summoned](actions.md) with; `summoned=true`: only mobs a rule summoned. Without anything: any mob |
+| `pvp` | none. In `on-death`: another player killed them |
 | `health` | `min`, `max`: health points (20 is full, 2 is one heart) |
 | `food` (`hunger`) | `min`, `max`: 0 to 20 |
 | `level` (`xplevel`) | `min`, `max`: their experience level |

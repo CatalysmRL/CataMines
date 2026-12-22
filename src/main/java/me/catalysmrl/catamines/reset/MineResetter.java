@@ -364,6 +364,8 @@ public final class MineResetter {
             // Before moving trapped players: rules targeting players in the mine must still find them
             if (MineSettings.on(compiledMine.definition().settings().resetMessage()))
                 Broadcasts.reset(mine, compiledMine);
+            if (plugin instanceof CataMines cataMines && cataMines.getMineMobs() != null)
+                cataMines.getMineMobs().reset(mine);
             RuleDispatcher.fireReset(mine, compiledMine, plan, cause);
             if (plugin instanceof CataMines cataMines && cataMines.getBlockHealth() != null)
                 cataMines.getBlockHealth().reset(mine);

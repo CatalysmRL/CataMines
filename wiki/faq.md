@@ -7,8 +7,9 @@ available for Spigot on [SpigotMC](https://www.spigotmc.org/resources/96457).
 
 ## My mine says it's suspended
 
-A mine with problems in its file (a typo in a rule, a block that doesn't exist, a missing region) doesn't reset or
-give rewards until they're fixed. `/cm info <mine>` lists the problems with where they are. Fix the file and run
+A mine with problems in its file (a typo in a rule, a block that doesn't exist, a missing region) doesn't reset, and
+players can't mine or build in it until they're fixed, so nobody gets the wrong drops. Creative mode and players with
+`catamines-admin.bypass` still can. `/cm info <mine>` lists the problems with where they are. Fix the file and run
 `/cm reload <mine>`.
 
 ## Resets lag my server

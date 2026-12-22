@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.runtime;
 
 import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.yaml.MineFormatException;
 import me.catalysmrl.catamines.model.yaml.MineReader;
 import me.catalysmrl.catamines.model.yaml.MineWriter;
@@ -42,6 +43,10 @@ public final class MineRegistry {
     private final Logger logger;
     private final Map<String, Mine> mines = new ConcurrentHashMap<>();
     private final Map<String, MineFormatException> broken = new ConcurrentHashMap<>();
+    /** Where broken mines are, as far as their file or an earlier load tells. */
+    private final Map<String, Collection<RegionDefinition>> brokenRegions = new ConcurrentHashMap<>();
+    /** The regions of each mine when its file could last be read. */
+    private final Map<String, Collection<RegionDefinition>> lastRegions = new ConcurrentHashMap<>();
     private @Nullable Variables variables;
     private BiFunction<Map<?, ?>, String, V2Migrator.Item> v2Items = V2Migrator::plainItem;
     private Function<String, @Nullable String> v2Worlds = key -> null;
@@ -119,10 +124,12 @@ public final class MineRegistry {
 
     /** (Re)loads every mine file. Mines whose file is broken are left out and remembered in {@link #broken()}. */
     public synchronized LoadResult loadAll() throws IOException {
+        mines.values().forEach(this::rememberRegions);
         Files.createDirectories(minesDir);
         Files.createDirectories(stateDir);
         mines.clear();
         broken.clear();
+        brokenRegions.clear();
 
         List<Path> files;
         try (Stream<Path> stream = Files.list(minesDir)) {
@@ -148,7 +155,7 @@ public final class MineRegistry {
             Mine removed = mines.remove(name);
             if (removed != null)
                 saveState(removed);
-            return removed != null | broken.remove(name) != null ? ReloadOutcome.REMOVED : ReloadOutcome.NOT_FOUND;
+            return removed != null | forgetBroken(name) ? ReloadOutcome.REMOVED : ReloadOutcome.NOT_FOUND;
         }
         return load(name) ? ReloadOutcome.LOADED : ReloadOutcome.BROKEN;
     }
@@ -156,14 +163,16 @@ public final class MineRegistry {
     /** Reads a mine's file. A mine that's already loaded keeps its state. @return false if the file is broken */
     private boolean load(String name) {
         Path file = mineFile(name);
+        String text = "";
         try {
-            String text = Files.readString(file, StandardCharsets.UTF_8);
+            text = Files.readString(file, StandardCharsets.UTF_8);
             if (V2Migrator.isV2(text)) {
                 name = migrateV2(name, text);
                 file = mineFile(name);
             }
             MineDefinition definition = MineReader.read(Files.readString(file, StandardCharsets.UTF_8), name);
             broken.remove(name);
+            brokenRegions.remove(name);
             Mine existing = mines.get(name);
             if (existing != null) {
                 existing.setDefinition(definition);
@@ -178,10 +187,10 @@ public final class MineRegistry {
             }
             return true;
         } catch (MineFormatException e) {
-            markBroken(name, e);
+            markBroken(name, e, text);
             logger.warning(e.getMessage());
         } catch (IOException e) {
-            markBroken(name, new MineFormatException(name + ".yml", List.of("can't read file: " + e.getMessage())));
+            markBroken(name, new MineFormatException(name + ".yml", List.of("can't read file: " + e.getMessage())), text);
             logger.log(Level.WARNING, "Could not read " + file, e);
         }
         return false;
@@ -209,11 +218,29 @@ public final class MineRegistry {
         return newName;
     }
 
-    private void markBroken(String name, MineFormatException e) {
+    private void markBroken(String name, MineFormatException e, String text) {
         broken.put(name, e);
         Mine removed = mines.remove(name);
-        if (removed != null)
+        if (removed != null) {
+            rememberRegions(removed);
             saveState(removed);
+        }
+        Collection<RegionDefinition> regions = MineReader.readRegions(text);
+        brokenRegions.put(name, regions.isEmpty() ? lastRegions.getOrDefault(name, List.of()) : regions);
+    }
+
+    private void rememberRegions(Mine mine) {
+        lastRegions.put(mine.name(), List.copyOf(mine.definition().regions().values()));
+    }
+
+    private boolean forgetBroken(String name) {
+        brokenRegions.remove(name);
+        return broken.remove(name) != null;
+    }
+
+    /** The regions of the {@link #broken()} mines, as far as they're known. */
+    public Map<String, Collection<RegionDefinition>> brokenRegions() {
+        return Collections.unmodifiableMap(brokenRegions);
     }
 
     /**

@@ -45,6 +45,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
@@ -352,12 +353,15 @@ public final class BuiltInComponents {
         }, "skript");
 
         VariableComponents.register(registry);
-        registry.registerAction(new RuleCallAction(), "rule", "call");
+        RuleCallAction calls = new RuleCallAction();
+        registry.registerAction(calls, "rule", "call");
+        registry.registerAction(new RandomRuleAction(calls), "random");
         registry.registerAction(new DelayAction(), LineParser.DELAY, "wait");
         EffectComponents.register(registry);
         PlayerComponents.register(registry);
         WorldComponents.register(registry);
         Freezing.register(registry);
+        Popups.register(registry);
 
         // ---- Targeters ----
         registry.registerTargeter(new RuleComponents.Targeter() {
@@ -371,6 +375,21 @@ public final class BuiltInComponents {
                 args.allowOnly(Set.of());
             }
         }, "trigger");
+
+        // on-kill and on-death: the player who killed
+        registry.registerTargeter(new RuleComponents.Targeter() {
+            @Override
+            public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
+                String id = ctx.extra().get(RuleDispatcher.KILLER);
+                Player killer = id == null ? null : Bukkit.getPlayer(UUID.fromString(id));
+                return killer == null ? List.of() : List.of(new RuleContext.Target(killer, killer.getLocation()));
+            }
+
+            @Override
+            public void validate(Args args) {
+                args.allowOnly(Set.of());
+            }
+        }, "killer");
 
         registry.registerTargeter(new RuleComponents.Targeter() {
             @Override
@@ -734,6 +753,10 @@ public final class BuiltInComponents {
 
     /** Into the inventory; what doesn't fit drops at their feet. */
     private static void giveItem(Player player, ItemStack item) {
+        if (player.isDead()) { // on-death: their inventory is emptied after this
+            ItemDrops.drop(player.getLocation().add(0, 0.5, 0), item);
+            return;
+        }
         player.getInventory().addItem(item).values()
                 .forEach(leftover -> ItemDrops.drop(player.getLocation().add(0, 0.5, 0), leftover));
     }

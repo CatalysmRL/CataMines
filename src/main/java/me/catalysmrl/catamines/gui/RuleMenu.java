@@ -175,7 +175,7 @@ public final class RuleMenu extends Menu {
                 type -> edit("final", r -> r.withFinal(!r.isFinal())));
     }
 
-    /** On-enter and on-leave: how close players must come ({@code distance}) and for which regions ({@code region}). */
+    /** Triggers with an area: how many blocks around the mine count ({@code distance}) and for which regions ({@code region}). */
     private void presence(Triggers.Rule rule) {
         Object distance = rule.distance() == null ? Message.GUI_RULE_INSIDE.component(player) : rule.distance();
         set(14, Icons.glow(Icons.item(Material.SPYGLASS, Icons.RULE_DISTANCE, player, distance),

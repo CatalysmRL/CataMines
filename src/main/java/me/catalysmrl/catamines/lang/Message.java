@@ -565,6 +565,8 @@ public final class Message {
     public static final Message MINE_COUNTDOWN = of("mine.countdown");
     public static final Message MINE_HIT = of("mine.hit");
     public static final Message MINE_HIT_MANY = of("mine.hit-many");
+    public static final Message MINE_SUSPENDED = of("mine.suspended");
+    public static final Message MINE_SUSPENDED_ADMIN = of("mine.suspended-admin", "mine");
     public static final Message MINE_FULL_INVENTORY = of("mine.full-inventory");
 
     private final String key;

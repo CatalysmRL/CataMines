@@ -231,6 +231,7 @@ public final class CompiledRules {
             List<String> problems) {
         Compiler c = new Compiler(registry, logger, problems);
 
+        checkRegions(definition, definition.triggers(), "", problems);
         Map<String, List<CompiledRule>> mine = c.triggers(definition.triggers(), "", defaultWorld);
         Map<String, Map<String, List<CompiledRule>>> variants = new HashMap<>();
         Map<ResetPlan.StepRef, Map<String, List<CompiledRule>>> steps = new HashMap<>();
@@ -238,6 +239,7 @@ public final class CompiledRules {
 
         definition.variants().forEach((variantName, variant) -> {
             String variantPath = "variants." + variantName;
+            checkRegions(definition, variant.triggers(), variantPath, problems);
             putIfAny(variants, variantName, c.triggers(variant.triggers(), variantPath, defaultWorld));
             compileSteps(c, variantName, variant, variantPath, worldOfRegion, defaultWorld, steps, entries);
         });
@@ -245,9 +247,9 @@ public final class CompiledRules {
         return new CompiledRules(mine, variants, steps, entries, settings);
     }
 
-    /** {@code region:} of on-enter/on-leave rules must name regions of the mine. */
+    /** {@code region:} of rules must name regions of the mine. */
     private static void checkRegions(MineDefinition definition, Triggers triggers, String path, List<String> problems) {
-        for (String trigger : List.of(RuleDispatcher.ENTER, RuleDispatcher.LEAVE)) {
+        for (String trigger : Triggers.WITH_AREA) {
             List<Triggers.Rule> rules = triggers.get(trigger);
             for (int i = 0; i < rules.size(); i++) {
                 for (String region : rules.get(i).regions()) {

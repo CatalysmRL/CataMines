@@ -104,6 +104,38 @@ public final class MineReader {
         return mine;
     }
 
+    private static final Pattern REGIONS_SECTION = Pattern.compile("(?m)^regions:.*(?:\\R(?:[ \\t#].*)?)*");
+
+    /**
+     * The regions of a mine file with problems, those that can be read. With invalid YAML only the {@code regions:}
+     * section counts, so a slip further down doesn't matter.
+     */
+    public static List<RegionDefinition> readRegions(String yaml) {
+        Object root = lenient(yaml);
+        if (root == null) {
+            Matcher section = REGIONS_SECTION.matcher(yaml);
+            root = section.find() ? lenient(section.group()) : null;
+        }
+        List<RegionDefinition> regions = new ArrayList<>();
+        if (root instanceof Map<?, ?> map && map.get("regions") instanceof Map<?, ?> found) {
+            MineReader reader = new MineReader();
+            for (Object value : found.values()) {
+                RegionDefinition region = reader.region(value, "regions");
+                if (region != null)
+                    regions.add(region);
+            }
+        }
+        return regions;
+    }
+
+    private static @Nullable Object lenient(String yaml) {
+        try {
+            return new Yaml(new SafeConstructor(new LoaderOptions())).load(yaml);
+        } catch (YAMLException e) {
+            return null;
+        }
+    }
+
     /**
      * Reads the {@code mine-defaults} section of {@code config.yml}.
      *
@@ -1455,18 +1487,18 @@ public final class MineReader {
             else if (parsed != null)
                 problem(path + ".cooldown", "must be one duration like 30s or 5m");
         }
-        boolean presence = kind != null && (kind.name().equals("enter") || kind.name().equals("leave"));
+        boolean area = kind != null && Triggers.WITH_AREA.contains(kind.name());
         List<String> regions = List.of();
         if (map.containsKey("region")) {
-            if (!presence)
-                problem(path + ".region", "only works in on-enter and on-leave");
+            if (!area)
+                problem(path + ".region", "only works in on-enter, on-leave, on-kill and on-death");
             else
                 regions = lines(map.get("region"), path + ".region");
         }
         Integer distance = null;
         if (map.containsKey("distance")) {
-            if (!presence) {
-                problem(path + ".distance", "only works in on-enter and on-leave");
+            if (!area) {
+                problem(path + ".distance", "only works in on-enter, on-leave, on-kill and on-death");
             } else {
                 distance = integer(map, "distance", path, null);
                 if (distance != null && (distance < 1 || distance > 100)) {

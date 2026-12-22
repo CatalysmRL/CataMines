@@ -22,6 +22,9 @@ mine:
   hit-many: "<bar> <gray><hp>/<max-hp>"
   # The action bar when drops don't fit in the inventory (drops-to: inventory)
   full-inventory: "<red>Your inventory is full!"
+  # The action bar when someone mines or builds in a mine with problems; the second one for players who can reload it
+  suspended: "<red>This mine is closed right now."
+  suspended-admin: "<red>Mine <mine> has problems: <white>/cm reload <mine>"
   # Holograms without their own text (/cm hologram). Placeholders: <mine.display-name>, <mine.next-reset>,
   # <mine.remaining-percent>, <mine.remaining>, <mine.total>, <mine.players>, <var...> and PlaceholderAPI.
   hologram:
@@ -125,7 +128,7 @@ command:
   reload:
     success: "<prefix> <green>Reloaded <aqua><count> <green><count:mine:mines> without problems."
     problems: "<prefix> <gray>Reloaded <aqua><count> <gray><count:mine:mines>. <red><files> <files:'file has':'files have'> problems:"
-    suspended: "<red>✖ <mine> <gray>is suspended (no resets, no rewards) until this is fixed:"
+    suspended: "<red>✖ <mine> <gray>is suspended (no resets, no mining) until this is fixed:"
     broken: "<red>✖ <mine>.yml <gray>couldn't be loaded:"
     defaults: "<red>✖ <gray>mine-defaults in config.yml or holograms.yml has problems (the previous ones stay in use):"
     items: "<red>✖ items.yml <gray>has problems:"
@@ -683,7 +686,7 @@ gui:
       name: "<gray>Mine is suspended"
       lore:
         - "<red><problems> <problems:problem:problems> in the mine file."
-        - "<gray>It doesn't reset or give rewards until"
+        - "<gray>It doesn't reset and can't be mined until"
         - "<gray>they're fixed: see /cm info <mine>"
 
   reset-conditions:
@@ -1820,6 +1823,24 @@ gui:
         - "<dark_gray>On a variant: while it's the current one."
         - ""
         - "<yellow>Click <gray>to edit"
+    kill:
+      name: "<gold>On kill"
+      lore:
+        - "<gray><count> <count:rule:rules>"
+        - "<gray>Run when a player kills a mob"
+        - "<gray>in the mine."
+        - "<dark_gray>On a variant: while it's the current one."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    death:
+      name: "<gold>On death"
+      lore:
+        - "<gray><count> <count:rule:rules>"
+        - "<gray>Run when a player dies"
+        - "<gray>in the mine."
+        - "<dark_gray>On a variant: while it's the current one."
+        - ""
+        - "<yellow>Click <gray>to edit"
     remaining:
       name: "<gold>On blocks left"
       lore:
@@ -1961,9 +1982,9 @@ gui:
     distance:
       name: "<gold>Distance: <yellow><distance>"
       lore:
-        - "<gray>Runs when players come within this many"
-        - "<gray>blocks of the mine (or its regions),"
-        - "<gray>not only when they step inside."
+        - "<gray>The rule watches this many blocks"
+        - "<gray>around the mine (or its regions) too,"
+        - "<gray>not only the inside."
         - ""
         - "<yellow>Left click <gray>to type the blocks"
         - "<yellow>Right click <gray>for inside only"

@@ -58,8 +58,30 @@ class RulePresenceTest {
                     region: cube
                     do: [ "actionbar{m=tick}" ]
                 """);
-        assertProblem(problems, "on-break[0].distance: only works in on-enter and on-leave");
+        assertProblem(problems, "on-break[0].distance: only works in on-enter, on-leave, on-kill and on-death");
         assertProblem(problems, "on-enter[0].distance: must be 1 to 100 (blocks around the mine or its regions)");
-        assertProblem(problems, "on-timer[0].region: only works in on-enter and on-leave");
+        assertProblem(problems, "on-timer[0].region: only works in on-enter, on-leave, on-kill and on-death");
+    }
+
+    @Test
+    void killsAndDeathsHaveAreasToo() throws Exception {
+        MineDefinition mine = MineReader.read(mine("""
+                variants:
+                  v:
+                    on-death: [ "message{m=ouch}" ]
+                    steps:
+                      - fill: cube
+                        blocks: [ { block: stone, weight: 1 } ]
+                on-kill:
+                  - distance: 5
+                    region: cube
+                    if: [ "mob{id=boss}" ]
+                    do: [ "money{amount=5} @killer" ]
+                """), "test");
+        Triggers.Rule kill = mine.triggers().get("kill").getFirst();
+        assertEquals(5, kill.distance());
+        assertEquals(List.of("cube"), kill.regions());
+        assertEquals(1, mine.variants().get("v").triggers().get("death").size());
+        assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
     }
 }

@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.regex.Matcher;
@@ -76,6 +77,8 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
      * can't contain {@code :}, so rules only see the plain form.
      */
     public static final String TEXT_FORM = "text:";
+    /** Own placeholders that can hold what a player wrote (on a name tag). */
+    private static final Set<String> TYPED_BY_PLAYERS = Set.of("mob.name", "killer.name");
     /** Stands in for {@code %} in values put in, so PlaceholderAPI doesn't read placeholders inside values. */
     private static final char PERCENT = '';
 
@@ -102,8 +105,9 @@ public record RuleContext(String trigger, Mine mine, CompiledMine compiled, @Nul
     private String resolve(String text, @Nullable Target target, boolean forText) {
         String resolved = Placeholders.apply(text, key -> {
             String value = forText ? textPlaceholder(key, target) : placeholder(key, target);
-            // Another plugin's values can hold what players typed: they mustn't change what a command means
-            if (!forText && value != null && externalPlaceholder(key) != null)
+            // Another plugin's values and mob names can hold what players typed: they mustn't change what a
+            // command means
+            if (!forText && value != null && (externalPlaceholder(key) != null || TYPED_BY_PLAYERS.contains(key)))
                 value = SafeText.inArgument(value);
             return value == null ? null : value.replace('%', PERCENT);
         });

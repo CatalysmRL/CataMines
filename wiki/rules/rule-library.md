@@ -40,6 +40,28 @@ on-break:
 - `if:`, `do:` and `cooldown:` work like in mines; `match:` and `at:` don't. Rules can call other rules.
 - Unknown rules and parameters are reported when the mines load. `/cm reload` reloads `rules.yml`.
 
+## Random rules
+
+`random{rules="..."}` runs one rule of the list. A bigger weight makes a rule more likely, `nothing` does nothing:
+
+```yaml
+# rules.yml
+treasure:
+  - give{item=diamond, amount=1-3} @trigger
+  - popup{m="<aqua>Treasure!"} @trigger
+trap:
+  - summon{mob=zombie}
+```
+
+```yaml
+# a mine
+on-break:
+  - random{rules="treasure:10, trap:30, nothing:60"}
+```
+
+Every target gets its own pick. A rule without a weight has weight 1, and weights can be math, like
+`treasure:<var.player.luck>`. Other arguments are passed as parameters to the rules that have them.
+
 ## Delays
 
 A `delay` line pauses: the lines after it run that much later. In ticks (20 ticks = 1 second) or with a unit:
