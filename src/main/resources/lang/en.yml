@@ -507,6 +507,8 @@ gui:
     amount: "<prefix> <gray>How many should drop? For example <aqua>2 <gray>or <aqua>1-3<gray>."
     hardness: "<prefix> <gray>How long should one hit take? <aqua>1 <gray>is normal, <aqua>2 <gray>twice as long, <aqua>0.5 <gray>half."
     hits: "<prefix> <gray>How many hits until it breaks? For example <aqua>5<gray>."
+    vein: "<prefix> <gray>How many blocks should one vein have? For example <aqua>8 <gray>or <aqua>6-14<gray>, or <aqua>none <gray>to scatter them."
+    invalid-vein: "<prefix> <gold><input> <red>isn't a vein size. Use e.g. 8, 6-14 or none."
     xp: "<prefix> <gray>How much experience? A number like <aqua>5<gray>, a range like <aqua>2-6<gray>, <aqua>0 <gray>for none or <aqua>vanilla<gray>."
     invalid-xp: "<prefix> <gold><input> <red>isn't an amount of experience. Use e.g. 5, 2-6, 0 or vanilla."
     regenerate: "<prefix> <gray>When should a mined block grow back? <aqua>instant<gray>, a time like <aqua>5s<gray>, <aqua>none <gray>(not until the reset) or <aqua>default<gray>."
@@ -1481,6 +1483,7 @@ gui:
     drops-both: "vanilla + custom"
     has-rules: "rules"
     matched-by: "recognized by <mode>"
+    vein: "veins of <size>"
     hits: "<hits> <hits:hit:hits>"
     hardness: "hardness <hardness>"
     xp: "<xp> xp"
@@ -1597,6 +1600,16 @@ gui:
         - ""
         - "<yellow>Click <gray>to type it"
         - "<yellow>Right click <gray>for normal"
+    vein:
+      name: "<gold>Vein size: <yellow><size>"
+      lore:
+        - "<gray>How many of these blocks lie together,"
+        - "<gray>like ore veins. The mine still has as"
+        - "<gray>many of them as the weight says."
+        - ""
+        - "<yellow>Click <gray>to type it, like 8 or 6-14"
+        - "<yellow>Right click <gray>to scatter them"
+    vein-none: "none (scattered)"
     hits:
       name: "<gold>Hits: <yellow><hits>"
       lore:

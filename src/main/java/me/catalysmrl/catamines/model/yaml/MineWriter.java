@@ -258,6 +258,9 @@ public final class MineWriter {
         map.put("block", entry.block());
         if (weight)
             map.put("weight", number(entry.weight()));
+        if (entry.vein() != null)
+            map.put("vein", entry.vein().min() == entry.vein().max() ? (Object) entry.vein().min()
+                    : entry.vein().toString());
         if (entry.matchBy() != BlockEntry.MatchBy.TYPE)
             map.put("match-by", choice(entry.matchBy()));
         if (entry.hardness() != BlockEntry.DEFAULT_HARDNESS)

@@ -151,6 +151,7 @@ as `blocks:`.
 |---|---|---|---|
 | `block` | block | required | WorldEdit block syntax incl. states and NBT: `oak_stairs[facing=north]`, `player_head{profile:{name:"Notch"}}`, or a plugin block by id (`oraxen:ruby_ore`, see below). |
 | `weight` | number > 0 | required | Relative weight within the step. |
+| `vein` | `N` or `N-M` (1-10000) | none | Blocks of this kind lie together in veins of this many blocks instead of scattered, see below. |
 | `on-<trigger>` | rules | none | Only fire for this block **as placed by this step**. |
 | `drops` | list or section | none | Custom drops, see below. |
 | `match-by` | `type`, `states`, `nbt` | `type` | Which broken blocks count as this entry (for its rules, drops and the blocks left), see below. |
@@ -183,6 +184,23 @@ the mine resets, not over restarts. In creative mode blocks break right away. Bo
   hits: 5
   on-hit:
     - sound{s=block.anvil.land, volume=0.3}
+```
+
+**Veins.** `vein: 6-14` groups an entry's blocks into uneven patches of that size, at new spots every reset
+(`engine/VeinPlanner`, planned per step and reset, `worldedit/VeinPattern`). The entry keeps its share: veins are
+placed until it has as many blocks of the step's region (or schematic shape) as its weight says. The last vein is
+placed whole or not at all, by chance, so in a small region the share is only right on average. Entries without
+`vein` are scattered over the rest by their weights; if every entry has one, the one with the highest weight fills
+the rest. Veins of the same block can touch, and end at the region's edge. With `refill: air` they're planned over the
+whole region but only fill the mined-out spots. A block that grows back (`regenerate-block: roll`) is picked on its
+own by the weights. Not in `block-settings`.
+
+```yaml
+blocks:
+  - { block: stone, weight: 85 }
+  - { block: andesite, weight: 8, vein: 20-40 }
+  - { block: coal_ore, weight: 5, vein: 6-14 }
+  - { block: diamond_ore, weight: 2, vein: 2-6 }
 ```
 
 **`match-by`.** By default a broken block is this entry if it has the same type: redstone ore that lit up when it was
@@ -225,7 +243,7 @@ blocks:
 ### Block settings
 
 Only `blocks:` steps have block entries. Blocks from a `pattern:` step, a schematic, or a rule (`setblock`) can get
-the same options from the mine's `block-settings:` list: entries like a block entry, without `weight` (`block`,
+the same options from the mine's `block-settings:` list: entries like a block entry, without `weight` and `vein` (`block`,
 `match-by`, `hardness`, `hits`, `xp`, `glow`, `glow-range`, `glow-in-mine`, `drops`, `on-<trigger>`). A broken
 block uses the entry of the step it came from if it has one, else the first matching `block-settings` entry (most
 specific first, like a step's entries), else none. The step, variant and mine rules run either way. A block can

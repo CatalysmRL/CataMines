@@ -35,6 +35,7 @@ can tell them apart (see [below](#match-by)). Blocks with NBT need `catamines-ad
 |---|---|---|
 | `block` | required | Any block, with states and NBT like in WorldEdit: `oak_stairs[facing=north]`, `player_head{profile:{name:"Notch"}}`, or a [block of another plugin](#custom-blocks-of-other-plugins) like `oraxen:ruby_ore`. |
 | `weight` | required | How common it is compared to the other blocks of the list: `65` and `35` is 65% and 35%, and so is `13` and `7`. |
+| `vein` | none | How many of them lie together, like an ore vein: `8` or `6-14`. See [below](#ore-veins). |
 | `drops` | vanilla | Custom drops, see [Drops and items](drops.md). |
 | `match-by` | `type` | Which broken blocks count as this one, see [below](#match-by). |
 | `hardness` | `1` | How long one hit takes: `2` twice as long, `0.5` half. From `0.01` to `1000`. |
@@ -44,7 +45,30 @@ can tell them apart (see [below](#match-by)). Blocks with NBT need `catamines-ad
 | `glow-range`, `glow-in-mine` | the mine's | Like the [settings](settings.md) of the same name, for this block only. |
 | `on-...` | none | [Rules](rules/index.md) for this block, only where this step placed it. |
 
-In the menus, left click a block for its drops menu, which also sets `match-by`, `hardness`, `hits` and `xp`.
+In the menus, left click a block for its drops menu, which also sets `vein`, `match-by`, `hardness`, `hits` and `xp`.
+
+## Ore veins
+
+Normally every block is picked on its own, so ores are scattered all over the mine. With `vein`, they lie together
+in patches, like ores in the wild:
+
+```yaml
+blocks:
+  - { block: stone, weight: 85 }
+  - { block: andesite, weight: 8, vein: 20-40 }   # big patches
+  - { block: coal_ore, weight: 5, vein: 6-14 }
+  - { block: diamond_ore, weight: 2, vein: 2-6 }
+```
+
+- The number is how many blocks one vein has. Every vein has its own shape, and every reset puts them somewhere else.
+- The weights still count: 5% coal stays about 5% of the mine, just in clumps. In a small mine it can be a bit more
+  or less from reset to reset, since one vein may already be more than its share.
+- Blocks without `vein` fill the rest. If every block has one, the most common block fills the rest.
+- Mined blocks that [grow back](mines.md#blocks-that-grow-back) are picked one by one, so the veins mix up over time.
+  Use `regenerate-block: same` to keep them.
+
+In the menus, left click a block in the block list and use the **Vein size** button. To break a whole vein at once, see
+[Vein mining](rules/examples.md#vein-mining).
 
 ## Blocks with NBT
 

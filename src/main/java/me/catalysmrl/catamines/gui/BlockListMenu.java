@@ -121,6 +121,8 @@ public final class BlockListMenu extends PagedMenu<String> {
         List<Component> extras = new ArrayList<>();
         if (!entry.triggers().isEmpty())
             extras.add(Message.GUI_BLOCK_HAS_RULES.component(player));
+        if (entry.vein() != null)
+            extras.add(Message.GUI_BLOCK_VEIN.component(player, entry.vein().toString()));
         if (entry.hits() != BlockEntry.DEFAULT_HITS)
             extras.add(Message.GUI_BLOCK_HITS.component(player, String.valueOf(entry.hits())));
         if (entry.hardness() != BlockEntry.DEFAULT_HARDNESS)

@@ -224,7 +224,8 @@ settings:
   players can mine the same spot over and over, also while standing on it. Drops, Fortune, experience and rules work like for any block.
 - **A time** like `5s` or `1m`: the block grows back after that time, like ores that come back.
 - A new block is picked from the blocks of the step that placed it, with their weights, so a rare block can still
-  come up. `regenerate-block: same` always brings back the block that was mined.
+  come up. `regenerate-block: same` always brings back the block that was mined, which also keeps
+  [ore veins](blocks.md#ore-veins) in place.
 - **A placeholder** stands in the spot until the block is back, like bedrock:
 
     ```yaml

@@ -230,6 +230,7 @@ on-break:
 ```
 
 A diamond vein only takes diamonds, an iron vein only iron. Without `only` it works for every block, stone too.
+To make a mine with ore veins, see [Ore veins](../blocks.md#ore-veins).
 
 ## Spreading infection
 

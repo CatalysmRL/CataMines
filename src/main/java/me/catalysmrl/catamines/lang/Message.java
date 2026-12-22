@@ -404,6 +404,7 @@ public final class Message {
     public static final Message GUI_BLOCK_DROPS_BOTH = of("gui.blocks.drops-both");
     public static final Message GUI_BLOCK_HAS_RULES = of("gui.blocks.has-rules");
     public static final Message GUI_BLOCK_MATCHED_BY = of("gui.blocks.matched-by", "mode");
+    public static final Message GUI_BLOCK_VEIN = of("gui.blocks.vein", "size");
     public static final Message GUI_BLOCK_HITS = of("gui.blocks.hits", "hits");
     public static final Message GUI_BLOCK_HARDNESS = of("gui.blocks.hardness", "hardness");
     public static final Message GUI_BLOCK_XP = of("gui.blocks.xp", "xp");
@@ -469,6 +470,9 @@ public final class Message {
     public static final Message GUI_PROMPT_AMOUNT = of("gui.input.amount");
     public static final Message GUI_PROMPT_HARDNESS = of("gui.input.hardness");
     public static final Message GUI_PROMPT_HITS = of("gui.input.hits");
+    public static final Message GUI_PROMPT_VEIN = of("gui.input.vein");
+    public static final Message GUI_INVALID_VEIN = of("gui.input.invalid-vein", "input");
+    public static final Message GUI_VEIN_NONE = of("gui.drops.vein-none");
     public static final Message GUI_PROMPT_XP = of("gui.input.xp");
     public static final Message GUI_INVALID_XP = of("gui.input.invalid-xp", "input");
     public static final Message GUI_PROMPT_REGENERATE = of("gui.input.regenerate");

@@ -293,7 +293,7 @@ public final class MineResetter {
         mine.placing(plan);
         List<CompiledMine.CompiledStep> steps = new ArrayList<>();
         for (ResetPlan.StepRef ref : plan.steps())
-            compiledMine.step(ref).ifPresent(steps::add);
+            compiledMine.step(ref).ifPresent(step -> steps.add(step.forReset(random.nextLong())));
         begin(mine, plan, startedAt);
 
         // A reset-style fills a piece per tick, while someone is there to see it

@@ -17,14 +17,14 @@ import java.util.Objects;
  * @param glow     a glowing outline on the blocks of this entry, seen through walls; null for none
  */
 public record BlockEntry(String block, double weight, Triggers triggers, Drops drops, MatchBy matchBy,
-        double hardness, int hits, @Nullable Xp xp, @Nullable Glow glow) {
+        double hardness, int hits, @Nullable Xp xp, @Nullable Glow glow, @Nullable VeinSize vein) {
 
     public static final double DEFAULT_HARDNESS = 1;
     public static final int DEFAULT_HITS = 1;
 
     public BlockEntry(String block, double weight, Triggers triggers, Drops drops, MatchBy matchBy,
             double hardness, int hits, @Nullable Xp xp) {
-        this(block, weight, triggers, drops, matchBy, hardness, hits, xp, null);
+        this(block, weight, triggers, drops, matchBy, hardness, hits, xp, null, null);
     }
 
     /**
@@ -58,7 +58,7 @@ public record BlockEntry(String block, double weight, Triggers triggers, Drops d
     }
 
     public BlockEntry(String block, double weight, Triggers triggers, Drops drops, MatchBy matchBy) {
-        this(block, weight, triggers, drops, matchBy, DEFAULT_HARDNESS, DEFAULT_HITS, null, null);
+        this(block, weight, triggers, drops, matchBy, DEFAULT_HARDNESS, DEFAULT_HITS, null, null, null);
     }
 
     public BlockEntry(String block, double weight, Triggers triggers, Drops drops) {
@@ -70,38 +70,42 @@ public record BlockEntry(String block, double weight, Triggers triggers, Drops d
     }
 
     public BlockEntry withBlock(String block) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow, vein);
     }
 
     public BlockEntry withWeight(double weight) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow, vein);
     }
 
     public BlockEntry withDrops(Drops drops) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow, vein);
     }
 
     public BlockEntry withTriggers(Triggers triggers) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow, vein);
     }
 
     public BlockEntry withMatchBy(MatchBy matchBy) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow, vein);
     }
 
     public BlockEntry withHardness(double hardness) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow, vein);
     }
 
     public BlockEntry withHits(int hits) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow, vein);
     }
 
     public BlockEntry withXp(@Nullable Xp xp) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow, vein);
     }
 
     public BlockEntry withGlow(@Nullable Glow glow) {
-        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow, vein);
+    }
+
+    public BlockEntry withVein(@Nullable VeinSize vein) {
+        return new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow, vein);
     }
 }

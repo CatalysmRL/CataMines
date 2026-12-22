@@ -15,7 +15,9 @@ import com.sk89q.worldedit.math.transform.AffineTransform;
 import com.sk89q.worldedit.regions.CuboidRegion;
 import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.world.World;
+import com.sk89q.worldedit.world.block.BaseBlock;
 import me.catalysmrl.catamines.engine.ResetPlan;
+import me.catalysmrl.catamines.engine.VeinPlanner;
 import me.catalysmrl.catamines.engine.rules.Expression;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
@@ -70,6 +72,16 @@ public final class CompiledMine {
      * a schematic region's shape). {@code pattern} is null for an empty block list: the step places nothing.
      */
     public record CompiledStep(CompiledRegion region, @Nullable Pattern pattern, Step.Refill refill, boolean paste) {
+
+        /**
+         * The step for one reset: with {@code vein:} blocks, a pattern with new veins. The step itself picks every
+         * block on its own, like for one that grows back.
+         */
+        public CompiledStep forReset(long seed) {
+            return pattern instanceof VeinPattern veins
+                    ? new CompiledStep(region, veins.planned(region.region(), region.shape(), seed), refill, paste)
+                    : this;
+        }
 
         /** Whether the step places anything. */
         public boolean places() {
@@ -360,16 +372,20 @@ public final class CompiledMine {
                 if (blocks.entries().isEmpty())
                     yield null;
                 RandomPattern random = new RandomPattern();
+                List<BaseBlock> parsed = new ArrayList<>();
                 for (int i = 0; i < blocks.entries().size(); i++) {
                     BlockEntry entry = blocks.entries().get(i);
                     try {
-                        random.add(BaseBlockParser.parse(entry.block()), entry.weight());
+                        BaseBlock block = BaseBlockParser.parse(entry.block());
+                        random.add(block, entry.weight());
+                        parsed.add(block);
                     } catch (InputParseException | IllegalArgumentException e) {
                         problems.add(path + ".blocks[" + i + "].block: '" + entry.block() + "' isn't a valid block ("
                                 + e.getMessage() + ")");
                     }
                 }
-                yield random;
+                yield VeinPlanner.hasVeins(blocks.entries()) && parsed.size() == blocks.entries().size()
+                        ? new VeinPattern(blocks.entries(), parsed) : random;
             }
             case Step.Pattern p -> {
                 try {

@@ -105,6 +105,7 @@ public final class Icons {
     public static final Icon DROPS_MATCH_BY = of("gui.drops.match-by", "mode", "description");
     public static final Icon DROPS_HARDNESS = of("gui.drops.hardness", "hardness");
     public static final Icon DROPS_HITS = of("gui.drops.hits", "hits");
+    public static final Icon DROPS_VEIN = of("gui.drops.vein", "size");
     public static final Icon DROPS_XP = of("gui.drops.xp", "xp");
     public static final Icon DROP_ADD = of("gui.drops.add");
 

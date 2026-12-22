@@ -22,6 +22,7 @@ import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
+import me.catalysmrl.catamines.model.VeinSize;
 import me.catalysmrl.catamines.model.Xp;
 import org.jetbrains.annotations.Nullable;
 import org.yaml.snakeyaml.LoaderOptions;
@@ -59,10 +60,10 @@ public final class MineReader {
     private static final Set<String> STEP_KEYS = Set.of("fill", "blocks", "pattern", "chance", "refill", "replace",
             "regenerate", "regenerate-block", "regenerate-placeholder");
     private static final Set<String> BLOCK_KEYS = Set.of("block", "weight", "chance", "drops", "match-by", "hardness", "hits", "xp",
-            "glow", "glow-range", "glow-in-mine");
-    /** {@code block-settings:} entries: like a block entry, without a weight. */
+            "glow", "glow-range", "glow-in-mine", "vein");
+    /** {@code block-settings:} entries: like a block entry, without what places it. */
     private static final Set<String> BLOCK_SETTING_KEYS = BLOCK_KEYS.stream()
-            .filter(key -> !key.equals("weight") && !key.equals("chance"))
+            .filter(key -> !key.equals("weight") && !key.equals("chance") && !key.equals("vein"))
             .collect(Collectors.toUnmodifiableSet());
     private static final Set<String> DROPS_KEYS = Set.of("replace", "roll", "items", "chance");
     private static final Set<String> DROP_KEYS = Set.of("item", "table", "amount", "chance", "fortune", "owner", "pity",
@@ -531,6 +532,15 @@ public final class MineReader {
             return Xp.parse(String.valueOf(map.get("xp")));
         } catch (IllegalArgumentException e) {
             problem(path + ".xp", e.getMessage());
+            return null;
+        }
+    }
+
+    private @Nullable VeinSize vein(Map<String, Object> map, String path) {
+        try {
+            return VeinSize.parse(String.valueOf(map.get("vein")));
+        } catch (IllegalArgumentException e) {
+            problem(path + ".vein", e.getMessage());
             return null;
         }
     }
@@ -1089,10 +1099,11 @@ public final class MineReader {
             problem(path + ".on-hit", "only runs for blocks with hits: 2 or more (the last hit is on-break)");
         Xp xp = map.containsKey("xp") ? xp(map, path) : null;
         BlockEntry.Glow glow = blockGlow(map, path);
-        if (map.containsKey("xp") && xp == null)
+        VeinSize vein = map.containsKey("vein") ? vein(map, path) : null;
+        if (map.containsKey("xp") && xp == null || map.containsKey("vein") && vein == null)
             return null;
         return block == null || weight == null || drops == null || matchBy == null || hardness == null || hits == null
-                ? null : new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow);
+                ? null : new BlockEntry(block, weight, triggers, drops, matchBy, hardness, hits, xp, glow, vein);
     }
 
     /** The same block can only have one entry in {@code block-settings:}. */

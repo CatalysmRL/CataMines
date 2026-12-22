@@ -10,6 +10,7 @@ import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.VeinSize;
 import me.catalysmrl.catamines.model.Xp;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
@@ -35,7 +36,7 @@ import java.util.stream.IntStream;
  * on is saved to the item library first, so it survives Minecraft updates. A click on a
  * drop opens its menu ({@link DropMenu}), F its rules ({@code on-drop}), Q removes it. The comparator switches how
  * items are picked (each on its own or by weight). For a block, the row above the bar holds whether the vanilla drops
- * stay, match-by, hardness, hits, experience and glow, and the bar its weight and its rules.
+ * stay, the vein size, match-by, hardness, hits, experience and glow, and the bar its weight and its rules.
  * Needs {@code catamines.set} ({@code catamines.unset} to remove).
  */
 public final class DropsMenu extends PagedMenu<Integer> {
@@ -190,6 +191,8 @@ public final class DropsMenu extends PagedMenu<Integer> {
                     total),
                     type -> MineMenus.oddsButtonClick(this, player, mine, MineMenus.Odds.WEIGHT, weight, type, 1,
                             Double.MAX_VALUE, typed -> editEntry(MineMenus.number(typed), e -> e.withWeight(typed))));
+        if (variant != null)
+            veinButton(current.vein());
         BlockEntry.MatchBy matchBy = current.matchBy();
         set(bar() - 5, Icons.item(Material.SPYGLASS, Icons.DROPS_MATCH_BY, player,
                 matchBy.name().toLowerCase(Locale.ROOT), switch (matchBy) {
@@ -253,6 +256,29 @@ public final class DropsMenu extends PagedMenu<Integer> {
         set(bar() + RULES, Icons.item(Material.WRITABLE_BOOK, Icons.BLOCK_RULES, player,
                 MineMenus.ruleCount(current.triggers())), type -> new TriggersMenu(plugin, player, this, mine,
                 RuleScope.block(variant, stepIndex, block), Component.text(block)).open());
+    }
+
+    /** {@code vein:} of the block: left click types the size, right click scatters it again. */
+    private void veinButton(@Nullable VeinSize vein) {
+        set(bar() - 7, Icons.glow(Icons.item(Material.COAL_ORE, Icons.DROPS_VEIN, player, vein == null
+                ? Message.GUI_VEIN_NONE.component(player) : Component.text(vein.toString())), vein != null), type -> {
+                    if (type.isRightClick()) {
+                        editEntry("vein none", e -> e.withVein(null));
+                    } else if (allowed("set", mine)) {
+                        ask(Message.GUI_PROMPT_VEIN, answer -> {
+                            if (isOff(answer.trim())) {
+                                editEntry("vein none", e -> e.withVein(null));
+                                return;
+                            }
+                            try {
+                                VeinSize typed = VeinSize.parse(answer);
+                                editEntry("vein " + typed, e -> e.withVein(typed));
+                            } catch (IllegalArgumentException e) {
+                                Message.GUI_INVALID_VEIN.send(player, answer);
+                            }
+                        });
+                    }
+                });
     }
 
     /**
