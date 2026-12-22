@@ -25,7 +25,8 @@ for Spigot). Back up your server before updating, and report bugs in the
 
 ## Compatibility
 
-- Paper (or a fork) 1.21 - 26.3
+- Paper (or a fork) 1.21 - 26.4.1
+- On 26.4, use WorldEdit 7.4.7-beta-01 or newer: FastAsyncWorldEdit doesn't support it yet
 - Java 21 or newer
 
 ## 🔗 Links

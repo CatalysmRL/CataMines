@@ -4,13 +4,15 @@ Which version you need depends on your server.
 
 ## Paper 1.21 or newer: CataMines 3
 
-For Paper 1.21 - 26.3 and forks of Paper (Purpur, Pufferfish, Leaf, ...), with Java 21 or newer.
+For Paper 1.21 - 26.4.1 and forks of Paper (Purpur, Pufferfish, Leaf, ...), with Java 21 or newer.
 
 - [Hangar](https://hangar.papermc.io/Catalysm/CataMines/versions)
 - [GitHub](https://github.com/CatalysmRL/CataMines/releases)
 
 You also need [WorldEdit](https://modrinth.com/plugin/worldedit) or
 [FastAsyncWorldEdit](https://modrinth.com/plugin/fastasyncworldedit) (recommended: resets run in the background).
+On 26.4, use WorldEdit 7.4.7-beta-01 or newer: FastAsyncWorldEdit doesn't support it yet.
+
 Then follow [Getting started](getting-started.md).
 
 Coming from CataMines 2? Your mines are converted when you install it: see

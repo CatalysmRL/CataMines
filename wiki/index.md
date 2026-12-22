@@ -28,9 +28,10 @@ up in the menus (`/cm gui`), and every change can be undone.
 
 ## Requirements
 
-- Paper 1.21 - 26.3, or a fork of Paper (Purpur, Pufferfish, Leaf, ...). Spigot isn't supported.
+- Paper 1.21 - 26.4.1, or a fork of Paper (Purpur, Pufferfish, Leaf, ...). Spigot isn't supported.
 - Java 21 or newer
-- WorldEdit or FastAsyncWorldEdit (recommended: resets run in the background)
+- WorldEdit or FastAsyncWorldEdit (recommended: resets run in the background). On 26.4, use WorldEdit
+  7.4.7-beta-01 or newer: FastAsyncWorldEdit doesn't support it yet.
 - Optional: PlaceholderAPI, Vault with an economy plugin, Skript 2.15 or newer
 
 ## Help
