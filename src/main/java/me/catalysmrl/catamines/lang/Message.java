@@ -40,15 +40,11 @@ public final class Message {
     public static final Message HELP_VERSION_HOVER = of("command.help.version-hover", "version");
     public static final Message HELP_ENTRY = of("command.help.entry", "command", "description");
     public static final Message HELP_ENTRY_HOVER = of("command.help.entry-hover");
-    public static final Message HELP_FOOTER = of("command.help.footer", "previous", "title", "page", "pages", "next");
+    public static final Message HELP_FOOTER = of("command.help.footer", "previous", "page", "pages", "next");
     public static final Message HELP_PREVIOUS = of("command.help.previous");
     public static final Message PAGES_FOOTER = of("command.pages.footer", "previous", "page", "pages", "next");
     public static final Message HELP_NEXT = of("command.help.next");
     public static final Message HELP_PAGE_HOVER = of("command.help.page-hover", "page");
-    public static final Message HELP_PAGE_BASICS = of("command.help.pages.basics");
-    public static final Message HELP_PAGE_BUILDING = of("command.help.pages.building");
-    public static final Message HELP_PAGE_RESETS = of("command.help.pages.resets");
-    public static final Message HELP_PAGE_SERVER = of("command.help.pages.server");
     public static final Message HELP_NO_ACCESS = of("command.help.no-access", "version");
     public static final Message HELP_UNKNOWN_COMMAND = of("command.help.unknown-command", "command");
     public static final Message HELP_COMMAND_HEADER = of("command.help.command-header", "command");

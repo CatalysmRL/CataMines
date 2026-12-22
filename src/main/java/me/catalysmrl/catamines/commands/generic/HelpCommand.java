@@ -24,10 +24,8 @@ import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * {@code /cm help [page|command]}: the commands a player can use, a page per topic, each with a short description.
@@ -35,16 +33,13 @@ import java.util.Map;
  */
 public class HelpCommand extends SubCommand {
 
-    /** The pages in order, by command name. Commands not listed here go on the last page. */
-    private static final Map<Message, List<String>> PAGES = new LinkedHashMap<>();
-
-    static {
-        PAGES.put(Message.HELP_PAGE_BASICS, List.of("gui", "create", "set", "reset", "info", "list", "teleport", "delete"));
-        PAGES.put(Message.HELP_PAGE_BUILDING, List.of("redefine", "region", "variant", "pattern", "unset", "select", "show",
-                "copy", "rename", "displayname"));
-        PAGES.put(Message.HELP_PAGE_RESETS, List.of("timer", "remaining", "hologram", "worldguard", "stats", "top"));
-        PAGES.put(Message.HELP_PAGE_SERVER, List.of("item", "var", "undo", "redo", "reload", "version", "help"));
-    }
+    /** The commands of each page, by name. Commands not listed here go on the last page. */
+    private static final List<List<String>> PAGES = List.of(
+            List.of("gui", "create", "set", "reset", "info", "list", "teleport", "delete"),
+            List.of("redefine", "region", "variant", "pattern", "unset", "select", "show", "copy", "rename",
+                    "displayname"),
+            List.of("timer", "remaining", "hologram", "worldguard", "stats", "top"),
+            List.of("item", "var", "undo", "redo", "reload", "version", "help"));
 
     /** Commands only clicked in other messages, not shown in the list. */
     private static final List<String> HIDDEN = List.of("confirm");
@@ -103,17 +98,16 @@ public class HelpCommand extends SubCommand {
                     .append(Message.HELP_NO_ACCESS.component(sender, version)));
             return;
         }
-        List<Page> pages = pages(sender);
+        List<List<SubCommand>> pages = pages(sender);
         if (pages.isEmpty()) {
             Message.NO_PERMISSION.send(sender);
             return;
         }
         int index = Math.clamp(page, 1, pages.size()) - 1;
-        Page shown = pages.get(index);
         sender.sendMessage(ChatLayout.divider(Message.HELP_HEADER.component(sender))
                 .hoverEvent(HoverEvent.showText(Message.HELP_VERSION_HOVER.component(sender, version))));
         sender.sendMessage(Component.empty());
-        for (SubCommand command : shown.commands()) {
+        for (SubCommand command : pages.get(index)) {
             Component description = command.getDescription() == null ? Component.empty()
                     : command.getDescription().summary().component(sender);
             Component hover = Component.join(JoinConfiguration.newlines(),
@@ -126,7 +120,7 @@ public class HelpCommand extends SubCommand {
         sender.sendMessage(Component.empty());
         sender.sendMessage(ChatLayout.divider(Message.HELP_FOOTER.component(sender,
                 ChatLayout.arrow(sender, Message.HELP_PREVIOUS, index > 0 ? index : 0, "/cm help"),
-                shown.title().component(sender), index + 1, pages.size(),
+                index + 1, pages.size(),
                 ChatLayout.arrow(sender, Message.HELP_NEXT, index + 1 < pages.size() ? index + 2 : 0, "/cm help"))));
     }
 
@@ -147,42 +141,25 @@ public class HelpCommand extends SubCommand {
         sender.sendMessage(ChatLayout.divider(Message.HELP_LEGEND.component(sender)));
     }
 
-    private record Page(Message title, List<SubCommand> commands) {
-    }
-
-    /** The pages with at least one command the sender can use. */
-    private List<Page> pages(CommandSender sender) {
-        List<Page> pages = new ArrayList<>();
-        List<String> listed = new ArrayList<>();
-        PAGES.values().forEach(listed::addAll);
-        Message last = null;
-        for (Map.Entry<Message, List<String>> entry : PAGES.entrySet()) {
+    /** The commands of every page with at least one the sender can use. */
+    private List<List<SubCommand>> pages(CommandSender sender) {
+        List<List<SubCommand>> pages = new ArrayList<>();
+        for (List<String> names : PAGES) {
             List<SubCommand> commands = new ArrayList<>();
-            for (String name : entry.getValue()) {
+            for (String name : names) {
                 SubCommand command = find(name);
                 if (command != null && command.hasAccess(sender))
                     commands.add(command);
             }
-            last = entry.getKey();
-            if (!commands.isEmpty())
-                pages.add(new Page(entry.getKey(), commands));
+            pages.add(commands);
         }
         // Commands nobody put on a page yet: on the last page
-        List<SubCommand> rest = new ArrayList<>();
         for (SubCommand command : root.getSubCommands()) {
-            if (!listed.contains(command.getName()) && !HIDDEN.contains(command.getName())
-                    && command.getUsage() != null && command.hasAccess(sender))
-                rest.add(command);
+            if (PAGES.stream().noneMatch(names -> names.contains(command.getName()))
+                    && !HIDDEN.contains(command.getName()) && command.getUsage() != null && command.hasAccess(sender))
+                pages.getLast().add(command);
         }
-        if (!rest.isEmpty()) {
-            if (!pages.isEmpty() && pages.getLast().title() == last) {
-                List<SubCommand> merged = new ArrayList<>(pages.getLast().commands());
-                merged.addAll(rest);
-                pages.set(pages.size() - 1, new Page(last, merged));
-            } else {
-                pages.add(new Page(last, rest));
-            }
-        }
+        pages.removeIf(List::isEmpty);
         return pages;
     }
 
