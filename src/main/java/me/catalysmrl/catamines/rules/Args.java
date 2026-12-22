@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.random.RandomGenerator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -61,6 +62,18 @@ public final class Args {
         }
     }
 
+    /**
+     * How many items: a random whole number of a range like {@code 1-3} (rolled on every call, 0 with {@code 0-2}),
+     * else a number, placeholder or math, at least 1. 1 if it's missing. Only a range written as numbers counts:
+     * {@code <var.a>-<var.b>} is math.
+     */
+    public int amount(RuleContext ctx, @Nullable RuleContext.Target target, RandomGenerator random, String... names) {
+        double[] range = range(raw(names));
+        if (range != null)
+            return random.nextInt((int) range[0], (int) range[1] + 1);
+        return (int) Math.max(1, number(ctx, target, 1, names));
+    }
+
     /** {@code value} worked out as math with placeholders, or null if it isn't that. */
     public static @Nullable Double math(String value, RuleContext ctx, @Nullable RuleContext.Target target) {
         try {
@@ -105,6 +118,24 @@ public final class Args {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("'" + names[0] + "' must be a number, got '" + value + "'");
         }
+    }
+
+    /**
+     * For {@link #amount}.
+     *
+     * @throws IllegalArgumentException if the value is given and is neither a number from 1 to {@code max}, a range
+     *                                  of whole numbers up to {@code max}, math nor a placeholder
+     */
+    public void requireAmount(int max, String... names) {
+        String value = raw(names);
+        double[] range = range(value);
+        if (range == null || value.trim().indexOf('-', 1) < 0) {
+            requireNumber(1, max, names);
+            return;
+        }
+        if (range[0] < 0 || range[1] < 1 || range[1] > max || range[0] % 1 != 0 || range[1] % 1 != 0)
+            throw new IllegalArgumentException("'" + names[0] + "' must be a range of whole numbers from 0 to " + max
+                    + ", like 1-3, got '" + value + "'");
     }
 
     /** A plain number, or math without placeholders like {@code 60 * 5}. */

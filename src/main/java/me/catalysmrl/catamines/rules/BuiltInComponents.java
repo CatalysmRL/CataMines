@@ -183,7 +183,9 @@ public final class BuiltInComponents {
                     onDrop(ctx, rolled);
                     return;
                 }
-                giveItem(player, item(ctx, target, args));
+                ItemStack item = item(ctx, target, args);
+                if (item != null)
+                    giveItem(player, item);
             }
 
             @Override
@@ -226,7 +228,10 @@ public final class BuiltInComponents {
                     onDrop(ctx, rolled);
                     return;
                 }
-                Item dropped = ItemDrops.drop(at, item(ctx, target, args));
+                ItemStack item = item(ctx, target, args);
+                if (item == null)
+                    return;
+                Item dropped = ItemDrops.drop(at, item);
                 effects.apply(dropped, own, text -> ctx.resolveText(text, target));
                 if (owner != null)
                     effects.own(dropped, owner.getUniqueId(), ownerTime);
@@ -748,7 +753,7 @@ public final class BuiltInComponents {
         Player player = target.player() != null ? target.player() : ctx.player();
         int fortune = player == null ? 0
                 : player.getInventory().getItemInMainHand().getEnchantmentLevel(Enchantment.FORTUNE);
-        int times = (int) Math.max(1, args.number(ctx, target, 1, AMOUNT));
+        int times = args.amount(ctx, target, ThreadLocalRandom.current(), AMOUNT);
         List<CompiledDrops.Rolled> rolled = new ArrayList<>();
         for (int i = 0; i < times; i++)
             rolled.addAll(table.roll(ctx, fortune, ThreadLocalRandom.current()));
@@ -774,9 +779,13 @@ public final class BuiltInComponents {
         }
     }
 
-    private static ItemStack item(RuleContext ctx, RuleContext.Target target, Args args) {
+    /** The action's item with its amount, or null if a range like {@code 0-2} rolled 0. */
+    private static @Nullable ItemStack item(RuleContext ctx, RuleContext.Target target, Args args) {
+        int amount = args.amount(ctx, target, ThreadLocalRandom.current(), AMOUNT);
+        if (amount == 0)
+            return null;
         ItemStack item = CataMines.getInstance().getItemLibrary().create(args.text(ctx, target, ITEM));
-        item.setAmount((int) Math.max(1, args.number(ctx, target, 1, AMOUNT)));
+        item.setAmount(amount);
         return item;
     }
 
@@ -786,7 +795,7 @@ public final class BuiltInComponents {
         args.allowOnly(allowed);
         if (args.has(TABLE) == args.has(ITEM))
             throw new IllegalArgumentException("needs 'item' or 'table' (one of them)");
-        args.requireNumber(1, 6400, AMOUNT);
+        args.requireAmount(6400, AMOUNT);
         if (args.has(TABLE)) {
             String table = args.raw(TABLE);
             if (!table.contains("<") && !table.contains("%"))
