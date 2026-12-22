@@ -92,10 +92,9 @@ public class HelpCommand extends SubCommand {
     }
 
     private void show(CommandSender sender, int page) {
-        String version = plugin.getPluginMeta().getVersion();
         if (!hasAccess(sender)) {
             sender.sendMessage(BOLD_PREFIX.append(Component.space())
-                    .append(Message.HELP_NO_ACCESS.component(sender, version)));
+                    .append(Message.HELP_NO_ACCESS.component(sender, plugin.getPluginMeta().getVersion())));
             return;
         }
         List<List<SubCommand>> pages = pages(sender);
@@ -104,9 +103,7 @@ public class HelpCommand extends SubCommand {
             return;
         }
         int index = Math.clamp(page, 1, pages.size()) - 1;
-        sender.sendMessage(ChatLayout.divider(Message.HELP_HEADER.component(sender))
-                .hoverEvent(HoverEvent.showText(Message.HELP_VERSION_HOVER.component(sender, version))));
-        sender.sendMessage(Component.empty());
+        header(sender);
         for (SubCommand command : pages.get(index)) {
             Component description = command.getDescription() == null ? Component.empty()
                     : command.getDescription().summary().component(sender);
@@ -124,10 +121,17 @@ public class HelpCommand extends SubCommand {
                 ChatLayout.arrow(sender, Message.HELP_NEXT, index + 1 < pages.size() ? index + 2 : 0, "/cm help"))));
     }
 
+    /** The plugin's name in the middle of a line, with the version on hover, and an empty line. */
+    private void header(CommandSender sender) {
+        sender.sendMessage(ChatLayout.divider(Message.HELP_HEADER.component(sender))
+                .hoverEvent(HoverEvent.showText(Message.HELP_VERSION_HOVER.component(sender,
+                        plugin.getPluginMeta().getVersion()))));
+        sender.sendMessage(Component.empty());
+    }
+
     /** How to use {@code command}: its description and every way to type it. */
     public void showCommand(CommandSender sender, SubCommand command) {
-        sender.sendMessage(ChatLayout.divider(Message.HELP_COMMAND_HEADER.component(sender, "/cm " + command.getName())));
-        sender.sendMessage(Component.empty());
+        header(sender);
         if (command.getDescription() != null) {
             Message.HELP_COMMAND_DESCRIPTION.send(sender, command.getDescription().component(sender));
             sender.sendMessage(Component.empty());
@@ -137,8 +141,7 @@ public class HelpCommand extends SubCommand {
             sender.sendMessage(line.hoverEvent(HoverEvent.showText(Message.HELP_ENTRY_HOVER.component(sender)))
                     .clickEvent(ClickEvent.suggestCommand(fillIn(typed))));
         }
-        sender.sendMessage(Component.empty());
-        sender.sendMessage(ChatLayout.divider(Message.HELP_LEGEND.component(sender)));
+        ChatLayout.footer(sender);
     }
 
     /** The commands of every page with at least one the sender can use. */

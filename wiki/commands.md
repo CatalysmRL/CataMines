@@ -12,7 +12,7 @@ takes.
 | `/cm list [page]` | Lists all mines, the newest first (the menu too). Click a mine for its details. |
 | `/cm stats [player]` | Shows how many blocks you or a player mined, in total and per mine. |
 | `/cm top [mine]` | Lists the 10 players who mined the most blocks, everywhere or in one mine. |
-| `/cm info <mine>` | Shows a mine's regions, variants, reset conditions, blocks left and problems. Click a region to teleport there. |
+| `/cm info [mine]` | Shows a mine's regions, variants, reset conditions, blocks left and problems. Without a name, the mine you're in (with a list to pick from where several overlap). Click a region to teleport there. |
 | `/cm create <mine> [clipboard\|schematic]` | Creates a mine from your WorldEdit selection, or from your clipboard or a [schematic](mines.md#schematics). |
 | `/cm delete <mine>` | Deletes a mine. |
 | `/cm rename <mine[:variant]> <new-name>` | Renames a mine, or one of its variants. The current name is suggested, so a typo is quick to fix. |

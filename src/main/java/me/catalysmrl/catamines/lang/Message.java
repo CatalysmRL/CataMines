@@ -47,9 +47,7 @@ public final class Message {
     public static final Message HELP_PAGE_HOVER = of("command.help.page-hover", "page");
     public static final Message HELP_NO_ACCESS = of("command.help.no-access", "version");
     public static final Message HELP_UNKNOWN_COMMAND = of("command.help.unknown-command", "command");
-    public static final Message HELP_COMMAND_HEADER = of("command.help.command-header", "command");
     public static final Message HELP_COMMAND_DESCRIPTION = of("command.help.command-description", "description");
-    public static final Message HELP_LEGEND = of("command.help.legend");
     public static final Message HELP_DESCRIPTION = of("command.help.description");
     public static final Message HELP_USAGE = of("command.help.usage");
 
@@ -161,6 +159,9 @@ public final class Message {
     public static final Message INFO_HEADER = of("command.info.header", "mine", "display-name");
     public static final Message INFO_REGION = of("command.info.region", "region", "shape", "world");
     public static final Message INFO_REGION_HOVER = of("command.info.region-hover", "region");
+    public static final Message INFO_REGION_HERE = of("command.info.region-here");
+    public static final Message INFO_HERE_HEADER = of("command.info.here-header");
+    public static final Message INFO_NOT_IN_MINE = of("command.info.not-in-mine");
     public static final Message INFO_VARIANT = of("command.info.variant", "variant", "weight", "steps");
     public static final Message INFO_STEP = of("command.info.step", "region", "content");
     public static final Message INFO_RESET = of("command.info.reset", "conditions");

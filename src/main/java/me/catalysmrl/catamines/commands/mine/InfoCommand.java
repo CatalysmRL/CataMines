@@ -21,14 +21,19 @@ import me.catalysmrl.catamines.worldedit.CompiledMine;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.stream.Collectors;
 
-/** {@code /cm info <mine>}: regions, variants, reset conditions, state and any problems. */
+/**
+ * {@code /cm info [mine]}: a mine's regions, variants, reset conditions, state and any problems. Without a
+ * mine, the one the player is in.
+ */
 public class InfoCommand extends SubCommand {
 
     public InfoCommand(CataMines plugin) {
@@ -37,10 +42,52 @@ public class InfoCommand extends SubCommand {
 
     @Override
     protected void build(LiteralArgumentBuilder<CommandSourceStack> node) {
-        node.then(singleMine().executes(ctx -> {
+        node.executes(ctx -> {
+            if (sender(ctx) instanceof Player player)
+                showHere(player);
+            else
+                showUsage(sender(ctx));
+            return Command.SINGLE_SUCCESS;
+        }).then(singleMine().executes(ctx -> {
             show(sender(ctx), mine(ctx));
             return Command.SINGLE_SUCCESS;
         }));
+    }
+
+    /** The mine the player is in, or a list to pick from where several overlap. */
+    private void showHere(Player player) {
+        List<Mine> here = registry().all().stream()
+                .filter(mine -> canUse(player, mine.name()) && !regionsAt(player, mine).isEmpty()).toList();
+        if (here.isEmpty()) {
+            Message.INFO_NOT_IN_MINE.send(player);
+            return;
+        }
+        if (here.size() == 1) {
+            show(player, here.getFirst());
+            return;
+        }
+        ChatLayout.header(player, Message.INFO_HERE_HEADER.component(player));
+        for (Mine mine : here) {
+            player.sendMessage(Message.LIST_ENTRY.component(player, mine.name(),
+                            Lang.get().parseName(mine.definition().displayName(), player),
+                            Math.round(mine.state().remainingPercent()))
+                    .hoverEvent(HoverEvent.showText(Message.LIST_ENTRY_HOVER.component(player, mine.name())))
+                    .clickEvent(ClickEvent.runCommand("/cm info " + mine.name())));
+        }
+        ChatLayout.footer(player);
+    }
+
+    /** The regions of {@code mine} the sender is in; none for the console and for a mine with problems. */
+    private Set<String> regionsAt(CommandSender sender, Mine mine) {
+        if (!(sender instanceof Player player))
+            return Set.of();
+        try {
+            return plugin.getResetter().compile(mine).regions().values().stream()
+                    .filter(region -> region.contains(player.getLocation()))
+                    .map(CompiledMine.CompiledRegion::name).collect(Collectors.toSet());
+        } catch (CompiledMine.CompileException e) {
+            return Set.of();
+        }
     }
 
     private void show(CommandSender sender, Mine mine) {
@@ -49,8 +96,10 @@ public class InfoCommand extends SubCommand {
                 Lang.get().parseName(definition.displayName(), sender)));
 
         // Click a region to teleport there
+        Set<String> here = regionsAt(sender, mine);
         definition.regions().forEach((name, region) -> sender.sendMessage(Message.INFO_REGION
                 .component(sender, name, describe(region), region.world())
+                .append(here.contains(name) ? Message.INFO_REGION_HERE.component(sender) : Component.empty())
                 .hoverEvent(HoverEvent.showText(
                         Message.INFO_REGION_HOVER.component(sender, name)))
                 .clickEvent(ClickEvent.runCommand("/cm tp " + mine.name() + ":" + name))));

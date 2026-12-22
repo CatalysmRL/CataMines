@@ -79,13 +79,18 @@ public abstract class SubCommand {
             if (node.getCommand() == null) {
                 // Typed without its arguments: how to use it
                 node.executes(ctx -> {
-                    if (incomplete != null)
-                        incomplete.accept(ctx.getSource().getSender(), this);
+                    showUsage(ctx.getSource().getSender());
                     return Command.SINGLE_SUCCESS;
                 });
             }
             return node.build();
         }).toList();
+    }
+
+    /** Shows how to use this command. */
+    protected void showUsage(CommandSender sender) {
+        if (incomplete != null)
+            incomplete.accept(sender, this);
     }
 
     /** Whether the sender may use this command on at least one mine. */
