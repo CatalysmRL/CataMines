@@ -452,6 +452,11 @@
   filter: drop-shadow(4px 4px 0 var(--cm-title-shadow));
 }
 
+/* The gradient would make the link symbol visible */
+.md-typeset .cm-hero h1 .headerlink {
+  display: none;
+}
+
 .cm-hero__text > p {
   font-size: .9rem;
   max-width: 26rem;
