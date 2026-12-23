@@ -716,13 +716,14 @@ on-break:
 MythicMobs style:
 
 ```
-action{arg=value,...} @targeter{arg=value} ?condition{arg=value} ?!negatedCondition
+action{arg=value,...} @targeter{arg=value} ?condition{arg=value} ?!negatedCondition ?~triggerCondition
 ```
 
 - **Action:** what happens. Args in `{}`, separated with `,` or `;`; quote values with spaces, commas, semicolons or
   braces: `m="a, b"` (`\"` escapes a quote). Unquoted values may contain nested `{}`/`[]`, so item syntax works as is.
 - **Targeter:** who or where it applies to. Defaults to `@trigger`.
-- **Inline conditions:** `?cond` must hold, `?!cond` must not. Checked per target.
+- **Inline conditions:** `?cond` must hold, `?!cond` must not. Checked per target. With `~` (`?~cond`, `?~!cond`) they
+  are checked once for the trigger, before the targets are picked; if one fails, the line does nothing.
 - Rule-level `if:` entries are conditions (`permission{p=vip}`, negated with a leading `!`), checked for the
   trigger. An entry that doesn't start with a name is a comparison (see "Variables and comparisons"):
   `if: [ "<var.mine.player.blocks> % 100 == 0" ]`. All entries must hold. Within one entry, conditions can be joined

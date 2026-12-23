@@ -11,6 +11,31 @@ Conditions decide whether a rule runs. They work in a rule's `if:`, after `?` in
 
 A `!` in front means "not": `"!enchant{e=silk_touch}"`.
 
+## Who is checked
+
+Conditions about a player can check the player who caused the rule (who broke the block, entered the mine, ...) or
+each player an action is for:
+
+| Where | Who is checked |
+|---|---|
+| `if:` | The player who caused it, once for the whole rule |
+| `?condition` on an action line | Each target of that line. Only those that pass get the action |
+| `?~condition` on an action line | The player who caused it, once for that line |
+
+A `!` for "not" comes last: `?!condition`, `?~!condition`.
+
+```yaml
+on-break:
+  - money{amount=5} @playersNearMine ?permission{p=mines.vip}                # only nearby VIPs get it
+  - message{m="A VIP is mining!"} @playersNearMine ?~permission{p=mines.vip} # everyone nearby, if a VIP broke it
+```
+
+`on-reset`, `on-warning` and `on-timer` have no player who caused them, so conditions about a player are always false
+in `if:` and after `?~` there (and always true with a `!`). Use `?` with a [targeter](targeters.md) like
+`@playersNearMine`.
+
+`chance` is rolled once in `if:` and after `?~`, and for each target after `?`.
+
 ## Combining
 
 Within one entry, join conditions with `&&` (and) and `||` (or), and group them with parentheses. `&&` goes before
@@ -37,8 +62,7 @@ case.
 
 ## Built-in conditions
 
-Conditions about a player check the action's target (inline, after `?`) or the trigger player (in `if:`). Without
-a player they're false.
+Conditions about a player are false without one, see [Who is checked](#who-is-checked).
 
 ### The tool and items
 

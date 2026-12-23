@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  * <pre>
  * line      := component ( targeter | condition )*        separated by spaces
  * targeter  := '@' component                               at most one
- * condition := '?' '!'? component
+ * condition := '?' '~'? '!'? component                     '~' checks the trigger instead of each target
  * component := name ( '{' key '=' value ( sep key '=' value )* '}' )?
  * sep       := ',' | ';'                                   either, like MythicMobs
  * value     := "quoted" | 'quoted' | bare                  bare ends at ',', ';' or '}' (nested {} and [] allowed)
@@ -183,8 +183,9 @@ public final class LineParser {
                 targeter = p.component("targeter");
             } else if (c == '?') {
                 p.pos++;
+                boolean ofTrigger = p.consume('~');
                 boolean negated = p.consume('!');
-                conditions.add(new ActionLine.InlineCondition(p.component("condition"), negated));
+                conditions.add(new ActionLine.InlineCondition(p.component("condition"), negated, ofTrigger));
             } else {
                 throw new ParseException("expected @targeter or ?condition, found '" + c + "'", p.pos);
             }

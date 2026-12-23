@@ -58,8 +58,12 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
         }
     }
 
+    /**
+     * @param conditions        {@code ?}: checked for each target
+     * @param triggerConditions {@code ?~}: checked once for the trigger, before the targets are picked
+     */
     public record Line(String source, RuleComponents.Action action, Args actionArgs, RuleComponents.Targeter targeter,
-            Args targeterArgs, List<Condition> conditions) {
+            Args targeterArgs, List<Condition> conditions, List<Condition> triggerConditions) {
     }
 
     private final String id;
@@ -207,9 +211,12 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
     public boolean conditionsHold(RuleContext ctx) {
         if (cooldownMillis > 0 && ctx.mine().onCooldown(cooldownKey(ctx), System.currentTimeMillis()))
             return false;
-        RuleContext.Target trigger = ctx.triggerTarget();
+        return allHold(conditions, ctx, ctx.triggerTarget());
+    }
+
+    private static boolean allHold(List<Condition> conditions, RuleContext ctx, RuleContext.Target target) {
         for (Condition condition : conditions) {
-            if (!condition.test(ctx, trigger))
+            if (!condition.test(ctx, target))
                 return false;
         }
         return true;
@@ -264,11 +271,10 @@ public final class CompiledRule implements RuleEvaluator.Rule<RuleContext> {
                 return;
             }
             try {
+                if (!allHold(line.triggerConditions(), ctx, ctx.triggerTarget()))
+                    continue;
                 for (RuleContext.Target target : line.targeter().targets(ctx, line.targeterArgs())) {
-                    boolean allowed = true;
-                    for (Condition condition : line.conditions())
-                        allowed &= condition.test(ctx, target);
-                    if (allowed)
+                    if (allHold(line.conditions(), ctx, target))
                         line.action().run(ctx, target, line.actionArgs());
                 }
             } catch (RuntimeException e) {

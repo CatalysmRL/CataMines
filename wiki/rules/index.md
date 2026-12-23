@@ -134,12 +134,13 @@ on-break:
 Every action is one line:
 
 ```
-action{arg=value, ...} @targeter{arg=value} ?condition{arg=value} ?!condition
+action{arg=value, ...} @targeter{arg=value} ?condition{arg=value} ?!condition ?~condition
 ```
 
 - **[Action](actions.md):** what happens, with its arguments in `{}`.
 - **[Targeter](targeters.md):** who or where. Without one, it's `@trigger`.
-- **[Conditions](conditions.md)** after `?` are checked for each target; `?!` means "must not".
+- **[Conditions](conditions.md)** after `?` are checked for each target; `?!` means "must not". `?~` checks the
+  player who caused it instead, see [Who is checked](conditions.md#who-is-checked).
 
 Arguments are separated with `,` or `;` (like in MythicMobs): `drop{item=diamond, amount=2}` or `drop{item=diamond; amount=2}`.
 Values with spaces, commas, semicolons or braces go in quotes: `m="Hello, world"`. Names are not case-sensitive.

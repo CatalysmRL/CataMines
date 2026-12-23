@@ -524,14 +524,16 @@ public final class CompiledRules {
                     "@" + targeterComponent.name());
 
             List<CompiledRule.Condition> conditions = new ArrayList<>();
+            List<CompiledRule.Condition> triggerConditions = new ArrayList<>();
             for (ActionLine.InlineCondition inline : parsed.conditions()) {
                 CompiledRule.Condition condition = condition(inline, path);
                 if (condition != null)
-                    conditions.add(condition);
+                    (inline.ofTrigger() ? triggerConditions : conditions).add(condition);
             }
             if (actionArgs == null || targeterArgs == null)
                 return null;
-            return new CompiledRule.Line(source, action, actionArgs, targeter, targeterArgs, conditions);
+            return new CompiledRule.Line(source, action, actionArgs, targeter, targeterArgs, conditions,
+                    triggerConditions);
         }
 
         /**

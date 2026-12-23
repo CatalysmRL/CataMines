@@ -39,6 +39,17 @@ class RulesTest {
     }
 
     @Test
+    void readsConditionsOfTheTrigger() throws Exception {
+        ActionLine.Component vip = new ActionLine.Component("permission", Map.of("p", "vip"));
+        assertEquals(List.of(
+                new ActionLine.InlineCondition(vip, false, true),
+                new ActionLine.InlineCondition(vip, true, true),
+                new ActionLine.InlineCondition(vip, true, false)),
+                LineParser.parseAction("message{m=hi} @playersNearMine ?~permission{p=vip} ?~!permission{p=vip} "
+                        + "?!permission{p=vip}").conditions());
+    }
+
+    @Test
     void readsBareComparisonsAsCompare() throws Exception {
         assertEquals(new ActionLine.InlineCondition(new ActionLine.Component(LineParser.COMPARE,
                 Map.of("v", "<var.mine.player.blocks> % 100 == 0")), false),
@@ -110,6 +121,7 @@ class RulesTest {
             "message @trigger @trigger             | only one @targeter",
             "message garbage                       | expected @targeter or ?condition",
             "message@trigger                       | expected a space",
+            "message ?~                            | expected condition name",
             "1message                              | must start with a letter",
     })
     void reportsSyntaxErrors(String line, String expected) {
