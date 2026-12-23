@@ -642,8 +642,8 @@ Only timer resets are warned about; `remaining` resets can't be predicted. Extra
 `<warning.time>` (`1:30`, also `-short` `1m30s` and `-long` `1 minute 30 seconds`) and `<warning.seconds>`.
 
 The next reset's variant is rolled right after a reset (and kept in the mine's state), so it's known during the
-whole countdown. `on-warning` on a variant only runs while that variant is the next one; `<variant.name>` and the
-`variant` condition in warnings are about the next one too:
+whole countdown. Moving, adding or removing steps rolls it again. `on-warning` on a variant only runs while that
+variant is the next one; `<variant.name>` and the `variant` condition in warnings are about the next one too:
 
 ```yaml
 variants:

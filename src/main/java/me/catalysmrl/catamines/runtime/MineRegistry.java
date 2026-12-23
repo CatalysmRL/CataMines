@@ -2,6 +2,8 @@ package me.catalysmrl.catamines.runtime;
 
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
+import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.model.yaml.MineFormatException;
 import me.catalysmrl.catamines.model.yaml.MineReader;
 import me.catalysmrl.catamines.model.yaml.MineWriter;
@@ -22,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -175,7 +178,7 @@ public final class MineRegistry {
             brokenRegions.remove(name);
             Mine existing = mines.get(name);
             if (existing != null) {
-                existing.setDefinition(definition);
+                setDefinition(existing, definition);
             } else {
                 MineState state = new MineState();
                 Path stateFile = stateFile(name);
@@ -319,9 +322,31 @@ public final class MineRegistry {
             throw new IllegalArgumentException("Use rename() to change a mine's name");
         MineDefinition before = mine.definition();
         writeDefinition(definition);
-        mine.setDefinition(definition);
+        setDefinition(mine, definition);
         if (before != definition)
             tell(l -> l.changed(mine, before));
+    }
+
+    /** Swaps in an edited definition. The next reset is rolled again if steps were moved, added or removed. */
+    private void setDefinition(Mine mine, MineDefinition definition) {
+        MineDefinition before = mine.definition();
+        mine.setDefinition(definition);
+        if (stepsMoved(before, definition)) {
+            mine.state().rollAgain();
+            saveState(mine);
+        }
+    }
+
+    /** Whether a variant got or lost steps, or has the same ones in another order. */
+    private static boolean stepsMoved(MineDefinition before, MineDefinition after) {
+        return after.variants().entrySet().stream().anyMatch(entry -> {
+            Variant old = before.variants().get(entry.getKey());
+            if (old == null)
+                return false;
+            List<Step> from = old.steps();
+            List<Step> to = entry.getValue().steps();
+            return from.size() != to.size() || !from.equals(to) && Set.copyOf(from).equals(Set.copyOf(to));
+        });
     }
 
     /** Creates or replaces a mine with exactly this definition (used by undo). */
@@ -399,10 +424,5 @@ public final class MineRegistry {
         } catch (IOException e) {
             Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
         }
-    }
-
-    /** For messages: the problem list of a failed load, without the file name prefix. */
-    public static @Nullable String firstProblem(MineFormatException e) {
-        return e.getProblems().isEmpty() ? null : e.getProblems().getFirst();
     }
 }

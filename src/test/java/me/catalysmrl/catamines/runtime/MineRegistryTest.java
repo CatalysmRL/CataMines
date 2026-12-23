@@ -3,7 +3,11 @@ package me.catalysmrl.catamines.runtime;
 import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
+import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.Triggers;
+import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.model.yaml.MineReader;
+import me.catalysmrl.catamines.model.yaml.MineWriter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -12,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -124,6 +129,61 @@ class MineRegistryTest {
         assertEquals(Map.of("variants", 2), state.cyclesSnapshot());
         // Saving state never touches the mine file
         assertEquals(mineFile, Files.readString(mines.resolve("alpha.yml")));
+    }
+
+    @Test
+    void movingAddingOrRemovingStepsRollsTheNextResetAgain() throws Exception {
+        MineDefinition one = definition("alpha");
+        Variant main = one.variants().get("main");
+        Step step = main.steps().getFirst();
+        MineDefinition two = one.withVariant("main", main.withSteps(List.of(step, step.withRefill(Step.Refill.AIR))));
+        MineDefinition swapped = two.withVariant("main", two.variants().get("main").withStepsSwapped(0, 1));
+
+        Mine mine = registry.create(one);
+        for (MineDefinition next : List.of(two, swapped, one)) {
+            mine.state().nextPlan(mine.definition(), new Random(1));
+            registry.update(mine, next);
+            assertNull(mine.state().peekNextPlan());
+            assertEquals(next.variants().get("main").steps().size(),
+                    mine.state().nextPlan(next, new Random(1)).steps().size());
+        }
+
+        // Other changes keep what was announced
+        ResetPlan announced = mine.state().peekNextPlan();
+        registry.update(mine, one.withVariant("main", main.withSteps(List.of(step.withChance(50)))));
+        assertSame(announced, mine.state().peekNextPlan());
+    }
+
+    @Test
+    void anAddedStepRunsOnTheFirstResetAfterItsBlockIsSet() throws Exception {
+        Mine mine = registry.create(definition("alpha"));
+        Random random = new Random(1);
+        mine.state().nextPlan(mine.definition(), random); // rolled right after the last reset
+
+        // Like the menu: the step is added without blocks, then gets one. Holograms ask for the next reset in between
+        Variant main = mine.definition().variants().get("main");
+        Step empty = new Step("main", new Step.Blocks(List.of()), Step.DEFAULT_CHANCE, Triggers.NONE);
+        Variant added = main.withAddedStep(empty);
+        registry.update(mine, mine.definition().withVariant("main", added));
+        mine.state().nextPlan(mine.definition(), random);
+        registry.update(mine, mine.definition().withVariant("main", added.withStep(1,
+                empty.withContent(new Step.Blocks(List.of()).withWeight("gold_block", 1)))));
+
+        assertEquals(List.of(new ResetPlan.StepRef("main", 0), new ResetPlan.StepRef("main", 1)),
+                mine.state().takeNextPlan(mine.definition(), random).steps());
+    }
+
+    @Test
+    void editingStepsInTheFileRollsTheNextResetAgain() throws Exception {
+        Mine mine = registry.create(definition("alpha"));
+        mine.state().nextPlan(mine.definition(), new Random(1));
+        Path file = mines.resolve("alpha.yml");
+        Variant main = mine.definition().variants().get("main");
+        Step step = main.steps().getFirst();
+        Files.writeString(file, MineWriter.write(mine.definition().withVariant("main",
+                main.withSteps(List.of(step, step.withRefill(Step.Refill.AIR))))));
+        registry.reload("alpha");
+        assertNull(mine.state().peekNextPlan());
     }
 
     @Test

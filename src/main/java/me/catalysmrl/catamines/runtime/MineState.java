@@ -70,7 +70,8 @@ public final class MineState {
 
     /**
      * The next reset's plan. Rolled once (updating stored cycle positions) and kept until that reset, so what
-     * warnings announce is what comes. Rolled again if the mine was edited so it no longer fits.
+     * warnings announce is what comes. Rolled again if the mine was edited so it no longer fits, or its steps were
+     * moved, added or removed ({@link #rollAgain}).
      */
     public synchronized ResetPlan nextPlan(MineDefinition mine, RandomGenerator random) {
         if (planAfterForced != null && !ResetPlanner.fits(nextPlan, mine)) {
@@ -85,6 +86,12 @@ public final class MineState {
     /** The next reset's plan if it was rolled already, else null. */
     public synchronized ResetPlan peekNextPlan() {
         return nextPlan;
+    }
+
+    /** Forgets what was rolled ahead, also a forced next variant, so the next reset is rolled from the mine as it is. */
+    synchronized void rollAgain() {
+        nextPlan = null;
+        planAfterForced = null;
     }
 
     synchronized void setNextPlan(ResetPlan plan) {
@@ -145,13 +152,12 @@ public final class MineState {
             cycles.put(ResetPlanner.stepsCycleKey(to), cycle);
     }
 
-    /** After two steps of a variant swapped places: the last reset keeps pointing at the same steps. */
+    /**
+     * After two steps of a variant swapped places: the last reset keeps pointing at the same steps. The next
+     * one is rolled again, as the mine's steps changed ({@link #rollAgain}).
+     */
     public synchronized void swapSteps(String variant, int a, int b) {
         lastPlan = swapped(lastPlan, variant, a, b);
-        if (nextPlan != null)
-            nextPlan = swapped(nextPlan, variant, a, b);
-        if (planAfterForced != null)
-            planAfterForced = swapped(planAfterForced, variant, a, b);
     }
 
     private static ResetPlan renamed(ResetPlan plan, String from, String to) {
