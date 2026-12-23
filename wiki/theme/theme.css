@@ -1,0 +1,611 @@
+/* CataMines wiki theme. Aqua #55ffff and lime #55ff55 are the colors of the plugin's chat prefix. */
+@import url("https://fonts.googleapis.com/css2?family=Jersey+10&display=swap");
+
+:root {
+  --cm-aqua: #55ffff;
+  --cm-lime: #55ff55;
+  --cm-gold: #ffc53d;
+  --cm-red: #ff7a70;
+  --cm-ink: #0b2529;
+  --cm-pixel: "Jersey 10", Rubik, sans-serif;
+
+  --md-primary-fg-color: var(--cm-aqua);
+  --md-primary-fg-color--light: #a8ffff;
+  --md-primary-fg-color--dark: #0f3439;
+  --md-primary-bg-color: var(--cm-ink);
+  --md-primary-bg-color--light: #0b2529b3;
+}
+
+:root,
+[data-md-color-scheme="default"],
+[data-md-color-scheme="slate"] {
+  --md-footer-bg-color: #171b1d;
+  --md-footer-bg-color--dark: #171b1d;
+  --md-footer-fg-color: #f1f7f6;
+  --md-footer-fg-color--light: #b4c1c2;
+  --md-footer-fg-color--lighter: #8b999b;
+
+  /* Code looks the same in both modes: dark, in chat colors */
+  --md-code-bg-color: #14262b;
+  --md-code-fg-color: #dcebea;
+  --md-code-hl-color: var(--cm-lime);
+  --md-code-hl-color--light: #55ff5522;
+  --md-code-hl-keyword-color: #6ff0f2;
+  --md-code-hl-name-color: #dcebea;
+  --md-code-hl-string-color: #93f088;
+  --md-code-hl-number-color: #ffcf66;
+  --md-code-hl-constant-color: #ffcf66;
+  --md-code-hl-function-color: #6ff0f2;
+  --md-code-hl-special-color: #ff9d94;
+  --md-code-hl-operator-color: #a3b7b9;
+  --md-code-hl-punctuation-color: #a3b7b9;
+  --md-code-hl-comment-color: #8da5a8;
+  --md-code-hl-generic-color: #a3b7b9;
+  --md-code-hl-variable-color: #dcebea;
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #f3f8f7;
+  --md-default-fg-color: #17292d;
+  --md-default-fg-color--light: #4a5f63;
+  --md-default-fg-color--lighter: #a9babc;
+  --md-default-fg-color--lightest: #d3dfdf;
+  --md-typeset-color: #17292d;
+  --md-typeset-a-color: #006a75;
+  --md-accent-fg-color: #0b7a2a;
+  --md-accent-fg-color--transparent: #55ff5533;
+  --md-typeset-table-color: #c4d3d3;
+  --md-typeset-table-color--light: #55ffff1f;
+  --cm-panel: #e2ecec;
+  --cm-line: #17292d;
+  --cm-chip: #dbe8e8;
+  --cm-chip-text: #0d4148;
+  --cm-link-line: #26c9d1;
+  --cm-title-shadow: #0b2529;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #1b2a2f;
+  --md-default-fg-color: #e2eeed;
+  --md-default-fg-color--light: #a9bfc1;
+  --md-default-fg-color--lighter: #5d757a;
+  --md-default-fg-color--lightest: #33484e;
+  --md-typeset-color: #e2eeed;
+  --md-typeset-a-color: #6ff4f5;
+  --md-accent-fg-color: var(--cm-lime);
+  --md-accent-fg-color--transparent: #55ff5522;
+  --md-typeset-table-color: #3a5158;
+  --md-typeset-table-color--light: #55ffff12;
+  --cm-panel: #263a40;
+  --cm-line: #0c1518;
+  --cm-chip: #2b4148;
+  --cm-chip-text: #c4f3f1;
+  --cm-link-line: #2f8f96;
+  --cm-title-shadow: #0b1518;
+}
+
+/* ---- Header: aqua with a grass edge hanging over the page ---- */
+
+.md-header,
+.md-header--shadow {
+  box-shadow: none;
+}
+
+.md-header::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 16px;
+  background: url("grass.svg") repeat-x;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.md-header__title {
+  font-family: var(--cm-pixel);
+  font-size: 1.55rem;
+  font-weight: 400;
+}
+
+.md-header__button.md-logo img {
+  height: 1.8rem;
+}
+
+.md-header .md-header__button:hover {
+  opacity: 1;
+}
+
+.md-search__form,
+.md-search__form:hover {
+  background: #ffffff8c;
+  border-radius: 0;
+  box-shadow: inset 2px 2px 0 #0b252940;
+}
+
+[data-md-toggle="search"]:checked ~ .md-header .md-search__form {
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+}
+
+.md-search__input::placeholder {
+  color: #0b2529c7;
+}
+
+[data-md-toggle="search"]:checked ~ .md-header .md-search__input::placeholder,
+[data-md-toggle="search"]:checked ~ .md-header .md-search__form .md-icon {
+  color: var(--md-default-fg-color--light);
+}
+
+.md-main__inner {
+  margin-top: 2rem;
+}
+
+.md-search-result .md-typeset :is(h1, h2) {
+  font-family: inherit;
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: .55rem 0;
+}
+
+.md-search-result pre mark {
+  color: var(--cm-lime);
+}
+
+/* ---- Navigation ---- */
+
+@media screen and (min-width: 76.25em) {
+  .md-nav--primary > .md-nav__title {
+    display: none;
+  }
+
+  .md-nav__item--section > .md-nav__link {
+    font-family: var(--cm-pixel);
+    font-size: 1.2rem;
+    font-weight: 400;
+    color: var(--md-default-fg-color);
+  }
+
+  .md-sidebar--primary .md-nav__link {
+    margin-top: 0;
+    padding: .32em .6em;
+  }
+
+  .md-sidebar--primary .md-nav__item--section {
+    margin: 1em 0;
+  }
+
+  /* The open page, like the selected slot of the hotbar */
+  .md-sidebar--primary .md-nav__item:not(.md-nav__item--section) > .md-nav__link--active {
+    background: var(--cm-lime);
+    color: var(--cm-ink);
+    font-weight: 600;
+    box-shadow: inset -2px -2px 0 #1fa83a, inset 2px 2px 0 #c2ffb8;
+  }
+
+  .md-sidebar--primary .md-nav__link[href]:not(.md-nav__link--active):hover {
+    background: var(--cm-panel);
+    color: var(--md-default-fg-color);
+  }
+}
+
+@media screen and (max-width: 76.234375em) {
+  .md-nav--primary .md-nav__title,
+  .md-nav--primary .md-nav__title[for="__drawer"] {
+    background: var(--cm-aqua);
+    color: var(--cm-ink);
+    font-family: var(--cm-pixel);
+  }
+}
+
+.md-nav__source {
+  color: #e2eeed;
+}
+
+.md-nav--secondary .md-nav__title {
+  color: var(--md-default-fg-color);
+  font-family: var(--cm-pixel);
+  font-size: 1.2rem;
+  font-weight: 400;
+}
+
+/* ---- Text ---- */
+
+.md-typeset {
+  line-height: 1.65;
+}
+
+.md-typeset h1,
+.md-typeset h2 {
+  font-family: var(--cm-pixel);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--md-default-fg-color);
+  text-wrap: balance;
+}
+
+.md-typeset h1 {
+  font-size: 3.1rem;
+  line-height: 1;
+  margin-bottom: 1.2rem;
+}
+
+.md-typeset h2 {
+  font-size: 2rem;
+  line-height: 1.1;
+  margin: 2.6rem 0 .8rem;
+}
+
+.md-typeset h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.md-content .md-typeset p a:not(.md-button),
+.md-content .md-typeset li a:not(.md-button),
+.md-content .md-typeset td a:not(.md-button) {
+  text-decoration: underline;
+  text-decoration-color: var(--cm-link-line);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.md-content .md-typeset a:not(.md-button):hover {
+  color: var(--md-accent-fg-color);
+  text-decoration-color: currentcolor;
+}
+
+.md-typeset ul li::marker {
+  color: var(--md-accent-fg-color);
+  content: "\25AA\00A0\00A0";
+}
+
+.md-typeset :not(pre) > code {
+  background: var(--cm-chip);
+  color: var(--cm-chip-text);
+  border-radius: 0;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.md-typeset a > code {
+  color: inherit;
+}
+
+.md-typeset pre > code {
+  border-radius: 0;
+  box-shadow: inset 0 0 0 2px #0a1518, inset 4px 4px 0 #0d1b1f;
+  padding: 1em 1.2em;
+}
+
+.md-typeset .tabbed-labels > label {
+  font-weight: 600;
+}
+
+/* Tables are full of arguments: colored text there instead of chips */
+.md-typeset td:not(:first-child) :not(pre) > code,
+.md-typeset td:not(:first-child) > code {
+  background: none;
+  padding: 0;
+  font-weight: 500;
+  color: var(--md-typeset-a-color);
+}
+
+.md-typeset table:not([class]) {
+  border: 2px solid var(--cm-line);
+  border-radius: 0;
+  font-size: .7rem;
+}
+
+.md-typeset table:not([class]) th {
+  background: var(--cm-panel);
+  font-weight: 600;
+}
+
+.md-typeset td:first-child code {
+  white-space: nowrap;
+}
+
+.md-typeset table:not([class]) th:empty {
+  padding: 0;
+}
+
+/* ---- Boxes: a solid title like a sign, one color per kind ---- */
+
+.md-typeset .admonition,
+.md-typeset details {
+  --cm-box: var(--cm-aqua);
+  border: 2px solid var(--cm-line) !important; /* over the color each kind has */
+  border-radius: 0;
+  background: var(--cm-panel);
+  box-shadow: none;
+  font-size: .75rem;
+}
+
+.md-typeset .admonition.tip,
+.md-typeset details.tip {
+  --cm-box: var(--cm-lime);
+}
+
+.md-typeset .admonition.warning,
+.md-typeset details.warning {
+  --cm-box: var(--cm-gold);
+}
+
+.md-typeset .admonition.danger,
+.md-typeset details.danger {
+  --cm-box: var(--cm-red);
+}
+
+.md-typeset .admonition > .admonition-title,
+.md-typeset details > summary {
+  background: var(--cm-box) !important;
+  color: var(--cm-ink);
+  font-weight: 600;
+}
+
+.md-typeset .admonition > .admonition-title::before,
+.md-typeset details > summary::before,
+.md-typeset details > summary::after {
+  background-color: var(--cm-ink) !important;
+}
+
+/* ---- Buttons, like the ones in the game's menus ---- */
+
+.md-typeset .md-button,
+.cm-command {
+  border: 2px solid var(--cm-ink);
+  border-radius: 0;
+  background: #c3cfd0;
+  color: var(--cm-ink);
+  font-weight: 600;
+  text-decoration: none;
+  padding: .55em 1.1em .7em;
+  box-shadow: inset 2px 2px 0 #f2f8f8, inset -2px -4px 0 #7f9194;
+  transition: none;
+}
+
+.md-typeset .md-button--primary {
+  background: var(--cm-lime);
+  color: var(--cm-ink);
+  border-color: var(--cm-ink);
+  box-shadow: inset 2px 2px 0 #c2ffb8, inset -2px -4px 0 #1fa83a;
+}
+
+.md-typeset .md-button:hover,
+.md-typeset .md-button:focus,
+.cm-command:hover {
+  background: var(--cm-aqua);
+  color: var(--cm-ink);
+  border-color: var(--cm-ink);
+  box-shadow: inset 2px 2px 0 #d9ffff, inset -2px -4px 0 #1ea9b3;
+}
+
+.md-typeset .md-button:active,
+.cm-command:active {
+  box-shadow: inset 2px 4px 0 #1ea9b3, inset -2px -2px 0 #d9ffff;
+  padding: .7em 1.1em .55em;
+}
+
+.md-typeset .md-button:focus-visible,
+.cm-command:focus-visible {
+  outline: 3px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+.md-top {
+  border-radius: 0;
+  box-shadow: none;
+  border: 2px solid var(--cm-line);
+  margin-top: 1rem;
+}
+
+/* ---- Footer: bedrock, the end of the page ---- */
+
+.md-footer {
+  margin-top: 4rem;
+  position: relative;
+}
+
+.md-footer::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 32px;
+  background: url("bedrock.svg") repeat-x;
+  image-rendering: pixelated;
+}
+
+.md-footer__title {
+  background: none;
+}
+
+.md-footer__link:hover {
+  opacity: 1;
+  color: var(--cm-aqua);
+}
+
+/* ---- Home page ---- */
+
+/* The edit button would push the mine aside */
+.md-content__button:has(~ .cm-hero) {
+  display: none;
+}
+
+.cm-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 2rem;
+  align-items: center;
+}
+
+.md-typeset .cm-hero h1 {
+  font-size: clamp(4.2rem, 9vw, 5.8rem);
+  line-height: .85;
+  margin: 0 0 1rem;
+  width: fit-content;
+  background: linear-gradient(90deg, var(--cm-aqua), var(--cm-lime));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(4px 4px 0 var(--cm-title-shadow));
+}
+
+.cm-hero__text > p {
+  font-size: .9rem;
+  max-width: 26rem;
+}
+
+.cm-hero__text .md-button {
+  margin: 0 .3rem .5rem 0;
+}
+
+.cm-mine {
+  min-width: 0;
+  min-height: 22rem;
+  text-align: center;
+}
+
+.cm-bossbar {
+  max-width: 17rem;
+  margin: 0 auto;
+}
+
+.cm-bossbar__text {
+  font-family: var(--cm-pixel);
+  font-size: 1.15rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-bossbar__track {
+  height: 10px;
+  background: #12502a;
+  border: 2px solid var(--cm-ink);
+  position: relative;
+}
+
+.cm-bossbar__fill {
+  height: 100%;
+  background: linear-gradient(#a5ff9a 0 2px, var(--cm-lime) 2px);
+  transform-origin: left;
+}
+
+/* The notches */
+.cm-bossbar__track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, #0000 0 calc(10% - 2px), #0b252999 calc(10% - 2px) 10%);
+}
+
+.cm-mine__stage {
+  position: relative;
+}
+
+.cm-mine__canvas {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  margin: 0 auto;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.cm-mine__title {
+  position: absolute;
+  inset: 34% 0 auto;
+  font-family: var(--cm-pixel);
+  font-size: 4rem;
+  font-weight: 400;
+  line-height: 1;
+  color: #ffc53d;
+  text-shadow: 3px 3px 0 #4a3000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cm-mine__title--shown {
+  animation: cm-title 2.4s steps(24) both;
+}
+
+@keyframes cm-title {
+  0%, 100% { opacity: 0; }
+  12%, 75% { opacity: 1; }
+}
+
+.cm-chat {
+  background: #14262b;
+  color: #b9c9ca;
+  font-size: .7rem;
+  text-align: left;
+  max-width: 24rem;
+  margin: 0 auto .6rem;
+  padding: .4rem .7rem;
+}
+
+.md-typeset .cm-chat__line {
+  margin: 0;
+}
+
+.cm-chat--aqua { color: var(--cm-aqua); }
+.cm-chat--green { color: var(--cm-lime); }
+
+.cm-commands {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .4rem;
+}
+
+.md-typeset .cm-command,
+.cm-command {
+  font-family: var(--md-code-font-family);
+  font-size: .65rem;
+  cursor: pointer;
+}
+
+.cm-clips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 1.5rem;
+}
+
+.cm-clip--wide {
+  grid-column: 1 / -1;
+}
+
+.md-typeset .cm-clip video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #14262b;
+  border: 4px solid var(--cm-line);
+}
+
+.md-typeset .cm-clip h3 {
+  margin: .8rem 0 .2rem;
+}
+
+.md-typeset .cm-clip p {
+  margin: 0;
+  max-width: 34rem;
+}
+
+@media screen and (max-width: 50em) {
+  .cm-hero,
+  .cm-clips {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cm-mine {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-mine__title--shown {
+    animation-timing-function: step-end;
+  }
+}
