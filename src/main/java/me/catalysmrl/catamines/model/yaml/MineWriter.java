@@ -127,6 +127,10 @@ public final class MineWriter {
         putIfSet(map, "warning-text", settings.warningText());
         putIfSet(map, "reset-text", settings.resetText());
         putIfSet(map, "countdown-text", settings.countdownText());
+        if (settings.bossbarColor() != null)
+            map.put("bossbar-color", choice(settings.bossbarColor()));
+        if (settings.bossbarStyle() != null)
+            map.put("bossbar-style", choice(settings.bossbarStyle()));
         if (settings.hitDisplay() != null)
             map.put("hit-display", choice(settings.hitDisplay()));
         putIfSet(map, "hit-text", settings.hitText());

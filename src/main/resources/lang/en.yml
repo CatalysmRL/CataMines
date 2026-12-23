@@ -739,6 +739,16 @@ gui:
         - ""
         - "<yellow>Left click <gray>to switch"
         - "<yellow>Right click <gray>for the default"
+    bossbar:
+      name: "<gold>Boss bar: <yellow><color><gray>, <yellow><style>"
+      lore:
+        - "<gray>The color and style of the countdown's"
+        - "<gray>boss bar: solid (progress) or with notches."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>for the next color"
+        - "<yellow>Shift click <gray>for the next style"
+        - "<yellow>Right click <gray>for the default"
     reset-message:
       name: "<gold>Reset message: <state>"
       lore:

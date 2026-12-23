@@ -36,6 +36,8 @@ class SettingsAndWarningsTest {
                   warning-times: [2m, 30s]
                   reset-message: false
                   countdown: bossbar
+                  bossbar-color: purple
+                  bossbar-style: notched_10
                   messages-to: "@world"
                   countdown-to: "@playersInRegion{r=top}"
                   warning-text: "<mine> in <time>"
@@ -55,6 +57,9 @@ class SettingsAndWarningsTest {
         assertEquals(List.of(Duration.ofMinutes(2), Duration.ofSeconds(30)), s.warningTimes());
         assertEquals(false, s.resetMessage());
         assertEquals(MineSettings.Countdown.BOSSBAR, s.countdown());
+        assertEquals(MineSettings.BarColor.PURPLE, s.bossbarColor());
+        assertEquals(MineSettings.BarStyle.NOTCHED_10, s.bossbarStyle()); // written like in the bossbar action too
+        assertTrue(MineWriter.write(mine).contains("bossbar-style: notched-10"));
         assertEquals("@world", s.messagesTo());
         assertEquals("@playersInRegion{r=top}", s.countdownTo());
         assertEquals("<mine> in <time>", s.warningText());
@@ -90,6 +95,8 @@ class SettingsAndWarningsTest {
                   reset-teleport: location
                   drops-to: chest
                   full-inventory: keep
+                  bossbar-color: orange
+                  bossbar-style: dotted
                   actionbar: { distance: 10, text: old }
                   warnings: yes please
                   warning-times: [soon]
@@ -99,6 +106,9 @@ class SettingsAndWarningsTest {
                 """));
         assertProblem(problems, "settings.drops-to: 'chest' isn't one of ground, inventory");
         assertProblem(problems, "settings.full-inventory: 'keep' isn't one of drop, owned, stop");
+        assertProblem(problems, "settings.bossbar-color: 'orange' isn't one of pink, blue, red, green, yellow, "
+                + "purple, white");
+        assertProblem(problems, "settings.bossbar-style: 'dotted' isn't one of progress, notched-6");
         assertProblem(problems, "settings.actionbar: is now countdown: actionbar");
         assertProblem(problems, "settings.warnings: must be true or false");
         assertProblem(problems, "settings.warning-times[0]: 'soon' isn't a duration");

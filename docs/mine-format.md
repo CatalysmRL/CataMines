@@ -530,6 +530,8 @@ settings:
   warning-times: [60s, 20s, 5s]
   reset-message: true                  # a message after each reset
   countdown: bossbar                   # actionbar | bossbar | none (mines with a timer)
+  bossbar-color: purple                # the boss bar: pink | blue | red | green | yellow | purple | white
+  bossbar-style: notched-10            # progress | notched-6 | notched-10 | notched-12 | notched-20
   messages-to: "@server"               # who gets the warnings and reset message (a targeter)
   countdown-to: "@playersNearMine{d=10}" # who sees the countdown (a targeter)
   warning-text: "<aqua><mine> <gray>resets in <green><time>"   # optional, see "Language system"
@@ -557,6 +559,8 @@ settings:
 | `warning-times` | 60s, 20s, 5s | When the warnings come. |
 | `reset-message` | `false` | A message after each reset (any cause). |
 | `countdown` | `none` | A countdown to the next reset for mines with a reset timer: `actionbar` (above the hotbar), `bossbar` (a boss bar that empties as the reset gets closer) or `none`. The action bar one waits 2 seconds after another CataMines text there (hits left, a full inventory, the `actionbar` action). PlaceholderAPI: `%catamines_countdown%` is the text for the mine the player is in or near. |
+| `bossbar-color` | `green` | The color of the countdown's boss bar: `pink`, `blue`, `red`, `green`, `yellow`, `purple` or `white`. |
+| `bossbar-style` | `progress` | The style of that boss bar: `progress` (solid), or with notches: `notched-6`, `notched-10`, `notched-12` or `notched-20`. |
 | `messages-to` | `"@playersNearMine{d=5}"` | Who gets the warnings and the reset message: any player targeter (see the components table below), like `@playersInMine`, `@playersNearMine{d=10}`, `@playersInRegion{r=top}`, `@world` or `@server`. Run like an `on-warning` rule (no trigger player, from the middle of the mine). |
 | `countdown-to` | `"@playersNearMine{d=5}"` | Who sees the countdown, a targeter like `messages-to`. Placeholders without a mine name (`%catamines_countdown%`, `%catamines_nextreset%`, ...) use the mine whose `countdown-to` picks the player: the one they're in, else the closest. Older files' `broadcast-distance: N` still loads as `@playersNearMine{d=N}` for both. |
 | `warning-text`, `reset-text`, `countdown-text` | language file | Own texts instead of the language file's `mine.*` texts (the same for every player). `<mine>` is the display name, `<time>`/`<time-short>`/`<time-long>` the time left (see "Times"); rule placeholders like `<mine.next-reset>` work too. |

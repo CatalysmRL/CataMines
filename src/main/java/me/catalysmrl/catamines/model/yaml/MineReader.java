@@ -76,7 +76,7 @@ public final class MineReader {
     private static final Set<String> SETTINGS_KEYS = Set.of("reset-teleport", "reset-teleport-location", "drops-to",
             "full-inventory", "full-inventory-text", "xp", "drop-multiplier",
             "warnings", "warning-times", "reset-message", "messages-to", "countdown-to", "broadcast-distance", "warning-text", "reset-text",
-            "countdown", "countdown-text", "actionbar", "actionbar-text", "break-requires", "break-denied",
+            "countdown", "countdown-text", "bossbar-color", "bossbar-style", "actionbar", "actionbar-text", "break-requires", "break-denied",
             "hit-display", "hit-text", "hit-range", "glow-range", "glow-in-mine", "reset-style", "reset-time", "regenerate", "regenerate-block",
             "regenerate-placeholder");
 
@@ -414,6 +414,17 @@ public final class MineReader {
                 countdownText = string(map, "actionbar-text", path, null);
         }
 
+        MineSettings.BarColor bossbarColor = null;
+        if (map.containsKey("bossbar-color")) {
+            bossbarColor = choice(map, "bossbar-color", path, MineSettings.BarColor.class, null);
+            failed |= bossbarColor == null;
+        }
+        MineSettings.BarStyle bossbarStyle = null;
+        if (map.containsKey("bossbar-style")) {
+            bossbarStyle = choice(map, "bossbar-style", path, MineSettings.BarStyle.class, null);
+            failed |= bossbarStyle == null;
+        }
+
         List<String> breakRequires = null;
         if (map.containsKey("break-requires")) {
             breakRequires = map.get("break-requires") instanceof List<?> l && l.isEmpty() ? List.of()
@@ -474,8 +485,8 @@ public final class MineReader {
         if (failed || problemCount() > before)
             return null;
         return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
-                resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText, hitDisplay, hitText,
-                hitRange, xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine, resetStyle, resetTime,
+                resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText, bossbarColor,
+                bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine, resetStyle, resetTime,
                 regenerate, regenerateBlock, regeneratePlaceholder);
     }
 
@@ -878,7 +889,7 @@ public final class MineReader {
             return def;
         String raw = String.valueOf(map.get(key));
         for (E value : type.getEnumConstants()) {
-            if (value.name().replace('_', '-').equalsIgnoreCase(raw))
+            if (value.name().replace('_', '-').equalsIgnoreCase(raw.replace('_', '-')))
                 return value;
         }
         List<String> names = Arrays.stream(type.getEnumConstants())

@@ -209,15 +209,22 @@ public final class ResetScheduler {
             });
         } else if (mode == MineSettings.Countdown.BOSSBAR) {
             float progress = progress(mine, now, left.getAsLong());
+            MineSettings settings = compiled.definition().settings();
+            BossBar.Color color = settings.bossbarColor() == null ? BossBar.Color.GREEN
+                    : BossBar.Color.valueOf(settings.bossbarColor().name());
+            BossBar.Overlay style = settings.bossbarStyle() == null ? BossBar.Overlay.PROGRESS
+                    : BossBar.Overlay.valueOf(settings.bossbarStyle().name());
             Map<UUID, BossBar> bars = bossBars.computeIfAbsent(mine.name(), k -> new HashMap<>());
             Set<UUID> near = new HashSet<>();
             countdownPlayers(mine, compiled).forEach(player -> {
                 near.add(player.getUniqueId());
                 Component text = Broadcasts.countdown(mine, compiled, player, left.getAsLong());
                 BossBar bar = bars.computeIfAbsent(player.getUniqueId(),
-                        k -> BossBar.bossBar(text, progress, BossBar.Color.GREEN, BossBar.Overlay.PROGRESS));
+                        k -> BossBar.bossBar(text, progress, color, style));
                 bar.name(text);
                 bar.progress(progress);
+                bar.color(color);
+                bar.overlay(style);
                 player.showBossBar(bar); // nothing happens if they see it already; shows it again after a rejoin
             });
             for (Iterator<Map.Entry<UUID, BossBar>> it = bars.entrySet().iterator(); it.hasNext(); ) {

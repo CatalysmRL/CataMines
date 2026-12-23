@@ -13,6 +13,7 @@ settings:
   warning-times: [60s, 20s, 5s]
   reset-message: true
   countdown: bossbar
+  bossbar-color: purple
   messages-to: "@server"
   countdown-to: "@playersNearMine{d=10}"
   break-requires: [ "permission{p=mines.gold}" ]
@@ -24,7 +25,8 @@ All settings are optional. What a mine doesn't set comes from `mine-defaults` in
 ## Messages
 
 In the menus, **Settings** has the switches and **More settings** (the bookshelf) your own texts, the message when
-players can't mine, the drop multiplier and the glow settings.
+players can't mine, the drop multiplier and the glow settings. While the countdown is a boss bar, **Settings**
+has a button below it for its color and style.
 
 | Key | Default | |
 |---|---|---|
@@ -32,6 +34,8 @@ players can't mine, the drop multiplier and the glow settings.
 | `warning-times` | `[60s, 20s, 5s]` | When the warnings come. |
 | `reset-message` | `false` | A chat message after each reset. |
 | `countdown` | `none` | A countdown to the next reset for mines with a timer: `actionbar`, `bossbar` (a boss bar that empties) or `none`. The action bar countdown waits 2 seconds after other CataMines texts there (hits left, a full inventory, the `actionbar` action). Another plugin can show it: [`%catamines_countdown%`](integrations.md#placeholderapi). |
+| `bossbar-color` | `green` | The color of the countdown's boss bar: `pink`, `blue`, `red`, `green`, `yellow`, `purple` or `white`. |
+| `bossbar-style` | `progress` | The style of that boss bar: `progress` (solid), or with notches: `notched-6`, `notched-10`, `notched-12` or `notched-20`. |
 | `messages-to` | `"@playersNearMine{d=5}"` | Who gets the warnings and the reset message. Any player [targeter](rules/targeters.md) works: `@playersInMine`, `@playersNearMine{d=10}` (in the mine or 10 blocks around it), `@playersInRegion{r=top}`, `@world` (the mine's world), `@server` (everyone online), ... |
 | `countdown-to` | `"@playersNearMine{d=5}"` | Who sees the countdown, a targeter like `messages-to`. This also decides which mine is "near" a player for [placeholders without a mine name](integrations.md#the-mine-near-the-player). |
 | `warning-text`, `reset-text`, `countdown-text` | language file | Your own text for this mine instead of the [language file's](messages.md). |

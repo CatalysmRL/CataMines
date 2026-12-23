@@ -79,6 +79,8 @@ public final class MineSettingsMenu extends Menu {
                 : Material.OAK_SIGN, Icons.SETTINGS_COUNTDOWN, player, countdown(player, countdown),
                 source(own.countdown())), countdown != MineSettings.Countdown.NONE), type -> edit("countdown", s -> s.withCountdown(type.isRightClick() ? null
                 : MineSettings.Countdown.values()[(countdown.ordinal() + 1) % MineSettings.Countdown.values().length])));
+        if (countdown == MineSettings.Countdown.BOSSBAR)
+            bossbar(23, own, effective);
         // How a reset fills the mine, between the countdown and the reset teleport
         MineSettings.ResetStyle style = effective.resetStyle() == null ? MineSettings.ResetStyle.INSTANT
                 : effective.resetStyle();
@@ -111,7 +113,7 @@ public final class MineSettingsMenu extends Menu {
             } else {
                 MineSettings.ResetStyle next = MineSettings.ResetStyle.values()[(style.ordinal() + 1)
                         % MineSettings.ResetStyle.values().length];
-                edit("reset-style " + next.name().toLowerCase(Locale.ROOT).replace('_', '-'),
+                edit("reset-style " + key(next),
                         s -> s.withReset(next, s.resetTime()));
             }
         });
@@ -234,6 +236,41 @@ public final class MineSettingsMenu extends Menu {
         boolean on = MineSettings.on(value);
         return Icons.glow(Icons.item(material, icon, player,
                 (on ? Message.GUI_ON : Message.GUI_OFF).component(player), source(own)), on);
+    }
+
+    /** The look of the countdown's boss bar: left click changes its color, shift click its style. */
+    private void bossbar(int slot, MineSettings own, MineSettings effective) {
+        MineSettings.BarColor color = effective.bossbarColor() == null ? MineSettings.BarColor.GREEN
+                : effective.bossbarColor();
+        MineSettings.BarStyle style = effective.bossbarStyle() == null ? MineSettings.BarStyle.PROGRESS
+                : effective.bossbarStyle();
+        set(slot, Icons.item(switch (color) {
+                    case PINK -> Material.PINK_DYE;
+                    case BLUE -> Material.BLUE_DYE;
+                    case RED -> Material.RED_DYE;
+                    case GREEN -> Material.LIME_DYE;
+                    case YELLOW -> Material.YELLOW_DYE;
+                    case PURPLE -> Material.PURPLE_DYE;
+                    case WHITE -> Material.WHITE_DYE;
+                }, Icons.SETTINGS_BOSSBAR, player, key(color), key(style),
+                source(own.bossbarColor() == null && own.bossbarStyle() == null ? null : color)), type -> {
+            if (type.isRightClick()) {
+                edit("bossbar-color and bossbar-style default", s -> s.withBossbar(null, null));
+            } else if (type.isShiftClick()) {
+                MineSettings.BarStyle next = MineSettings.BarStyle.values()[(style.ordinal() + 1)
+                        % MineSettings.BarStyle.values().length];
+                edit("bossbar-style " + key(next), s -> s.withBossbar(s.bossbarColor(), next));
+            } else {
+                MineSettings.BarColor next = MineSettings.BarColor.values()[(color.ordinal() + 1)
+                        % MineSettings.BarColor.values().length];
+                edit("bossbar-color " + key(next), s -> s.withBossbar(next, s.bossbarStyle()));
+            }
+        });
+    }
+
+    /** The value as it's written in the mine file. */
+    private static String key(Enum<?> value) {
+        return value.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
     /** How a reset fills the mine, as menu text. */
