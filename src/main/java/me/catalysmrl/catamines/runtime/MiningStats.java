@@ -118,7 +118,6 @@ public final class MiningStats {
 
     // ---- File ----
 
-    @SuppressWarnings("unchecked")
     public synchronized void load() throws IOException {
         players.clear();
         tops.clear();

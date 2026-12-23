@@ -111,7 +111,6 @@ public final class LangFiles {
     }
 
     /** @param replace dotted keys whose text is taken from the bundled file even though the user has one */
-    @SuppressWarnings("unchecked")
     private static Map<Object, Object> merge(Map<?, ?> bundled, Map<?, ?> user, String prefix,
             Set<String> replace) {
         // Keys aren't always strings: YAML reads "1:" (time words) as a number

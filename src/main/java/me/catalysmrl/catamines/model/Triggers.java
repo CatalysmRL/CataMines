@@ -100,7 +100,6 @@ public record Triggers(Map<String, List<Rule>> rules) {
         return rules.isEmpty();
     }
 
-    /** With the rules of {@code trigger} replaced; an empty list removes the trigger. */
     /** The same rules, with {@code from} in their {@code regions} lists renamed to {@code to}. */
     public Triggers withRegionRenamed(String from, String to) {
         LinkedHashMap<String, List<Rule>> copy = new LinkedHashMap<>();
@@ -111,6 +110,7 @@ public record Triggers(Map<String, List<Rule>> rules) {
         return new Triggers(copy);
     }
 
+    /** With the rules of {@code trigger} replaced; an empty list removes the trigger. */
     public Triggers with(String trigger, List<Rule> list) {
         LinkedHashMap<String, List<Rule>> copy = new LinkedHashMap<>(rules);
         if (list.isEmpty())

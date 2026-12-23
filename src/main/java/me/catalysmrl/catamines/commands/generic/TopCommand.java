@@ -10,6 +10,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.ChatLayout;
 import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MiningStats;
 import org.bukkit.command.CommandSender;
 
@@ -40,7 +41,7 @@ public class TopCommand extends SubCommand {
         String mine = null;
         try {
             String typed = StringArgumentType.getString(ctx, "mine");
-            mine = registry().get(typed).map(m -> m.name()).orElse(null);
+            mine = registry().get(typed).map(Mine::name).orElse(null);
             if (mine == null)
                 throw fail(sender, Message.MINE_NOT_EXISTS);
         } catch (IllegalArgumentException e) {

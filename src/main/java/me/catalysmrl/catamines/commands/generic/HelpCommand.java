@@ -116,7 +116,7 @@ public class HelpCommand extends SubCommand {
         }
         sender.sendMessage(Component.empty());
         sender.sendMessage(ChatLayout.divider(Message.HELP_FOOTER.component(sender,
-                ChatLayout.arrow(sender, Message.HELP_PREVIOUS, index > 0 ? index : 0, "/cm help"),
+                ChatLayout.arrow(sender, Message.HELP_PREVIOUS, index, "/cm help"),
                 index + 1, pages.size(),
                 ChatLayout.arrow(sender, Message.HELP_NEXT, index + 1 < pages.size() ? index + 2 : 0, "/cm help"))));
     }

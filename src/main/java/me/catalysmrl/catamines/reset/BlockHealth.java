@@ -539,8 +539,7 @@ public final class BlockHealth {
     private static void cracks(Block block, MineState.Pos pos, float progress) {
         Location location = block.getLocation();
         int source = source(pos);
-        for (Iterator<Player> it = block.getWorld().getPlayers().iterator(); it.hasNext(); ) {
-            Player player = it.next();
+        for (Player player : block.getWorld().getPlayers()) {
             if (player.getLocation().distanceSquared(location) <= CRACK_DISTANCE * CRACK_DISTANCE)
                 player.sendBlockDamage(location, progress, source);
         }

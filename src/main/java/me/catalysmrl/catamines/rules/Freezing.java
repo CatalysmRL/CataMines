@@ -176,12 +176,11 @@ public final class Freezing {
         return key;
     }
 
-    /** Lets the frost go: no more lock, the speed back to normal. Vanilla thaws what is left. */
-    private static void release(Player player, boolean thawNow) {
+    /** Lets the frost go: no more lock, the speed back to normal. */
+    private static void release(Player player) {
         FROZEN.remove(player.getUniqueId());
         player.lockFreezeTicks(false);
-        if (thawNow)
-            player.setFreezeTicks(0);
+        player.setFreezeTicks(0);
         modify(player, SPEED, 0);
         modify(player, JUMP, 0);
     }
@@ -191,7 +190,7 @@ public final class Freezing {
         for (UUID id : List.copyOf(FROZEN.keySet())) {
             Player player = Bukkit.getPlayer(id);
             if (player != null)
-                release(player, true);
+                release(player);
         }
         FROZEN.clear();
         if (task != null) {
@@ -208,13 +207,13 @@ public final class Freezing {
             @EventHandler
             public void onDeath(PlayerDeathEvent event) {
                 if (FROZEN.containsKey(event.getPlayer().getUniqueId()))
-                    release(event.getPlayer(), true);
+                    release(event.getPlayer());
             }
 
             @EventHandler
             public void onQuit(PlayerQuitEvent event) {
                 if (FROZEN.containsKey(event.getPlayer().getUniqueId()))
-                    release(event.getPlayer(), true);
+                    release(event.getPlayer());
             }
         }, CataMines.getInstance());
         task = Bukkit.getScheduler().runTaskTimer(CataMines.getInstance(), () -> {

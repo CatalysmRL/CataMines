@@ -139,7 +139,7 @@ public final class BlockMatcher {
     }
 
     /** NBT as plain values for {@link BlockMatching#nbtContains}. */
-    private static @Nullable Object plain(LinTag<?> tag) {
+    private static Object plain(LinTag<?> tag) {
         return switch (tag) {
             case LinCompoundTag compound -> {
                 Map<String, Object> map = new LinkedHashMap<>();

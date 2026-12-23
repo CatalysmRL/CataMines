@@ -29,11 +29,6 @@ final class MoreSettingsMenu extends Menu {
     }
 
     @Override
-    protected int rows() {
-        return 6;
-    }
-
-    @Override
     protected Component title() {
         return Message.GUI_TITLE_MORE_SETTINGS.component(player, name);
     }

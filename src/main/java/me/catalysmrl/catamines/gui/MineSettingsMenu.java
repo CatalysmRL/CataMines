@@ -3,13 +3,11 @@ package me.catalysmrl.catamines.gui;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.lang.Message;
-import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.Xp;
 import me.catalysmrl.catamines.model.yaml.Durations;
 import me.catalysmrl.catamines.rules.CompiledRules;
 import me.catalysmrl.catamines.runtime.Mine;
-import me.catalysmrl.catamines.utils.undo.UndoManager;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -19,16 +17,13 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
-import java.util.logging.Level;
 
 /**
  * A mine's settings (v2's flags menu): message switches, their times and who gets them, where players go on a reset and

@@ -54,7 +54,7 @@ public final class ChatLayout {
         for (Component entry : entries.subList(index * perPage, Math.min(entries.size(), (index + 1) * perPage)))
             sender.sendMessage(entry);
         footer(sender, pages == 1 ? Component.empty() : Message.PAGES_FOOTER.component(sender,
-                arrow(sender, Message.HELP_PREVIOUS, index > 0 ? index : 0, command),
+                arrow(sender, Message.HELP_PREVIOUS, index, command),
                 index + 1, pages,
                 arrow(sender, Message.HELP_NEXT, index + 1 < pages ? index + 2 : 0, command)));
     }

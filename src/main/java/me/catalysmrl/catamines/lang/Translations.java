@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * All loaded texts, by language code ({@code en}, {@code de}, {@code pt_br}). A text is looked up in the requested
@@ -25,11 +24,6 @@ public record Translations(Map<String, Map<String, Object>> files, Map<String, M
     public Translations {
         files = Map.copyOf(files);
         bundled = Map.copyOf(bundled);
-    }
-
-    /** Languages that have a file. */
-    public Set<String> languages() {
-        return files.keySet();
     }
 
     /**

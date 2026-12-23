@@ -18,7 +18,6 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.jetbrains.annotations.Nullable;
 
-import java.time.Duration;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -76,9 +75,9 @@ public final class RuleDispatcher {
         return new RuleContext(trigger, mine, compiled, null, player, player.getLocation(), null, null, Map.of());
     }
 
-    /** A player broke a block that {@code step} placed; {@code entry} is its block entry, if it's one. */
     /**
-     * Runs the break rules.
+     * Runs the break rules: a player broke a block that {@code step} placed; {@code entry} is its block entry, if
+     * it's one.
      *
      * @return false if a rule ran {@code canceldrops}: then the block's custom drops don't drop either
      */

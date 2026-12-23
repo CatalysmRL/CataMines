@@ -48,10 +48,6 @@ public record Drops(boolean replace, RollMode roll, List<Item> items, double cha
         return new Drops(replace, roll, items, chance);
     }
 
-    public Drops withChance(double chance) {
-        return new Drops(replace, roll, items, chance);
-    }
-
     /** With {@code item} added at the end. A first custom drop replaces the vanilla drops, like a {@code drops:} list. */
     public Drops withAdded(Item item) {
         List<Item> copy = new ArrayList<>(items);
@@ -136,18 +132,8 @@ public record Drops(boolean replace, RollMode roll, List<Item> items, double cha
                     conditions, triggers);
         }
 
-        public Item withAmountMath(String amountMath) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, pity, effects,
-                    conditions, triggers);
-        }
-
         public Item withChance(double chance) {
             return new Item(item, table, min, max, amountMath, chance, null, fortune, owner, pity, effects,
-                    conditions, triggers);
-        }
-
-        public Item withChanceMath(String chanceMath) {
-            return new Item(item, table, min, max, amountMath, chance, chanceMath, fortune, owner, pity, effects,
                     conditions, triggers);
         }
 

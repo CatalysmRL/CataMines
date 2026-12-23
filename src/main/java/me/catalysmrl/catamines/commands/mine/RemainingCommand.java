@@ -13,7 +13,7 @@ import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.BlocksLeft;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * {@code /cm remaining <mine> <amount|off>}: the mine resets once this many blocks or fewer are left, as a percent
@@ -33,7 +33,7 @@ public class RemainingCommand extends SubCommand {
                 .then(argument("amount", StringArgumentType.greedyString())
                         .suggests((ctx, builder) -> {
                             String partial = builder.getRemaining();
-                            List.of("25%", "10%", "100", "0").stream().filter(s -> s.startsWith(partial))
+                            Stream.of("25%", "10%", "100", "0").filter(s -> s.startsWith(partial))
                                     .forEach(builder::suggest);
                             return builder.buildFuture();
                         })

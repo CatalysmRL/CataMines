@@ -133,7 +133,7 @@ public final class Variables {
         if (!Objects.equals(old, value)) {
             changed = true;
             if (value == null)
-                cleanUp(ref.scope(), mine, player);
+                cleanUp(ref.scope(), mine);
         }
         if (value == null)
             changed |= expiries.remove(Slot.of(ref, mine, player)) != null;
@@ -275,7 +275,7 @@ public final class Variables {
     }
 
     /** Drops maps that became empty, so the file doesn't fill up with empty entries. */
-    private void cleanUp(Scope scope, @Nullable String mine, @Nullable UUID player) {
+    private void cleanUp(Scope scope, @Nullable String mine) {
         switch (scope) {
             case MINE -> mines.values().removeIf(Map::isEmpty);
             case PLAYER -> players.values().removeIf(Map::isEmpty);
@@ -308,20 +308,18 @@ public final class Variables {
 
     /** Writes the file if anything changed since the last save. */
     public synchronized void saveIfChanged() throws IOException {
-        String yaml;
-        synchronized (this) {
-            expire();
-            if (!changed)
-                return;
-            yaml = write();
-            changed = false;
-        }
+        expire();
+        if (!changed)
+            return;
+        String yaml = write();
+        changed = false;
         Files.createDirectories(file.getParent());
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         Files.writeString(tmp, yaml, StandardCharsets.UTF_8);
         Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
+    @SuppressWarnings("unchecked")
     synchronized String write() {
         Map<String, Object> root = new LinkedHashMap<>();
         if (!global.isEmpty())

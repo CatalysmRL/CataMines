@@ -211,6 +211,6 @@ final class HologramLineMenu extends HologramEditMenu {
                 brightness == null ? Message.GUI_HOLOGRAM_WORLD_LIGHT.component(player) : Component.text(brightness),
                 Message.GUI_HOLOGRAM_SOURCE_OWN.component(player)), brightness != null), type -> editItem(
                         "brightness", i -> new HologramLine.Item(i.id(), i.block(), i.size(), i.spinTicks(), i.glow(),
-                                type.isRightClick() || brightness != null ? null : Integer.valueOf(15))));
+                                type.isRightClick() || brightness != null ? null : 15)));
     }
 }

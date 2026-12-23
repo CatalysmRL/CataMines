@@ -17,6 +17,7 @@ import me.catalysmrl.catamines.command.SubCommand;
 import me.catalysmrl.catamines.engine.rules.Expression;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.yaml.Durations;
+import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.Variables;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -153,7 +154,7 @@ public class VarCommand extends SubCommand {
         if (mineName != null) {
             if (!ref.scope().perMine())
                 throw fail(sender, Message.VAR_TOO_MANY, ref);
-            mine = registry().get(mineName).map(m -> m.name()).orElse(null);
+            mine = registry().get(mineName).map(Mine::name).orElse(null);
             if (mine == null)
                 throw fail(sender, Message.MINE_NOT_EXISTS);
             if (!canUse(sender, mine))
@@ -200,7 +201,7 @@ public class VarCommand extends SubCommand {
 
         String mine = null;
         if (scope.perMine()) {
-            mine = registry().get(owner).map(m -> m.name()).orElse(null);
+            mine = registry().get(owner).map(Mine::name).orElse(null);
             if (mine == null)
                 throw fail(sender, Message.MINE_NOT_EXISTS);
             if (!canUse(sender, mine))

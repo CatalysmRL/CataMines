@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
@@ -50,7 +51,7 @@ public final class RegionPickMenu extends PagedMenu<String> {
     }
 
     private Map<String, RegionDefinition> regions() {
-        return plugin.getMineRegistry().get(mine).map(Mine::definition).map(d -> d.regions()).orElse(Map.of());
+        return plugin.getMineRegistry().get(mine).map(Mine::definition).map(MineDefinition::regions).orElse(Map.of());
     }
 
     @Override

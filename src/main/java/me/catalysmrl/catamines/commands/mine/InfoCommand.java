@@ -10,7 +10,6 @@ import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RegionDefinition;
 import me.catalysmrl.catamines.model.ResetConditions;
 import me.catalysmrl.catamines.model.Step;
-import me.catalysmrl.catamines.model.yaml.Durations;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineState;
 import me.catalysmrl.catamines.lang.Lang;
@@ -23,7 +22,6 @@ import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;

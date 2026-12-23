@@ -2,7 +2,6 @@ package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.items.ItemLibrary;
-import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
@@ -20,7 +19,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
 
 /**
  * One mine: blocks, regions, reset conditions (timer and blocks left) and settings in the second row; reset, teleport

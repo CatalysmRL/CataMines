@@ -4,7 +4,6 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.RollMode;
-import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
 import me.catalysmrl.catamines.model.yaml.MineReader;

@@ -64,11 +64,6 @@ public final class TriggersMenu extends Menu {
     }
 
     @Override
-    protected int rows() {
-        return 6;
-    }
-
-    @Override
     protected void draw() {
         Triggers triggers = plugin.getMineRegistry().get(mine).map(Mine::definition).map(scope::get).orElse(null);
         Triggers.Level level = scope.triggerLevel();

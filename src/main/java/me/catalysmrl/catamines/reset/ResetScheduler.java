@@ -203,7 +203,7 @@ public final class ResetScheduler {
         if (mode != MineSettings.Countdown.BOSSBAR)
             hideBossBars(mine.name());
         if (mode == MineSettings.Countdown.ACTIONBAR) {
-            countdownPlayers(mine, compiled, true).forEach(player -> {
+            countdownPlayers(mine, compiled).forEach(player -> {
                 if (!ActionBars.held(player))
                     player.sendActionBar(Broadcasts.countdown(mine, compiled, player, left.getAsLong()));
             });
@@ -211,7 +211,7 @@ public final class ResetScheduler {
             float progress = progress(mine, now, left.getAsLong());
             Map<UUID, BossBar> bars = bossBars.computeIfAbsent(mine.name(), k -> new HashMap<>());
             Set<UUID> near = new HashSet<>();
-            countdownPlayers(mine, compiled, true).forEach(player -> {
+            countdownPlayers(mine, compiled).forEach(player -> {
                 near.add(player.getUniqueId());
                 Component text = Broadcasts.countdown(mine, compiled, player, left.getAsLong());
                 BossBar bar = bars.computeIfAbsent(player.getUniqueId(),
@@ -298,8 +298,8 @@ public final class ResetScheduler {
         return Optional.ofNullable(best);
     }
 
-    private List<Player> countdownPlayers(Mine mine, CompiledMine compiled, boolean fresh) {
-        return countdownAudience(mine, compiled, fresh).players();
+    private List<Player> countdownPlayers(Mine mine, CompiledMine compiled) {
+        return countdownAudience(mine, compiled, true).players();
     }
 
     /**

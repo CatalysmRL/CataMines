@@ -37,17 +37,6 @@ public final class ConfirmationManager {
         return true;
     }
     
-    public static boolean hasPendingRequest(CommandSender sender) {
-        UUID uuid = getUUID(sender);
-        var entry = pending.get(uuid);
-        if (entry == null) return false;
-        if (System.currentTimeMillis() > entry.getRight()) {
-            pending.remove(uuid);
-            return false;
-        }
-        return true;
-    }
-
     private static UUID getUUID(CommandSender sender) {
         if (sender instanceof Player p) {
             return p.getUniqueId();

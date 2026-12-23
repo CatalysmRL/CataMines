@@ -35,6 +35,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
@@ -125,7 +126,6 @@ public final class MineListener implements Listener {
     /** Multipliers that failed, so each is logged once. */
     private final Set<String> badMultipliers = ConcurrentHashMap.newKeySet();
 
-    /** HIGH: after protection plugins, before rules, so a denied break never pays out. */
     /**
      * NORMAL: after protection plugins like WorldGuard (which load before CataMines), but before plugins with custom
      * blocks like Oraxen, which remove their block at HIGH: a denied break or a hit must still be able to keep it.
@@ -703,7 +703,7 @@ public final class MineListener implements Listener {
             return;
         // Doors, beds and the like place more than one block
         List<Block> blocks = event instanceof BlockMultiPlaceEvent multi
-                ? multi.getReplacedBlockStates().stream().map(state -> state.getBlock()).toList()
+                ? multi.getReplacedBlockStates().stream().map(BlockState::getBlock).toList()
                 : List.of(event.getBlockPlaced());
         for (Block block : blocks) {
             if (!block.getType().isAir())

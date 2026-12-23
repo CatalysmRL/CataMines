@@ -152,7 +152,7 @@ final class EffectComponents {
     }
 
     private static int amount(RuleContext ctx, Args args) {
-        return (int) Math.max(1, Math.min(MAX_PLACES, Math.round(args.number(ctx, null, 1, AMOUNT))));
+        return Math.clamp(Math.round(args.number(ctx, null, 1, AMOUNT)), 1, MAX_PLACES);
     }
 
     /**
@@ -211,7 +211,7 @@ final class EffectComponents {
                     return;
                 Location at = target.player() != null ? target.player().getLocation().add(0, 1, 0)
                         : target.location();
-                int amount = (int) Math.max(1, Math.min(1000, args.number(ctx, target, 10, AMOUNT)));
+                int amount = (int) Math.clamp(args.number(ctx, target, 10, AMOUNT), 1, 1000);
                 double spread = args.number(ctx, target, 0.3, "spread", "s");
                 double speed = args.number(ctx, target, 0, "speed");
                 at.getWorld().spawnParticle(particle, at, amount, spread, spread, spread, speed,
@@ -262,7 +262,7 @@ final class EffectComponents {
                 }
                 long ticks = args.has("duration", "d")
                         ? Ticks.parse(args.text(ctx, target, "duration", "d")).orElse(200) : 200;
-                int level = (int) Math.max(1, Math.min(255, args.number(ctx, target, 1, "level", "l")));
+                int level = (int) Math.clamp(args.number(ctx, target, 1, "level", "l"), 1, 255);
                 boolean particles = !"false".equalsIgnoreCase(args.raw("particles"));
                 player.addPotionEffect(new PotionEffect(type, (int) Math.min(Integer.MAX_VALUE, ticks), level - 1,
                         false, particles, true));

@@ -87,13 +87,6 @@ record RuleScope(Level level, @Nullable String variant, int step, @Nullable Stri
         };
     }
 
-    /** Whether {@code trigger} can have rules here (like {@code warning} only on the mine). */
-    boolean allows(String trigger) {
-        Triggers.Kind kind = Triggers.kind(trigger);
-        Triggers.Level own = triggerLevel();
-        return kind != null && own != null && kind.levels().contains(own);
-    }
-
     /** This level as the model knows it; null for drops (they only have {@code on-drop}). */
     @Nullable Triggers.Level triggerLevel() {
         return switch (level) {

@@ -7,7 +7,6 @@ import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.yaml.Durations;
-import me.catalysmrl.catamines.model.yaml.MineWriter;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;

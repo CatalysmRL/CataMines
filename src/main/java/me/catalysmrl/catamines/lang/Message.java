@@ -679,9 +679,9 @@ public final class Message {
                     plain.add(form);
             }
             if (plain.size() >= 2 && forms.isEmpty())
-                forms.put("1", plain.get(0));
+                forms.put("1", plain.getFirst());
             if (!plain.isEmpty())
-                forms.put("other", plain.get(plain.size() - 1));
+                forms.put("other", plain.getLast());
             return Tag.selfClosingInserting(Component.text(TimeFormat.form(forms, n)));
         });
     }

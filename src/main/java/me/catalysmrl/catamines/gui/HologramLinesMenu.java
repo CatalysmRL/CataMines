@@ -86,7 +86,7 @@ final class HologramLinesMenu extends PagedMenu<Integer> {
         set(bar() + ROLL, Icons.glow(Icons.item(Material.BOOKSHELF, Icons.HOLOGRAM_LINES_FROM, player, from), own),
                 type -> {
                     if (own && type.isShiftClick())
-                        change("lines default", lines -> lines.clear());
+                        change("lines default", List::clear);
                 });
         set(bar() + HELP, Icons.item(Material.KNOWLEDGE_BOOK, Icons.HOLOGRAM_LINES_HELP, player), null);
     }

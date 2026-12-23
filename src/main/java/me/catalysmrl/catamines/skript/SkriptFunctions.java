@@ -40,7 +40,7 @@ public final class SkriptFunctions {
     }
 
     /** The long-standing way to call a function; its replacement needs Skript internals. */
-    @SuppressWarnings("deprecation")
+    @SuppressWarnings("removal")
     private static void execute(Function<?> function, Object[][] arguments) {
         function.execute(arguments);
     }

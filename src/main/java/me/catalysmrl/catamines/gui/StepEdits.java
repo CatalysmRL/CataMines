@@ -152,8 +152,8 @@ final class StepEdits {
     }
 
     /** Saves a change to the step, if it brings no new problems (a schematic in a region without one, ...). */
-    boolean edit(Menu from, String what, UnaryOperator<Step> change) {
-        return from.editMineChecked(mine, "set", "variant " + variant + " step " + (index + 1) + " " + what,
+    void edit(Menu from, String what, UnaryOperator<Step> change) {
+        from.editMineChecked(mine, "set", "variant " + variant + " step " + (index + 1) + " " + what,
                 d -> RuleScope.withStep(d, variant, index, change));
     }
 

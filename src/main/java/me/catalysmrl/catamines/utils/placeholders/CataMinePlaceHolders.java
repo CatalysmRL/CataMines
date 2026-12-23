@@ -115,11 +115,10 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
         }
         Mine mine = found.get();
 
-        Player viewer = online;
         // The second name of each pair is the one CataMines 2 used, so scoreboards keep working after an update
         return switch (value) {
             case "name" -> mine.name();
-            case "displayname" -> Lang.legacy(Lang.get().parseName(mine.definition().displayName(), viewer));
+            case "displayname" -> Lang.legacy(Lang.get().parseName(mine.definition().displayName(), online));
             case "remaining", "remainingblocks" -> String.valueOf(mine.state().remainingBlocks());
             case "total", "totalblocks" -> String.valueOf(mine.state().totalBlocks());
             case "mined", "minedblocks" ->
@@ -129,10 +128,10 @@ public class CataMinePlaceHolders extends PlaceholderExpansion {
             case "players" -> String.valueOf(players(mine));
             case "variant" -> String.join(", ", mine.currentPlan().variants());
             case "nextvariant" -> nextVariant(mine);
-            case "nextreset", "countdown", "time" -> nextReset(mine, "clock", viewer);
-            case "nextresetshort" -> nextReset(mine, "short", viewer);
-            case "nextresetlong", "timestring" -> nextReset(mine, "long", viewer);
-            case "nextresetseconds", "remainingseconds" -> nextReset(mine, "seconds", viewer);
+            case "nextreset", "countdown", "time" -> nextReset(mine, "clock", online);
+            case "nextresetshort" -> nextReset(mine, "short", online);
+            case "nextresetlong", "timestring" -> nextReset(mine, "long", online);
+            case "nextresetseconds", "remainingseconds" -> nextReset(mine, "seconds", online);
             case "resetpercentage" -> resetPercentage(mine);
             default -> null;
         };

@@ -263,7 +263,7 @@ public final class MineMenus {
             }
             case SHIFT_LEFT, SHIFT_RIGHT -> kind != RollMode.Kind.WEIGHTED ? mode : new RollMode(kind,
                     Math.clamp(mode.maxCount() + (type == ClickType.SHIFT_LEFT ? 1 : -1), 1,
-                            Math.max(1, Math.min(entries, RollMode.MAX_COUNT))));
+                            Math.clamp(entries, 1, RollMode.MAX_COUNT)));
             default -> mode;
         };
     }

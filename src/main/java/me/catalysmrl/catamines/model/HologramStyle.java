@@ -155,9 +155,4 @@ public record HologramStyle(@Nullable Double size, @Nullable Boolean shadow, @Nu
         return new HologramStyle(size, shadow, outline, outlineWidth, background, opacity, brightness, seeThrough,
                 align, lineWidth);
     }
-
-    public HologramStyle withLineWidth(@Nullable Integer lineWidth) {
-        return new HologramStyle(size, shadow, outline, outlineWidth, background, opacity, brightness, seeThrough,
-                align, lineWidth);
-    }
 }

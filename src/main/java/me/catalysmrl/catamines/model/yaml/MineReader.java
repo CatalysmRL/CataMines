@@ -945,7 +945,7 @@ public final class MineReader {
             }
             case "convex" -> {
                 checkKeys(map, path, Set.of("type", "world", "points"), false);
-                List<Vec3> points = list(map, "points", path, (v, p) -> vec3(v, p));
+                List<Vec3> points = list(map, "points", path, this::vec3);
                 if (points != null && points.size() < 4)
                     problem(path + ".points", "needs at least 4 points");
                 yield points == null ? null : new RegionDefinition.Convex(world, points);
@@ -1255,7 +1255,7 @@ public final class MineReader {
 
         Object rawChance = map.getOrDefault("chance", Drops.Item.DEFAULT_CHANCE);
         String chanceMath = null;
-        Double chance = Drops.Item.DEFAULT_CHANCE;
+        double chance = Drops.Item.DEFAULT_CHANCE;
         if (rawChance instanceof Number n) {
             chance = n.doubleValue();
         } else {
@@ -1671,7 +1671,6 @@ public final class MineReader {
         return failed ? null : result;
     }
 
-    /** @param def default if the key is missing; null means required */
     /** A targeter like {@code @playersNearMine{d=10}}; whether it exists is checked when the mine is compiled. */
     private @Nullable String targeter(Map<String, Object> map, String key, String path) {
         String value = string(map, key, path, null);
@@ -1685,6 +1684,7 @@ public final class MineReader {
         return value;
     }
 
+    /** @param def default if the key is missing; null means required */
     private @Nullable String string(Map<String, Object> map, String key, String path, @Nullable String def) {
         if (!map.containsKey(key)) {
             if (def == null)

@@ -48,10 +48,6 @@ public final class ItemHooks {
             this.blockExample = blockExample;
         }
 
-        public String pluginName() {
-            return plugin;
-        }
-
         private boolean enabled() {
             return Bukkit.getPluginManager().isPluginEnabled(plugin);
         }

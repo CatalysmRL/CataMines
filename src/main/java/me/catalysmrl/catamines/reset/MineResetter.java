@@ -93,14 +93,14 @@ public final class MineResetter {
         this.ruleRegistry = ruleRegistry;
     }
 
-    /**
-     * The compiled form of a mine's current definition, cached until the definition changes. Main thread only.
-     */
     /** The mine as it runs, with {@code mine-defaults} filled in, even if it can't be compiled. */
     public MineDefinition effective(Mine mine) {
         return defaults.applyTo(mine.definition());
     }
 
+    /**
+     * The compiled form of a mine's current definition, cached until the definition changes. Main thread only.
+     */
     public CompiledMine compile(Mine mine) throws CompiledMine.CompileException {
         MineDefinition definition = mine.definition();
         Compiled cached = compiled.get(mine.name());
@@ -182,15 +182,14 @@ public final class MineResetter {
     private record Compiled(MineDefinition source, CompiledMine mine) {
     }
 
-    /**
-     * Called on disable: starts no more resets and stops the ones still running, without waiting for them. Waiting
-     * would hold up the shutdown, and with FAWE it can't even help: FAWE needs the main thread to finish. A mine
-     * left half filled is filled again by its next reset.
-     */
     /** How long {@link #shutdown()} waits for running async fills. */
     private static final long SHUTDOWN_WAIT_MILLIS = 3000;
     private final AtomicInteger asyncRunning = new AtomicInteger();
 
+    /**
+     * Called on disable: starts no more resets, stops the ones filled over several ticks and waits a moment for async
+     * fills. A mine left half filled is filled again by its next reset.
+     */
     public void shutdown() {
         stopping = true;
         for (SpreadFill fill : List.copyOf(spreading))
@@ -294,7 +293,7 @@ public final class MineResetter {
         List<CompiledMine.CompiledStep> steps = new ArrayList<>();
         for (ResetPlan.StepRef ref : plan.steps())
             compiledMine.step(ref).ifPresent(step -> steps.add(step.forReset(random.nextLong())));
-        begin(mine, plan, startedAt);
+        begin(mine, startedAt);
 
         // A reset-style fills a piece per tick, while someone is there to see it
         MineSettings settings = compiledMine.definition().settings();
@@ -345,7 +344,7 @@ public final class MineResetter {
      * The reset starts: the timer starts over from here (so countdowns don't wait for the filling) and the next reset
      * is rolled. Main thread.
      */
-    private void begin(Mine mine, ResetPlan plan, long startedAt) {
+    private void begin(Mine mine, long startedAt) {
         mine.state().resetStarted(startedAt);
         nextPlan(mine); // roll the next reset now, so warnings and placeholders can tell what comes
         registry.saveState(mine);

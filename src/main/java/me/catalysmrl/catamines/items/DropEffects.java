@@ -66,7 +66,7 @@ public final class DropEffects {
 
     public void start() {
         clearTeams(); // glows of items from before a restart
-        task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(), 5, 5);
+        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 5, 5);
     }
 
     public void stop() {
@@ -123,7 +123,7 @@ public final class DropEffects {
         item.setOwner(owner);
         if (time.equals(Drops.Item.OWNER_FOREVER))
             return;
-        long ticks = Math.max(1, Math.min(time.toMillis() / 50, Integer.MAX_VALUE));
+        long ticks = Math.clamp(time.toMillis() / 50, 1, Integer.MAX_VALUE);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (item.isValid() && owner.equals(item.getOwner()))
                 item.setOwner(null);

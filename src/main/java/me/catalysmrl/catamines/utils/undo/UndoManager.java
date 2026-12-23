@@ -1,6 +1,7 @@
 package me.catalysmrl.catamines.utils.undo;
 
 import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MineRegistry;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -65,7 +66,7 @@ public final class UndoManager {
 
         Map<String, @Nullable MineDefinition> current = new LinkedHashMap<>();
         for (String name : entry.before().keySet())
-            current.put(name, registry.get(name).map(mine -> mine.definition()).orElse(null));
+            current.put(name, registry.get(name).map(Mine::definition).orElse(null));
 
         for (Map.Entry<String, @Nullable MineDefinition> restore : entry.before().entrySet()) {
             MineDefinition definition = restore.getValue();

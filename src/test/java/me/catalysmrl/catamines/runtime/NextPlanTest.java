@@ -63,7 +63,7 @@ class NextPlanTest {
     }
 
     @Test
-    void renamingAVariantKeepsTheRoll() throws Exception {
+    void renamingAVariantKeepsTheRoll() {
         MineState state = new MineState();
         state.setNextPlan(new ResetPlan(List.of(new ResetPlan.StepRef("rare", 0))));
         state.renameVariant("rare", "special");
@@ -71,7 +71,7 @@ class NextPlanTest {
     }
 
     @Test
-    void theRollIsSaved() throws Exception {
+    void theRollIsSaved() {
         MineState state = new MineState();
         state.setNextPlan(new ResetPlan(List.of(new ResetPlan.StepRef("special", 0))));
         MineState read = new MineState();

@@ -6,7 +6,6 @@ import net.kyori.adventure.text.minimessage.Context;
 import net.kyori.adventure.text.minimessage.ParsingException;
 import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.kyori.adventure.text.minimessage.tag.resolver.ArgumentQueue;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -191,7 +190,7 @@ public final class Lang {
      * {@code &} codes, {@code <prefix>}, {@code <lang:key>} in {@code viewer}'s language.
      */
     public Component parse(String text, @Nullable CommandSender viewer, TagResolver... placeholders) {
-        return parse(text, viewer, true, placeholders);
+        return parse(translations, language(viewer), text, true, true, true, placeholders);
     }
 
     /**
@@ -234,15 +233,6 @@ public final class Lang {
                 || displayName.stripLeading().regionMatches(true, 0, "&r", 0, 2);
     }
 
-    /**
-     * @param langTag whether {@code <lang:key>} works; off inside a {@code <lang:...>} text, so texts can't include
-     *                each other endlessly
-     */
-    private Component parse(String text, @Nullable CommandSender viewer, boolean langTag,
-            TagResolver... placeholders) {
-        return parse(translations, language(viewer), text, langTag, true, true, placeholders);
-    }
-
     /** {@link #parse(String, CommandSender, TagResolver...)} without a server, for tests. */
     static Component parse(Translations translations, String language, String text, boolean langTag,
             TagResolver... placeholders) {
@@ -250,6 +240,8 @@ public final class Lang {
     }
 
     /**
+     * @param langTag       whether {@code <lang:key>} works; off inside a {@code <lang:...>} text, so texts can't include
+     *                      each other endlessly
      * @param legacy        whether {@code &} codes are converted (not in text that is MiniMessage already)
      * @param commandClicks whether click events may run or suggest commands
      */

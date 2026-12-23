@@ -122,10 +122,6 @@ public final class RegionsMenu extends PagedMenu<String> {
     }
 
     /**
-     * Closes the menu and asks the player to select the area with WorldEdit; [Confirm] in chat then runs the
-     * command (which reads the selection at that moment), [Back] reopens the menu.
-     */
-    /**
      * Asks for the name of a new region, then for its area in chat: the WorldEdit selection ([Confirm]) or the
      * clipboard pasted where the player stands. Once the region exists, {@code added} gets its name; [Back] opens
      * {@code menu} again.
@@ -168,6 +164,10 @@ public final class RegionsMenu extends PagedMenu<String> {
         });
     }
 
+    /**
+     * Closes the menu and asks the player to select the area with WorldEdit; [Confirm] in chat then runs the
+     * command (which reads the selection at that moment), [Back] reopens the menu.
+     */
     private void waitForSelection(Message prompt, String region, String command) {
         player.closeInventory();
         Component confirm = Message.GUI_BUTTON_CONFIRM.component(player)

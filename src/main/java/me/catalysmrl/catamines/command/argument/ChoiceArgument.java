@@ -13,7 +13,6 @@ import org.bukkit.Bukkit;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -36,10 +35,6 @@ public final class ChoiceArgument<T> implements CustomArgumentType.Converted<T, 
         Map<String, T> choices = new LinkedHashMap<>();
         values.forEach(value -> choices.put(naming.apply(value).toLowerCase(Locale.ROOT), value));
         return new ChoiceArgument<>(choices, invalid);
-    }
-
-    public static <E extends Enum<E>> ChoiceArgument<E> ofEnum(Class<E> type, Message invalid) {
-        return of(List.of(type.getEnumConstants()), Enum::name, invalid);
     }
 
     @Override

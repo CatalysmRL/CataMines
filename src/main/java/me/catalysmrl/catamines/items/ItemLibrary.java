@@ -109,7 +109,7 @@ public final class ItemLibrary {
                 problems.add(path + ".item: is required (save one with /cm item save " + name + ")");
             }
         }
-        problems.forEach(problem -> logger.warning(problem));
+        problems.forEach(logger::warning);
     }
 
     public List<String> problems() {

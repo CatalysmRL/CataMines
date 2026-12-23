@@ -167,7 +167,7 @@ class HologramFormatTest {
         for (HologramTemplate preset : defaults.hologramPresets().values())
             assertFalse(preset.lines().isEmpty());
         assertEquals(HologramTemplate.Facing.PLAYER, defaults.hologram().facing());
-        assertFalse(defaults.settings().equals(MineSettings.NONE)); // config.yml kept
+        assertNotEquals(MineSettings.NONE, defaults.settings()); // config.yml kept
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.math.BlockVector3;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.api.ResetCause;
+import me.catalysmrl.catamines.engine.ResetPlan;
 import me.catalysmrl.catamines.model.yaml.Ticks;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.reset.GlowingBlocks;
@@ -637,6 +638,7 @@ public final class WorldComponents {
                 }), "y", "height");
 
         registry.registerCondition(placeCondition((ctx, args, at) -> {
+            // The cast matters: Biome was an enum before 1.21.3, calling getKey() on it directly fails there
             NamespacedKey biome = ((Keyed) at.getBlock().getBiome()).getKey();
             return PlayerComponents.anyOf(args.text(ctx, null, "b", "biome"), name -> {
                 NamespacedKey wanted = NamespacedKey.fromString(name.toLowerCase(Locale.ROOT));
@@ -701,7 +703,7 @@ public final class WorldComponents {
             public boolean test(RuleContext ctx, RuleContext.@Nullable Target target, Args args) {
                 // The block's variant, else every variant of the last reset
                 Set<String> variants = ctx.variant() != null ? Set.of(ctx.variant())
-                        : ctx.mine().currentPlan().steps().stream().map(s -> s.variant()).collect(Collectors.toSet());
+                        : ctx.mine().currentPlan().steps().stream().map(ResetPlan.StepRef::variant).collect(Collectors.toSet());
                 return PlayerComponents.anyOf(args.text(ctx, target, "v", "variant"),
                         name -> variants.stream().anyMatch(name::equalsIgnoreCase));
             }
@@ -1229,7 +1231,7 @@ public final class WorldComponents {
         return new RuleComponents.Targeter() {
             @Override
             public List<RuleContext.Target> targets(RuleContext ctx, Args args) {
-                int amount = (int) Math.clamp(Math.round(args.number(ctx, null, defaultAmount, AMOUNT)), 1, MAX_PLACES);
+                int amount = Math.clamp(Math.round(args.number(ctx, null, defaultAmount, AMOUNT)), 1, MAX_PLACES);
                 return shape.places(ctx, args, EffectComponents.origin(ctx), amount);
             }
 

@@ -59,7 +59,7 @@ final class AreaBreaking {
                     return;
                 Shape shape = shape(args.raw("shape", "s"));
                 double chance = args.number(ctx, target, 100, "chance", "c");
-                int max = (int) Math.clamp(Math.round(args.number(ctx, target, shape == Shape.VEIN ? Veins.DEFAULT_MAX : 1000, "max")), 1, MAX_BLOCKS);
+                int max = Math.clamp(Math.round(args.number(ctx, target, shape == Shape.VEIN ? Veins.DEFAULT_MAX : 1000, "max")), 1, MAX_BLOCKS);
                 Block origin = ctx.location().getBlock();
                 List<String> regions = regions(args.text(ctx, target, "region"));
                 Predicate<Material> only = types(args.text(ctx, target, "only"));
@@ -151,7 +151,7 @@ final class AreaBreaking {
         Set<Block> blocks = new LinkedHashSet<>();
         switch (shape) {
             case CUBE, SPHERE -> {
-                int radius = (int) Math.clamp(Math.round(args.number(ctx, target, 1, RADIUS)), 0, 10);
+                int radius = Math.clamp(Math.round(args.number(ctx, target, 1, RADIUS)), 0, 10);
                 double limit = (radius + 0.5) * (radius + 0.5);
                 for (int r = 1; r <= radius; r++) {
                     for (int x = -r; x <= r; x++) {
@@ -201,7 +201,7 @@ final class AreaBreaking {
             }
             case VEIN -> throw new IllegalStateException(); // see vein()
             case LINE -> {
-                int length = (int) Math.clamp(Math.round(args.number(ctx, target, 5, LENGTH)), 1, 100);
+                int length = Math.clamp(Math.round(args.number(ctx, target, 5, LENGTH)), 1, 100);
                 BlockFace face = facing(player);
                 for (int i = 1; i < length; i++)
                     blocks.add(origin.getRelative(face, i));

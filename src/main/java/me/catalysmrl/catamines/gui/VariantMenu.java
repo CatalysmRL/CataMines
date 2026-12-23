@@ -236,8 +236,8 @@ public final class VariantMenu extends PagedMenu<Integer> {
         editStep(index, "chance " + MineMenus.number(chance), step.withChance(chance));
     }
 
-    private boolean editStep(int index, String what, Step step) {
-        return editMine(mine, "set", "variant " + variant + " step " + (index + 1) + " " + what, d -> {
+    private void editStep(int index, String what, Step step) {
+        editMine(mine, "set", "variant " + variant + " step " + (index + 1) + " " + what, d -> {
             Variant changed = d.variants().get(variant);
             return changed == null || index >= changed.steps().size() ? d
                     : d.withVariant(variant, changed.withStep(index, step));

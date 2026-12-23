@@ -104,7 +104,6 @@ class LangTest {
     @Test
     void bundledTextsAreValidMiniMessage() throws Exception {
         Map<String, Object> texts = LangFiles.read(bundled("en"));
-        TagResolver anything = TagResolver.resolver("prefix", (args, ctx) -> null); // unknown tags stay text
         texts.forEach((key, value) -> {
             List<String> lines = value instanceof List<?> l ? l.stream().map(String::valueOf).toList()
                     : List.of((String) value);

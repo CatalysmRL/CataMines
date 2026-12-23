@@ -58,7 +58,6 @@ public final class PityCounters {
 
     // ---- File ----
 
-    @SuppressWarnings("unchecked")
     public synchronized void load() throws IOException {
         misses.clear();
         changed = false;

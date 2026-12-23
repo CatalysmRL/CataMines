@@ -47,11 +47,6 @@ final class DropMenu extends Menu {
         this.index = index;
     }
 
-    @Override
-    protected int rows() {
-        return 6;
-    }
-
     private @Nullable Drops drops() {
         return plugin.getMineRegistry().get(mine).map(Mine::definition).map(where::get).orElse(null);
     }

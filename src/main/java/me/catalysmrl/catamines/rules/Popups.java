@@ -45,7 +45,7 @@ public final class Popups {
             @Override
             public void run(RuleContext ctx, RuleContext.Target target, Args args) {
                 Player viewer = target.player();
-                int duration = (int) Math.clamp(args.has(DURATION)
+                int duration = Math.clamp(args.has(DURATION)
                         ? Ticks.parse(args.text(ctx, target, DURATION)).orElse(20) : 20, 5, 1200);
                 float rise = (float) Math.clamp(args.number(ctx, target, 1, RISE), -10, 10);
                 float size = (float) Math.clamp(args.number(ctx, target, 1, SIZE), 0.1, 10);

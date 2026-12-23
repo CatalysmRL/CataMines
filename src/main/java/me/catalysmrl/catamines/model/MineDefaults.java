@@ -38,10 +38,6 @@ public record MineDefaults(MineSettings settings, Triggers triggers, Drops drops
         this(settings, triggers, drops, HologramTemplate.NONE, Map.of());
     }
 
-    public MineDefaults(MineSettings settings, Triggers triggers) {
-        this(settings, triggers, Drops.NONE);
-    }
-
     /** These with the hologram look and presets of {@code holograms.yml}. */
     public MineDefaults withHolograms(HologramTemplate hologram, Map<String, HologramTemplate> presets) {
         return new MineDefaults(settings, triggers, drops, hologram, presets);

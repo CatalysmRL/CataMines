@@ -472,10 +472,6 @@ public final class DropsMenu extends PagedMenu<Integer> {
                 d -> RuleScope.withEntry(d, where.variant(), where.step(), where.block(), change));
     }
 
-    private void editItem(int index, String what, Drops.Item item) {
-        editDrops("set", what, d -> index < d.items().size() ? d.withItem(index, item) : d);
-    }
-
     private void editDrops(String permission, String what, UnaryOperator<Drops> change) {
         editMine(mine, permission, where.describe() + " " + what,
                 d -> where.get(d) == null ? d : where.with(d, change));

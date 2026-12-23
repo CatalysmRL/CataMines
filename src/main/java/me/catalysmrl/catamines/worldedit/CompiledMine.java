@@ -226,12 +226,9 @@ public final class CompiledMine {
     /**
      * Standing spot on top of the mine: the middle of all its regions (in the first region's world), one block above
      * the highest point.
+     *
+     * @param only only this region; null for all of them
      */
-    public Location topCenter() {
-        return topCenter(null);
-    }
-
-    /** Like {@link #topCenter()}, but of one region ({@code null}: all of them). */
     public Location topCenter(@Nullable String only) {
         Collection<CompiledRegion> chosen = only == null || !regions.containsKey(only) ? regions.values()
                 : List.of(regions.get(only));

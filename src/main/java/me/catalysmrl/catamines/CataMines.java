@@ -100,7 +100,6 @@ public final class CataMines extends JavaPlugin {
     private Metrics metrics;
     private ResetScheduler resetScheduler;
     private @Nullable MineRegions mineRegions;
-    private CataCommand cataCommand;
     private UpdateChecker updateChecker;
 
     @Override
@@ -269,7 +268,7 @@ public final class CataMines extends JavaPlugin {
                 CompatibilityProvider.skriptFailed();
         }
 
-        cataCommand = new CataCommand(this);
+        CataCommand cataCommand = new CataCommand(this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
                 event -> cataCommand.register(event.registrar()));
 
@@ -404,11 +403,6 @@ public final class CataMines extends JavaPlugin {
     }
 
     /**
-     * (Re)reads {@code mine-defaults} from {@code config.yml}. On problems the previous defaults stay in use.
-     *
-     * @return the problems, empty if it was read fine
-     */
-    /**
      * Creates config.yml if it doesn't exist (also after it was deleted), or adds the settings a newer version
      * brought to it. Call before {@link #reloadConfig()}.
      */
@@ -502,6 +496,11 @@ public final class CataMines extends JavaPlugin {
                     + "mine states).");
     }
 
+    /**
+     * (Re)reads {@code mine-defaults} from {@code config.yml}. On problems the previous defaults stay in use.
+     *
+     * @return the problems, empty if it was read fine
+     */
     public List<String> loadMineDefaults() {
         File file = new File(getDataFolder(), "config.yml");
         MineDefaults defaults;
@@ -539,7 +538,6 @@ public final class CataMines extends JavaPlugin {
         }
     }
 
-    /** Puts the glow on the mine's blocks with {@code glow} again (after a reset or a change). */
     /** Puts the glow on every mine again, after {@code /cm reload}. */
     public void refreshAllGlow() {
         if (glowingBlocks == null)
@@ -548,6 +546,7 @@ public final class CataMines extends JavaPlugin {
         mineRegistry.all().forEach(this::refreshGlow);
     }
 
+    /** Puts the glow on the mine's blocks with {@code glow} again (after a reset or a change). */
     public void refreshGlow(Mine mine) {
         if (glowingBlocks == null)
             return;
@@ -618,9 +617,5 @@ public final class CataMines extends JavaPlugin {
 
     public ResetScheduler getResetScheduler() {
         return resetScheduler;
-    }
-
-    public CataCommand getCataCommand() {
-        return cataCommand;
     }
 }

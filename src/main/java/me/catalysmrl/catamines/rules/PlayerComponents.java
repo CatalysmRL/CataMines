@@ -7,7 +7,6 @@ import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.utils.Attributes;
 import net.kyori.adventure.bossbar.BossBar;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -102,9 +101,7 @@ final class PlayerComponents {
             requireTime(args, "duration", "d");
         }), "ignite", "burn");
 
-        registry.registerAction(playerAction((ctx, target, args, player) -> {
-            player.setFireTicks(0);
-        }, PlayerComponents::noArgs), "extinguish");
+        registry.registerAction(playerAction((ctx, target, args, player) -> player.setFireTicks(0), PlayerComponents::noArgs), "extinguish");
 
         // Experience: points (amount) and levels. At a place it drops orbs
         registry.registerAction(new RuleComponents.Action() {
@@ -255,9 +252,7 @@ final class PlayerComponents {
             args.requireNumber(1, 10000, AMOUNT);
         }), "damagetool", "tooldamage");
 
-        registry.registerAction(playerAction((ctx, target, args, player) -> {
-            player.closeInventory();
-        }, args -> args.allowOnly(Set.of())), "closeinventory");
+        registry.registerAction(playerAction((ctx, target, args, player) -> player.closeInventory(), args -> args.allowOnly(Set.of())), "closeinventory");
     }
 
     // ---- Conditions ----

@@ -156,7 +156,7 @@ public final class V2Migrator {
         }
 
         // ---- Settings ----
-        MineSettings settings = settings(mine, timer, percentage, worlds, notes);
+        MineSettings settings = settings(mine, percentage, worlds, notes);
         if (mine.get("teleportLocation") instanceof Map<?, ?>)
             notes.add("its own teleport location wasn't taken over: /cm teleport goes to the top of the mine");
 
@@ -321,7 +321,7 @@ public final class V2Migrator {
         return converted.isEmpty() && keepVanilla ? Drops.NONE : new Drops(!keepVanilla, converted);
     }
 
-    private static MineSettings settings(Map<?, ?> mine, @Nullable Duration timer, double percentage,
+    private static MineSettings settings(Map<?, ?> mine, double percentage,
             Function<String, @Nullable String> worlds, List<String> notes) {
         // Teleporting
         MineSettings.ResetTeleport teleport = MineSettings.ResetTeleport.NONE;

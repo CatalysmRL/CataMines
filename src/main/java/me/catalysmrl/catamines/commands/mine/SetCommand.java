@@ -15,7 +15,7 @@ import me.catalysmrl.catamines.command.target.CommandTarget;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Step;
-import me.catalysmrl.catamines.model.Triggers;
+import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.lang.Message;
 import org.jetbrains.annotations.Nullable;
 
@@ -63,7 +63,7 @@ public class SetCommand extends SubCommand {
         } catch (IllegalArgumentException e) {
             return null;
         }
-        MineDefinition definition = registry().get(target.mine()).map(m -> m.definition()).orElse(null);
+        MineDefinition definition = registry().get(target.mine()).map(Mine::definition).orElse(null);
         if (definition == null)
             return null;
         for (StepTargets.Located located : StepTargets.resolve(definition, target)) {

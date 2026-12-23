@@ -65,8 +65,8 @@ final class RuleCallAction implements RuleComponents.Action {
                     : fallback == null ? "" : ctx.resolveText(fallback, target);
             extra.put(RuleContext.TEXT_FORM + "param." + param, text);
         });
-        int times = args.has(REPEAT) ? (int) Math.max(1, Math.min(MAX_REPEAT,
-                Math.round(args.number(ctx, target, 1, REPEAT)))) : 1;
+        int times = args.has(REPEAT) ? Math.clamp(
+                Math.round(args.number(ctx, target, 1, REPEAT)), 1, MAX_REPEAT) : 1;
         long every = args.has(EVERY) ? ticks(args.text(ctx, target, EVERY)) : 0;
         extra.put("repeat.total", String.valueOf(times));
 
