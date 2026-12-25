@@ -4,6 +4,7 @@ import me.catalysmrl.catamines.api.ResetCause;
 import me.catalysmrl.catamines.api.event.CataMineResetWarningEvent;
 import me.catalysmrl.catamines.apiimpl.MineView;
 import me.catalysmrl.catamines.engine.ResetPlan;
+import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.rules.RuleDispatcher;
 import me.catalysmrl.catamines.runtime.Mine;
@@ -101,7 +102,7 @@ public final class ResetScheduler {
             boolean changed = false;
             if (!mine.isResetting()) {
                 OptionalLong next = nextReset(mine, now);
-                if (next.isPresent() && now >= next.getAsLong()) {
+                if (next.isPresent() && now >= next.getAsLong() && compiled(mine) != null) {
                     lastSecondsLeft.remove(mine.name());
                     resetter.reset(mine, ResetCause.TIMER).exceptionally(e -> null); // problems are logged by the resetter
                     changed = true; // show "resetting" right away
@@ -202,10 +203,11 @@ public final class ResetScheduler {
                 : compiled.definition().settings().countdown();
         if (mode != MineSettings.Countdown.BOSSBAR)
             hideBossBars(mine.name());
+        Map<String, Component> texts = new HashMap<>();
         if (mode == MineSettings.Countdown.ACTIONBAR) {
             countdownPlayers(mine, compiled).forEach(player -> {
                 if (!ActionBars.held(player))
-                    player.sendActionBar(Broadcasts.countdown(mine, compiled, player, left.getAsLong()));
+                    player.sendActionBar(countdownText(mine, compiled, player, left.getAsLong(), texts));
             });
         } else if (mode == MineSettings.Countdown.BOSSBAR) {
             float progress = progress(mine, now, left.getAsLong());
@@ -218,7 +220,7 @@ public final class ResetScheduler {
             Set<UUID> near = new HashSet<>();
             countdownPlayers(mine, compiled).forEach(player -> {
                 near.add(player.getUniqueId());
-                Component text = Broadcasts.countdown(mine, compiled, player, left.getAsLong());
+                Component text = countdownText(mine, compiled, player, left.getAsLong(), texts);
                 BossBar bar = bars.computeIfAbsent(player.getUniqueId(),
                         k -> BossBar.bossBar(text, progress, color, style));
                 bar.name(text);
@@ -237,6 +239,18 @@ public final class ResetScheduler {
         }
     }
 
+    /**
+     * The countdown for a player. The language file's text is the same for everyone with the same language, so it's
+     * only made once per language ({@code made}); a mine's own text can have placeholders about the player.
+     */
+    private static Component countdownText(Mine mine, CompiledMine compiled, Player player, long secondsLeft,
+            Map<String, Component> made) {
+        if (compiled.definition().settings().countdownText() != null)
+            return Broadcasts.countdown(mine, compiled, player, secondsLeft);
+        return made.computeIfAbsent(Lang.get().language(player),
+                language -> Broadcasts.countdown(mine, compiled, player, secondsLeft));
+    }
+
     /** Moves a mine's boss bars between two full updates. */
     private void moveBossBars(Mine mine, long now) {
         Map<UUID, BossBar> bars = bossBars.get(mine.name());
@@ -246,7 +260,15 @@ public final class ResetScheduler {
         if (left.isEmpty())
             return;
         float progress = progress(mine, now, left.getAsLong());
-        bars.values().forEach(bar -> bar.progress(progress));
+        bars.values().forEach(bar -> {
+            if (pixels(bar.progress()) != pixels(progress))
+                bar.progress(progress);
+        });
+    }
+
+    /** How many pixels of a boss bar are full. The client only draws whole ones, so smaller moves aren't sent. */
+    private static int pixels(float progress) {
+        return (int) (progress * 181);
     }
 
     /** How full the boss bar is: 1 right after a reset, 0 when the next one is due. */

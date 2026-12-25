@@ -5,6 +5,7 @@ import me.catalysmrl.catamines.gui.HologramsMenu;
 import me.catalysmrl.catamines.gui.MineMenus;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.lang.Translations;
 import me.catalysmrl.catamines.model.Hologram;
 import me.catalysmrl.catamines.model.HologramLine;
 import me.catalysmrl.catamines.model.HologramStyle;
@@ -98,6 +99,9 @@ public final class Holograms implements Listener {
         float scale = 1;
         int rows;
         @Nullable String text;
+        /** What {@link #text} was made from: the lines with their values, and the language texts. */
+        @Nullable List<String> resolved;
+        @Nullable Translations translations;
     }
 
     private record Shown(Hologram where, HologramTemplate hologram, Map<String, ItemStack> icons, List<Piece> pieces,
@@ -133,6 +137,8 @@ public final class Holograms implements Listener {
     private final Map<String, List<@Nullable Shown>> shown = new HashMap<>();
     /** Per mine, the frames shown at the last update, for lines that take turns. */
     private final Map<String, String> frames = new HashMap<>();
+    /** The tick each mine with a running countdown was last updated with it, see {@link #update(List)}. */
+    private final Map<String, Integer> countdownUpdates = new HashMap<>();
     /** Items and blocks that couldn't be made, warned about once. */
     private final Set<String> warned = new HashSet<>();
     private @Nullable BukkitTask task;
@@ -154,6 +160,7 @@ public final class Holograms implements Listener {
         shown.values().forEach(Holograms::removeAll);
         shown.clear();
         frames.clear();
+        countdownUpdates.clear();
     }
 
     private void tick() {
@@ -196,13 +203,22 @@ public final class Holograms implements Listener {
                 it.remove();
             }
         }
-        for (Mine mine : registry.all())
-            update(mine);
+        countdownUpdates.keySet().removeIf(name -> registry.get(name).isEmpty());
+        // Mines with a running countdown are updated with it every second already
+        int tick = Bukkit.getCurrentTick();
+        for (Mine mine : registry.all()) {
+            Integer last = countdownUpdates.get(mine.name());
+            if (last == null || tick - last > 30)
+                update(mine);
+        }
     }
 
     /** Refreshes the displays of these mines right away (their countdown just changed). */
     public void update(List<Mine> mines) {
-        mines.forEach(this::update);
+        for (Mine mine : mines) {
+            countdownUpdates.put(mine.name(), Bukkit.getCurrentTick());
+            update(mine);
+        }
     }
 
     private void update(Mine mine) {
@@ -559,10 +575,16 @@ public final class Holograms implements Listener {
             for (int index : piece.lines)
                 lines.add(((HologramLine.Text) hologram.lines().get(index)).frame(tick));
         }
+        if (ctx != null)
+            lines.replaceAll(line -> ctx.resolveText(line, null));
         Lang lang = Lang.get();
+        if (lines.equals(piece.resolved) && lang.translations() == piece.translations)
+            return;
+        piece.resolved = lines;
+        piece.translations = lang.translations();
         List<Component> parsed = new ArrayList<>();
         for (String line : lines)
-            parsed.add(lang.parseSettingText(ctx == null ? line : ctx.resolveText(line, null), null));
+            parsed.add(lang.parseSettingText(line, null));
         Component text = Component.join(JoinConfiguration.newlines(), parsed);
         String key = GsonComponentSerializer.gson().serialize(text);
         if (key.equals(piece.text))

@@ -222,7 +222,8 @@ public final class MineListener implements Listener {
      * digging, so tools that would break it at once still take the right time.
      */
     private void lookAround() {
-        List<CompiledMine> hard = hardnessMines();
+        if (Bukkit.getCurrentTick() % 20 == 0)
+            hard = hardnessMines();
         if (hard.isEmpty() && !blockHealth.hasOverrides()) {
             if (!lookedAt.isEmpty()) {
                 lookedAt.keySet().stream().map(Bukkit::getPlayer).filter(Objects::nonNull)
@@ -282,18 +283,21 @@ public final class MineListener implements Listener {
         return false;
     }
 
+    /** The {@link #hardnessMines}, looked up once a second. */
+    private List<CompiledMine> hard = List.of();
+
     /** The mines with a block of another hardness than 1. */
     private List<CompiledMine> hardnessMines() {
-        List<CompiledMine> hard = new ArrayList<>();
+        List<CompiledMine> found = new ArrayList<>();
         for (Mine mine : registry.all()) {
             try {
                 CompiledMine compiled = resetter.compile(mine);
                 if (compiled.rules().hasHardness())
-                    hard.add(compiled);
+                    found.add(compiled);
             } catch (CompiledMine.CompileException ignored) {
             }
         }
-        return hard;
+        return found;
     }
 
     @EventHandler
