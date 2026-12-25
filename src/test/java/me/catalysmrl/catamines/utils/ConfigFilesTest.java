@@ -6,6 +6,7 @@ import org.yaml.snakeyaml.Yaml;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -155,6 +156,65 @@ class ConfigFilesTest {
         expected.put("reset-ms-per-tick", 20);
         assertEquals(expected, new Yaml().<Object>load(update.yaml()));
         assertFalse(ConfigFiles.addMissing(bundled, update.yaml(), Set.of()).changed());
+    }
+
+    @Test
+    void commentsAreNotRepeated() {
+        String bundled = """
+                defaults:
+                  settings:
+                    display: text
+                    # range: 16
+                    glow-range: 64    # how far
+                    glow-limit: 500   # how many
+                    # Own texts:
+                    # text: "<time>"
+                  # Extra drops:
+                  # drops: []
+                """;
+        String user = """
+                defaults:
+                  settings:
+                    display: none
+                    # range: 16
+                    # Own texts:
+                    # text: "<time>"
+                  # Extra drops:
+                  # drops: []
+                """;
+        assertEquals("""
+                defaults:
+                  settings:
+                    display: none
+                    glow-range: 64    # how far
+                    glow-limit: 500   # how many
+                    # range: 16
+                    # Own texts:
+                    # text: "<time>"
+                  # Extra drops:
+                  # drops: []
+                """, ConfigFiles.addMissing(bundled, user, Set.of()).yaml());
+    }
+
+    /** Takes any one setting out of the bundled config: the update puts it back without repeating a comment. */
+    @Test
+    void anySettingComesBackWithoutRepeatedComments() throws IOException {
+        String bundled;
+        try (InputStream in = getClass().getResourceAsStream("/config.yml")) {
+            bundled = new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r", "");
+        }
+        List<String> lines = bundled.lines().toList();
+        int checked = 0;
+        for (int i = 0; i < lines.size(); i++) {
+            if (!lines.get(i).matches(" {4}[a-z-]+: .*"))
+                continue;
+            List<String> without = new ArrayList<>(lines);
+            String removed = without.remove(i);
+            String updated = ConfigFiles.addMissing(bundled, String.join("\n", without) + "\n", Set.of()).yaml();
+            assertEquals(lines.stream().sorted().toList(), updated.lines().sorted().toList(), removed);
+            checked++;
+        }
+        assertTrue(checked > 15);
     }
 
     @Test

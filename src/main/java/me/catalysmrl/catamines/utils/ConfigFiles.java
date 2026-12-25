@@ -131,8 +131,12 @@ public final class ConfigFiles {
             }
             StringBuilder text = inserts.computeIfAbsent(at, k -> new StringBuilder());
             int shift = childIndent - child.indent;
-            for (int line = child.start; line < child.end; line++)
+            for (int line = child.start; line < child.end; line++) {
+                // Its comments can start with an optional setting ({@code # name: value}) the file has already
+                if (line < child.line && user.hasComment(bundled.lines.get(line)))
+                    continue;
                 text.append(reindent(bundled.lines.get(line), shift)).append('\n');
+            }
             added.add(path);
         }
     }
@@ -206,7 +210,8 @@ public final class ConfigFiles {
                 stack.add(node);
                 all.add(node);
             }
-            // A setting ends where the next one at its level or above starts (with that one's comments)
+            // A setting ends where the next one at its level or above starts (with that one's comments). Comments
+            // after its contents that aren't indented deeper than itself aren't about it
             for (int n = 0; n < all.size(); n++) {
                 Node node = all.get(n);
                 node.end = lines.size();
@@ -216,8 +221,22 @@ public final class ConfigFiles {
                         break;
                     }
                 }
+                while (node.end > node.line + 1 && isOutside(lines.get(node.end - 1), node.indent))
+                    node.end--;
             }
             return new Doc(lines, root);
+        }
+
+        /** A blank line, or a comment that isn't indented deeper than this. */
+        private static boolean isOutside(String line, int indent) {
+            String stripped = line.stripLeading();
+            return stripped.isEmpty() || stripped.startsWith("#") && line.length() - stripped.length() <= indent;
+        }
+
+        /** Whether the file has this comment line already, however it's indented. */
+        boolean hasComment(String line) {
+            String comment = line.strip();
+            return comment.startsWith("#") && lines.stream().anyMatch(own -> own.strip().equals(comment));
         }
 
         /** The first line of the comments and blank lines right above a key that belong to it. */
