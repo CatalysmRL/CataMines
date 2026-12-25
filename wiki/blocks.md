@@ -123,7 +123,8 @@ blocks:
 
 - `true` glows white. Colors are the chat colors (`gold`, `aqua`, `light_purple`, ...) or any `#rrggbb`.
 - The outline comes after every reset and goes when the block is broken or changed.
-- It's meant for rare blocks: at most 500 blocks glow per mine.
+- Each player sees the nearest glowing blocks, at most 500 of a mine (`glow-limit` below). In a big mine the glow follows
+  them: farther blocks light up as they get closer.
 
 Who sees it is up to the mine's [settings](settings.md):
 
@@ -131,9 +132,13 @@ Who sees it is up to the mine's [settings](settings.md):
 settings:
   glow-range: 16        # only within 16 blocks of a glowing block
   glow-in-mine: true    # only players inside the mine
+  glow-limit: 200       # at most the 200 nearest ones
 ```
 
-The range is about the distance: the player's "Entity Distance" video setting stretches or shrinks it a little.
+Lots of glowing blocks on the screen cost FPS. If players with weaker computers struggle, lower `glow-range` or
+`glow-limit`. The "Entity Distance" video setting makes the range shorter or longer for a
+player. Very long ranges can end earlier, at the server's view distance or its `entity-tracking-range` for
+displays in `spigot.yml` (128 blocks by default).
 
 A block can have its own, so a jackpot block shows from far away while the ores only show up close:
 

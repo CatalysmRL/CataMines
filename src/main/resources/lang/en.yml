@@ -475,7 +475,6 @@ gui:
     reset-inward: "from the outside in"
     reset-random: "block by block, at random"
     from-mine: "<value> <dark_gray>(the mine's setting)"
-    glow-far: "as far as entities show"
     hit-range-hitters: "only players hitting it"
     owner-forever: "until picked up or gone"
     color-of-item: "the color of the item's name"
@@ -520,6 +519,7 @@ gui:
     percent: "<prefix> <gray>The percent chance? <aqua>100 <gray>is always, for example <aqua>25 <gray>or <aqua>0.5<gray>."
     block-weight: "<prefix> <gray>The weight of <aqua><block><gray>? Higher is more common compared to the other blocks, for example <aqua>65<gray>."
     invalid-number: "<prefix> <gold><input> <red>isn't a number above 0."
+    invalid-range: "<prefix> <gold><input> <red>isn't a number from <gold><min> <red>to <gold><max><red>."
     action: "<prefix> <gray>The action line? For example <aqua>message{m=\"Nice find!\"} @trigger <gray>or <aqua>money{amount=50} @trigger<gray>."
     condition: "<prefix> <gray>The condition? For example <aqua>permission{p=mines.vip} <gray>or <aqua>holding{item=diamond_pickaxe}<gray>."
     rule-at: "<prefix> <gray>How long before the reset should it run? For example <aqua>60s, 10s<gray>."
@@ -532,6 +532,7 @@ gui:
     invalid-item: "<prefix> <gold><item> <red>isn't an item. Use an id like diamond, /give syntax, @library-name or plugin:id."
     glow: "<prefix> <gray>Which color should it glow in? <aqua>true <gray>for white, a color like <aqua>gold<gray>, <aqua>aqua <gray>or <aqua>#ff8800<gray>, or <aqua>none<gray>."
     glow-range: "<prefix> <gray>How close must players be to see the glow? <aqua>1 <gray>to <aqua>256 <gray>blocks, or <aqua>default <gray>for the mine's setting."
+    glow-limit: "<prefix> <gray>How many glowing blocks should each player see at most? <aqua>1 <gray>to <aqua><max><gray>, or <aqua>default <gray>for the one in config.yml."
     hit-range: "<prefix> <gray>How close must players be to a hit block to see its hits left? <aqua>1 <gray>to <aqua>64 <gray>blocks, or <aqua>default <gray>for the mine's setting."
     drop-color: "<prefix> <gray>Which color? <aqua>true <gray>for the color of the item's name, a color like <aqua>gold <gray>or <aqua>#ff8800<gray>, or <aqua>none<gray>."
     invalid-color: "<prefix> <gold><value> <red>isn't a color. Use true, a color like gold or aqua, or #rrggbb."
@@ -940,6 +941,16 @@ gui:
         - "<source>"
         - ""
         - "<yellow>Left click <gray>to switch"
+        - "<yellow>Right click <gray>for the default"
+    glow-limit:
+      name: "<gold>Glowing blocks per player: <yellow><limit>"
+      lore:
+        - "<gray>How many of the mine's glowing blocks a"
+        - "<gray>player sees at most: the nearest ones."
+        - "<gray>High numbers cost FPS."
+        - "<source>"
+        - ""
+        - "<yellow>Left click <gray>to type the number"
         - "<yellow>Right click <gray>for the default"
 
   holograms:

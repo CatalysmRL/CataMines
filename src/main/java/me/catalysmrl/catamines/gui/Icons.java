@@ -206,6 +206,7 @@ public final class Icons {
     public static final Icon MORE_DROP_MULTIPLIER = of("gui.more-settings.drop-multiplier", "multiplier", "source");
     public static final Icon MORE_GLOW_RANGE = of("gui.more-settings.glow-range", "range", "source");
     public static final Icon MORE_GLOW_IN_MINE = of("gui.more-settings.glow-in-mine", "state", "source");
+    public static final Icon MORE_GLOW_LIMIT = of("gui.more-settings.glow-limit", "limit", "source");
     public static final Icon SETTINGS_BREAK_REQUIRES = of("gui.settings.break-requires", "count", "source");
     public static final Icon SETTINGS_BREAK_DENIED = of("gui.settings.break-denied", "text", "source");
     public static final Icon STEP_REGION = of("gui.step.region", "region");

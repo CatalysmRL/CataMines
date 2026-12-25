@@ -47,6 +47,8 @@ mine-defaults:
     countdown-to: "@playersNearMine{d=5}"
     hit-display: text              # text, bossbar, actionbar or none: hits left on blocks with hits:
     # hit-range: 16                # players this close to a hit block see its hits left too, not only the players hitting it
+    glow-range: 64                 # how close players must be to a glowing block to see its glow, in blocks
+    glow-limit: 500                # how many glowing blocks a player sees at most, the nearest ones (1 to 5000)
     # Own texts instead of the language files (<mine>, <time>, <time-short>, <time-long>):
     # warning-text: "<aqua><mine> <gray>resets in <green><time>"
     # reset-text: "<aqua><mine> <gray>has been reset!"

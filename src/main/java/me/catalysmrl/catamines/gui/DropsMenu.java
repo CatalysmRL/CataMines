@@ -289,9 +289,8 @@ public final class DropsMenu extends PagedMenu<Integer> {
         Component color = glow == null ? Message.GUI_OFF.component(player)
                 : Component.text(glow.color().equals(Drops.Effects.AUTO) ? "white" : glow.color());
         Component range = glow != null && glow.range() != null ? Component.text(MineMenus.number(glow.range()))
-                : Message.GUI_FROM_MINE.component(player, settings.glowRange() == null
-                        ? Message.GUI_GLOW_FAR.component(player)
-                        : Component.text(MineMenus.number(settings.glowRange())));
+                : Message.GUI_FROM_MINE.component(player, Component.text(MineMenus.number(
+                        settings.glowRange() == null ? MineSettings.DEFAULT_GLOW_RANGE : settings.glowRange())));
         Component inMine = glow != null && glow.inMine() != null
                 ? (glow.inMine() ? Message.GUI_ON : Message.GUI_OFF).component(player)
                 : Message.GUI_FROM_MINE.component(player,
@@ -325,7 +324,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
                                             : MineMenus.parsePositive(answer);
                                     if (typed == null && !answer.trim().equalsIgnoreCase("default")
                                             || typed != null && (typed < 1 || typed > 256))
-                                        Message.GUI_INVALID_NUMBER.send(player, answer);
+                                        Message.GUI_INVALID_RANGE.send(player, answer, 1, 256);
                                     else
                                         editEntry("glow-range " + (typed == null ? "default" : MineMenus.number(typed)),
                                                 e -> e.glow() == null ? e : e.withGlow(new BlockEntry.Glow(

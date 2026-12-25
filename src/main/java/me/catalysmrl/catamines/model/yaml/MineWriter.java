@@ -147,6 +147,7 @@ public final class MineWriter {
         if (settings.glowRange() != null)
             map.put("glow-range", number(settings.glowRange()));
         putIfSet(map, "glow-in-mine", settings.glowInMine());
+        putIfSet(map, "glow-limit", settings.glowLimit());
         if (settings.resetStyle() != null)
             map.put("reset-style", choice(settings.resetStyle()));
         if (settings.resetTime() != null)

@@ -70,8 +70,9 @@ run in addition to these messages.
 | `drops-to` | `ground` | `inventory` puts the drops into the player's inventory (what doesn't fit drops). Works with Fortune, Silk Touch and other plugins' drops. The experience goes straight to them too. |
 | `full-inventory` | `drop` | With `drops-to: inventory`, what happens to drops that don't fit: `drop` on the ground for anyone, `owned` on the ground but only that player can pick them up (so no one takes a rare drop), or `stop`: blocks can't be mined until there's a free slot. Each time, the player sees a warning in the action bar. |
 | `full-inventory-text` | from the language file | Own text for that warning, `""` for none. |
-| `glow-range` | as far as entities show | How close players must be to a [glowing block](blocks.md#glowing-blocks) to see its glow, in blocks (1 to 256). |
+| `glow-range` | `64` | How close players must be to a [glowing block](blocks.md#glowing-blocks) to see its glow, in blocks (1 to 256). A short range is also easier on the server and on the players' FPS. |
 | `glow-in-mine` | `false` | `true`: only players inside the mine see its glowing blocks. |
+| `glow-limit` | `500` | How many of the mine's glowing blocks each player sees at most (1 to 5000): the nearest ones, so the glow follows them through a big mine. High numbers cost FPS. |
 | `xp` | `vanilla` | The experience mine blocks drop: `vanilla`, a number like `5`, a range like `2-6` (random) or `0` for none. Blocks can have [their own](blocks.md#experience). |
 | `drop-multiplier` | `1` (boosters in a new `config.yml`) | Multiplies the items mine blocks drop, vanilla (after Fortune) and [custom drops](drops.md#custom-drops): `2` doubles them, `1.5` gives 1.5 times as many on average. Math with [placeholders](rules/placeholders.md) works, worked out for the player who mined, for [boosters](drops.md#boosters). |
 | `hit-display` | `text` | How players see the hits left of [blocks with hits](blocks.md#tougher-blocks): `text` (floating at the block, each player sees their own), `bossbar`, `actionbar` or `none` (only the cracks). The action bar stays while they dig the block and goes away as soon as they stop. |

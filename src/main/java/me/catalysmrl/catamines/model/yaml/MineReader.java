@@ -77,7 +77,7 @@ public final class MineReader {
             "full-inventory", "full-inventory-text", "xp", "drop-multiplier",
             "warnings", "warning-times", "reset-message", "messages-to", "countdown-to", "broadcast-distance", "warning-text", "reset-text",
             "countdown", "countdown-text", "bossbar-color", "bossbar-style", "actionbar", "actionbar-text", "break-requires", "break-denied",
-            "hit-display", "hit-text", "hit-range", "glow-range", "glow-in-mine", "reset-style", "reset-time", "regenerate", "regenerate-block",
+            "hit-display", "hit-text", "hit-range", "glow-range", "glow-in-mine", "glow-limit", "reset-style", "reset-time", "regenerate", "regenerate-block",
             "regenerate-placeholder");
 
     private final List<String> problems = new ArrayList<>();
@@ -462,6 +462,8 @@ public final class MineReader {
             glowRange = null;
         }
         Boolean glowInMine = optionalBool(map, "glow-in-mine", path);
+        Integer glowLimit = map.containsKey("glow-limit")
+                ? wholeRange(map, "glow-limit", path, 1, MineSettings.MAX_GLOW_LIMIT) : null;
         MineSettings.ResetStyle resetStyle = null;
         if (map.containsKey("reset-style")) {
             resetStyle = choice(map, "reset-style", path, MineSettings.ResetStyle.class, null);
@@ -486,7 +488,7 @@ public final class MineReader {
             return null;
         return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
                 resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText, bossbarColor,
-                bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine, resetStyle, resetTime,
+                bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime,
                 regenerate, regenerateBlock, regeneratePlaceholder);
     }
 

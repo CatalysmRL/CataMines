@@ -391,6 +391,7 @@ public final class Message {
     public static final Message GUI_PROMPT_WEIGHT = of("gui.input.weight");
     public static final Message GUI_PROMPT_BLOCK_WEIGHT = of("gui.input.block-weight", "block");
     public static final Message GUI_INVALID_NUMBER = of("gui.input.invalid-number", "input");
+    public static final Message GUI_INVALID_RANGE = of("gui.input.invalid-range", "input", "min", "max");
     public static final Message GUI_VARIANT_EXISTS = of("gui.variants.exists", "variant");
     public static final Message GUI_LAST_VARIANT = of("gui.variants.last");
     public static final Message GUI_CONTENT_BLOCKS = of("gui.variant.content-blocks", "count");
@@ -448,7 +449,6 @@ public final class Message {
     public static final Message GUI_PITY_WEIGHTED = of("gui.drop.pity-weighted");
     public static final Message GUI_GLOW_FIRST = of("gui.drops.glow-first");
     public static final Message GUI_FROM_MINE = of("gui.value.from-mine", "value");
-    public static final Message GUI_GLOW_FAR = of("gui.value.glow-far");
     public static final Message GUI_HIT_RANGE_HITTERS = of("gui.value.hit-range-hitters");
     public static final Message GUI_OWNER_FOREVER = of("gui.value.owner-forever");
     public static final Message GUI_COLOR_OF_ITEM = of("gui.value.color-of-item");
@@ -505,6 +505,7 @@ public final class Message {
     public static final Message GUI_PROMPT_DROP_ITEM = of("gui.input.drop-item");
     public static final Message GUI_INVALID_ITEM = of("gui.input.invalid-item", "item");
     public static final Message GUI_PROMPT_GLOW_RANGE = of("gui.input.glow-range");
+    public static final Message GUI_PROMPT_GLOW_LIMIT = of("gui.input.glow-limit", "max");
     public static final Message GUI_PROMPT_HIT_RANGE = of("gui.input.hit-range");
     public static final Message GUI_PROMPT_RESET_TIME = of("gui.input.reset-time");
     public static final Message GUI_INVALID_RESET_TIME = of("gui.input.invalid-reset-time", "input");

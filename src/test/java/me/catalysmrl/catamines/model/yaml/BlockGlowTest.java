@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.model.yaml;
 
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.MineDefinition;
+import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.Step;
 import org.junit.jupiter.api.Test;
 
@@ -58,6 +59,7 @@ class BlockGlowTest {
                 settings:
                   glow-range: 16
                   glow-in-mine: true
+                  glow-limit: 2000
                 variants:
                   v:
                     steps:
@@ -66,6 +68,7 @@ class BlockGlowTest {
                 """), "test");
         assertEquals(16.0, withSettings.settings().glowRange());
         assertEquals(true, withSettings.settings().glowInMine());
+        assertEquals(2000, withSettings.settings().glowLimit());
         assertEquals(withSettings.settings(), MineReader.read(MineWriter.write(withSettings), "test").settings());
         assertProblem(problems("""
                 settings:
@@ -76,5 +79,17 @@ class BlockGlowTest {
                       - fill: cube
                         blocks: [ { block: stone, weight: 1 } ]
                 """), "settings.glow-range: must be 1 to 256 (blocks)");
+        for (String limit : new String[] { "0", "5001" }) {
+            assertProblem(problems("""
+                    settings:
+                      glow-limit: %s
+                    variants:
+                      v:
+                        steps:
+                          - fill: cube
+                            blocks: [ { block: stone, weight: 1 } ]
+                    """.formatted(limit)), "settings.glow-limit: must be 1 to 5000");
+        }
+        assertEquals(500, MineSettings.NONE.orElse(MineSettings.BUILT_IN).glowLimit());
     }
 }

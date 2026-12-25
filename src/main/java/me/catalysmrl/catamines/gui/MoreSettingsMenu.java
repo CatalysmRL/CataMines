@@ -81,8 +81,7 @@ final class MoreSettingsMenu extends Menu {
                         });
                     }
                 });
-        Component range = effective.glowRange() == null ? Message.GUI_GLOW_FAR.component(player)
-                : Component.text(MineMenus.number(effective.glowRange()));
+        Component range = Component.text(MineMenus.number(effective.glowRange()));
         set(32, Icons.item(Material.SPYGLASS, Icons.MORE_GLOW_RANGE, player, range, source(own.glowRange())),
                 type -> {
                     if (type.isRightClick()) {
@@ -92,7 +91,7 @@ final class MoreSettingsMenu extends Menu {
                             boolean reset = answer.trim().equalsIgnoreCase("default");
                             Double typed = reset ? null : MineMenus.parsePositive(answer);
                             if (!reset && (typed == null || typed < 1 || typed > 256))
-                                Message.GUI_INVALID_NUMBER.send(player, answer);
+                                Message.GUI_INVALID_RANGE.send(player, answer, 1, 256);
                             else
                                 edit("glow-range " + (reset ? "default" : MineMenus.number(typed)),
                                         s -> s.withGlow(typed, s.glowInMine()));
@@ -103,6 +102,24 @@ final class MoreSettingsMenu extends Menu {
         set(33, Icons.glow(Icons.item(Material.GLOW_INK_SAC, Icons.MORE_GLOW_IN_MINE, player,
                 (inMine ? Message.GUI_ON : Message.GUI_OFF).component(player), source(own.glowInMine())), inMine),
                 type -> edit("glow-in-mine", s -> s.withGlow(s.glowRange(), type.isRightClick() ? null : !inMine)));
+        int limit = effective.glowLimit();
+        set(34, Icons.item(Material.GLOWSTONE, Icons.MORE_GLOW_LIMIT, player, limit, source(own.glowLimit())), type -> {
+            if (type.isRightClick()) {
+                edit("glow-limit default", s -> s.withGlowLimit(null));
+            } else if (allowed("settings", name)) {
+                ask(Message.GUI_PROMPT_GLOW_LIMIT, answer -> {
+                    boolean reset = answer.trim().equalsIgnoreCase("default");
+                    Double typed = reset ? null : MineMenus.parsePositive(answer);
+                    if (!reset && (typed == null || typed < 1 || typed > MineSettings.MAX_GLOW_LIMIT
+                            || typed != Math.rint(typed))) {
+                        Message.GUI_INVALID_RANGE.send(player, answer, 1, MineSettings.MAX_GLOW_LIMIT);
+                    } else {
+                        Integer blocks = reset ? null : typed.intValue();
+                        edit("glow-limit " + (reset ? "default" : blocks), s -> s.withGlowLimit(blocks));
+                    }
+                }, MineSettings.MAX_GLOW_LIMIT);
+            }
+        });
         Component hitRange = effective.hitRange() == null ? Message.GUI_HIT_RANGE_HITTERS.component(player)
                 : Component.text(MineMenus.number(effective.hitRange()));
         set(30, Icons.glow(Icons.item(Material.TARGET, Icons.MORE_HIT_RANGE, player, hitRange,
@@ -114,7 +131,7 @@ final class MoreSettingsMenu extends Menu {
                     boolean reset = answer.trim().equalsIgnoreCase("default");
                     Double typed = reset ? null : MineMenus.parsePositive(answer);
                     if (!reset && (typed == null || typed < 1 || typed > 64))
-                        Message.GUI_INVALID_NUMBER.send(player, answer);
+                        Message.GUI_INVALID_RANGE.send(player, answer, 1, 64);
                     else
                         edit("hit-range " + (reset ? "default" : MineMenus.number(typed)),
                                 s -> s.withHitRange(typed));
