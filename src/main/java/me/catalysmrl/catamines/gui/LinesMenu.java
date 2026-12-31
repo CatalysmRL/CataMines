@@ -83,7 +83,7 @@ public final class LinesMenu extends PagedMenu<Integer> {
         super.draw();
         set(bar() + ADD, Icons.item(Material.EMERALD, kind.add(), player), type -> {
             if (allowed(kind.permission(), mine))
-                ask(kind.prompt(), line -> change("add", lines -> lines.add(line.trim())));
+                ask(kind.prompt(), Input.text(null), line -> change("add", lines -> lines.add(line.trim())));
         });
     }
 
@@ -103,12 +103,10 @@ public final class LinesMenu extends PagedMenu<Integer> {
                 case LEFT, RIGHT -> {
                     if (!allowed(kind.permission(), mine))
                         return;
-                    ask(kind.prompt(), answer -> change("change " + (index + 1), list -> {
+                    ask(kind.prompt(), Input.text(line), answer -> change("change " + (index + 1), list -> {
                         if (index < list.size())
                             list.set(index, answer.trim());
                     }));
-                    // The current line, to paste into chat and edit
-                    ChatInput.showCurrent(player, line);
                 }
                 case SHIFT_LEFT -> move(index, -1);
                 case SHIFT_RIGHT -> move(index, 1);

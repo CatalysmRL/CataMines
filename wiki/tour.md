@@ -53,7 +53,7 @@ That's the `block` preset: the mine's name, a spinning block and the time until 
 show which variant comes next:
 
 1. `/cm hologram edit tour` opens the hologram's menu. Click **Lines**.
-2. Click the spinning block's line, then shift click the item in its menu and type `next-variant`.
+2. Click the spinning block's line, then right click the item in its menu and type `next-variant`.
 
 Run `/cm reset tour` a few times. When the jackpot is next, the hologram shows its gold block. Every hologram
 setting is in that menu. See [Holograms](mines.md#holograms) for the other presets.

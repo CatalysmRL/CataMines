@@ -13,7 +13,8 @@ message.
 
 !!! tip "Menus"
     Rules can also be written in the menus: open a mine in `/cm gui` and click **Rules**. Editing rules needs the
-    permission `catamines-admin.rules`, because rules can run console commands.
+    permission `catamines-admin.rules`, because rules can run console commands. When you add an action or
+    condition, you can pick from everything there is, with an explanation and an example to change.
 
 ## Triggers
 

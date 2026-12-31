@@ -337,8 +337,10 @@ public final class MineRegistry {
         }
     }
 
-    /** Whether a variant got or lost steps, or has the same ones in another order. */
+    /** Whether the variants are in another order, or one got or lost steps or has the same ones in another order. */
     private static boolean stepsMoved(MineDefinition before, MineDefinition after) {
+        if (before.variants().keySet().equals(after.variants().keySet()) && !before.sameVariantOrder(after))
+            return true;
         return after.variants().entrySet().stream().anyMatch(entry -> {
             Variant old = before.variants().get(entry.getKey());
             if (old == null)

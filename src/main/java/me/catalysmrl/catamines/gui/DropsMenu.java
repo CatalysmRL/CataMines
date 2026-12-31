@@ -1,6 +1,8 @@
 package me.catalysmrl.catamines.gui;
 
+import com.sk89q.worldedit.extension.input.InputParseException;
 import me.catalysmrl.catamines.CataMines;
+import me.catalysmrl.catamines.command.AdminPermission;
 import me.catalysmrl.catamines.items.ItemHooks;
 import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Message;
@@ -13,6 +15,7 @@ import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.VeinSize;
 import me.catalysmrl.catamines.model.Xp;
 import me.catalysmrl.catamines.runtime.Mine;
+import me.catalysmrl.catamines.worldedit.BaseBlockParser;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -86,7 +89,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
     }
 
     private final String mine;
-    private final Where where;
+    private Where where;
 
     public DropsMenu(CataMines plugin, Player player, Menu parent, String mine, String variant, int stepIndex,
             String block) {
@@ -166,7 +169,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
             set(bar() + HELP, Icons.item(Material.BOOK, Icons.MINE_DROPS_HELP, player), null);
         set(bar() + ADD, Icons.item(Material.EMERALD, Icons.DROP_ADD, player), type -> {
             if (allowed("set", mine))
-                ask(Message.GUI_PROMPT_DROP_ITEM, answer -> {
+                ask(Message.GUI_PROMPT_DROP_ITEM, Input.text(null), answer -> {
                     String typed = answer.trim();
                     if (!validItem(plugin, player, typed))
                         return;
@@ -193,6 +196,9 @@ public final class DropsMenu extends PagedMenu<Integer> {
                             Double.MAX_VALUE, typed -> editEntry(MineMenus.number(typed), e -> e.withWeight(typed))));
         if (variant != null)
             veinButton(current.vein());
+        String shown = block.length() > 48 ? block.substring(0, 45) + "..." : block;
+        set(bar() + ICON, Icons.item(MineMenus.item(block), Icons.DROPS_BLOCK, player, shown),
+                type -> changeBlock(block));
         BlockEntry.MatchBy matchBy = current.matchBy();
         set(bar() - 5, Icons.item(Material.SPYGLASS, Icons.DROPS_MATCH_BY, player,
                 matchBy.name().toLowerCase(Locale.ROOT), switch (matchBy) {
@@ -207,10 +213,11 @@ public final class DropsMenu extends PagedMenu<Integer> {
                 });
         set(bar() - 4, Icons.item(Material.IRON_PICKAXE, Icons.DROPS_HARDNESS, player,
                 MineMenus.number(current.hardness())), type -> {
-                    if (type.isRightClick()) {
+                    if (isReset(type)) {
                         editEntry("hardness 1", e -> e.withHardness(BlockEntry.DEFAULT_HARDNESS));
                     } else if (allowed("set", mine)) {
-                        ask(Message.GUI_PROMPT_HARDNESS, answer -> {
+                        ask(Message.GUI_PROMPT_HARDNESS, Input.slider(0.25, 10, 0.25,
+                                MineMenus.number(current.hardness())), answer -> {
                             Double typed = MineMenus.parsePositive(answer);
                             if (typed == null || typed < 0.01 || typed > 1000)
                                 Message.GUI_INVALID_NUMBER.send(player, answer);
@@ -220,10 +227,10 @@ public final class DropsMenu extends PagedMenu<Integer> {
                     }
                 });
         set(bar() - 3, Icons.item(Material.MACE, Icons.DROPS_HITS, player, String.valueOf(current.hits())), type -> {
-            if (type.isRightClick()) {
+            if (isReset(type)) {
                 editEntry("hits 1", e -> e.withHits(BlockEntry.DEFAULT_HITS));
             } else if (allowed("set", mine)) {
-                ask(Message.GUI_PROMPT_HITS, answer -> {
+                ask(Message.GUI_PROMPT_HITS, Input.slider(1, 50, 1, String.valueOf(current.hits())), answer -> {
                     Double typed = MineMenus.parsePositive(answer);
                     if (typed == null || typed != Math.floor(typed) || typed > 10000)
                         Message.GUI_INVALID_NUMBER.send(player, answer);
@@ -239,10 +246,10 @@ public final class DropsMenu extends PagedMenu<Integer> {
                 : Message.GUI_XP_FROM_MINE.component(player, mineXp == null ? Xp.VANILLA.toString() : mineXp.toString());
         set(bar() - 2, Icons.glow(Icons.item(Material.EXPERIENCE_BOTTLE, Icons.DROPS_XP, player, xpText),
                 current.xp() != null), type -> {
-                    if (type.isRightClick()) {
+                    if (isReset(type)) {
                         editEntry("xp default", e -> e.withXp(null));
                     } else if (allowed("set", mine)) {
-                        ask(Message.GUI_PROMPT_XP, answer -> {
+                        ask(Message.GUI_PROMPT_XP, SettingButtons.xpInput(current.xp()), answer -> {
                             try {
                                 Xp typed = Xp.parse(answer);
                                 editEntry("xp " + typed, e -> e.withXp(typed));
@@ -258,14 +265,47 @@ public final class DropsMenu extends PagedMenu<Integer> {
                 RuleScope.block(variant, stepIndex, block), Component.text(block)).open());
     }
 
+    /** Asks for a new block (another state, NBT, ...) that keeps the entry's weight, drops, rules and the rest. */
+    private void changeBlock(String block) {
+        if (!allowed("set", mine))
+            return;
+        ask(Message.GUI_PROMPT_BLOCK, Input.text(block), answer -> {
+            String changed = answer.trim();
+            if (changed.isEmpty() || changed.equals(block))
+                return;
+            if (!AdminPermission.allowsBlock(player, changed)) {
+                Message.NO_NBT_PERMISSION.send(player);
+                return;
+            }
+            try {
+                BaseBlockParser.parse(changed);
+            } catch (InputParseException | IllegalArgumentException e) {
+                Message.SET_INVALID_BLOCKSTATE.send(player, changed);
+                return;
+            }
+            Where from = where;
+            BlockEntry existing = definition().map(d -> RuleScope.entry(d, from.variant(), from.step(), changed))
+                    .orElse(null);
+            if (existing != null && !existing.block().equals(block)) {
+                Message.GUI_BLOCK_EXISTS.send(player, changed);
+                return;
+            }
+            where = Where.of(from.variant(), from.step(), changed); // before saving, which draws this menu again
+            if (!editMineChecked(mine, "set", from.entryName() + " to " + changed, d -> RuleScope.withEntry(d,
+                    from.variant(), from.step(), block, e -> e.withBlock(changed))))
+                where = from;
+        }, block);
+    }
+
     /** {@code vein:} of the block: left click types the size, right click scatters it again. */
     private void veinButton(@Nullable VeinSize vein) {
         set(bar() - 7, Icons.glow(Icons.item(Material.COAL_ORE, Icons.DROPS_VEIN, player, vein == null
                 ? Message.GUI_VEIN_NONE.component(player) : Component.text(vein.toString())), vein != null), type -> {
-                    if (type.isRightClick()) {
+                    if (isReset(type)) {
                         editEntry("vein none", e -> e.withVein(null));
                     } else if (allowed("set", mine)) {
-                        ask(Message.GUI_PROMPT_VEIN, answer -> {
+                        ask(Message.GUI_PROMPT_VEIN, Input.range(1, 64, vein == null ? null : vein.toString())
+                                .or(Message.GUI_WINDOW_SCATTERED, "none"), answer -> {
                             if (isOff(answer.trim())) {
                                 editEntry("vein none", e -> e.withVein(null));
                                 return;
@@ -282,7 +322,7 @@ public final class DropsMenu extends PagedMenu<Integer> {
     }
 
     /**
-     * {@code glow:} of the block: left click types the color, right click turns it off, shift left click types how
+     * {@code glow:} of the block: left click types the color, right click or Q turns it off, shift left click types how
      * close players must be, shift right click switches whether only players in the mine see it.
      */
     private void glowButton(@Nullable BlockEntry.Glow glow, MineSettings settings) {
@@ -300,7 +340,9 @@ public final class DropsMenu extends PagedMenu<Integer> {
                     switch (type) {
                         case LEFT -> {
                             if (allowed("set", mine))
-                                ask(Message.GUI_PROMPT_GLOW, answer -> {
+                                ask(Message.GUI_PROMPT_GLOW,
+                                        Input.color(glow == null || glow.color().equals(Drops.Effects.AUTO)
+                                        ? null : glow.color()).or(Message.GUI_WINDOW_NONE, "none"), answer -> {
                                     String value = answer.trim();
                                     if (isOff(value)) {
                                         editEntry("glow off", e -> e.withGlow(null));
@@ -314,12 +356,15 @@ public final class DropsMenu extends PagedMenu<Integer> {
                                     }
                                 });
                         }
-                        case RIGHT -> editEntry("glow off", e -> e.withGlow(null));
+                        case RIGHT, DROP, CONTROL_DROP -> editEntry("glow off", e -> e.withGlow(null));
                         case SHIFT_LEFT -> {
                             if (glow == null)
                                 Message.GUI_GLOW_FIRST.send(player);
                             else if (allowed("set", mine))
-                                ask(Message.GUI_PROMPT_GLOW_RANGE, answer -> {
+                                ask(Message.GUI_PROMPT_GLOW_RANGE, Input.slider(1, 256, 1, MineMenus.number(
+                                        glow.range() != null ? glow.range() : settings.glowRange() != null
+                                        ? settings.glowRange() : MineSettings.DEFAULT_GLOW_RANGE))
+                                        .or(Message.GUI_WINDOW_DEFAULT, "default"), answer -> {
                                     Double typed = answer.trim().equalsIgnoreCase("default") ? null
                                             : MineMenus.parsePositive(answer);
                                     if (typed == null && !answer.trim().equalsIgnoreCase("default")
@@ -410,11 +455,8 @@ public final class DropsMenu extends PagedMenu<Integer> {
                 return;
             switch (type) {
                 case LEFT, RIGHT -> new DropMenu(plugin, player, this, mine, where, index).open();
-                case SWAP_OFFHAND -> {
-                    if (!drop.table())
-                        new RuleListMenu(plugin, player, this, mine, where.rules(index), Drops.Item.DROP,
-                                Component.text(drop.item())).open();
-                }
+                case SHIFT_LEFT -> editDrops("set", "move " + drop.item(), d -> d.withMoved(index, -1));
+                case SHIFT_RIGHT -> editDrops("set", "move " + drop.item(), d -> d.withMoved(index, 1));
                 case DROP, CONTROL_DROP -> editDrops("unset", "remove " + drop.item(), d -> d.without(index));
                 default -> {
                 }

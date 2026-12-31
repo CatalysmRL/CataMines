@@ -4,6 +4,7 @@ import me.catalysmrl.catamines.model.Drops;
 import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
+import me.catalysmrl.catamines.model.Triggers;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
@@ -85,6 +86,27 @@ class MineDefaultsTest {
 
         // "off" and "[]" survive saving
         assertEquals(mine, MineReader.read(MineWriter.write(mine), "test"));
+    }
+
+    @Test
+    void defaultRulesCanBeTurnedOffAndChangedPerMine() throws Exception {
+        MineDefaults defaults = MineReader.readDefaults(CONFIG);
+        MineDefinition mine = MineReader.read(mine(VARIANT), "test");
+        List<Triggers.Rule> shown = defaults.rules(mine, "reset");
+        assertEquals(List.of("message{m=default reset}"), shown.getFirst().actions());
+
+        // Removing the last rule turns the default ones off, also after saving
+        MineDefinition off = defaults.withRules(mine, "reset", List.of());
+        assertEquals(off, MineReader.read(MineWriter.write(off), "test"));
+        assertEquals(List.of(), defaults.rules(off, "reset"));
+        assertEquals(List.of(), defaults.applyTo(off).triggers().get("reset"));
+        assertEquals(1, defaults.applyTo(off).triggers().get("warning").size());
+        assertEquals(mine, defaults.withDefaultRules(off, "reset"));
+
+        // Changed rules are the mine's own; without default ones nothing is left behind
+        Triggers.Rule own = Triggers.Rule.shorthand("message{m=own}");
+        assertEquals(List.of(own), defaults.rules(defaults.withRules(mine, "reset", List.of(own)), "reset"));
+        assertEquals(mine, defaults.withRules(defaults.withRules(mine, "break", List.of(own)), "break", List.of()));
     }
 
     @Test

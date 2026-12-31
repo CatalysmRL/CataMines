@@ -61,6 +61,7 @@ public final class MenuListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         ChatInput.forget(event.getPlayer());
+        ChatForm.forget(event.getPlayer());
         Menu.forget(event.getPlayer());
     }
 }

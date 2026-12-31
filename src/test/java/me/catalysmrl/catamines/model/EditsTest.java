@@ -120,13 +120,30 @@ class EditsTest {
     }
 
     @Test
+    void movesVariantsAndBlocks() throws Exception {
+        MineDefinition mine = diamondMine();
+        List<String> names = List.copyOf(mine.variants().keySet());
+        MineDefinition moved = mine.withVariantMoved(names.get(1), -1);
+        assertEquals(List.of(names.get(1), names.get(0)), List.copyOf(moved.variants().keySet()).subList(0, 2));
+        assertEquals(mine, moved); // maps ignore the order...
+        assertFalse(moved.sameAs(mine)); // ...so edits are compared with this
+        assertTrue(mine.withVariantMoved(names.getFirst(), -1).sameAs(mine));
+
+        Step.Blocks blocks = new Step.Blocks(List.of(new BlockEntry("stone", 1, Triggers.NONE),
+                new BlockEntry("dirt", 2, Triggers.NONE)));
+        assertEquals("dirt", blocks.withMoved("stone", 1).entries().getFirst().block());
+        assertEquals(blocks, blocks.withMoved("dirt", 1));
+        assertEquals(blocks, blocks.withMoved("gravel", 1));
+    }
+
+    @Test
     void changingABlockKeepsItsChanceDropsAndRules() throws Exception {
         Step center = diamondMine().variants().get("jackpot").steps().get(1);
         Step.Blocks blocks = (Step.Blocks) center.content();
         BlockEntry before = blocks.entries().getFirst();
-        BlockEntry after = blocks.withBlockChanged(before.block(), "emerald_block").entries().getFirst();
+        BlockEntry after = before.withBlock("emerald_block");
         assertEquals("emerald_block", after.block());
-        assertEquals(before.withBlock("emerald_block"), after);
+        assertEquals(before.weight(), after.weight());
         assertEquals(before.drops(), after.drops());
         assertEquals("center", center.withRegion("cube").withRegion("center").region());
     }

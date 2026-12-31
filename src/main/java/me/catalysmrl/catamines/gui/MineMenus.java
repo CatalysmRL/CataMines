@@ -304,38 +304,12 @@ public final class MineMenus {
         }
     }
 
-    /**
-     * Shift clicks (+/- {@code step}) and number keys (type it) on an entry's number. Chances stay at most 100,
-     * numbers above 0 and at most {@code max} (100 for steps and drops, whose file values are percentages). When the
-     * roll mode doesn't use numbers, the player is told so.
-     *
-     * @return whether the click was one of those
-     */
-    static boolean editOdds(Menu menu, Player player, String mine, Odds odds, double value, ClickType type,
-            double step, double max, DoubleConsumer set) {
-        if (type != ClickType.SHIFT_LEFT && type != ClickType.SHIFT_RIGHT && type != ClickType.NUMBER_KEY)
-            return false;
-        if (!odds.used()) {
-            Message.GUI_ODDS_UNUSED.send(player);
-            return true;
-        }
-        if (type == ClickType.NUMBER_KEY) {
-            askOdds(menu, mine, odds, max, set);
-            return true;
-        }
-        double changed = value + (type == ClickType.SHIFT_LEFT ? step : -step);
-        changed = Math.min(changed, odds == Odds.CHANCE ? Math.min(max, 100) : max);
-        if (changed > 0 && changed != value)
-            set.accept(changed);
-        return true;
-    }
-
     /** Asks for a weight or a percent chance, then sets it. */
-    static void askOdds(Menu menu, String mine, Odds odds, double max,
-            DoubleConsumer set) {
+    static void askOdds(Menu menu, String mine, Odds odds, double value, double max, DoubleConsumer set) {
         if (!menu.allowed("set", mine))
             return;
-        menu.ask(odds == Odds.WEIGHT ? Message.GUI_PROMPT_WEIGHT : Message.GUI_PROMPT_PERCENT, answer -> {
+        menu.ask(odds == Odds.WEIGHT ? Message.GUI_PROMPT_WEIGHT : Message.GUI_PROMPT_PERCENT,
+                Input.slider(1, 100, 1, number(value)), answer -> {
             Double typed = parsePositive(answer);
             if (typed == null || typed > (odds == Odds.CHANCE ? Math.min(max, 100) : max))
                 Message.GUI_INVALID_NUMBER.send(menu.player, answer);
@@ -357,17 +331,27 @@ public final class MineMenus {
                         .component(viewer));
     }
 
-    /** A click on the anvil: left click types the number, shift click changes it by {@code step}. */
+    /**
+     * A click on the anvil: left click asks for the number, shift click changes it by {@code step}. Chances stay at
+     * most 100, numbers above 0 and at most {@code max} (100 for steps and drops, whose file values are percentages).
+     * When the roll mode doesn't use numbers, the player is told so.
+     */
     static void oddsButtonClick(Menu menu, Player player, String mine, Odds odds, double value, ClickType type,
             double step, double max, DoubleConsumer set) {
-        if (type == ClickType.LEFT) {
-            if (odds.used())
-                askOdds(menu, mine, odds, max, set);
-            else
-                Message.GUI_ODDS_UNUSED.send(player);
-        } else {
-            editOdds(menu, player, mine, odds, value, type, step, max, set);
+        if (type != ClickType.LEFT && type != ClickType.SHIFT_LEFT && type != ClickType.SHIFT_RIGHT)
+            return;
+        if (!odds.used()) {
+            Message.GUI_ODDS_UNUSED.send(player);
+            return;
         }
+        if (type == ClickType.LEFT) {
+            askOdds(menu, mine, odds, value, max, set);
+            return;
+        }
+        double changed = value + (type == ClickType.SHIFT_LEFT ? step : -step);
+        changed = Math.min(changed, odds == Odds.CHANCE ? Math.min(max, 100) : max);
+        if (changed > 0 && changed != value)
+            set.accept(changed);
     }
 
     /** How many rules a level has, over all triggers. */

@@ -81,7 +81,7 @@ final class DropMenu extends Menu {
         }
         set(10, Icons.item(shown, item ? Icons.DROP_ITEM : Icons.DROP_ITEM_TABLE, player, drop.item()), type -> {
             if (item && allowed("set", mine))
-                ask(Message.GUI_PROMPT_DROP_ITEM, answer -> {
+                ask(Message.GUI_PROMPT_DROP_ITEM, Input.text(drop.item()), answer -> {
                     String typed = answer.trim();
                     if (DropsMenu.validItem(plugin, player, typed))
                         edit("item " + typed, d -> d.withId(typed));
@@ -91,7 +91,7 @@ final class DropMenu extends Menu {
         amount.setAmount(Math.clamp(drop.max(), 1, amount.getMaxStackSize()));
         set(11, amount, type -> {
             if (allowed("set", mine))
-                ask(Message.GUI_PROMPT_AMOUNT, answer -> {
+                ask(Message.GUI_PROMPT_AMOUNT, Input.range(1, 64, drop.amountText()), answer -> {
                     Matcher m = AMOUNT.matcher(answer.trim());
                     int min = m.matches() ? Integer.parseInt(m.group(1)) : 0;
                     int max = m.matches() && m.group(2) != null ? Integer.parseInt(m.group(2)) : min;
@@ -112,7 +112,7 @@ final class DropMenu extends Menu {
         set(16, Icons.glow(Icons.item(Material.TOTEM_OF_UNDYING, Icons.DROP_PITY, player,
                 drop.pity() > 0 ? Component.text(drop.pity()) : Message.GUI_OFF.component(player)), drop.pity() > 0),
                 type -> {
-                    if (type.isRightClick()) {
+                    if (isReset(type)) {
                         edit("pity off", d -> d.withPity(0));
                         return;
                     }
@@ -121,7 +121,8 @@ final class DropMenu extends Menu {
                         return;
                     }
                     if (allowed("set", mine))
-                        ask(Message.GUI_PROMPT_PITY, answer -> {
+                        ask(Message.GUI_PROMPT_PITY, Input.text(drop.pity() > 0 ? String.valueOf(drop.pity()) : null)
+                                .or(Message.GUI_WINDOW_OFF, "0"), answer -> {
                             Double typed = DropsMenu.isOff(answer.trim()) ? Double.valueOf(0)
                                     : MineMenus.parsePositive(answer);
                             if (typed == null || typed != Math.floor(typed) || typed == 1 || typed > 1_000_000)
@@ -152,7 +153,7 @@ final class DropMenu extends Menu {
             set(bar() + RULES, Icons.item(Material.WRITABLE_BOOK, Icons.DROP_RULES, player,
                     MineMenus.ruleCount(drop.triggers())), type -> new RuleListMenu(plugin, player, this, mine,
                     where.rules(index), Drops.Item.DROP, Component.text(drop.item())).open());
-        set(bar() + ADD, Icons.item(Material.TNT, Icons.DROP_DELETE, player), type -> {
+        set(bar() + ADD, Icons.item(Icons.REMOVE, Icons.DROP_DELETE, player), type -> {
             if (editMine(mine, "unset", where.describe() + " remove " + drop.item(),
                     d -> where.get(d) == null ? d : where.with(d, list -> index < list.items().size()
                             ? list.without(index) : list)))
@@ -175,10 +176,13 @@ final class DropMenu extends Menu {
         Drops.Effects effects = drop.effects();
         set(28, Icons.glow(Icons.item(Material.ENDER_CHEST, Icons.DROP_OWNER, player, owner(drop.owner())),
                 drop.owner() != null), type -> {
-                    if (type.isRightClick()) {
+                    if (isReset(type)) {
                         edit("owner off", d -> d.withOwner(null));
                     } else if (allowed("set", mine)) {
-                        ask(Message.GUI_PROMPT_OWNER, answer -> {
+                        ask(Message.GUI_PROMPT_OWNER,
+                                Input.time(false, Drops.Item.OWNER_FOREVER.equals(drop.owner()) ? null
+                                : drop.owner()).or(Message.GUI_WINDOW_UNTIL_TAKEN, "true")
+                                .or(Message.GUI_WINDOW_OFF, "none"), answer -> {
                             String value = answer.trim();
                             if (DropsMenu.isOff(value)) {
                                 edit("owner off", d -> d.withOwner(null));
@@ -195,10 +199,10 @@ final class DropMenu extends Menu {
                     }
                 });
         set(30, Icons.glow(Icons.item(Material.GLOW_INK_SAC, Icons.DROP_GLOW, player, effect(effects.glow())),
-                effects.glow() != null), type -> color("glow", type.isRightClick(),
+                effects.glow() != null), type -> color("glow", effects.glow(), isReset(type),
                         (e, value) -> new Drops.Effects(value, e.beam(), e.name(), e.pillar())));
         set(31, Icons.glow(Icons.item(Material.BEACON, Icons.DROP_BEAM, player, effect(effects.beam())),
-                effects.beam() != null), type -> color("beam", type.isRightClick(),
+                effects.beam() != null), type -> color("beam", effects.beam(), isReset(type),
                         // a style without a beam isn't allowed: it goes with it
                         (e, value) -> new Drops.Effects(e.glow(), value, e.name(), value != null && e.pillar())));
         if (effects.beam() != null)
@@ -212,11 +216,13 @@ final class DropMenu extends Menu {
                 : Lang.get().parseSettingText(effects.name(), player);
         set(34, Icons.glow(Icons.item(Material.NAME_TAG, Icons.DROP_SHOW_NAME, player, name), effects.name() != null),
                 type -> {
-                    if (type.isRightClick()) {
+                    if (isReset(type)) {
                         edit("show-name off", d -> d.withEffects(new Drops.Effects(d.effects().glow(),
                                 d.effects().beam(), null, d.effects().pillar())));
                     } else if (allowed("set", mine)) {
-                        ask(Message.GUI_PROMPT_SHOW_NAME, answer -> {
+                        ask(Message.GUI_PROMPT_SHOW_NAME, Input.text(Drops.Effects.AUTO.equals(effects.name()) ? null
+                                : effects.name()).or(Message.GUI_WINDOW_ITEM_NAME, "true")
+                                .or(Message.GUI_WINDOW_OFF, "none"), answer -> {
                             String value = answer.trim();
                             String typed = DropsMenu.isOff(value) ? null
                                     : value.equalsIgnoreCase("true") ? Drops.Effects.AUTO : value;
@@ -245,14 +251,16 @@ final class DropMenu extends Menu {
     }
 
     /** Asks for a color for the glow or the beam ({@code true}, a color, or none); right click turns it off. */
-    private void color(String key, boolean off, BiFunction<Drops.Effects, @Nullable String, Drops.Effects> with) {
+    private void color(String key, @Nullable String current, boolean off,
+            BiFunction<Drops.Effects, @Nullable String, Drops.Effects> with) {
         if (off) {
             edit(key + " off", d -> d.withEffects(with.apply(d.effects(), null)));
             return;
         }
         if (!allowed("set", mine))
             return;
-        ask(Message.GUI_PROMPT_DROP_COLOR, answer -> {
+        ask(Message.GUI_PROMPT_DROP_COLOR, Input.color(Drops.Effects.AUTO.equals(current) ? null : current)
+                .or(Message.GUI_WINDOW_ITEM_COLOR, "true").or(Message.GUI_WINDOW_NONE, "none"), answer -> {
             String value = answer.trim();
             if (DropsMenu.isOff(value)) {
                 edit(key + " off", d -> d.withEffects(with.apply(d.effects(), null)));

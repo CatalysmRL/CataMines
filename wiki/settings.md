@@ -24,9 +24,9 @@ All settings are optional. What a mine doesn't set comes from `mine-defaults` in
 
 ## Messages
 
-In the menus, **Settings** has the switches and **More settings** (the bookshelf) your own texts, the message when
-players can't mine, the drop multiplier and the glow settings. While the countdown is a boss bar, **Settings**
-has a button below it for its color and style.
+In the menus they're all in the mine's **Settings**, on two buttons: **Warnings** (with the reset message)
+and **Countdown** (with its boss bar). Left click switches it, right click opens a window with
+everything about it (only what you change there is saved), and `Q` puts all of it back to the defaults.
 
 | Key | Default | |
 |---|---|---|
@@ -40,8 +40,8 @@ has a button below it for its color and style.
 | `countdown-to` | `"@playersNearMine{d=5}"` | Who sees the countdown, a targeter like `messages-to`. This also decides which mine is "near" a player for [placeholders without a mine name](integrations.md#the-mine-near-the-player). |
 | `warning-text`, `reset-text`, `countdown-text` | language file | Your own text for this mine instead of the [language file's](messages.md). |
 
-In the menu, left click switches between in the mine, near it, the mine's world and everyone; shift click lets you
-type any targeter. Mine files of older versions with `broadcast-distance: 10` still work: it means
+In the menu you pick who gets them from a list, with a slider for how near is near. **Type it instead** lets you enter
+any other targeter. Mine files of older versions with `broadcast-distance: 10` still work: it means
 `@playersNearMine{d=10}` for both.
 
 Own texts can use `<mine>` (the display name), `<time>` (`7:45`), `<time-short>` (`7m45s`), `<time-long>`
@@ -63,7 +63,7 @@ run in addition to these messages.
 | `reset-teleport` | `top` | Players inside a region that refills: `top` puts them on top of it (and of any layer the reset puts on it), `location` sends them to `reset-teleport-location`, `none` leaves them. |
 | `reset-teleport-location` | none | `{ world: world, x: 110.5, y: 125, z: 110.5, yaw: 0, pitch: 0 }`. In the menu, switching to "location" uses where you stand. |
 | `reset-style` | `instant` | How a reset fills the mine: `instant` (all at once), `rising` (a layer at a time from the bottom up), `falling` (from the top down), `from-north`, `from-east`, `from-south` or `from-west` (from that side across the mine), `outward` (from the middle of the mine out to its edges, like a growing ball), `inward` (from the edges in to the middle), or `random` (block by block in random order). Only while a player is near the mine (96 blocks); with nobody around it fills at once. With `rising`, players standing in the mine are lifted with each layer. Blocks mined while it fills don't count for the blocks left. The timer starts over when filling starts; the reset message and `on-reset` rules come once it's full. |
-| `reset-time` | `3s` | How long filling takes with a `reset-style` other than `instant`, up to `10m`. In the menu: shift click the reset button. |
+| `reset-time` | `3s` | How long filling takes with a `reset-style` other than `instant`, up to `10m`. In the menu: right click the reset button. |
 | `regenerate` | `none` | Mined blocks: `none` stays gone until the reset, `instant` grows back right away, or a time like `5s` grows back after that. See [Blocks that grow back](mines.md#blocks-that-grow-back). Steps can have their own. |
 | `regenerate-block` | `roll` | What grows back: `roll` (a new pick from the step's blocks) or `same` (the block that was mined). |
 | `regenerate-placeholder` | `none` | A block like `bedrock` that stands in the spot while a block grows back. See [Blocks that grow back](mines.md#blocks-that-grow-back). |
@@ -98,7 +98,7 @@ For sounds, titles, different messages per block and more, use the
 [`on-break-denied`](rules/examples.md#when-players-cant-mine) trigger, with the message or instead of it.
 
 Players with `catamines-admin.bypass` can always mine. Nobody has it by default, not even operators.
-`break-requires` is also in the **Settings** menu, the message in **More settings**.
+Both are also in the **Settings** menu.
 
 For checks that depend on the block, or other messages, use the [`cancel` action](rules/examples.md#deny-breaks-with-your-own-checks)
 in an `on-break` rule. Players with the bypass permission are stopped by those too.
@@ -134,6 +134,8 @@ mine-defaults:              # settings and rules for every mine
 - Settings key by key: a mine with only `drops-to: inventory` still gets the default countdown.
 - Rules per trigger: a mine with its own `on-reset` doesn't get the default one. `on-warning: []` in a mine turns
   the default warnings off for it.
+  In the menu, a mine's **Rules** show the default ones too: `Q` turns them off for the mine or on again, and changing
+  them gives the mine its own copy.
 
 The defaults are never copied into mine files, so changing them changes every mine. `/cm reload` reads them again.
 

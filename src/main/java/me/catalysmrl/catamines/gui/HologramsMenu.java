@@ -38,8 +38,8 @@ public final class HologramsMenu extends PagedMenu<Integer> {
      */
     public static void open(CataMines plugin, Player player, String mine, int index) {
         Menu list = new MineListMenu(plugin, player);
-        Menu settings = new MineSettingsMenu(plugin, player, new MineMenu(plugin, player, list, mine), mine);
-        HologramsMenu holograms = new HologramsMenu(plugin, player, settings, mine);
+        Menu menu = new MineMenu(plugin, player, list, mine);
+        HologramsMenu holograms = new HologramsMenu(plugin, player, menu, mine);
         if (index < 0)
             holograms.open();
         else

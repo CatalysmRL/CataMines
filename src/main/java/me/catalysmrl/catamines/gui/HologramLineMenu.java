@@ -102,8 +102,8 @@ final class HologramLineMenu extends HologramEditMenu {
     }
 
     private void drawText(Hologram hologram, HologramLine.Text text) {
-        styleButtons(10, hologram);
-        set(29, Icons.glow(Icons.item(Material.BOOK, Icons.HOLOGRAM_FRAMES, player, text.frames().size()),
+        styleButtons(hologram);
+        set(30, Icons.glow(Icons.item(Material.BOOK, Icons.HOLOGRAM_FRAMES, player, text.frames().size()),
                 text.frames().size() > 1), type -> {
                     LinesMenu.Kind kind = new LinesMenu.Kind(Message.GUI_TITLE_HOLOGRAM_FRAMES.component(player,
                             line + 1), Icons.HOLOGRAM_FRAME_ADD, Message.GUI_PROMPT_HOLOGRAM_LINE, 1, null,
@@ -112,18 +112,14 @@ final class HologramLineMenu extends HologramEditMenu {
                             + (line + 1) + " frames", this::frames, this::withFrames).open();
                 });
         int ticks = text.frameTicksOrDefault();
-        set(31, Icons.item(Material.CLOCK, Icons.HOLOGRAM_FRAME_TIME, player, time(ticks)), type -> {
-            UnaryOperator<HologramLine> change;
-            if (shift(type)) {
-                askTime(value -> edit("line " + (line + 1) + " frame-time", h -> withLine(h,
-                        l -> l instanceof HologramLine.Text t ? new HologramLine.Text(t.frames(), value, t.style())
-                                : l)));
-                return;
-            }
-            Integer next = type.isRightClick() ? null : next(FRAME_TIMES, ticks);
-            change = l -> l instanceof HologramLine.Text t ? new HologramLine.Text(t.frames(), next, t.style()) : l;
-            edit("line " + (line + 1) + " frame-time", h -> withLine(h, change));
-        });
+        button(32, Icons.item(Material.CLOCK, Icons.HOLOGRAM_FRAME_TIME, player, time(ticks)),
+                () -> frameTime(null), () -> frameTime(next(FRAME_TIMES, ticks)),
+                () -> askTime(ticks, false, this::frameTime));
+    }
+
+    private void frameTime(@Nullable Integer ticks) {
+        edit("line " + (line + 1) + " frame-time", h -> withLine(h, l -> l instanceof HologramLine.Text t
+                ? new HologramLine.Text(t.frames(), ticks, t.style()) : l));
     }
 
     private @Nullable List<String> frames(MineDefinition d) {
@@ -146,71 +142,65 @@ final class HologramLineMenu extends HologramEditMenu {
         set(13, Icons.item(HologramLinesMenu.preview(plugin, mine, item), Icons.HOLOGRAM_ITEM, player, item.id(),
                 item.block() ? Message.GUI_HOLOGRAM_KIND_BLOCK.component(player)
                         : Message.GUI_HOLOGRAM_KIND_ITEM.component(player)), type -> {
-                    if (type.isShiftClick() && allowed("hologram", mine)) {
-                        ask(Message.GUI_PROMPT_HOLOGRAM_ITEM, answer -> {
-                            String typed = answer.strip();
-                            if (!typed.isEmpty())
-                                editItem("item", i -> new HologramLine.Item(typed, i.block(), i.size(),
-                                        i.spinTicks(), i.glow(), i.brightness()));
-                        });
-                        ChatInput.showCurrent(player, item.id());
-                    } else if (type.isRightClick()) {
-                        // Switch between a floating item and a placed-looking block
-                        editItem("block", i -> new HologramLine.Item(i.id(), !i.block(), i.size(), i.spinTicks(),
+            if (!type.isRightClick()) {
+                // Switch between a floating item and a placed-looking block
+                editItem("block", i -> new HologramLine.Item(i.id(), !i.block(), i.size(), i.spinTicks(), i.glow(),
+                        i.brightness()));
+            } else if (allowed("hologram", mine)) {
+                ask(Message.GUI_PROMPT_HOLOGRAM_ITEM, Input.text(item.id()).or(Message.GUI_WINDOW_MINE_ICON, "icon")
+                        .or(Message.GUI_WINDOW_VARIANT_ICON, "variant")
+                        .or(Message.GUI_WINDOW_NEXT_VARIANT_ICON, "next-variant"), answer -> {
+                    String typed = answer.strip();
+                    if (!typed.isEmpty())
+                        editItem("item", i -> new HologramLine.Item(typed, i.block(), i.size(), i.spinTicks(),
                                 i.glow(), i.brightness()));
-                    }
                 });
-        set(29, Icons.item(Material.SLIME_BALL, Icons.HOLOGRAM_ITEM_SIZE, player, MineMenus.number(item.size())),
-                type -> {
-                    if (shift(type))
-                        askNumber(Message.GUI_PROMPT_HOLOGRAM_SIZE, HologramStyle.MIN_SIZE, HologramStyle.MAX_SIZE,
-                                value -> editItem("size", i -> i.withSize(value)));
-                    else if (type.isRightClick())
-                        editItem("size", i -> i.withSize(1));
-                    else
-                        editItem("size", i -> i.withSize(next(SIZES, i.size())));
-                });
+            }
+        });
+        button(29, Icons.item(Material.SLIME_BALL, Icons.HOLOGRAM_ITEM_SIZE, player, MineMenus.number(item.size())),
+                () -> editItem("size", i -> i.withSize(1)),
+                () -> editItem("size", i -> i.withSize(next(SIZES, i.size()))),
+                () -> askNumber(Message.GUI_PROMPT_HOLOGRAM_SIZE, HologramStyle.MIN_SIZE, HologramStyle.MAX_SIZE, 0.1,
+                        item.size(), value -> editItem("size", i -> i.withSize(value))));
         Integer spin = item.spinTicks();
-        set(30, Icons.glow(Icons.item(Material.CLOCK, Icons.HOLOGRAM_SPIN, player, spin == null
-                ? Message.GUI_OFF.component(player) : Component.text(time(spin)),
-                Message.GUI_HOLOGRAM_SOURCE_OWN.component(player)), spin != null), type -> {
-                    if (shift(type)) {
-                        askTime(ticks -> editItem("spin", i -> i.withSpin(ticks)));
-                    } else if (type.isRightClick()) {
-                        editItem("spin", i -> i.withSpin(null));
-                    } else {
-                        int at = spin == null ? -1 : SPINS.indexOf(spin);
-                        Integer next = at + 1 < SPINS.size() ? SPINS.get(at + 1) : null;
-                        editItem("spin", i -> i.withSpin(next));
-                    }
-                });
+        button(30, Icons.glow(Icons.item(Material.CLOCK, Icons.HOLOGRAM_SPIN, player, spin == null
+                ? Message.GUI_OFF.component(player) : Component.text(time(spin))), spin != null),
+                () -> editItem("spin", i -> i.withSpin(null)),
+                () -> editItem("spin", i -> i.withSpin(nextOrNone(SPINS, spin))),
+                () -> askTime(spin, true, ticks -> editItem("spin", i -> i.withSpin(ticks))));
         String glow = item.glow();
-        set(32, Icons.glow(Icons.item(Material.GLOW_INK_SAC, Icons.HOLOGRAM_ITEM_GLOW, player, color(glow)),
-                glow != null), type -> {
-                    if (shift(type)) {
-                        if (allowed("hologram", mine))
-                            ask(Message.GUI_PROMPT_HOLOGRAM_COLOR, answer -> {
-                                String typed = answer.trim().toLowerCase(Locale.ROOT);
-                                if (typed.equals("none"))
-                                    editItem("glow", i -> i.withGlow(null));
-                                else if (HologramStyle.isColor(typed))
-                                    editItem("glow", i -> i.withGlow(typed));
-                                else
-                                    Message.GUI_INVALID_HOLOGRAM_VALUE.send(player, answer);
-                            });
-                    } else if (type.isRightClick()) {
+        button(32, Icons.glow(Icons.item(Material.GLOW_INK_SAC, Icons.HOLOGRAM_ITEM_GLOW, player, color(glow)),
+                glow != null), () -> editItem("glow", i -> i.withGlow(null)),
+                () -> editItem("glow", i -> i.withGlow(nextOrNone(GLOWS, glow == null ? null
+                        : glow.toLowerCase(Locale.ROOT)))), () -> {
+            if (allowed("hologram", mine))
+                ask(Message.GUI_PROMPT_HOLOGRAM_COLOR, Input.color(glow).or(Message.GUI_WINDOW_NONE, "none"),
+                        answer -> {
+                    String typed = answer.trim().toLowerCase(Locale.ROOT);
+                    if (typed.equals("none"))
                         editItem("glow", i -> i.withGlow(null));
-                    } else {
-                        int at = glow == null ? -1 : GLOWS.indexOf(glow.toLowerCase(Locale.ROOT));
-                        String next = at + 1 < GLOWS.size() ? GLOWS.get(at + 1) : null;
-                        editItem("glow", i -> i.withGlow(next));
-                    }
+                    else if (HologramStyle.isColor(typed))
+                        editItem("glow", i -> i.withGlow(typed));
+                    else
+                        Message.GUI_INVALID_HOLOGRAM_VALUE.send(player, answer);
                 });
+        });
         Integer brightness = item.brightness();
-        set(33, Icons.glow(Icons.item(Material.GLOWSTONE_DUST, Icons.HOLOGRAM_BRIGHTNESS, player,
-                brightness == null ? Message.GUI_HOLOGRAM_WORLD_LIGHT.component(player) : Component.text(brightness),
-                Message.GUI_HOLOGRAM_SOURCE_OWN.component(player)), brightness != null), type -> editItem(
-                        "brightness", i -> new HologramLine.Item(i.id(), i.block(), i.size(), i.spinTicks(), i.glow(),
-                                type.isRightClick() || brightness != null ? null : 15)));
+        button(33, Icons.glow(Icons.item(Material.GLOWSTONE_DUST, Icons.HOLOGRAM_BRIGHTNESS, player,
+                light(brightness)), brightness != null), () -> brightness(null),
+                () -> brightness(brightness == null ? 15 : null),
+                () -> askNumber(Message.GUI_PROMPT_HOLOGRAM_BRIGHTNESS, 0, 15, 1, brightness == null ? 15 : brightness,
+                        value -> brightness((int) Math.round(value))));
+    }
+
+    private void brightness(@Nullable Integer brightness) {
+        editItem("brightness", i -> new HologramLine.Item(i.id(), i.block(), i.size(), i.spinTicks(), i.glow(),
+                brightness));
+    }
+
+    /** The first value for none, else the one after {@code current}, and none after the last. */
+    private static <T> @Nullable T nextOrNone(List<T> values, @Nullable T current) {
+        int at = current == null ? -1 : values.indexOf(current);
+        return at + 1 < values.size() ? values.get(at + 1) : null;
     }
 }

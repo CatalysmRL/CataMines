@@ -19,9 +19,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A mine's variants with their weights. Click opens one; shift-click changes its weight, Q deletes it. The emerald
- * adds an empty variant and opens it. Edits need {@code catamines.set}, deleting
- * {@code catamines.unset}; all can be undone with {@code /cm undo}.
+ * A mine's variants with their weights. Click opens one, shift click moves it up or down, Q removes it. The
+ * emerald adds an empty variant and opens it; the block settings are for blocks that aren't in a variant's lists. Edits
+ * need {@code catamines.set}, removing {@code catamines.unset}; all can be undone with {@code /cm undo}.
  */
 public final class VariantListMenu extends PagedMenu<String> {
 
@@ -61,9 +61,11 @@ public final class VariantListMenu extends PagedMenu<String> {
             if (!next.equals(roll))
                 editMine(mine, "set", "variants-roll " + next, d -> d.withVariantsRoll(next));
         });
+        set(bar() + HELP, Icons.item(Material.CRAFTER, Icons.MINE_BLOCK_SETTINGS, player,
+                definition.blockSettings().size()), type -> new BlockSettingsMenu(plugin, player, this, mine).open());
         set(bar() + ADD, Icons.item(Material.EMERALD, Icons.VARIANT_ADD, player), type -> {
             if (allowed("set", mine))
-                askThen(Message.GUI_PROMPT_VARIANT_NAME, this::addVariant);
+                askThen(Message.GUI_PROMPT_VARIANT_NAME, Input.text(null), this::addVariant);
         });
     }
 
@@ -83,17 +85,10 @@ public final class VariantListMenu extends PagedMenu<String> {
             Variant current = definition().map(d -> d.variants().get(name)).orElse(null);
             if (current == null)
                 return;
-            MineMenus.Odds odds = MineMenus.Odds.of(definition().orElseThrow().variantsRoll(),
-                    MineMenus.Group.VARIANTS);
-            if (MineMenus.editOdds(this, player, mine, odds, current.weight(), type, 1, Double.MAX_VALUE,
-                    w -> weight(name, w)))
-                return;
             switch (type) {
-                case LEFT -> new VariantMenu(plugin, player, this, mine, name).open();
-                case RIGHT -> {
-                    if (allowed("set", mine))
-                        ask(Message.GUI_PROMPT_VARIANT_RENAME, answer -> rename(name, answer), name);
-                }
+                case LEFT, RIGHT -> new VariantMenu(plugin, player, this, mine, name).open();
+                case SHIFT_LEFT -> move(name, -1);
+                case SHIFT_RIGHT -> move(name, 1);
                 case DROP, CONTROL_DROP -> {
                     if (entries().size() > 1) {
                         editMine(mine, "unset", "delete variant " + name, d -> d.withoutVariant(name));
@@ -113,33 +108,8 @@ public final class VariantListMenu extends PagedMenu<String> {
         };
     }
 
-    private void weight(String name, double weight) {
-        editMine(mine, "set", "variant " + name + " weight " + MineMenus.number(weight), d -> {
-            Variant variant = d.variants().get(name);
-            return variant == null ? d : d.withVariant(name, variant.withWeight(weight));
-        });
-    }
-
-    /** Renames a variant; the last reset and its step cycle keep pointing at it. */
-    private void rename(String from, String to) {
-        MineDefinition definition = definition().orElse(null);
-        if (definition == null || from.equals(to))
-            return;
-        if (!MineReader.NAME.matcher(to).matches()) {
-            Message.CREATE_INVALID_NAME.send(player);
-            return;
-        }
-        if (definition.variants().containsKey(to)) {
-            Message.GUI_VARIANT_EXISTS.send(player, to);
-            return;
-        }
-        if (editMine(mine, "set", "rename variant " + from + " to " + to, d -> d.variants().containsKey(from)
-                && !d.variants().containsKey(to) ? d.withVariantRenamed(from, to) : d)) {
-            plugin.getMineRegistry().get(mine).ifPresent(found -> {
-                found.state().renameVariant(from, to);
-                plugin.getMineRegistry().saveState(found);
-            });
-        }
+    private void move(String name, int by) {
+        editMine(mine, "set", "move variant " + name, d -> d.withVariantMoved(name, by));
     }
 
     /** Adds an empty variant and opens it, so its first step can be added. */

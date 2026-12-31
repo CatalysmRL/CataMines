@@ -49,18 +49,21 @@ public final class LangFiles {
      * @param added      keys that were missing
      * @param updated    texts nobody changed, now the new default
      * @param customized texts the admin changed whose default changed too: kept as they are
+     * @param removed    texts nobody changed that aren't used anymore
      */
-    public record Update(String yaml, List<String> added, List<String> updated, List<String> customized) {
+    public record Update(String yaml, List<String> added, List<String> updated, List<String> customized,
+            List<String> removed) {
 
         public boolean changed() {
-            return !added.isEmpty() || !updated.isEmpty();
+            return !added.isEmpty() || !updated.isEmpty() || !removed.isEmpty();
         }
     }
 
     /**
      * Brings a server's copy of a bundled language file up to date. Missing keys are added; a text that still
      * is the default it was given ({@code previousDefaults}, the bundled texts of the last update) gets the new
-     * default; a text the admin changed is kept. Without a previous default (unknown) a text is kept too.
+     * default; a text the admin changed is kept. Without a previous default (unknown) a text is kept too. A text
+     * that isn't used anymore is removed if nobody changed it.
      */
     public static Update update(String bundledYaml, String userYaml, Map<String, Object> previousDefaults) {
         Map<String, Object> bundledTexts = read(bundledYaml);
@@ -80,9 +83,12 @@ public final class LangFiles {
             else
                 customized.add(key);
         });
-        Map<Object, Object> merged = merge(load(bundledYaml), load(userYaml), "", Set.copyOf(updated));
+        List<String> removed = userTexts.keySet().stream().filter(key -> !bundledTexts.containsKey(key)
+                && userTexts.get(key).equals(previousDefaults.get(key))).toList();
+        Map<Object, Object> merged = merge(load(bundledYaml), without(load(userYaml), "", Set.copyOf(removed)), "",
+                Set.copyOf(updated));
         return new Update(header(bundledYaml) + dump(merged), List.copyOf(added), List.copyOf(updated),
-                List.copyOf(customized));
+                List.copyOf(customized), removed);
     }
 
     /** The comment lines at the top of a file (how to use it), which saving would lose otherwise. */
@@ -108,6 +114,22 @@ public final class LangFiles {
         options.setWidth(Integer.MAX_VALUE);
         options.setAllowUnicode(true);
         return new Yaml(options).dump(map);
+    }
+
+    /** The texts without the ones with these dotted keys, and without sections that get empty by that. */
+    private static Map<Object, Object> without(Map<?, ?> texts, String prefix, Set<String> keys) {
+        Map<Object, Object> result = new LinkedHashMap<>();
+        texts.forEach((key, value) -> {
+            String path = prefix.isEmpty() ? String.valueOf(key) : prefix + "." + key;
+            if (value instanceof Map<?, ?> section) {
+                Map<Object, Object> kept = without(section, path, keys);
+                if (!kept.isEmpty() || section.isEmpty())
+                    result.put(key, kept);
+            } else if (!keys.contains(path)) {
+                result.put(key, value);
+            }
+        });
+        return result;
     }
 
     /** @param replace dotted keys whose text is taken from the bundled file even though the user has one */

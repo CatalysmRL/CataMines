@@ -61,6 +61,7 @@ public final class StepMenu extends Menu {
             if (allowed("set", mine))
                 edits.switchContent(this);
         });
+        edits.refillButton(this, bar() - 3, step);
         RegenerateButton.forStep(this, plugin, player, bar() - 2, mine, step, edits);
         // Drops and rules for the blocks it places: they aren't in a block list, so they go in block-settings
         plugin.getMineRegistry().get(mine).ifPresent(m -> {

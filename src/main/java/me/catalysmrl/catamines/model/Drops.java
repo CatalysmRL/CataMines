@@ -61,6 +61,11 @@ public record Drops(boolean replace, RollMode roll, List<Item> items, double cha
         return new Drops(replace, roll, copy, chance);
     }
 
+    /** With the item one place earlier (-1) or later (1) in the list. */
+    public Drops withMoved(int index, int by) {
+        return new Drops(replace, roll, Collections2.moved(items, index, by), chance);
+    }
+
     /** Without the item at {@code index}; with no items and vanilla drops kept, there are no custom drops anymore. */
     public Drops without(int index) {
         List<Item> copy = new ArrayList<>(items);

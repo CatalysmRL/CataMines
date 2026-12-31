@@ -213,6 +213,13 @@ class LangTest {
         assertEquals("new", result.get("added"));
         assertEquals("VIP!", result.get("custom.vip"));
 
+        // A text that isn't used anymore goes, unless it was changed or its default is unknown
+        LangFiles.Update cleaned = LangFiles.update("a: \"x\"\n",
+                "a: \"x\"\nold:\n  gone: \"1\"\n  mine: \"own\"\n  unknown: \"3\"\nsection:\n  gone: \"4\"\n",
+                Map.of("a", "x", "old.gone", "1", "old.mine", "2", "section.gone", "4"));
+        assertEquals(List.of("old.gone", "section.gone"), cleaned.removed());
+        assertEquals(Map.of("a", "x", "old.mine", "own", "old.unknown", "3"), LangFiles.read(cleaned.yaml()));
+
         // Without a record of the old defaults nothing is replaced, only added
         LangFiles.Update unknown = LangFiles.update(newBundled, user, Map.of());
         assertEquals(List.of(), unknown.updated());

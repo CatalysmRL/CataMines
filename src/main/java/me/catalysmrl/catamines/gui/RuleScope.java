@@ -2,6 +2,7 @@ package me.catalysmrl.catamines.gui;
 
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
+import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
@@ -85,6 +86,25 @@ record RuleScope(Level level, @Nullable String variant, int step, @Nullable Stri
             case DROP -> DropsMenu.Where.of(variant, step, block).with(mine, d -> drop >= d.items().size() ? d
                     : d.withItem(drop, d.items().get(drop).withTriggers(triggers)));
         };
+    }
+
+    /**
+     * The rules of a trigger that run at this level, or null if it doesn't exist (anymore). A mine without own ones
+     * has the ones from {@code mine-defaults}.
+     */
+    @Nullable List<Triggers.Rule> rules(MineDefaults defaults, MineDefinition mine, String trigger) {
+        if (level == Level.MINE)
+            return defaults.rules(mine, trigger);
+        Triggers triggers = get(mine);
+        return triggers == null ? null : triggers.get(trigger);
+    }
+
+    /** {@code mine} with the rules of a trigger replaced at this level (unchanged if it doesn't exist anymore). */
+    MineDefinition withRules(MineDefaults defaults, MineDefinition mine, String trigger, List<Triggers.Rule> rules) {
+        if (level == Level.MINE)
+            return defaults.withRules(mine, trigger, rules);
+        Triggers triggers = get(mine);
+        return triggers == null ? mine : set(mine, triggers.with(trigger, rules));
     }
 
     /** This level as the model knows it; null for drops (they only have {@code on-drop}). */

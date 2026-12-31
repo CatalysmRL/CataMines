@@ -10,6 +10,7 @@ import me.catalysmrl.catamines.model.RollMode;
 import me.catalysmrl.catamines.model.Step;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.Variant;
+import me.catalysmrl.catamines.model.yaml.MineReader;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import net.kyori.adventure.text.Component;
@@ -26,15 +27,14 @@ import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 /**
- * A variant's steps, in the order they run. Left click edits a step's blocks or pattern, right click switches between
- * refilling everything and only air, shift click or a number key changes how often it runs, Q deletes it. The emerald
- * adds a step (pick its region, then blocks, a pattern or the schematic), the anvil sets the weight. Clicking an item
- * in your inventory makes it the variant's icon.
+ * A variant's steps, in the order they run. Click edits a step, shift click moves it up or down, Q removes it. The
+ * emerald adds a step (pick its region, then blocks, a pattern or the schematic), the anvil sets the variant's weight and
+ * the button next to the arrow renames it. Clicking an item in your inventory makes it the variant's icon.
  */
 public final class VariantMenu extends PagedMenu<Integer> {
 
     private final String mine;
-    private final String variant;
+    private String variant;
 
     public VariantMenu(CataMines plugin, Player player, Menu parent, String mine, String variant) {
         super(plugin, player, parent);
@@ -88,10 +88,14 @@ public final class VariantMenu extends PagedMenu<Integer> {
         set(bar() + ODDS, MineMenus.oddsButton(player, Message.GUI_ODDS_WHAT_VARIANT, odds, v.weight(), total),
                 type -> MineMenus.oddsButtonClick(this, player, mine, odds, v.weight(), type, 1,
                         Double.MAX_VALUE, this::setWeight));
-        set(bar() + ICON, Icons.item(MineMenus.iconItem(v), Icons.VARIANT_ICON, player,
+        set(bar() + ICON, Icons.item(MineMenus.iconItem(v), Icons.VARIANT_ICON, player, variant,
                 (v.icon() != null ? Message.GUI_ICON_OWN : Message.GUI_ICON_AUTO).component(player)), type -> {
-            if (type.isRightClick() && v.icon() != null)
-                setIcon(null);
+            if (type == ClickType.DROP || type == ClickType.CONTROL_DROP) {
+                if (v.icon() != null)
+                    setIcon(null);
+            } else if (allowed("set", mine)) {
+                ask(Message.GUI_PROMPT_VARIANT_RENAME, Input.text(variant), this::rename, variant);
+            }
         });
         set(bar() + ADD, Icons.item(Material.EMERALD, Icons.STEP_ADD, player), type -> {
             if (allowed("set", mine))
@@ -103,6 +107,31 @@ public final class VariantMenu extends PagedMenu<Integer> {
     @Override
     protected boolean ownItemClicked(ItemStack item, ClickType type) {
         return setIcon(ItemLibrary.toGiveSyntax(item));
+    }
+
+    /** Renames a variant; the last reset and its step cycle keep pointing at it. */
+    private void rename(String to) {
+        String from = variant;
+        MineDefinition definition = definition().orElse(null);
+        if (definition == null || from.equals(to))
+            return;
+        if (!MineReader.NAME.matcher(to).matches()) {
+            Message.CREATE_INVALID_NAME.send(player);
+            return;
+        }
+        if (definition.variants().containsKey(to)) {
+            Message.GUI_VARIANT_EXISTS.send(player, to);
+            return;
+        }
+        variant = to; // before saving, which draws this menu again
+        if (!editMine(mine, "set", "rename variant " + from + " to " + to, d -> d.withVariantRenamed(from, to))) {
+            variant = from;
+            return;
+        }
+        plugin.getMineRegistry().get(mine).ifPresent(found -> {
+            found.state().renameVariant(from, to);
+            plugin.getMineRegistry().saveState(found);
+        });
     }
 
     private boolean setIcon(@Nullable String icon) {
@@ -135,7 +164,7 @@ public final class VariantMenu extends PagedMenu<Integer> {
 
     /** Asks for a pattern and checks it before {@code use} gets it; this menu opens again either way. */
     private void askPattern(String region, Consumer<String> use) {
-        ask(Message.GUI_PROMPT_PATTERN, pattern -> {
+        ask(Message.GUI_PROMPT_PATTERN, Input.text(null), pattern -> {
             if (!AdminPermission.allowsBlock(player, pattern)) {
                 Message.NO_NBT_PERMISSION.send(player);
                 return;
@@ -183,25 +212,10 @@ public final class VariantMenu extends PagedMenu<Integer> {
             Step step = current().map(v -> index < v.steps().size() ? v.steps().get(index) : null).orElse(null);
             if (step == null)
                 return;
-            // Shift click moves the step; its chance is on the number key and in the step's own menu
-            if (type == ClickType.SHIFT_LEFT || type == ClickType.SHIFT_RIGHT) {
-                move(index, type == ClickType.SHIFT_LEFT ? -1 : 1);
-                return;
-            }
-            MineMenus.Odds odds = MineMenus.Odds.of(current().orElseThrow().stepsRoll(), MineMenus.Group.STEPS);
-            if (MineMenus.editOdds(this, player, mine, odds, step.chance(), type, 10, 100,
-                    c -> setChance(index, step, c)))
-                return;
             switch (type) {
-                case LEFT -> new StepEdits(plugin, player, this, mine, variant, index).menu().open();
-                case RIGHT -> {
-                    if (step.content() instanceof Step.Schematic)
-                        return;
-                    Step.Refill next = step.refill() == Step.Refill.AIR ? Step.Refill.ALL : Step.Refill.AIR;
-                    editStep(index, "refill " + next.name().toLowerCase(), step.withRefill(next));
-                }
-                case SWAP_OFFHAND -> new TriggersMenu(plugin, player, this, mine, RuleScope.step(variant, index),
-                        Message.GUI_RULES_OF_STEP.component(player, variant, index + 1)).open();
+                case LEFT, RIGHT -> new StepEdits(plugin, player, this, mine, variant, index).menu().open();
+                case SHIFT_LEFT -> move(index, -1);
+                case SHIFT_RIGHT -> move(index, 1);
                 case DROP, CONTROL_DROP -> editMine(mine, "unset", "variant " + variant + " delete step " + (index + 1),
                         d -> {
                             Variant changed = d.variants().get(variant);
@@ -229,18 +243,5 @@ public final class VariantMenu extends PagedMenu<Integer> {
                 plugin.getMineRegistry().saveState(found);
             });
         }
-    }
-
-    /** Sets a step's chance (its weight when steps roll weighted). */
-    private void setChance(int index, Step step, double chance) {
-        editStep(index, "chance " + MineMenus.number(chance), step.withChance(chance));
-    }
-
-    private void editStep(int index, String what, Step step) {
-        editMine(mine, "set", "variant " + variant + " step " + (index + 1) + " " + what, d -> {
-            Variant changed = d.variants().get(variant);
-            return changed == null || index >= changed.steps().size() ? d
-                    : d.withVariant(variant, changed.withStep(index, step));
-        });
     }
 }

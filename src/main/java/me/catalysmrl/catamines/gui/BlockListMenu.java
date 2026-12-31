@@ -33,7 +33,8 @@ import java.util.function.UnaryOperator;
 
 /**
  * The blocks of one step with their weights, like v2's composition menu. Click a block in your own inventory to add
- * it (with a head's skin, a chest's items, ...), or add the block you look at; click a block for its custom drops, shift click +1/-1, a number key to type the weight, Q to remove. Blocks with NBT need
+ * it (with a head's skin, a chest's items, ...), or add the block you look at; click a block for its
+ * weight, drops, rules and more, shift click to move it, Q to remove. Blocks with NBT need
  * {@code catamines-admin.nbt}. Needs {@code catamines.set} ({@code catamines.unset} to remove).
  */
 public final class BlockListMenu extends PagedMenu<String> {
@@ -100,8 +101,13 @@ public final class BlockListMenu extends PagedMenu<String> {
                     if (allowed("set", mine))
                         edits.switchContent(this);
                 });
+        edits.refillButton(this, bar() - 5, step);
         RegenerateButton.forStep(this, plugin, player, bar() - 4, mine, step, edits);
-        set(bar() + ADD, Icons.item(Material.SPYGLASS, Icons.BLOCKS_LOOK_AT, player), type -> {
+        set(bar() + ADD, Icons.item(Material.EMERALD, Icons.BLOCK_ADD, player), type -> {
+            if (allowed("set", mine))
+                ask(Message.GUI_PROMPT_ADD_BLOCK, Input.text(null), this::addBlock);
+        });
+        set(bar() + ROLL, Icons.item(Material.SPYGLASS, Icons.BLOCKS_LOOK_AT, player), type -> {
             if (allowed("set", mine))
                 lookAtBlock();
         });
@@ -147,28 +153,12 @@ public final class BlockListMenu extends PagedMenu<String> {
     @Override
     protected @Nullable Click click(String block) {
         return type -> {
-            BlockEntry entry = blocks().map(b -> b.indexOf(block) < 0 ? null : b.entries().get(b.indexOf(block)))
-                    .orElse(null);
-            if (entry == null)
+            if (blocks().map(b -> b.indexOf(block)).orElse(-1) < 0)
                 return;
-            double weight = entry.weight();
             switch (type) {
-                case LEFT -> new DropsMenu(plugin, player, this, mine, variant, stepIndex, block).open();
-                case RIGHT -> changeBlock(block);
-                case SHIFT_LEFT -> setWeight(block, weight + 1);
-                case SHIFT_RIGHT -> setWeight(block, Math.max(1, weight - 1));
-                case NUMBER_KEY -> {
-                    if (allowed("set", mine))
-                        ask(Message.GUI_PROMPT_BLOCK_WEIGHT, answer -> {
-                            Double typed = MineMenus.parsePositive(answer);
-                            if (typed == null)
-                                Message.GUI_INVALID_NUMBER.send(player, answer);
-                            else
-                                setWeight(block, typed);
-                        }, block);
-                }
-                case SWAP_OFFHAND -> new TriggersMenu(plugin, player, this, mine,
-                        RuleScope.block(variant, stepIndex, block), Component.text(block)).open();
+                case LEFT, RIGHT -> new DropsMenu(plugin, player, this, mine, variant, stepIndex, block).open();
+                case SHIFT_LEFT -> editBlocks("set", "move " + block, b -> b.withMoved(block, -1));
+                case SHIFT_RIGHT -> editBlocks("set", "move " + block, b -> b.withMoved(block, 1));
                 case DROP, CONTROL_DROP -> editBlocks("unset", "remove " + block, b -> b.without(block));
                 default -> {
                 }
@@ -256,36 +246,6 @@ public final class BlockListMenu extends PagedMenu<String> {
 
     private StepEdits edits() {
         return new StepEdits(plugin, player, parent, mine, variant, stepIndex);
-    }
-
-    /** Asks for a new block (another state, NBT, ...) that keeps the entry's weight, drops, rules and the rest. */
-    private void changeBlock(String block) {
-        if (!allowed("set", mine))
-            return;
-        ask(Message.GUI_PROMPT_BLOCK, answer -> {
-            String changed = answer.trim();
-            if (changed.isEmpty() || changed.equals(block))
-                return;
-            if (!AdminPermission.allowsBlock(player, changed)) {
-                Message.NO_NBT_PERMISSION.send(player);
-                return;
-            }
-            try {
-                BaseBlockParser.parse(changed);
-            } catch (InputParseException | IllegalArgumentException e) {
-                Message.SET_INVALID_BLOCKSTATE.send(player, changed);
-                return;
-            }
-            int existing = blocks().map(b -> b.indexOf(changed)).orElse(-1);
-            if (existing >= 0 && !blocks().orElseThrow().entries().get(existing).block().equals(block)) {
-                Message.GUI_BLOCK_EXISTS.send(player, changed);
-                return;
-            }
-            editMineChecked(mine, "set", "variant " + variant + " step " + (stepIndex + 1) + " " + block + " to "
-                    + changed, d -> RuleScope.withStep(d, variant, stepIndex, s -> s.content() instanceof Step.Blocks b
-                    ? s.withContent(b.withBlockChanged(block, changed)) : s));
-        }, block);
-        ChatInput.showCurrent(player, block);
     }
 
     private void setWeight(String block, double weight) {

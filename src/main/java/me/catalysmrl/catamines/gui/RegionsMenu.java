@@ -129,7 +129,7 @@ public final class RegionsMenu extends PagedMenu<String> {
     static void newRegion(Menu menu, CataMines plugin, Player player, String mine, Consumer<String> added) {
         if (!menu.allowed("region", mine))
             return;
-        menu.askThen(Message.GUI_PROMPT_REGION_NAME, name -> {
+        menu.askThen(Message.GUI_PROMPT_REGION_NAME, Input.text(null), name -> {
             if (!MineReader.NAME.matcher(name).matches()) {
                 Message.CREATE_INVALID_NAME.send(player);
                 menu.reopenLater();

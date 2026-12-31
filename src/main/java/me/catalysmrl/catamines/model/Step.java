@@ -101,13 +101,9 @@ public record Step(String region, Content content, double chance, Refill refill,
             return new Blocks(copy);
         }
 
-        /** Changes an entry's block (a state, the NBT, ...), keeping its weight, drops, rules and the rest. */
-        public Blocks withBlockChanged(String block, String changed) {
-            List<BlockEntry> copy = new ArrayList<>(entries);
-            int index = indexOf(block);
-            if (index >= 0)
-                copy.set(index, copy.get(index).withBlock(changed));
-            return new Blocks(copy);
+        /** With the block one place earlier (-1) or later (1) in the list. */
+        public Blocks withMoved(String block, int by) {
+            return new Blocks(Collections2.moved(entries, indexOf(block), by));
         }
 
         public Blocks without(String block) {

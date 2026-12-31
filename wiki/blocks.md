@@ -11,16 +11,18 @@ blocks:
 
 Add blocks with `/cm set <mine> <block> [weight]`, or in a block list menu by clicking a block in your inventory. A
 block added in the menu is as common as the blocks already there, so clicking three blocks gives each a third.
-Remove them with `/cm unset <mine> <block>` (from every variant and step it's in; `*` removes all of them), or with `Q` in the menu. To change a block in the menu (another state,
-NBT), right click it and type the new one: its weight, drops, rules and the rest stay.
+Remove them with `/cm unset <mine> <block>` (from every variant and step it's in; `*` removes all of them), or with `Q` in the menu.
+To change a block (another state, NBT), click it in the menu, then click the block at the bottom and type the new one: its
+weight, drops, rules and the rest stay. Its weight is the anvil in the same menu.
 
-The menu has two ways to add blocks with their states and NBT, no typing needed:
+The menu has three ways to add blocks. The first two keep their states and NBT, no typing needed:
 
 - **From your inventory:** a head keeps its skin, a chest or shulker box its items, and a block copied in creative
   (Ctrl + pick block) all of its data.
 - **Add the block you look at** (spyglass): build or place the block exactly as you want it (stairs facing north,
   a lit furnace, a chest you filled, a sign you wrote), click the button, look at the block and click **[Add]** in
   chat.
+- **Add a block** (emerald): type its name, like `diamond_ore` or `redstone_ore[lit=true]`.
 
 If the list already has a block of the same type, the new one gets `match-by: states` or `nbt`, so rules and drops
 can tell them apart (see [below](#match-by)). Blocks with NBT need `catamines-admin.nbt` either way.
@@ -236,7 +238,7 @@ block-settings:
 If the block is in the block list of the step that placed it, that entry counts and its `block-settings` entry is
 left alone. A block can only be listed once.
 
-In the menus, **Block settings** in the mine menu lists them: click a block in your inventory to add one, click an
+In the menus, **Block settings** in the mine's **Blocks** menu lists them: click a block in your inventory to add one, click an
 entry for its drops, hits, glow and the rest, press the swap hands key for its rules. The menu of a pattern or
 schematic step has a **Drops and rules of its blocks** button: it lists the blocks the step places, and a click sets
 one up.

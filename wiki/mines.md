@@ -149,7 +149,8 @@ degrees with right click in the **Regions** menu, and move it to where you stand
 | `steps-roll` | `all` | How steps are picked, see [Roll modes](#roll-modes). |
 | `on-...` | none | [Rules](rules/index.md) for this variant. |
 
-In the menus (**Blocks**), click a variant to open its steps, right click it to rename it. With commands:
+In the menus (**Blocks**), click a variant to open its steps, shift click it to move it up or down. In a variant, the
+anvil is its weight and the button with its name renames it. With commands:
 `/cm variant add <mine> <name>` adds one (`/cm variant add gold jackpot normal` copies the variant `normal`), then
 `/cm set gold:jackpot diamond_block` fills it. `remove`, `rename` and `weight` work the same way.
 
@@ -175,7 +176,7 @@ Anything else (`*oak_log` with random rotations, masks, noise, ...) stays a patt
 [Drops for patterns](drops.md#drops-for-patterns).
 
 In the menus, shift click a step to move it up or down (steps run in order). Its menu also changes the region it
-fills and switches it between a block list, a pattern and the schematic. When you add a step or change its region, the region
+fills, how often it runs and what it refills, and switches it between a block list, a pattern and the schematic. When you add a step or change its region, the region
 list also has **New region**, so you can make one on the way.
 
 ## Roll modes
@@ -257,8 +258,8 @@ variants:
           - { block: grass_block, weight: 1 }
 ```
 
-In the menus: the **Regrow blocks** button in the mine settings, and in each step's menu for the step. Shift + right
-click it to set the placeholder.
+In the menus: the **Regrow blocks** button in the mine settings, and in each step's menu for the step. Right click
+it to set the time, what grows back and the placeholder.
 
 ## Holograms
 
@@ -294,16 +295,19 @@ something to look at and never get in the way of mining.
 
 `/cm hologram edit <mine> [number]` opens it too: the hologram with that number (1 is the first one in the list),
 or without a number the one nearest to you, or the list of the mine's holograms. In the mine's menu it's the
-**Holograms** button under **Settings**. Click one to change it:
+**Holograms** button. Click one to change it:
 
 - **Preset:** pick one of the [presets](#presets-and-defaults) of `holograms.yml`.
 - **Shown:** show or hide it for some variants, see [Holograms for some variants](#holograms-for-some-variants).
-- **The look of its text:** size, outline, shadow, background, opacity, brightness, seen through walls, alignment.
-  Left click goes to the next common value, shift + left click lets you type one, right click goes back to the
-  preset's or the default.
+- **The look of its text:** size and alignment, outline and shadow, background, and visibility (opacity, brightness, seen
+  through walls).
 - **Lines:** add text lines, move them (shift click) and remove them (Q). Click an item in your inventory to add it as
   a floating item. Right click a text line to give it its own look, or several texts that take turns.
-- **Facing, floating, spinning, view range, line spacing**, and moving the hologram to where you stand.
+- **Facing**, **movement** (floating and spinning), **view range and line spacing**, and moving the hologram to
+  where you stand.
+
+Left click switches to the next common value, right click opens a window with all values of the button, and `Q` goes back
+to the preset's or the default.
 
 Each button says where its value comes from: set on this hologram, from its preset, or the default of `holograms.yml`.
 
@@ -397,8 +401,8 @@ holograms:
 - A list is fine: `show: { next: [jackpot, mega] }` shows for either.
 - `now` and `next` together must both match: `show: { now: main, next: jackpot }`.
 
-In the menu it's the **Shown** button at the top: click each variant until it says what you want, right click the
-button to always show it again. A hidden hologram can still be changed with `/cm hologram edit`. Renaming or deleting
+In the menu it's the **Shown** button at the top: click each variant until it says what you want, press `Q` on
+the button to always show it again. A hidden hologram can still be changed with `/cm hologram edit`. Renaming or deleting
 a variant changes its holograms too.
 
 ### Presets and defaults

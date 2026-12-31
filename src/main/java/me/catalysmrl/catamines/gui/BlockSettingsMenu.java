@@ -43,7 +43,7 @@ import java.util.Set;
 /**
  * The mine's {@code block-settings:}: drops, rules, hits and the like for blocks that aren't in the block list of
  * the step that placed them (from a pattern, a schematic or a rule). Click one for the block menu
- * ({@link DropsMenu}), right click to change the block, Q to remove. Click a block in your inventory to add it.
+ * ({@link DropsMenu}), shift click to move it, Q to remove. Click a block in your inventory to add it.
  * <p>
  * Opened from a pattern or schematic step, it also shows the blocks that step places and have no settings yet: a
  * click sets one up. Needs {@code catamines.set} ({@code catamines.unset} to remove).
@@ -100,7 +100,14 @@ public final class BlockSettingsMenu extends PagedMenu<String> {
             return;
         }
         super.draw();
-        set(bar() + ADD, Icons.item(Material.SPYGLASS, Icons.BLOCKS_LOOK_AT, player), type -> {
+        set(bar() + ADD, Icons.item(Material.EMERALD, Icons.BLOCK_ADD, player), type -> {
+            if (allowed("set", mine))
+                askThen(Message.GUI_PROMPT_ADD_BLOCK, Input.text(null), block -> {
+                    if (!addBlock(block)) // else the block's menu is open now
+                        reopenLater();
+                });
+        });
+        set(bar() + ROLL, Icons.item(Material.SPYGLASS, Icons.BLOCKS_LOOK_AT, player), type -> {
             if (allowed("set", mine))
                 lookAtBlock();
         });
@@ -145,10 +152,9 @@ public final class BlockSettingsMenu extends PagedMenu<String> {
                 return;
             }
             switch (type) {
-                case LEFT, SHIFT_LEFT -> openBlock(block);
-                case RIGHT -> changeBlock(block);
-                case SWAP_OFFHAND -> new TriggersMenu(plugin, player, this, mine, RuleScope.block(null, -1, block),
-                        Component.text(block)).open();
+                case LEFT, RIGHT -> openBlock(block);
+                case SHIFT_LEFT -> move(block, -1);
+                case SHIFT_RIGHT -> move(block, 1);
                 case DROP, CONTROL_DROP -> editMine(mine, "unset", "block-settings remove " + block, d -> {
                     List<BlockEntry> settings = new ArrayList<>(d.blockSettings());
                     settings.removeIf(e -> e.block().equalsIgnoreCase(block));
@@ -217,33 +223,8 @@ public final class BlockSettingsMenu extends PagedMenu<String> {
         return added;
     }
 
-    /** Asks for a new block (another state, NBT, ...) that keeps the drops, rules and the rest. */
-    private void changeBlock(String block) {
-        if (!allowed("set", mine))
-            return;
-        ask(Message.GUI_PROMPT_BLOCK, answer -> {
-            String changed = answer.trim();
-            if (changed.isEmpty() || changed.equals(block))
-                return;
-            if (!AdminPermission.allowsBlock(player, changed)) {
-                Message.NO_NBT_PERMISSION.send(player);
-                return;
-            }
-            try {
-                BaseBlockParser.parse(changed);
-            } catch (InputParseException | IllegalArgumentException e) {
-                Message.SET_INVALID_BLOCKSTATE.send(player, changed);
-                return;
-            }
-            int existing = definition().map(d -> d.blockSettingIndex(changed)).orElse(-1);
-            if (existing >= 0 && !settings().get(existing).block().equals(block)) {
-                Message.GUI_BLOCK_EXISTS.send(player, changed);
-                return;
-            }
-            editMineChecked(mine, "set", "block-settings " + block + " to " + changed,
-                    d -> RuleScope.withEntry(d, null, -1, block, e -> e.withBlock(changed)));
-        }, block);
-        ChatInput.showCurrent(player, block);
+    private void move(String block, int by) {
+        editMine(mine, "set", "block-settings move " + block, d -> d.withBlockSettingMoved(block, by));
     }
 
     /**

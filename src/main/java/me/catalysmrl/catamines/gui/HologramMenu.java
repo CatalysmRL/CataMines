@@ -21,15 +21,15 @@ import java.util.function.UnaryOperator;
 
 /**
  * One hologram: its preset, how its text looks (lines can change it for themselves), its lines, how it faces
- * players, floating and spinning, how far it's seen, and where it is. Values it doesn't set come from its preset,
- * then from {@code defaults} in holograms.yml; each button says which.
+ * players, moves and how far it's seen, and where it is. Values it doesn't set come from its preset, then from
+ * {@code defaults} in holograms.yml; each button says which.
  */
 final class HologramMenu extends HologramEditMenu {
 
-    private static final List<Double> FLOATS = List.of(0.0, 0.15, 0.3, 0.5, 1.0);
-    private static final List<Integer> SPINS = List.of(0, 80, 160, 320);
     private static final List<Double> RANGES = List.of(32.0, 64.0, 128.0, 256.0);
-    private static final List<Double> SPACINGS = List.of(0.0, 0.05, 0.1, 0.25);
+    /** What floating and spinning start with when they're switched on. */
+    private static final double FLOAT = 0.15;
+    private static final int SPIN = 80;
 
     HologramMenu(CataMines plugin, Player player, Menu parent, String mine, int index) {
         super(plugin, player, parent, mine, index);
@@ -91,88 +91,22 @@ final class HologramMenu extends HologramEditMenu {
         drawWhen(hologram);
 
         // Second row: the look of its text
-        styleButtons(10, hologram);
+        styleButtons(hologram);
 
-        // Fourth row: lines, facing, animations, range, spacing, place
-        set(28, Icons.item(Material.WRITABLE_BOOK, Icons.HOLOGRAM_LINES, player, effective.lines().isEmpty()
+        // Fourth row: lines, facing, movement, range and spacing, place
+        set(29, Icons.item(Material.WRITABLE_BOOK, Icons.HOLOGRAM_LINES, player, effective.lines().isEmpty()
                         ? Message.GUI_HOLOGRAM_DEFAULT_LINES.component(player)
-                        : Component.text(effective.lines().size()), sourceOf(hologram, t -> t.lines().isEmpty() ? null : t.lines())),
+                        : Component.text(effective.lines().size()),
+                sourceOf(hologram, t -> t.lines().isEmpty() ? null : t.lines())),
                 type -> new HologramLinesMenu(plugin, player, this, mine, index).open());
 
-        Component facing = switch (effective.facingOrDefault()) {
-            case PLAYER -> Message.GUI_HOLOGRAM_FACING_PLAYER.component(player);
-            case VERTICAL -> Message.GUI_HOLOGRAM_FACING_VERTICAL.component(player);
-            case HORIZONTAL -> Message.GUI_HOLOGRAM_FACING_HORIZONTAL.component(player);
-            case FIXED -> Message.GUI_HOLOGRAM_FACING_FIXED.component(player,
-                    MineMenus.number(effective.yawOrDefault()));
-        };
-        set(29, Icons.item(Material.COMPASS, Icons.HOLOGRAM_FACING, player, facing,
-                sourceOf(hologram, HologramTemplate::facing)), type -> {
-                    // Fixed holograms face the player who sets it
-                    float yaw = Math.round(player.getLocation().getYaw() + 180) % 360;
-                    if (type.isShiftClick()) {
-                        look("facing default", t -> t.withFacing(null, null, null));
-                    } else if (type.isRightClick()) {
-                        look("facing fixed", t -> t.withFacing(HologramTemplate.Facing.FIXED, yaw, null));
-                    } else {
-                        HologramTemplate.Facing next = next(List.of(HologramTemplate.Facing.values()),
-                                effective.facingOrDefault());
-                        look("facing " + next.key(), t -> t.withFacing(next,
-                                next == HologramTemplate.Facing.FIXED ? Float.valueOf(yaw) : null, t.pitch()));
-                    }
-                });
-
-        double floatHeight = effective.floatOrDefault();
-        set(30, Icons.glow(Icons.item(Material.FEATHER, Icons.HOLOGRAM_FLOAT, player, floatHeight == 0
-                        ? Message.GUI_OFF.component(player) : Component.text(MineMenus.number(floatHeight)),
-                time(effective.floatTicksOrDefault()), sourceOf(hologram, HologramTemplate::floatHeight)),
-                floatHeight != 0), type -> {
-                    switch (type) {
-                        case SHIFT_LEFT, SHIFT_RIGHT -> askTime(ticks -> look("float-time",
-                                t -> t.withFloat(t.floatHeight(), ticks)));
-                        case RIGHT -> look("float default", t -> t.withFloat(null, null));
-                        default -> look("float", t -> t.withFloat(next(FLOATS, floatHeight), t.floatTicks()));
-                    }
-                });
-
-        Integer spin = effective.spin();
-        set(31, Icons.glow(Icons.item(Material.CLOCK, Icons.HOLOGRAM_SPIN, player, spin == null
-                ? Message.GUI_OFF.component(player) : Component.text(time(spin)),
-                sourceOf(hologram, HologramTemplate::spinTicks)), spin != null), type -> {
-                    switch (type) {
-                        case SHIFT_LEFT, SHIFT_RIGHT -> askTime(ticks -> look("spin",
-                                t -> t.withSpin(ticks == null ? 0 : ticks)));
-                        case RIGHT -> look("spin default", t -> t.withSpin(null));
-                        default -> look("spin", t -> t.withSpin(next(SPINS, spin == null ? 0 : spin)));
-                    }
-                });
-
-        Double range = effective.viewRange();
-        set(32, Icons.item(Material.SPYGLASS, Icons.HOLOGRAM_VIEW_RANGE, player, range == null
-                ? Message.GUI_HOLOGRAM_VIEW_DEFAULT.component(player) : Component.text(MineMenus.number(range)),
-                sourceOf(hologram, HologramTemplate::viewRange)), type -> {
-                    switch (type) {
-                        case SHIFT_LEFT, SHIFT_RIGHT -> askNumber(Message.GUI_PROMPT_HOLOGRAM_RANGE, 1, 512,
-                                value -> look("view-range", t -> t.withViewRange(value)));
-                        case RIGHT -> look("view-range default", t -> t.withViewRange(null));
-                        default -> look("view-range", t -> t.withViewRange(next(RANGES, range == null ? 64 : range)));
-                    }
-                });
-
-        double spacing = effective.spacingOrDefault();
-        set(33, Icons.item(Material.LADDER, Icons.HOLOGRAM_SPACING, player, MineMenus.number(spacing),
-                sourceOf(hologram, HologramTemplate::spacing)), type -> {
-                    switch (type) {
-                        case SHIFT_LEFT, SHIFT_RIGHT -> askNumber(Message.GUI_PROMPT_HOLOGRAM_SPACING, -1, 2,
-                                value -> look("spacing", t -> t.withSpacing(value)));
-                        case RIGHT -> look("spacing default", t -> t.withSpacing(null));
-                        default -> look("spacing", t -> t.withSpacing(next(SPACINGS, spacing)));
-                    }
-                });
+        facing(hologram, effective);
+        animation(hologram, effective);
+        layout(hologram, effective);
 
         String where = hologram.world() + " " + MineMenus.number(hologram.x()) + " "
                 + MineMenus.number(hologram.y()) + " " + MineMenus.number(hologram.z());
-        set(34, Icons.item(Material.ENDER_PEARL, Icons.HOLOGRAM_PLACE, player, where), type -> {
+        set(33, Icons.item(Material.ENDER_PEARL, Icons.HOLOGRAM_PLACE, player, where), type -> {
             if (type.isRightClick()) {
                 // Where it is (standing below it)
                 World world = Bukkit.getWorld(hologram.world());
@@ -188,19 +122,92 @@ final class HologramMenu extends HologramEditMenu {
             }
         });
 
-        set(bar() + ADD, Icons.item(Material.LAVA_BUCKET, Icons.HOLOGRAM_REMOVE, player), type -> {
-            if (!type.isShiftClick())
-                return;
-            editMine(mine, "hologram", "hologram " + (index + 1) + " remove", d -> {
+        set(bar() + ADD, Icons.item(Icons.REMOVE, Icons.HOLOGRAM_REMOVE, player), type -> {
+            if (editMine(mine, "hologram", "hologram " + (index + 1) + " remove", d -> {
                 if (index >= d.holograms().size())
                     return d;
                 List<Hologram> holograms = new ArrayList<>(d.holograms());
                 holograms.remove(index);
                 return d.withHolograms(holograms);
-            });
-            parent.open();
+            }))
+                parent.open();
         });
         set(bar() + HELP, Icons.item(Material.KNOWLEDGE_BOOK, Icons.HOLOGRAM_HELP, player), null);
+    }
+
+    private void facing(Hologram hologram, HologramTemplate effective) {
+        Component facing = switch (effective.facingOrDefault()) {
+            case PLAYER -> Message.GUI_HOLOGRAM_FACING_PLAYER.component(player);
+            case VERTICAL -> Message.GUI_HOLOGRAM_FACING_VERTICAL.component(player);
+            case HORIZONTAL -> Message.GUI_HOLOGRAM_FACING_HORIZONTAL.component(player);
+            case FIXED -> Message.GUI_HOLOGRAM_FACING_FIXED.component(player,
+                    MineMenus.number(effective.yawOrDefault()));
+        };
+        // Fixed holograms face the player who sets it
+        float yaw = Math.round(player.getLocation().getYaw() + 180) % 360;
+        button(30, Icons.item(Material.COMPASS, Icons.HOLOGRAM_FACING, player, facing,
+                sourceOf(hologram, HologramTemplate::facing)),
+                () -> look("facing default", t -> t.withFacing(null, null, null)), () -> {
+            HologramTemplate.Facing next = next(List.of(HologramTemplate.Facing.values()), effective.facingOrDefault());
+            look("facing " + next.key(), t -> t.withFacing(next, next == HologramTemplate.Facing.FIXED
+                    ? Float.valueOf(yaw) : null, t.pitch()));
+        }, () -> look("facing fixed", t -> t.withFacing(HologramTemplate.Facing.FIXED, yaw, null)));
+    }
+
+    /** Floating up and down, and spinning. Left click goes through none, floating, spinning and both. */
+    private void animation(Hologram hologram, HologramTemplate effective) {
+        double height = effective.floatOrDefault();
+        boolean floats = height != 0;
+        Integer spin = effective.spin();
+        boolean spins = spin != null;
+        button(31, Icons.glow(Icons.item(Material.FEATHER, Icons.HOLOGRAM_ANIMATION, player, floats
+                        ? Component.text(MineMenus.number(height)) : Message.GUI_OFF.component(player),
+                time(effective.floatTicksOrDefault()), spins ? Component.text(time(spin))
+                        : Message.GUI_OFF.component(player), sourceOf(hologram, t -> first(t.floatHeight(),
+                        t.floatTicks(), t.spinTicks()))), floats || spins),
+                () -> look("movement default", t -> t.withFloat(null, null).withSpin(null)),
+                () -> look("movement", t -> {
+                    HologramTemplate changed = t.withFloat(floats ? 0 : FLOAT, t.floatTicks());
+                    return floats ? changed.withSpin(spins ? 0 : SPIN) : changed;
+                }), () -> editForm(List.of(new Field.Toggle("float", Message.GUI_WINDOW_FLOAT, floats),
+                        Field.slider("height", Message.GUI_WINDOW_FLOAT_HEIGHT, 0.05, 2, 0.05, "",
+                                MineMenus.number(floats ? height : FLOAT)),
+                        timeField("float-time", Message.GUI_WINDOW_FLOAT_TIME, effective.floatTicksOrDefault()),
+                        new Field.Toggle("spin", Message.GUI_WINDOW_SPIN, spins),
+                        timeField("spin-time", Message.GUI_WINDOW_SPIN_TIME, spins ? spin : SPIN)),
+                        answers -> look("movement", t -> {
+                    if (answers.changed("float") || answers.changed("height"))
+                        t = t.withFloat(enabled(answers, "float", "height") ? number(answers.get("height"), 0, 5) : 0,
+                                t.floatTicks());
+                    if (answers.changed("float-time"))
+                        t = t.withFloat(t.floatHeight(), ticks(answers.get("float-time")));
+                    if (answers.changed("spin") || answers.changed("spin-time"))
+                        t = t.withSpin(enabled(answers, "spin", "spin-time") ? ticks(answers.get("spin-time")) : 0);
+                    return t;
+                })));
+    }
+
+    /** Whether it's switched on. Changing only its value also means to use it. */
+    private static boolean enabled(Prompts.Answers answers, String toggle, String value) {
+        return answers.get(toggle).equals("true") || !answers.changed(toggle) && answers.changed(value);
+    }
+
+    /** How far it's seen and the room between its lines. */
+    private void layout(Hologram hologram, HologramTemplate effective) {
+        double range = effective.viewRange() == null ? 64 : effective.viewRange();
+        double spacing = effective.spacingOrDefault();
+        button(32, Icons.item(Material.SPYGLASS, Icons.HOLOGRAM_LAYOUT, player, effective.viewRange() == null
+                        ? Message.GUI_HOLOGRAM_VIEW_DEFAULT.component(player) : Component.text(MineMenus.number(range)),
+                MineMenus.number(spacing), sourceOf(hologram, t -> first(t.viewRange(), t.spacing()))),
+                () -> look("view-range default", t -> t.withViewRange(null).withSpacing(null)),
+                () -> look("view-range", t -> t.withViewRange(next(RANGES, range))),
+                () -> editForm(List.of(Field.slider("range", Message.GUI_WINDOW_VIEW_RANGE, 1, 512, 1, "",
+                        MineMenus.number(range)), Field.slider("spacing", Message.GUI_WINDOW_SPACING, -1, 2, 0.05, "",
+                        MineMenus.number(spacing))), answers -> look("view-range", t -> {
+                    if (answers.changed("range"))
+                        t = t.withViewRange(number(answers.get("range"), 1, 512));
+                    return answers.changed("spacing") ? t.withSpacing(number(answers.get("spacing"), -1, 2)) : t;
+                })));
     }
 
     private void drawPreset(Hologram hologram) {
@@ -211,17 +218,27 @@ final class HologramMenu extends HologramEditMenu {
                 : Message.GUI_HOLOGRAM_PRESET_UNKNOWN.component(player, preset);
         Component all = presets.isEmpty() ? Message.GUI_SETTING_NONE.component(player)
                 : Component.text(String.join(", ", presets));
-        set(3, Icons.glow(Icons.item(Material.ITEM_FRAME, Icons.HOLOGRAM_PRESET, player, name, all),
-                preset != null), type -> {
-                    if (type.isRightClick()) {
-                        edit("preset none", h -> h.withPreset(null));
-                    } else if (!presets.isEmpty()) {
-                        // none → the presets in order → none
-                        int at = preset == null ? -1 : presets.indexOf(preset);
-                        String next = at + 1 < presets.size() ? presets.get(at + 1) : null;
-                        edit("preset " + (next == null ? "none" : next), h -> h.withPreset(next));
-                    }
-                });
+        button(3, Icons.glow(Icons.item(Material.ITEM_FRAME, Icons.HOLOGRAM_PRESET, player, name, all),
+                preset != null), () -> edit("preset none", h -> h.withPreset(null)), () -> {
+            if (presets.isEmpty())
+                return;
+            // none → the presets in order → none
+            int at = preset == null ? -1 : presets.indexOf(preset);
+            String next = at + 1 < presets.size() ? presets.get(at + 1) : null;
+            edit("preset " + (next == null ? "none" : next), h -> h.withPreset(next));
+        }, () -> {
+            List<Field.Option> options = new ArrayList<>(words(presets));
+            options.addFirst(new Field.Option("", Message.GUI_SETTING_NONE.component(player)));
+            if (preset != null && !presets.contains(preset))
+                options.add(new Field.Option(preset, name));
+            editForm(List.of(new Field.Choice("preset", Message.GUI_WINDOW_PRESET, preset == null ? "" : preset,
+                    options)), answers -> {
+                String picked = answers.get("preset");
+                if (answers.changed("preset"))
+                    edit("preset " + (picked.isEmpty() ? "none" : picked),
+                            h -> h.withPreset(picked.isEmpty() ? null : picked));
+            });
+        });
     }
 
     private void drawWhen(Hologram hologram) {
@@ -231,16 +248,13 @@ final class HologramMenu extends HologramEditMenu {
         if (!when.always() && found != null)
             state = (when.shown(found.currentPlan().variants(), plugin.getResetter().nextPlan(found).variants())
                     ? Message.GUI_HOLOGRAM_WHEN_SHOWN : Message.GUI_HOLOGRAM_WHEN_HIDDEN).component(player);
-        set(5, Icons.glow(Icons.item(Material.LEVER, Icons.HOLOGRAM_WHEN, player, (when.always()
+        Runnable open = () -> new HologramWhenMenu(plugin, player, this, mine, index).open();
+        button(5, Icons.glow(Icons.item(Material.LEVER, Icons.HOLOGRAM_WHEN, player, (when.always()
                 ? Message.GUI_HOLOGRAM_WHEN_ALWAYS : Message.GUI_HOLOGRAM_WHEN_VARIANTS).component(player), state),
-                !when.always()), type -> {
-                    if (type.isRightClick()) {
-                        if (!when.always())
-                            edit("always shown", h -> h.withWhen(Hologram.When.ALWAYS));
-                    } else {
-                        new HologramWhenMenu(plugin, player, this, mine, index).open();
-                    }
-                });
+                !when.always()), () -> {
+            if (!when.always())
+                edit("always shown", h -> h.withWhen(Hologram.When.ALWAYS));
+        }, open, open);
     }
 
     private static double round(double value) {

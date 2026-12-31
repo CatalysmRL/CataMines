@@ -10,6 +10,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -84,7 +85,8 @@ final class HologramWhenMenu extends PagedMenu<String> {
             if (hologram == null)
                 return;
             Hologram.When.Mode now = hologram.when().mode(name);
-            Hologram.When.Mode next = type.isRightClick() ? Hologram.When.Mode.ANY
+            Hologram.When.Mode next = type == ClickType.DROP || type == ClickType.CONTROL_DROP
+                    ? Hologram.When.Mode.ANY
                     : MODES.get((MODES.indexOf(now) + 1) % MODES.size());
             if (next == now)
                 return;

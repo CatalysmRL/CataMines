@@ -39,6 +39,7 @@ import me.catalysmrl.catamines.rules.WorldComponents;
 import me.catalysmrl.catamines.runtime.FeatureUsage;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.runtime.MiningStats;
+import me.catalysmrl.catamines.runtime.MineOrders;
 import me.catalysmrl.catamines.runtime.PityCounters;
 import me.catalysmrl.catamines.runtime.Variables;
 import me.catalysmrl.catamines.skript.SkriptHook;
@@ -92,6 +93,7 @@ public final class CataMines extends JavaPlugin {
     private DropTables dropTables;
     private DropEffects dropEffects;
     private PityCounters pity;
+    private MineOrders mineOrders;
     private MiningStats stats;
     private final RuleTasks ruleTasks = new RuleTasks(this);
     private MineResetter resetter;
@@ -163,6 +165,7 @@ public final class CataMines extends JavaPlugin {
             public void renamed(Mine mine,
                     MineDefinition before) {
                 stats.renameMine(before.name(), mine.name());
+                mineOrders.renameMine(before.name(), mine.name());
             }
         });
         pity = new PityCounters(getDataFolder().toPath().resolve("data").resolve("pity.yml"));
@@ -170,6 +173,12 @@ public final class CataMines extends JavaPlugin {
             pity.load();
         } catch (IOException | RuntimeException e) {
             getLogger().log(Level.SEVERE, "Could not load pity.yml", e);
+        }
+        mineOrders = new MineOrders(getDataFolder().toPath().resolve("data").resolve("mine-orders.yml"));
+        try {
+            mineOrders.load();
+        } catch (IOException | RuntimeException e) {
+            getLogger().log(Level.SEVERE, "Could not load mine-orders.yml", e);
         }
         // Rules change variables often (every block): save them every minute instead
         getServer().getScheduler().runTaskTimerAsynchronously(this, this::saveVariables, 1200, 1200);
@@ -395,6 +404,12 @@ public final class CataMines extends JavaPlugin {
         } catch (IOException e) {
             getLogger().log(Level.WARNING, "Could not save pity.yml", e);
         }
+        try {
+            if (mineOrders != null)
+                mineOrders.saveIfChanged();
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "Could not save mine-orders.yml", e);
+        }
     }
 
     /** Register custom actions, targeters and conditions here (in your plugin's onEnable). */
@@ -576,6 +591,10 @@ public final class CataMines extends JavaPlugin {
     /** Blocks mined per player. */
     public MiningStats getStats() {
         return stats;
+    }
+
+    public MineOrders getMineOrders() {
+        return mineOrders;
     }
 
     /** Tries without a drop, for drops with pity. */

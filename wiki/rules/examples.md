@@ -119,7 +119,7 @@ on-break-denied:
 `##diamond_ores` is a block tag with both diamond ores. `diamond_ore` alone doesn't match `deepslate_diamond_ore`.
 
 To use the same rules for every mine, put `on-break-denied` under `mine-defaults` in `config.yml`. A mine with its own
-`on-break-denied` uses only its own.
+`on-break-denied` uses only its own. You can also [turn them off for a mine](../settings.md#configyml).
 
 ## Deny breaks with your own checks
 

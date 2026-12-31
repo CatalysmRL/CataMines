@@ -5,8 +5,8 @@ import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
-import me.catalysmrl.catamines.model.ResetConditions;
 import me.catalysmrl.catamines.model.Step;
+import me.catalysmrl.catamines.model.yaml.MineReader;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -17,13 +17,13 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * One mine: blocks, regions, reset conditions (timer and blocks left) and settings in the second row; reset, teleport
- * and delete below; rules, the icon (click an item in your inventory to change it) and the name in the row above
- * the bar, with the mine's status in the corner. Actions run the matching command for the player.
+ * One mine: the mine itself on top (icon, names, status), what can be edited in the middle and actions below. Everything
+ * else about it is in the settings ({@link MineSettingsMenu}). Actions run the matching command for the player.
  */
 public final class MineMenu extends Menu {
 
@@ -56,49 +56,25 @@ public final class MineMenu extends Menu {
         MineDefinition own = mine.definition();
         MineSettings effective = plugin.getResetter().effective(mine).settings();
 
+        header(mine);
+
         int blocks = own.variants().values().stream().flatMap(v -> v.steps().stream())
                 .mapToInt(s -> s.content() instanceof Step.Blocks b ? b.entries().size() : 0).sum();
-        set(10, Icons.item(MineMenus.icon(own), Icons.MINE_COMPOSITION, player, blocks, own.variants().size()),
+        set(10, Icons.item(Material.DIAMOND_ORE, Icons.MINE_COMPOSITION, player, blocks, own.variants().size()),
                 type -> new VariantListMenu(plugin, player, this, name).open());
         set(12, Icons.item(Material.MAP, Icons.MINE_REGIONS, player, own.regions().size()),
                 type -> new RegionsMenu(plugin, player, this, name).open());
-
-        ResetConditions reset = own.reset();
-        set(14, Icons.item(Material.CLOCK, Icons.MINE_RESET_CONDITIONS, player, ResetConditionsMenu.timer(player, reset),
-                ResetConditionsMenu.remaining(player, reset)),
+        set(14, Icons.item(Material.CLOCK, Icons.MINE_RESET_CONDITIONS, player,
+                SettingButtons.timer(player, own.reset()), SettingButtons.remaining(player, own.reset())),
                 type -> new ResetConditionsMenu(plugin, player, this, name).open());
-
-        set(16, Icons.item(Material.TORCH, Icons.MINE_SETTINGS, player, onOff(effective.warnings()),
-                onOff(effective.resetMessage()), MineSettingsMenu.countdown(player, effective.countdown())),
+        set(16, Icons.item(Material.COMPARATOR, Icons.MINE_SETTINGS, player, onOff(effective.warnings()),
+                onOff(effective.resetMessage()), SettingButtons.countdown(player, effective.countdown())),
                 type -> new MineSettingsMenu(plugin, player, this, name).open());
-        set(bar() + RULES, Icons.item(Material.WRITABLE_BOOK, Icons.MINE_RULES, player, MineMenus.ruleCount(own.triggers())),
+        set(bar() + RULES, Icons.item(Material.WRITABLE_BOOK, Icons.MINE_RULES, player,
+                MineMenus.ruleCount(plugin.getResetter().effective(mine).triggers())),
                 type -> new TriggersMenu(plugin, player, this, name, RuleScope.mine(), Component.text(name)).open());
-
-        set(bar() + ROLL, Icons.item(Material.CHEST, Icons.MINE_DROPS, player, own.drops().items().size()),
-                type -> DropsMenu.ofMine(plugin, player, this, name).open());
-        set(bar() + HELP - 1, Icons.item(Material.CRAFTER, Icons.MINE_BLOCK_SETTINGS, player, own.blockSettings().size()),
-                type -> new BlockSettingsMenu(plugin, player, this, name).open());
-
-        set(bar() + HELP, Icons.item(Material.NAME_TAG, Icons.MINE_NAME, player, MineMenus.displayName(mine, player), name),
-                type -> {
-                    if (type.isRightClick()) {
-                        if (allowed("rename", name))
-                            ask(Message.GUI_PROMPT_RENAME, answer -> {
-                                if (command("rename", name, "rename " + name + " " + answer)
-                                        && plugin.getMineRegistry().get(answer).isPresent())
-                                    name = answer;
-                            });
-                    } else if (allowed("displayname", name)) {
-                        ask(Message.GUI_PROMPT_DISPLAY_NAME,
-                                answer -> command("displayname", name, "displayname " + name + " " + answer));
-                    }
-                });
-
-        set(bar() + ICON, Icons.item(MineMenus.icon(own), Icons.MINE_ICON, player,
-                (own.icon() != null ? Message.GUI_ICON_OWN : Message.GUI_ICON_AUTO).component(player)), type -> {
-            if (type.isRightClick() && own.icon() != null)
-                editMine(name, "settings", "icon default", d -> d.withIcon(null));
-        });
+        set(bar() + ROLL, Icons.item(Material.ARMOR_STAND, Icons.MINE_HOLOGRAMS, player, own.holograms().size()),
+                type -> new HologramsMenu(plugin, player, this, name).open());
 
         set(29, Icons.item(Material.REDSTONE, Icons.MINE_RESET, player), type -> {
             if (command("reset", name, "reset " + name))
@@ -111,7 +87,7 @@ public final class MineMenu extends Menu {
             if (command("teleport", name, "teleport " + name))
                 sound(Sound.ITEM_CHORUS_FRUIT_TELEPORT);
         });
-        set(33, Icons.item(Material.REDSTONE_BLOCK, Icons.MINE_DELETE, player, name), type -> {
+        set(33, Icons.item(Icons.REMOVE, Icons.MINE_DELETE, player, name), type -> {
             if (allowed("delete", name))
                 new ConfirmMenu(plugin, player, this, Icons.CONFIRM_DELETE, name, () -> {
                     command("delete", name, "delete " + name);
@@ -121,14 +97,64 @@ public final class MineMenu extends Menu {
                         open();
                 }).open();
         });
+    }
 
-        // Status in the corner, like v2
+    /**
+     * The mine itself on top: its icon, names and how it's doing. A click opens a window with its names, an item
+     * clicked in the inventory becomes its icon and Q goes back to the picked one.
+     */
+    private void header(Mine mine) {
+        MineDefinition own = mine.definition();
+        Component displayName = MineMenus.displayName(mine, player);
         List<String> problems = plugin.getResetter().problems(mine);
-        set(bar() + ADD, problems.isEmpty()
-                ? Icons.item(Material.LIME_DYE, Icons.MINE_RUNNING, player, mine.state().remainingBlocks(),
-                        mine.state().totalBlocks(), Math.round(mine.state().remainingPercent()),
-                        MineMenus.nextReset(plugin, mine))
-                : Icons.item(Material.GRAY_DYE, Icons.MINE_SUSPENDED, player, problems.size(), name), null);
+        set(4, problems.isEmpty()
+                ? Icons.item(MineMenus.icon(own), Icons.MINE_HEADER, player, displayName, name,
+                        mine.state().remainingBlocks(), mine.state().totalBlocks(),
+                        Math.round(mine.state().remainingPercent()), MineMenus.nextReset(plugin, mine))
+                : Icons.item(MineMenus.icon(own), Icons.MINE_HEADER_SUSPENDED, player, displayName, name,
+                        problems.size()), type -> {
+            if (type == ClickType.DROP || type == ClickType.CONTROL_DROP) {
+                if (own.icon() != null)
+                    editMine(name, "settings", "icon default", d -> d.withIcon(null));
+            } else {
+                changeNames(own.displayName());
+            }
+        });
+    }
+
+    /** Asks for the names the player may change. Runs the commands, so each name has its own undo step. */
+    private void changeNames(String displayName) {
+        List<Field> fields = new ArrayList<>();
+        if (may("rename"))
+            fields.add(new Field.Text("name", Message.GUI_WINDOW_NAME, name));
+        if (may("displayname"))
+            fields.add(new Field.Text("display-name", Message.GUI_WINDOW_DISPLAY_NAME, displayName));
+        if (fields.isEmpty()) {
+            allowed("displayname", name); // says so
+            return;
+        }
+        form(fields, answers -> {
+            String newName = answers.changed("name") && !answers.get("name").isEmpty() ? answers.get("name") : name;
+            if (!MineReader.NAME.matcher(newName).matches())
+                throw new Prompts.Refused(Message.CREATE_INVALID_NAME);
+            if (!newName.equals(name) && plugin.getMineRegistry().contains(newName))
+                throw new Prompts.Refused(Message.CREATE_MINE_EXISTS, newName);
+            if (answers.changed("display-name"))
+                command("displayname", name, "displayname " + name + " " + (answers.get("display-name").isEmpty()
+                        ? newName : answers.get("display-name")));
+            if (!newName.equals(name) && command("rename", name, "rename " + name + " " + newName)
+                    && plugin.getMineRegistry().contains(newName))
+                name = newName;
+        });
+    }
+
+    private boolean may(String permission) {
+        return player.hasPermission("catamines." + permission)
+                || player.hasPermission("catamines." + permission + "." + name);
+    }
+
+    private Component onOff(@Nullable Boolean value) {
+        return (MineSettings.on(value) ? Message.GUI_ON : Message.GUI_OFF).component(player);
     }
 
     /** An item clicked in the player's inventory becomes the mine's icon. */
@@ -136,9 +162,5 @@ public final class MineMenu extends Menu {
     protected boolean ownItemClicked(ItemStack item, ClickType type) {
         String icon = ItemLibrary.toGiveSyntax(item);
         return editMine(name, "settings", "icon " + icon, d -> d.withIcon(icon));
-    }
-
-    private Component onOff(@Nullable Boolean value) {
-        return (MineSettings.on(value) ? Message.GUI_ON : Message.GUI_OFF).component(player);
     }
 }

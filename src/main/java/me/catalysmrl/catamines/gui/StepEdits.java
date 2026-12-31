@@ -11,10 +11,13 @@ import me.catalysmrl.catamines.worldedit.PatternContent;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
@@ -66,6 +69,19 @@ final class StepEdits {
         new RegionPickMenu(plugin, player, from, mine, pick, pick).open();
     }
 
+    /** What the step refills on a reset: everything, or only mined-out spots. Schematics always paste everything. */
+    void refillButton(Menu menu, int slot, Step step) {
+        if (step.content() instanceof Step.Schematic)
+            return;
+        boolean air = step.refill() == Step.Refill.AIR;
+        menu.set(slot, Icons.item(Material.BRUSH, Icons.STEP_REFILL, player,
+                (air ? Message.GUI_REPLACE_AIR : Message.GUI_REPLACE_ALL).component(player)), type -> {
+            boolean reset = type == ClickType.DROP || type == ClickType.CONTROL_DROP;
+            Step.Refill next = air || reset ? Step.Refill.ALL : Step.Refill.AIR;
+            edit(menu, "refill " + next.name().toLowerCase(Locale.ROOT), s -> s.withRefill(next));
+        });
+    }
+
     /** Asks what the step fills its region with, then switches it (a plain percent pattern keeps its blocks). */
     void switchContent(Menu from) {
         Step step = step().orElse(null);
@@ -100,11 +116,11 @@ final class StepEdits {
         }).open();
     }
 
-    /** Asks for a new pattern (showing the current one to paste); {@code use} gets it once it's checked. */
+    /** Asks for a new pattern (starting with the current one); {@code use} gets it once it's checked. */
     void askPattern(Menu from, Step step, Consumer<String> use) {
         if (!from.allowed("set", mine))
             return;
-        ChatInput.ask(plugin, player, Message.GUI_PROMPT_PATTERN, pattern -> {
+        Prompts.ask(from, Message.GUI_PROMPT_PATTERN, Input.text(current(step)), pattern -> {
             String problem = patternProblem(pattern, step.region());
             if (problem == null) {
                 use.accept(pattern);
@@ -114,9 +130,6 @@ final class StepEdits {
                 Message.PATTERN_INVALID.send(player, pattern, problem);
             reopen(from);
         }, () -> reopen(from));
-        String current = current(step);
-        if (current != null)
-            ChatInput.showCurrent(player, current);
     }
 
     /**

@@ -14,6 +14,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Menu items whose name and lore come from the language files: {@code <key>.name} and {@code <key>.lore} (a list,
@@ -27,6 +28,9 @@ public final class Icons {
 
     private static final List<Icon> ALL = new ArrayList<>();
 
+    /** The material of every button that deletes or removes what's open. */
+    static final Material REMOVE = Material.LAVA_BUCKET;
+
     // ---- Navigation ----
     public static final Icon BACK = of("gui.back");
     public static final Icon CLOSE = of("gui.close");
@@ -38,20 +42,26 @@ public final class Icons {
     public static final Icon LIST_MINE = of("gui.list.mine", "mine", "display-name", "percent", "next");
     public static final Icon LIST_MINE_SUSPENDED = of("gui.list.mine-suspended", "mine", "display-name", "problems");
     public static final Icon LIST_MINE_BROKEN = of("gui.list.mine-broken", "mine");
+    public static final Icon LIST_SORT = of("gui.list.sort", "sort");
+    public static final Icon LIST_SHOW = of("gui.list.show", "show");
+    public static final Icon LIST_SEARCH = of("gui.list.search", "search");
+    public static final Icon LIST_SORT_CUSTOM = of("gui.list.sort-custom", "sort");
+    public static final Icon LIST_MOVING = of("gui.list.moving", "mine");
+    public static final Icon LIST_ADD = of("gui.list.add");
 
     // ---- Mine ----
     public static final Icon MINE_COMPOSITION = of("gui.mine.composition", "blocks", "variants");
     public static final Icon MINE_TIMER = of("gui.mine.timer", "timer");
     public static final Icon MINE_REMAINING = of("gui.mine.remaining", "remaining");
-    public static final Icon MINE_RESET_CONDITIONS = of("gui.mine.reset-conditions", "timer", "remaining");
     public static final Icon MINE_SETTINGS = of("gui.mine.settings", "warnings", "reset-message", "countdown");
-    public static final Icon MINE_NAME = of("gui.mine.name", "display-name", "mine");
-    public static final Icon MINE_ICON = of("gui.mine.icon", "source");
+    public static final Icon MINE_RESET_CONDITIONS = of("gui.mine.reset-conditions", "timer", "remaining");
+    public static final Icon MINE_HEADER = of("gui.mine.header", "display-name", "mine", "left", "total", "percent",
+            "next");
+    public static final Icon MINE_HEADER_SUSPENDED = of("gui.mine.header-suspended", "display-name", "mine",
+            "problems");
     public static final Icon MINE_RESET = of("gui.mine.reset");
     public static final Icon MINE_TELEPORT = of("gui.mine.teleport");
     public static final Icon MINE_DELETE = of("gui.mine.delete", "mine");
-    public static final Icon MINE_RUNNING = of("gui.mine.running", "left", "total", "percent", "next");
-    public static final Icon MINE_SUSPENDED = of("gui.mine.suspended", "problems", "mine");
 
     // ---- Composition ----
     public static final Icon VARIANT = of("gui.variants.variant", "variant", "odds", "steps");
@@ -77,6 +87,7 @@ public final class Icons {
     public static final Icon MINE_REGIONS = of("gui.mine.regions", "count");
     public static final Icon BLOCK = of("gui.blocks.block", "block", "weight", "percent", "drops", "extras");
     public static final Icon BLOCKS_HELP = of("gui.blocks.help", "total");
+    public static final Icon BLOCK_ADD = of("gui.blocks.add");
     public static final Icon BLOCKS_LOOK_AT = of("gui.blocks.look-at-button");
     public static final Icon BLOCK_SETTINGS_BLOCK = of("gui.block-settings.block", "block", "drops", "extras");
     public static final Icon BLOCK_SETTINGS_SUGGESTED = of("gui.block-settings.suggested", "block");
@@ -117,20 +128,17 @@ public final class Icons {
     public static final Icon HOLOGRAM = of("gui.holograms.hologram", "number", "where", "lines", "preset");
     public static final Icon HOLOGRAM_ADD = of("gui.holograms.add");
     public static final Icon HOLOGRAM_LINE_ADD = of("gui.holograms.line-add");
-    public static final Icon HOLOGRAM_SIZE = of("gui.hologram.size", "value", "source");
-    public static final Icon HOLOGRAM_OUTLINE = of("gui.hologram.outline", "color", "width", "source");
-    public static final Icon HOLOGRAM_SHADOW = of("gui.hologram.shadow", "value", "source");
+    public static final Icon HOLOGRAM_SIZE = of("gui.hologram.size", "value", "align", "source");
+    public static final Icon HOLOGRAM_OUTLINE = of("gui.hologram.outline", "color", "width", "shadow", "source");
+    public static final Icon HOLOGRAM_VISIBILITY = of("gui.hologram.visibility", "opacity", "brightness",
+            "see-through", "source");
+    public static final Icon HOLOGRAM_ANIMATION = of("gui.hologram.animation", "height", "time", "spin", "source");
+    public static final Icon HOLOGRAM_LAYOUT = of("gui.hologram.layout", "range", "spacing", "source");
     public static final Icon HOLOGRAM_BACKGROUND = of("gui.hologram.background", "value", "source");
-    public static final Icon HOLOGRAM_OPACITY = of("gui.hologram.opacity", "value", "source");
-    public static final Icon HOLOGRAM_BRIGHTNESS = of("gui.hologram.brightness", "value", "source");
-    public static final Icon HOLOGRAM_SEE_THROUGH = of("gui.hologram.see-through", "value", "source");
-    public static final Icon HOLOGRAM_ALIGN = of("gui.hologram.align", "value", "source");
+    public static final Icon HOLOGRAM_BRIGHTNESS = of("gui.hologram.brightness", "value");
     public static final Icon HOLOGRAM_LINES = of("gui.hologram.lines", "count", "source");
     public static final Icon HOLOGRAM_FACING = of("gui.hologram.facing", "facing", "source");
-    public static final Icon HOLOGRAM_FLOAT = of("gui.hologram.float", "height", "time", "source");
-    public static final Icon HOLOGRAM_SPIN = of("gui.hologram.spin", "time", "source");
-    public static final Icon HOLOGRAM_VIEW_RANGE = of("gui.hologram.view-range", "range", "source");
-    public static final Icon HOLOGRAM_SPACING = of("gui.hologram.spacing", "spacing", "source");
+    public static final Icon HOLOGRAM_SPIN = of("gui.hologram.spin", "time");
     public static final Icon HOLOGRAM_PLACE = of("gui.hologram.place", "where");
     public static final Icon HOLOGRAM_PRESET = of("gui.hologram.preset", "preset", "presets");
     public static final Icon HOLOGRAM_LINES_FROM = of("gui.hologram.lines-from", "source");
@@ -149,7 +157,7 @@ public final class Icons {
     public static final Icon HOLOGRAM_ITEM_SIZE = of("gui.hologram.item-size", "value");
     public static final Icon HOLOGRAM_ITEM_GLOW = of("gui.hologram.item-glow", "color");
     public static final Icon VARIANT_RULES = of("gui.variant.rules", "count");
-    public static final Icon VARIANT_ICON = of("gui.variant.icon", "source");
+    public static final Icon VARIANT_ICON = of("gui.variant.icon", "variant", "source");
     public static final Icon RULES_BREAK = of("gui.rules.break", "count");
     public static final Icon RULES_BREAK_DENIED = of("gui.rules.break-denied", "count");
     public static final Icon RULES_HIT = of("gui.rules.hit", "count");
@@ -165,6 +173,7 @@ public final class Icons {
     public static final Icon RULES_REMAINING = of("gui.rules.remaining", "count");
     public static final Icon RULES_TIMER = of("gui.rules.timer", "count");
     public static final Icon RULES_HELP = of("gui.rules.help");
+    public static final Icon RULES_DEFAULT = of("gui.rules.default", "state", "count", "hint");
     public static final Icon RULE_ADD = of("gui.rules.add");
     public static final Icon RULE = of("gui.rules.rule", "number", "actions", "conditions", "extras");
     public static final Icon RULE_ACTIONS = of("gui.rule.actions", "count", "actions");
@@ -183,35 +192,28 @@ public final class Icons {
     public static final Icon CONDITION_ADD = of("gui.lines.add-condition");
 
     // ---- Settings ----
-    public static final Icon SETTINGS_WARNINGS = of("gui.settings.warnings", "state", "source");
-    public static final Icon SETTINGS_WARNING_TIMES = of("gui.settings.warning-times", "times", "source");
-    public static final Icon SETTINGS_RESET_MESSAGE = of("gui.settings.reset-message", "state", "source");
-    public static final Icon SETTINGS_COUNTDOWN = of("gui.settings.countdown", "mode", "source");
-    public static final Icon SETTINGS_BOSSBAR = of("gui.settings.bossbar", "color", "style", "source");
-    public static final Icon SETTINGS_MESSAGES_TO = of("gui.settings.messages-to", "who", "source");
-    public static final Icon SETTINGS_COUNTDOWN_TO = of("gui.settings.countdown-to", "who", "source");
+    public static final Icon SETTINGS_TOPIC_RESETS = of("gui.settings.topics.resets");
+    public static final Icon SETTINGS_TOPIC_DISPLAY = of("gui.settings.topics.display");
+    public static final Icon SETTINGS_TOPIC_MINING = of("gui.settings.topics.mining");
+    public static final Icon SETTINGS_TOPIC_DROPS = of("gui.settings.topics.drops");
+    public static final Icon SETTINGS_GLOW = of("gui.settings.glow", "range", "limit", "state", "source");
+    public static final Icon SETTINGS_DROP_MULTIPLIER = of("gui.settings.drop-multiplier", "multiplier", "source");
+    public static final Icon SETTINGS_COUNTDOWN = of("gui.settings.countdown", "mode", "text", "who", "color",
+            "style", "source");
+    public static final Icon SETTINGS_WARNINGS = of("gui.settings.warnings", "state", "times", "warning",
+            "reset-state", "reset", "who", "source");
     public static final Icon SETTINGS_TELEPORT = of("gui.settings.reset-teleport", "mode", "source");
     public static final Icon SETTINGS_RESET_STYLE = of("gui.settings.reset-style", "style", "time", "source");
-    public static final Icon SETTINGS_DROPS_TO = of("gui.settings.drops-to", "mode", "source");
-    public static final Icon SETTINGS_FULL_INVENTORY = of("gui.settings.full-inventory", "mode", "source");
-    public static final Icon SETTINGS_HIT_DISPLAY = of("gui.settings.hit-display", "mode", "source");
+    public static final Icon SETTINGS_DROPS_TO = of("gui.settings.drops-to", "mode", "full", "text", "source");
+    public static final Icon SETTINGS_HIT_DISPLAY = of("gui.settings.hit-display", "mode", "text", "range", "source");
     public static final Icon SETTINGS_XP = of("gui.settings.xp", "xp", "source");
     public static final Icon REGENERATE = of("gui.settings.regenerate", "regenerate", "block", "placeholder", "source");
-    public static final Icon SETTINGS_MORE = of("gui.settings.more");
-    public static final Icon MORE_WARNING_TEXT = of("gui.more-settings.warning-text", "text", "source");
-    public static final Icon MORE_RESET_TEXT = of("gui.more-settings.reset-text", "text", "source");
-    public static final Icon MORE_COUNTDOWN_TEXT = of("gui.more-settings.countdown-text", "text", "source");
-    public static final Icon MORE_HIT_TEXT = of("gui.more-settings.hit-text", "text", "source");
-    public static final Icon MORE_HIT_RANGE = of("gui.more-settings.hit-range", "range", "source");
-    public static final Icon MORE_FULL_INVENTORY_TEXT = of("gui.more-settings.full-inventory-text", "text", "source");
-    public static final Icon MORE_DROP_MULTIPLIER = of("gui.more-settings.drop-multiplier", "multiplier", "source");
-    public static final Icon MORE_GLOW_RANGE = of("gui.more-settings.glow-range", "range", "source");
-    public static final Icon MORE_GLOW_IN_MINE = of("gui.more-settings.glow-in-mine", "state", "source");
-    public static final Icon MORE_GLOW_LIMIT = of("gui.more-settings.glow-limit", "limit", "source");
     public static final Icon SETTINGS_BREAK_REQUIRES = of("gui.settings.break-requires", "count", "source");
     public static final Icon SETTINGS_BREAK_DENIED = of("gui.settings.break-denied", "text", "mode", "time",
             "source");
     public static final Icon STEP_REGION = of("gui.step.region", "region");
+    public static final Icon STEP_REFILL = of("gui.step.refill", "refill");
+    public static final Icon DROPS_BLOCK = of("gui.drops.block", "block");
     public static final Icon STEP_FILL = of("gui.step.fill", "content");
     public static final Icon STEP_PATTERN = of("gui.step.pattern", "pattern");
     public static final Icon STEP_SCHEMATIC = of("gui.step.schematic");
@@ -258,6 +260,19 @@ public final class Icons {
 
     public static ItemStack filler() {
         return named(new ItemStack(Material.GRAY_STAINED_GLASS_PANE), Component.empty(), List.of());
+    }
+
+    /** Glass between the name of a row and its buttons, gray or black so rows are easy to tell apart. */
+    static ItemStack divider(boolean black) {
+        return black ? named(new ItemStack(Material.BLACK_STAINED_GLASS_PANE), Component.empty(), List.of()) : filler();
+    }
+
+    /** Adds a line to an item's lore before the line at {@code index}, or at the end. */
+    static void addLore(ItemStack item, int index, Component line) {
+        List<Component> lore = new ArrayList<>(Objects.requireNonNullElse(item.lore(), List.of()));
+        lore.add(Math.min(index, lore.size()),
+                line.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+        item.lore(lore);
     }
 
     private static ItemStack named(ItemStack base, Component name, List<Component> lore) {

@@ -123,7 +123,7 @@ Or with [rules](rules/index.md) and `match:`, for many kinds of blocks at once:
 ## Drops for the whole mine
 
 Drops that every block of a mine should have, like a key with a small chance, don't need to be added to each block.
-Put them at the top of the mine file (in the menus: **Drops of every block** in the mine's menu):
+Put them at the top of the mine file (in the menus: **Drops of every block** in the mine's settings):
 
 ```yaml
 drops:

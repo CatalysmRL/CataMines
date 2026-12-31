@@ -112,6 +112,13 @@ public record Triggers(Map<String, List<Rule>> rules) {
         return new Triggers(copy);
     }
 
+    /** With {@code trigger} set to no rules, which turns the default ones off ({@code on-reset: []}). */
+    public Triggers withOff(String trigger) {
+        LinkedHashMap<String, List<Rule>> copy = new LinkedHashMap<>(rules);
+        copy.put(trigger, List.of());
+        return new Triggers(copy);
+    }
+
     /** With the rules of {@code trigger} replaced; an empty list removes the trigger. */
     public Triggers with(String trigger, List<Rule> list) {
         LinkedHashMap<String, List<Rule>> copy = new LinkedHashMap<>(rules);

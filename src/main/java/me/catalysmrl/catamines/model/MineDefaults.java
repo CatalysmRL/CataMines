@@ -59,6 +59,23 @@ public record MineDefaults(MineSettings settings, Triggers triggers, Drops drops
         return hologram.own().over(inherited(hologram));
     }
 
+    /** The rules a mine runs for a trigger: its own (maybe none), else the default ones. */
+    public List<Triggers.Rule> rules(MineDefinition mine, String trigger) {
+        List<Triggers.Rule> own = mine.triggers().rules().get(trigger);
+        return own != null ? own : triggers.get(trigger);
+    }
+
+    /** The mine with exactly these rules for a trigger: with none, the default ones are turned off too. */
+    public MineDefinition withRules(MineDefinition mine, String trigger, List<Triggers.Rule> rules) {
+        return mine.withTriggers(rules.isEmpty() && !triggers.get(trigger).isEmpty()
+                ? mine.triggers().withOff(trigger) : mine.triggers().with(trigger, rules));
+    }
+
+    /** The mine without own rules for a trigger, so it gets the default ones. */
+    public MineDefinition withDefaultRules(MineDefinition mine, String trigger) {
+        return mine.withTriggers(mine.triggers().with(trigger, List.of()));
+    }
+
     /** The mine as it runs: its own values, then these defaults, then the built-in defaults. */
     public MineDefinition applyTo(MineDefinition mine) {
         MineSettings settings = mine.settings().orElse(this.settings).orElse(MineSettings.BUILT_IN);

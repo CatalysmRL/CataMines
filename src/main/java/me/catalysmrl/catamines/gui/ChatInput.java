@@ -8,6 +8,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,13 +16,24 @@ import java.util.function.Consumer;
 
 /**
  * Asks a player to type a value in chat (menus can't take text). The next chat message is the answer, not shown
- * to others; {@code cancel} [Cancel] or a minute without an answer gives up. Answers are handled on the main thread.
+ * to others; {@code cancel}, [Cancel] or no answer for a minute (longer with a list to read) gives up. Answers are
+ * handled on the main thread.
  */
 public final class ChatInput {
 
-    private static final long TIMEOUT_TICKS = 60 * 20L;
+    static final long TIMEOUT_TICKS = 60 * 20L;
+    /** For questions with a list to read first. */
+    static final long LONG_TIMEOUT_TICKS = 5 * TIMEOUT_TICKS;
 
-    private record Pending(Consumer<String> onAnswer, Runnable onCancel, BukkitTask timeout) {
+    /** @param options what Tab completes in chat while it waits */
+    private record Pending(Consumer<String> onAnswer, Runnable onCancel, BukkitTask timeout, List<String> options) {
+
+        /** Main thread only. */
+        void end(Player player) {
+            timeout.cancel();
+            if (!options.isEmpty())
+                player.removeCustomChatCompletions(options);
+        }
     }
 
     private static final Map<UUID, Pending> PENDING = new ConcurrentHashMap<>();
@@ -37,25 +49,37 @@ public final class ChatInput {
      */
     public static void ask(Plugin plugin, Player player, Message prompt, Consumer<String> onAnswer,
             Runnable onCancel, Object... args) {
+        ask(plugin, player, List.of(), TIMEOUT_TICKS, prompt, onAnswer, onCancel, args);
+    }
+
+    /** @param options offered with Tab while typing */
+    static void ask(Plugin plugin, Player player, List<String> options, long timeoutTicks, Message prompt,
+            Consumer<String> onAnswer, Runnable onCancel, Object... args) {
+        forget(player);
         player.closeInventory();
         prompt.send(player, args);
         BukkitTask timeout = Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (PENDING.remove(player.getUniqueId()) != null && player.isOnline())
+            Pending late = PENDING.remove(player.getUniqueId());
+            if (late != null && player.isOnline()) {
+                late.end(player);
                 Message.GUI_INPUT_TIMEOUT.send(player);
-        }, TIMEOUT_TICKS);
-        Pending pending = new Pending(onAnswer, onCancel, timeout);
+            }
+        }, timeoutTicks);
+        Pending pending = new Pending(onAnswer, onCancel, timeout, options);
         // [Cancel] works like typing cancel, but only for this question (not a later one)
         Message.GUI_INPUT_HINT.send(player, Message.GUI_BUTTON_CANCEL.component(player).clickEvent(
                 ClickEvent.callback(audience -> Bukkit.getScheduler().runTask(plugin, () -> {
                     if (player.isOnline() && PENDING.remove(player.getUniqueId(), pending)) {
-                        pending.timeout().cancel();
+                        pending.end(player);
                         Message.GUI_INPUT_CANCELLED.send(player);
                         pending.onCancel().run();
                     }
                 }))));
-        Pending old = PENDING.put(player.getUniqueId(), pending);
-        if (old != null)
-            old.timeout().cancel();
+        if (!options.isEmpty()) {
+            player.addCustomChatCompletions(options);
+            Message.GUI_INPUT_TAB.send(player);
+        }
+        PENDING.put(player.getUniqueId(), pending);
     }
 
     /**
@@ -72,6 +96,7 @@ public final class ChatInput {
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!player.isOnline())
                 return;
+            pending.end(player);
             if (answer.equalsIgnoreCase("cancel")) {
                 Message.GUI_INPUT_CANCELLED.send(player);
                 pending.onCancel().run();
@@ -91,6 +116,6 @@ public final class ChatInput {
     static void forget(Player player) {
         Pending pending = PENDING.remove(player.getUniqueId());
         if (pending != null)
-            pending.timeout().cancel();
+            pending.end(player);
     }
 }

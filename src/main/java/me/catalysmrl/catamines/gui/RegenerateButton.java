@@ -10,16 +10,15 @@ import me.catalysmrl.catamines.worldedit.BaseBlockParser;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * The {@code regenerate} button of the mine settings and the step menus. Left click switches the time, right click
- * what grows back, shift + left click asks for a time (or {@code default}, which clears all three), shift + right
- * click for the placeholder block.
+ * The {@code regenerate} button of the mine settings and the step menus. Left click switches the time, right click opens
+ * a window with the time, what grows back and the block meanwhile, Q clears all three.
  */
 final class RegenerateButton {
 
@@ -54,50 +53,57 @@ final class RegenerateButton {
                         ? Message.GUI_REGENERATE_SAME : Message.GUI_REGENERATE_ROLL).component(player),
                 placeholder == null ? Message.GUI_REGENERATE_NO_PLACEHOLDER.component(player)
                         : Component.text(placeholder), source), regenerate.on()), type -> {
-            if (type.isShiftClick() && type.isRightClick()) {
-                if (!menu.allowed(permission, mine))
-                    return;
-                ChatInput.ask(plugin, player, Message.GUI_PROMPT_REGENERATE_PLACEHOLDER, answer -> {
-                    String typed = answer.trim();
-                    if (typed.equalsIgnoreCase(Regenerate.NO_PLACEHOLDER) || typed.equalsIgnoreCase("default")) {
-                        change.apply("regenerate-placeholder " + typed, new Values(own.regenerate(), own.block(),
-                                typed.equalsIgnoreCase("default") ? null : Regenerate.NO_PLACEHOLDER));
-                    } else if (valid(typed)) {
-                        change.apply("regenerate-placeholder " + typed,
-                                new Values(own.regenerate(), own.block(), typed));
-                    } else {
-                        Message.SET_INVALID_BLOCKSTATE.send(player, typed);
-                    }
-                    menu.reopenLater();
-                }, menu::reopenLater);
-            } else if (type.isShiftClick()) {
-                if (!menu.allowed(permission, mine))
-                    return;
-                ChatInput.ask(plugin, player, Message.GUI_PROMPT_REGENERATE, answer -> {
-                    String typed = answer.trim();
-                    if (typed.equalsIgnoreCase("default")) {
-                        change.apply("regenerate default", new Values(null, null, null));
-                    } else {
-                        Regenerate parsed = Regenerate.parse(typed);
-                        if (parsed == null)
-                            Message.GUI_INVALID_REGENERATE.send(player, answer);
-                        else
-                            change.apply("regenerate " + parsed.text(),
-                                    new Values(parsed, own.block(), own.placeholder()));
-                    }
-                    menu.reopenLater();
-                }, menu::reopenLater);
+            if (type == ClickType.DROP || type == ClickType.CONTROL_DROP) {
+                change.apply("regenerate default", new Values(null, null, null));
             } else if (type.isRightClick()) {
-                Regenerate.Block next = effective.block() == Regenerate.Block.SAME ? Regenerate.Block.ROLL
-                        : Regenerate.Block.SAME;
-                change.apply("regenerate-block " + next.name().toLowerCase(Locale.ROOT),
-                        new Values(own.regenerate(), next, own.placeholder()));
+                if (menu.allowed(permission, mine))
+                    form(menu, player, own, effective, change);
             } else {
                 int at = CYCLE.indexOf(regenerate);
                 Regenerate next = CYCLE.get(at < 0 ? 0 : (at + 1) % CYCLE.size());
                 change.apply("regenerate " + next.text(), new Values(next, own.block(), own.placeholder()));
             }
         });
+    }
+
+    private static void form(Menu menu, Player player, Values own, Values effective, Change change) {
+        Regenerate now = effective.regenerate();
+        String when = !now.on() ? "none" : now.after().isZero() ? "instant" : "after";
+        String placeholder = Regenerate.placeholder(effective.placeholder());
+        boolean same = effective.block() == Regenerate.Block.SAME;
+        menu.form(List.of(
+                new Field.Choice("when", Message.GUI_WINDOW_REGENERATE_WHEN, when, List.of(
+                        new Field.Option("none", Message.GUI_WINDOW_REGENERATE_OFF.component(player)),
+                        new Field.Option("instant", Message.GUI_REGENERATE_INSTANT.component(player)),
+                        new Field.Option("after", Message.GUI_WINDOW_REGENERATE_AFTER.component(player)))),
+                Field.time("time", Message.GUI_WINDOW_REGENERATE_TIME, false,
+                        when.equals("after") ? Durations.format(now.after()) : "5s"),
+                new Field.Choice("block", Message.GUI_WINDOW_REGENERATE_BLOCK, same ? "same" : "roll", List.of(
+                        new Field.Option("roll", Message.GUI_REGENERATE_ROLL.component(player)),
+                        new Field.Option("same", Message.GUI_REGENERATE_SAME.component(player)))),
+                new Field.Text("placeholder", Message.GUI_WINDOW_REGENERATE_PLACEHOLDER,
+                        placeholder == null ? "" : placeholder)), answers -> {
+                    Regenerate regenerate = own.regenerate();
+                    if (answers.changed("when") || answers.changed("time")) {
+                        // Changing the time alone also means to use it
+                        String picked = answers.changed("when") ? answers.get("when") : "after";
+                        regenerate = Regenerate.parse(picked.equals("after") ? answers.get("time") : picked);
+                        if (regenerate == null)
+                            throw new Prompts.Refused(Message.GUI_INVALID_TIME, answers.get("time"));
+                    }
+                    Regenerate.Block block = !answers.changed("block") ? own.block()
+                            : answers.get("block").equals("same") ? Regenerate.Block.SAME : Regenerate.Block.ROLL;
+                    String meanwhile = own.placeholder();
+                    if (answers.changed("placeholder")) {
+                        meanwhile = answers.get("placeholder").isEmpty() ? Regenerate.NO_PLACEHOLDER
+                                : answers.get("placeholder");
+                        if (!meanwhile.equalsIgnoreCase(Regenerate.NO_PLACEHOLDER) && !valid(meanwhile))
+                            throw new Prompts.Refused(Message.SET_INVALID_BLOCKSTATE, meanwhile);
+                    }
+                    Values values = new Values(regenerate, block, meanwhile);
+                    if (!values.equals(own))
+                        change.apply("regenerate", values);
+                });
     }
 
     /** The button in the mine settings. Editing needs {@code catamines.settings}. */

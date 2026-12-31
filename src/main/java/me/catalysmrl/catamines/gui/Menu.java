@@ -61,6 +61,8 @@ public abstract class Menu implements InventoryHolder {
     protected final Player player;
     protected final @Nullable Menu parent;
     private final Map<Integer, Click> clicks = new HashMap<>();
+    /** The button clicked last, shown in the window that asks for its value. */
+    private @Nullable ItemStack clicked;
     private int lastShiftClickTick = -1;
     private Inventory inventory;
 
@@ -134,6 +136,7 @@ public abstract class Menu implements InventoryHolder {
 
     static void forget(Player player) {
         LAST.remove(player.getUniqueId());
+        MineListMenu.forget(player);
     }
 
     /** Redraws everything, e.g. after a change. */
@@ -181,7 +184,12 @@ public abstract class Menu implements InventoryHolder {
             lastShiftClickTick = tick;
         }
         sound(Sound.UI_BUTTON_CLICK);
+        clicked = inventory.getItem(slot);
         click.run(type);
+    }
+
+    final @Nullable ItemStack clicked() {
+        return clicked;
     }
 
     /** A click on an item in the player's own inventory while this menu is open (it doesn't move). */
@@ -263,7 +271,7 @@ public abstract class Menu implements InventoryHolder {
             return false;
         MineDefinition before = found.definition();
         MineDefinition after = change.apply(before);
-        if (after.equals(before)) {
+        if (after.sameAs(before)) {
             refresh();
             return false;
         }
@@ -305,20 +313,33 @@ public abstract class Menu implements InventoryHolder {
         return editMine(mine, permission, what, d -> d == before ? after : change.apply(d));
     }
 
-    /** Asks in chat, then runs {@code answer} and opens this menu again (also on cancel). */
-    protected void ask(Message prompt, Consumer<String> answer, Object... args) {
-        ChatInput.ask(plugin, player, prompt, value -> {
+    /** Right click and Q on a button whose value can be typed: back to its default. */
+    protected static boolean isReset(ClickType type) {
+        return type.isRightClick() || type == ClickType.DROP || type == ClickType.CONTROL_DROP;
+    }
+
+    /** Asks for a value ({@link Prompts}), then runs {@code answer} and opens this menu again (also on cancel). */
+    protected void ask(Message prompt, Input input, Consumer<String> answer, Object... args) {
+        Prompts.ask(this, prompt, input, value -> {
             answer.accept(value);
             reopenLater();
         }, this::reopenLater, args);
+    }
+
+    /** Like {@link #ask}, for several values at once. */
+    void form(List<Field> fields, Consumer<Prompts.Answers> answer) {
+        Prompts.form(this, fields, answers -> {
+            answer.accept(answers);
+            reopenLater();
+        }, this::reopenLater);
     }
 
     /**
      * Like {@link #ask}, but after an answer {@code answer} decides what opens next (nothing, another menu, or
      * {@link #reopenLater()}). Cancelling still opens this menu again.
      */
-    protected void askThen(Message prompt, Consumer<String> answer, Object... args) {
-        ChatInput.ask(plugin, player, prompt, answer, this::reopenLater, args);
+    protected void askThen(Message prompt, Input input, Consumer<String> answer, Object... args) {
+        Prompts.ask(this, prompt, input, answer, this::reopenLater, args);
     }
 
     /**

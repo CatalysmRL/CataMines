@@ -71,7 +71,7 @@ final class HologramLinesMenu extends PagedMenu<Integer> {
         super.draw();
         set(bar() + ADD, Icons.item(Material.EMERALD, Icons.HOLOGRAM_LINE_ADD, player), type -> {
             if (allowed("hologram", mine))
-                ask(Message.GUI_PROMPT_HOLOGRAM_LINE, line -> change("add line",
+                ask(Message.GUI_PROMPT_HOLOGRAM_LINE, Input.text(null), line -> change("add line",
                         lines -> lines.add(HologramLine.Text.of(line.strip()))));
         });
         // Where the lines come from; own lines can go back to the inherited ones
@@ -85,7 +85,7 @@ final class HologramLinesMenu extends PagedMenu<Integer> {
                 : Message.GUI_HOLOGRAM_DEFAULT_LINES.component(player);
         set(bar() + ROLL, Icons.glow(Icons.item(Material.BOOKSHELF, Icons.HOLOGRAM_LINES_FROM, player, from), own),
                 type -> {
-                    if (own && type.isShiftClick())
+                    if (own && (type == ClickType.DROP || type == ClickType.CONTROL_DROP))
                         change("lines default", List::clear);
                 });
         set(bar() + HELP, Icons.item(Material.KNOWLEDGE_BOOK, Icons.HOLOGRAM_LINES_HELP, player), null);
@@ -131,14 +131,14 @@ final class HologramLinesMenu extends PagedMenu<Integer> {
                         if (!allowed("hologram", mine))
                             return;
                         // Retypes the text (the first one, for lines that take turns)
-                        ask(Message.GUI_PROMPT_HOLOGRAM_LINE, answer -> change("line " + (line + 1), lines -> {
+                        ask(Message.GUI_PROMPT_HOLOGRAM_LINE,
+                                Input.text(text.frames().getFirst()), answer -> change("line " + (line + 1), lines -> {
                             if (line < lines.size() && lines.get(line) instanceof HologramLine.Text t) {
                                 List<String> frames = new ArrayList<>(t.frames());
                                 frames.set(0, answer.strip());
                                 lines.set(line, t.withFrames(frames));
                             }
                         }));
-                        ChatInput.showCurrent(player, text.frames().getFirst());
                     } else {
                         new HologramLineMenu(plugin, player, this, mine, index, line).open();
                     }

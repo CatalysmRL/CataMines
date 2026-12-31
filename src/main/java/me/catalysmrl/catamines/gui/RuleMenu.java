@@ -4,6 +4,7 @@ import me.catalysmrl.catamines.model.BlocksLeft;
 import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.command.AdminPermission;
 import me.catalysmrl.catamines.lang.Message;
+import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.Triggers;
 import me.catalysmrl.catamines.model.yaml.Durations;
@@ -55,8 +56,8 @@ public final class RuleMenu extends Menu {
     }
 
     private @Nullable Triggers.Rule rule(MineDefinition definition) {
-        Triggers triggers = scope.get(definition);
-        return triggers == null || index >= triggers.get(trigger).size() ? null : triggers.get(trigger).get(index);
+        List<Triggers.Rule> rules = scope.rules(plugin.getResetter().defaults(), definition, trigger);
+        return rules == null || index >= rules.size() ? null : rules.get(index);
     }
 
     @Override
@@ -90,8 +91,8 @@ public final class RuleMenu extends Menu {
         if (timing == Triggers.Timing.BEFORE_RESET) {
             set(14, Icons.item(Material.CLOCK, Icons.RULE_AT, player, RuleListMenu.times(rule.at())), type -> {
                 if (allowed(AdminPermission.RULES, mine))
-                    ask(Message.GUI_PROMPT_RULE_AT, answer -> {
-                        List<Duration> at = MineSettingsMenu.parseTimes(answer);
+                    ask(Message.GUI_PROMPT_RULE_AT, Input.text(RuleListMenu.times(rule.at())), answer -> {
+                        List<Duration> at = SettingButtons.parseTimes(answer);
                         if (at == null || at.isEmpty())
                             Message.GUI_INVALID_TIMES.send(player, answer);
                         else
@@ -102,7 +103,7 @@ public final class RuleMenu extends Menu {
             set(14, Icons.item(Material.HOPPER, Icons.RULE_AT_REMAINING, player,
                     BlocksLeft.join(rule.atLeft())), type -> {
                 if (allowed(AdminPermission.RULES, mine))
-                    ask(Message.GUI_PROMPT_RULE_REMAINING, answer -> {
+                    ask(Message.GUI_PROMPT_RULE_REMAINING, Input.text(BlocksLeft.join(rule.atLeft())), answer -> {
                         List<BlocksLeft> amounts = BlocksLeft.parseList(answer);
                         if (amounts == null)
                             Message.GUI_INVALID_REMAINING.send(player, answer);
@@ -114,7 +115,7 @@ public final class RuleMenu extends Menu {
             Object every = rule.every() == null ? "-" : Durations.format(rule.every());
             set(14, Icons.item(Material.DAYLIGHT_DETECTOR, Icons.RULE_EVERY, player, every), type -> {
                 if (allowed(AdminPermission.RULES, mine))
-                    ask(Message.GUI_PROMPT_RULE_EVERY, answer -> {
+                    ask(Message.GUI_PROMPT_RULE_EVERY, Input.time(true, rule.every()), answer -> {
                         Duration parsed = RuleListMenu.parseTime(answer);
                         if (parsed == null)
                             Message.GUI_INVALID_COOLDOWN.send(player, answer);
@@ -131,9 +132,11 @@ public final class RuleMenu extends Menu {
                 switch (type) {
                     case LEFT -> {
                         if (allowed(AdminPermission.RULES, mine))
-                            ask(Message.GUI_PROMPT_MATCH, answer -> edit("match " + answer, r -> r.withMatch(answer)));
+                            ask(Message.GUI_PROMPT_MATCH,
+                                    Input.text(rule.match()),
+                                    answer -> edit("match " + answer, r -> r.withMatch(answer)));
                     }
-                    case RIGHT -> edit("match any", r -> r.withMatch(null));
+                    case RIGHT, DROP, CONTROL_DROP -> edit("match any", r -> r.withMatch(null));
                     default -> {
                     }
                 }
@@ -147,7 +150,7 @@ public final class RuleMenu extends Menu {
                 switch (type) {
                     case LEFT -> {
                         if (allowed(AdminPermission.RULES, mine))
-                            ask(Message.GUI_PROMPT_RULE_COOLDOWN, answer -> {
+                            ask(Message.GUI_PROMPT_RULE_COOLDOWN, Input.time(true, rule.cooldown()), answer -> {
                                 Duration parsed = RuleListMenu.parseTime(answer);
                                 if (parsed == null)
                                     Message.GUI_INVALID_COOLDOWN.send(player, answer);
@@ -155,14 +158,14 @@ public final class RuleMenu extends Menu {
                                     edit("cooldown " + answer.trim(), r -> r.withCooldown(parsed));
                             });
                     }
-                    case RIGHT -> edit("no cooldown", r -> r.withCooldown(null));
+                    case RIGHT, DROP, CONTROL_DROP -> edit("no cooldown", r -> r.withCooldown(null));
                     default -> {
                     }
                 }
             });
         }
 
-        set(bar() + ADD, Icons.item(Material.TNT, Icons.RULE_DELETE, player), type -> {
+        set(bar() + ADD, Icons.item(Icons.REMOVE, Icons.RULE_DELETE, player), type -> {
             if (RuleListMenu.editRules(this, mine, scope, trigger, "delete " + (index + 1), rules -> {
                 if (index < rules.size())
                     rules.remove(index);
@@ -175,15 +178,19 @@ public final class RuleMenu extends Menu {
                 type -> edit("final", r -> r.withFinal(!r.isFinal())));
     }
 
-    /** Triggers with an area: how many blocks around the mine count ({@code distance}) and for which regions ({@code region}). */
+    /**
+     * Triggers with an area: how many blocks around the mine count ({@code distance}) and for
+     * which regions ({@code region}).
+     */
     private void presence(Triggers.Rule rule) {
         Object distance = rule.distance() == null ? Message.GUI_RULE_INSIDE.component(player) : rule.distance();
         set(14, Icons.glow(Icons.item(Material.SPYGLASS, Icons.RULE_DISTANCE, player, distance),
                 rule.distance() != null), type -> {
-                    if (type.isRightClick()) {
+                    if (isReset(type)) {
                         edit("distance off", r -> r.withDistance(null));
                     } else if (allowed(AdminPermission.RULES, mine)) {
-                        ask(Message.GUI_PROMPT_RULE_DISTANCE, answer -> {
+                        ask(Message.GUI_PROMPT_RULE_DISTANCE, Input.slider(0, 100, 1, rule.distance() == null ? null
+                                : String.valueOf(rule.distance())), answer -> {
                             Double typed = answer.trim().equals("0") ? Double.valueOf(0)
                                     : MineMenus.parsePositive(answer);
                             if (typed == null || typed != Math.floor(typed) || typed > 100)
@@ -198,7 +205,7 @@ public final class RuleMenu extends Menu {
                 : String.join(", ", rule.regions());
         set(24, Icons.glow(Icons.item(Material.MAP, Icons.RULE_REGIONS, player, regions), !rule.regions().isEmpty()),
                 type -> {
-                    if (type.isRightClick()) {
+                    if (isReset(type)) {
                         edit("region all", r -> r.withRegions(List.of()));
                     } else if (allowed(AdminPermission.RULES, mine)) {
                         // A picked region is added, or removed if the rule has it already
@@ -225,13 +232,13 @@ public final class RuleMenu extends Menu {
                     return rule == null ? null : get.apply(rule);
                 },
                 (d, lines) -> {
-                    Triggers triggers = scope.get(d);
+                    MineDefaults defaults = plugin.getResetter().defaults();
                     Triggers.Rule rule = rule(d);
-                    if (triggers == null || rule == null)
+                    if (rule == null)
                         return d;
-                    List<Triggers.Rule> rules = new ArrayList<>(triggers.get(trigger));
+                    List<Triggers.Rule> rules = new ArrayList<>(scope.rules(defaults, d, trigger));
                     rules.set(index, set.apply(rule, lines));
-                    return scope.set(d, triggers.with(trigger, rules));
+                    return scope.withRules(defaults, d, trigger, rules);
                 }).open();
     }
 

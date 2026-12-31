@@ -133,6 +133,29 @@ public record MineDefinition(
                 holograms, drops, blockSettings);
     }
 
+    /** With the variant one place earlier (-1) or later (1) in the file. */
+    public MineDefinition withVariantMoved(String variantName, int by) {
+        List<String> names = List.copyOf(variants.keySet());
+        LinkedHashMap<String, Variant> copy = new LinkedHashMap<>();
+        Collections2.moved(names, names.indexOf(variantName), by).forEach(n -> copy.put(n, variants.get(n)));
+        return new MineDefinition(name, displayName, regions, copy, variantsRoll, reset, triggers, settings, icon,
+                holograms, drops, blockSettings);
+    }
+
+    /** With the block one place earlier (-1) or later (1) in {@code block-settings:}. */
+    public MineDefinition withBlockSettingMoved(String block, int by) {
+        return withBlockSettings(Collections2.moved(blockSettings, blockSettingIndex(block), by));
+    }
+
+    /** Whether it's equal and has its variants in the same order ({@code equals} ignores the order). */
+    public boolean sameAs(MineDefinition other) {
+        return equals(other) && sameVariantOrder(other);
+    }
+
+    public boolean sameVariantOrder(MineDefinition other) {
+        return List.copyOf(variants.keySet()).equals(List.copyOf(other.variants.keySet()));
+    }
+
     public MineDefinition withoutVariant(String variantName) {
         LinkedHashMap<String, Variant> copy = new LinkedHashMap<>(variants);
         copy.remove(variantName);
