@@ -7,8 +7,10 @@ name: Release
 # Betas and alphas (a version with "beta" or "alpha" in it) go out as such, anything else as a release.
 #
 # Secrets (repository settings > Secrets and variables > Actions). A site without its secret is skipped.
-#   MODRINTH_TOKEN  a Modrinth personal access token with the "Create versions" scope
+#   MODRINTH_TOKEN  a Modrinth personal access token with the "Create versions" and "Read projects" scopes
 #   HANGAR_TOKEN    a Hangar API key with the "create_version" permission
+# Both can expire. If a site refuses the upload, replace its secret and use "Re-run failed jobs": sites that already
+# have the version are skipped.
 
 on:
   push:
@@ -26,6 +28,9 @@ env:
 jobs:
   release:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash # also stops when a command before a | fails
     steps:
       - uses: actions/checkout@v4
 
@@ -85,12 +90,25 @@ jobs:
           fi
           api=https://api.modrinth.com/v2
           agent="CatalysmRL/CataMines release workflow (github.com/CatalysmRL/CataMines)"
-          project=$(curl -sf -A "$agent" -H "Authorization: $TOKEN" "$api/project/$MODRINTH_PROJECT" | jq -r .id) || {
-            echo "::error::Modrinth has no project '$MODRINTH_PROJECT', or the token can't see it"
-            exit 1
-          }
-          worldedit=$(curl -sf -A "$agent" "$api/project/worldedit" | jq -r .id)
-          fawe=$(curl -sf -A "$agent" "$api/project/fastasyncworldedit" | jq -r .id)
+          version="${{ steps.meta.outputs.version }}"
+          status=$(curl -sS -A "$agent" -H "Authorization: $TOKEN" -o project.json -w '%{http_code}' "$api/project/$MODRINTH_PROJECT")
+          case "$status" in
+            200) ;;
+            401|403|404)
+              echo "::error::Modrinth doesn't show the token the project '$MODRINTH_PROJECT' ($status). MODRINTH_TOKEN may have expired, or it lacks the \"Read projects\" scope"
+              exit 1 ;;
+            *)
+              echo "::error::Modrinth answered $status. Try again later"
+              exit 1 ;;
+          esac
+          status=$(curl -sS -A "$agent" -H "Authorization: $TOKEN" -o /dev/null -w '%{http_code}' "$api/project/$MODRINTH_PROJECT/version/$version")
+          if [ "$status" = 200 ]; then
+            echo "::notice::Modrinth already has $version: skipped"
+            exit 0
+          fi
+          project=$(jq -r .id project.json)
+          worldedit=$(curl -sSf -A "$agent" "$api/project/worldedit" | jq -r .id)
+          fawe=$(curl -sSf -A "$agent" "$api/project/fastasyncworldedit" | jq -r .id)
           jq -n \
             --arg project "$project" \
             --arg version "${{ steps.meta.outputs.version }}" \
@@ -131,7 +149,23 @@ jobs:
           fi
           api=https://hangar.papermc.io/api/v1
           agent="CatalysmRL/CataMines release workflow (github.com/CatalysmRL/CataMines)"
-          jwt=$(curl -sS --fail-with-body -A "$agent" -X POST "$api/authenticate?apiKey=$TOKEN" | jq -r .token)
+          version="${{ steps.meta.outputs.version }}"
+          status=$(curl -sS -A "$agent" -o /dev/null -w '%{http_code}' "$api/projects/$HANGAR_PROJECT/versions/$version")
+          if [ "$status" = 200 ]; then
+            echo "::notice::Hangar already has $version: skipped"
+            exit 0
+          fi
+          status=$(curl -sS -A "$agent" -o login.json -w '%{http_code}' -X POST "$api/authenticate?apiKey=$TOKEN")
+          case "$status" in
+            200) ;;
+            400|401|403)
+              echo "::error::Hangar refused the key ($status). HANGAR_TOKEN may have expired or been deleted"
+              exit 1 ;;
+            *)
+              echo "::error::Hangar answered $status. Try again later"
+              exit 1 ;;
+          esac
+          jwt=$(jq -r .token login.json)
           jq -n \
             --arg version "${{ steps.meta.outputs.version }}" \
             --arg channel "${{ steps.meta.outputs.channel }}" \
@@ -159,6 +193,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "::notice::GitHub already has $GITHUB_REF_NAME: skipped"
+            exit 0
+          fi
           prerelease=""
           [ "${{ steps.meta.outputs.type }}" != release ] && prerelease="--prerelease"
           gh release create "$GITHUB_REF_NAME" "${{ steps.meta.outputs.jar }}" \
