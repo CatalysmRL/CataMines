@@ -457,6 +457,9 @@ gui:
     full-inventory-drop: "drop on the ground"
     full-inventory-owned: "drop, only for the player"
     full-inventory-stop: "no mining until there's room"
+    denied-chat: "chat"
+    denied-actionbar: "action bar"
+    denied-subtitle: "subtitle"
     hit-display-text: "floating text"
     hit-display-bossbar: "boss bar"
     hit-display-actionbar: "action bar"
@@ -502,6 +505,7 @@ gui:
     variant-rename: "<prefix> <gray>The new name of <aqua><variant><gray>? Letters, numbers, - and _ only."
     block: "<prefix> <gray>What should <aqua><block> <gray>become? Typed like for /cm set, for example <aqua>redstone_ore[lit=true]<gray>. Its weight, drops and rules stay."
     break-denied: "<prefix> <gray>The message for players who can't mine here? Colors like <aqua>&c <gray>work, <aqua>none <gray>sends nothing."
+    break-denied-cooldown: "<prefix> <gray>How long until a player can get the message again? For example <aqua>3s<gray>, <aqua>none <gray>for every time or <aqua>default<gray>."
     region-name: "<prefix> <gray>The new region's name? Letters, numbers, - and _ only."
     amount: "<prefix> <gray>How many should drop? For example <aqua>2 <gray>or <aqua>1-3<gray>."
     hardness: "<prefix> <gray>How long should one hit take? <aqua>1 <gray>is normal, <aqua>2 <gray>twice as long, <aqua>0.5 <gray>half."
@@ -852,9 +856,13 @@ gui:
       name: "<gold>Message when they can't mine"
       lore:
         - "<white><text>"
+        - "<gray>Shown in: <yellow><mode>"
+        - "<gray>Cooldown: <yellow><time>"
         - "<source>"
         - ""
         - "<yellow>Left click <gray>to type it"
+        - "<yellow>Shift + left click <gray>to switch where it's shown"
+        - "<yellow>Shift + right click <gray>to set the cooldown"
         - "<yellow>Right click <gray>for the default"
 
   more-settings:
@@ -1811,6 +1819,15 @@ gui:
       lore:
         - "<gray><count> <count:rule:rules>"
         - "<gray>Run when a player breaks a block here."
+        - ""
+        - "<yellow>Click <gray>to edit"
+    break-denied:
+      name: "<gold>On break denied"
+      lore:
+        - "<gray><count> <count:rule:rules>"
+        - "<gray>Run when a player tries to break a block"
+        - "<gray>but doesn't meet what's needed to mine here."
+        - "<dark_gray>On a variant: for the blocks it placed."
         - ""
         - "<yellow>Click <gray>to edit"
     hit:

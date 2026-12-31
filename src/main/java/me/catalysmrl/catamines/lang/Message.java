@@ -333,6 +333,9 @@ public final class Message {
     public static final Message GUI_FULL_INVENTORY_DROP = of("gui.value.full-inventory-drop");
     public static final Message GUI_FULL_INVENTORY_OWNED = of("gui.value.full-inventory-owned");
     public static final Message GUI_FULL_INVENTORY_STOP = of("gui.value.full-inventory-stop");
+    public static final Message GUI_DENIED_CHAT = of("gui.value.denied-chat");
+    public static final Message GUI_DENIED_ACTIONBAR = of("gui.value.denied-actionbar");
+    public static final Message GUI_DENIED_SUBTITLE = of("gui.value.denied-subtitle");
     public static final Message GUI_HIT_DISPLAY_TEXT = of("gui.value.hit-display-text");
     public static final Message GUI_HIT_DISPLAY_BOSSBAR = of("gui.value.hit-display-bossbar");
     public static final Message GUI_HIT_DISPLAY_ACTIONBAR = of("gui.value.hit-display-actionbar");
@@ -386,6 +389,7 @@ public final class Message {
     public static final Message GUI_TITLE_STEP = of("gui.step.title", "variant", "number");
     public static final Message GUI_STEP_PATTERN_DROPPED = of("gui.step.pattern-dropped");
     public static final Message GUI_PROMPT_BREAK_DENIED = of("gui.input.break-denied");
+    public static final Message GUI_PROMPT_BREAK_DENIED_COOLDOWN = of("gui.input.break-denied-cooldown");
     public static final Message GUI_SETTING_NONE = of("gui.settings.none");
     public static final Message GUI_TITLE_BREAK_REQUIRES = of("gui.settings.break-requires-title", "mine");
     public static final Message GUI_PROMPT_WEIGHT = of("gui.input.weight");

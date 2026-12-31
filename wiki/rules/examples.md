@@ -95,6 +95,32 @@ settings:
   break-denied: "<red>You need rank B to mine here. <gray>/rankup"
 ```
 
+## When players can't mine
+
+`on-break-denied` runs when a player doesn't meet the mine's `break-requires`. Here they hear a sound, and diamond ore
+has its own message. The `cooldown` keeps it from running on every try:
+
+```yaml
+settings:
+  break-requires: [ "permission{p=mines.rank.b}" ]
+
+on-break-denied:
+  - match: "##diamond_ores"
+    cooldown: 3s
+    do:
+      - title{s="<aqua>Diamonds are for rank B and up!"} @trigger
+  - match: "!##diamond_ores"
+    cooldown: 3s
+    do:
+      - actionbar{m="<red>You need rank B to mine here."} @trigger
+      - sound{s=block.note_block.bass} @trigger
+```
+
+`##diamond_ores` is a block tag with both diamond ores. `diamond_ore` alone doesn't match `deepslate_diamond_ore`.
+
+To use the same rules for every mine, put `on-break-denied` under `mine-defaults` in `config.yml`. A mine with its own
+`on-break-denied` uses only its own.
+
 ## Deny breaks with your own checks
 
 `break-requires` is one check for the whole mine. For more, cancel the break in a rule: here only diamond ore needs

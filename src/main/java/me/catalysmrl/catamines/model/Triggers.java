@@ -54,6 +54,8 @@ public record Triggers(Map<String, List<Rule>> rules) {
     /** Every trigger, in the order menus show them. */
     public static final List<Kind> KINDS = List.of(
             new Kind("break", ALL_LEVELS, Timing.NONE, true),
+            // The mine's break-requires stopped a break: one check for the whole mine
+            new Kind("break-denied", MINE_AND_VARIANT, Timing.NONE, true),
             new Kind("hit", ALL_LEVELS, Timing.NONE, true),
             new Kind("place", MINE_AND_VARIANT, Timing.NONE, true),
             new Kind("interact", ALL_LEVELS, Timing.NONE, true),

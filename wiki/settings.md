@@ -84,15 +84,21 @@ run in addition to these messages.
 | Key | |
 |---|---|
 | `break-requires` | [Conditions](rules/conditions.md) that must all hold to break blocks in the mine, like a permission, a pickaxe or a level. Checked after protection plugins like WorldGuard. |
-| `break-denied` | The message when they don't. |
+| `break-denied` | The message when they don't. Without it, players get none. |
+| `break-denied-display` | Where that message is shown: `chat` (the default), `actionbar` or `subtitle` (the smaller title line in the middle of the screen). |
+| `break-denied-cooldown` | How long until the same player can get the message again, `3s` by default. `none` sends it on every try. |
 
 ```yaml
 break-requires: [ "tool{type=pickaxe}", "enchant{e=efficiency, min=3}" ]
 break-denied: "&cYou need a pickaxe with Efficiency III."
+break-denied-display: actionbar
 ```
 
-Players with `catamines-admin.bypass` can always mine. Nobody has it by default, not even operators. Both
-settings are also in the **Settings** menu.
+For sounds, titles, different messages per block and more, use the
+[`on-break-denied`](rules/examples.md#when-players-cant-mine) trigger, with the message or instead of it.
+
+Players with `catamines-admin.bypass` can always mine. Nobody has it by default, not even operators.
+`break-requires` is also in the **Settings** menu, the message in **More settings**.
 
 For checks that depend on the block, or other messages, use the [`cancel` action](rules/examples.md#deny-breaks-with-your-own-checks)
 in an `on-break` rule. Players with the bypass permission are stopped by those too.

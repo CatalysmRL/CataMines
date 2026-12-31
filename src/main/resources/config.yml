@@ -47,6 +47,11 @@ mine-defaults:
     countdown-to: "@playersNearMine{d=5}"
     hit-display: text              # text, bossbar, actionbar or none: hits left on blocks with hits:
     # hit-range: 16                # players this close to a hit block see its hits left too, not only the players hitting it
+    # Who can mine: conditions like permissions or tools, and a message for players who don't meet them
+    # break-requires: [ "permission{p=mines.use}" ]
+    # break-denied: "&cYou can't mine here yet!"
+    break-denied-display: chat     # where that message is shown: chat, actionbar or subtitle
+    break-denied-cooldown: 3s      # how long until a player can get it again, or none for every time
     glow-range: 64                 # how close players must be to a glowing block to see its glow, in blocks
     glow-limit: 500                # how many glowing blocks a player sees at most, the nearest ones (1 to 5000)
     # Own texts instead of the language files (<mine>, <time>, <time-short>, <time-long>):
@@ -54,6 +59,11 @@ mine-defaults:
     # reset-text: "<aqua><mine> <gray>has been reset!"
     # countdown-text: "<green><time>"
     # hit-text: "<bar> <gray><hp>/<max-hp>"
+  # Rules when a player can't mine because of break-requires, on top of break-denied or instead of it:
+  # on-break-denied:
+  #   - cooldown: 3s
+  #     do:
+  #       - sound{s=block.note_block.bass} @trigger
   # Extra drops for every block of every mine, on top of the blocks' own drops. Tables come from drop-tables.yml.
   # drops:
   #   - table: keys

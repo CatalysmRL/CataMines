@@ -537,6 +537,8 @@ settings:
   warning-text: "<aqua><mine> <gray>resets in <green><time>"   # optional, see "Language system"
   break-requires: [ "permission{p=mines.use}" ]
   break-denied: "&cYou can't mine here yet!"
+  break-denied-display: actionbar      # chat | actionbar | subtitle
+  break-denied-cooldown: 3s            # none = on every denied break
 ```
 
 | Key | Default | |
@@ -570,6 +572,8 @@ settings:
 | `hit-range` | none | Players within this many blocks (1 to 64) of a block that was hit see its hits left too, not only the players hitting it; every hit updates it for all of them, and near several such blocks they see the closest one. Without it, only the players hitting a block see it. |
 | `break-requires` | none | Conditions (rule syntax) that must all hold to break a mine block, checked after protection plugins. Bypass: `catamines-admin.bypass` (not in `catamines.*`). |
 | `break-denied` | none | Message when `break-requires` denies a break. |
+| `break-denied-display` | `chat` | Where that message is shown: `chat`, `actionbar` or `subtitle` (the smaller title line). |
+| `break-denied-cooldown` | `3s` | How long until the same player can get it again in the same mine; `none` or `0` sends it on every denied break. `on-break-denied` rules don't use it, they have their own `cooldown`. |
 
 All settings are optional. What a mine doesn't set comes from `mine-defaults`, then from the defaults above.
 
@@ -596,6 +600,7 @@ items have their own `on-drop` (see "Drops").
 | Trigger | Fires when | `@trigger` is | Levels |
 |---|---|---|---|
 | `on-break` | A player breaks a block in the mine. | the player | all |
+| `on-break-denied` | The mine's `break-requires` stopped a break (after the `break-denied` message, if there is one). On a variant: for blocks that variant placed. Not for breaks stopped by a protection plugin, a full inventory or `cancel`. | the player | mine, variant |
 | `on-hit` | A player mines a block with `hits` and it doesn't break yet. | the player | all |
 | `on-place` | A player places a block in the mine (if protection allows it). | the player | mine, variant |
 | `on-interact` | A player left clicks (starts mining) or right clicks a block of the mine, once per click. `click{c=left}` or `click{c=right}` limits a rule to one. `cancel` stops the mining (left) or doors and chests opening and blocks being placed against it (right). `<interact.click>` is `left` or `right`, `<interact.face>` the clicked side (`up`, `north`, ...). | the player | all |
@@ -608,7 +613,7 @@ items have their own `on-drop` (see "Drops").
 | `on-warning` | The timer is about to reset the mine. Every rule needs `at:`. On a variant: only while it's the next one. | nobody | mine, variant |
 | `on-reset` | The mine has been reset (before players stuck in the new blocks are moved out). | nobody | all |
 
-`match:` only works in `on-break` and `on-place`. `<mine.players>` counts the players inside the mine, so a timer
+`match:` only works in `on-break`, `on-break-denied`, `on-hit`, `on-place` and `on-interact`. `<mine.players>` counts the players inside the mine, so a timer
 that should only run while someone is mining can use `if: [ "<mine.players> > 0" ]` (`<mine.players-near>` for someone close by):
 
 ```yaml
@@ -705,7 +710,7 @@ on-break:
 
 | Key | | |
 |---|---|---|
-| `match` | WorldEdit mask | Only blocks matching it (`on-break` and `on-place`). Not needed on block entries. |
+| `match` | WorldEdit mask | Only blocks matching it (`on-break`, `on-break-denied`, `on-hit`, `on-place` and `on-interact`). Not needed on block entries. |
 | `if` | list of conditions | All must hold for the rule to run. |
 | `do` | list of action lines | Run in order. |
 | `final` | boolean, default `false` | Stop evaluating further rules if this rule ran. |

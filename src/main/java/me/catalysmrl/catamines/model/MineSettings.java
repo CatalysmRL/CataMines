@@ -15,6 +15,8 @@ import java.util.Objects;
  * @param dropsTo               where block drops end up
  * @param breakRequires         conditions (rule syntax) that must all hold to break mine blocks
  * @param breakDenied           message when a break is denied; empty = explicitly none
+ * @param breakDeniedDisplay    where that message is shown
+ * @param breakDeniedCooldown   how long a player doesn't get it again after seeing it; zero = on every denied break
  * @param warnings              chat countdown before a timer reset
  * @param warningTimes          how long before the reset the countdown messages come
  * @param resetMessage          a message after each reset
@@ -49,6 +51,7 @@ import java.util.Objects;
  */
 public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Position resetTeleportLocation,
         @Nullable DropsTo dropsTo, @Nullable List<String> breakRequires, @Nullable String breakDenied,
+        @Nullable DeniedDisplay breakDeniedDisplay, @Nullable Duration breakDeniedCooldown,
         @Nullable Boolean warnings, @Nullable List<Duration> warningTimes, @Nullable Boolean resetMessage,
         @Nullable Countdown countdown, @Nullable String messagesTo, @Nullable String countdownTo,
         @Nullable String warningText,
@@ -79,6 +82,15 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
         INWARD,
         /** Block by block in random order. */
         RANDOM
+    }
+
+    /** Where the message for a denied break is shown. */
+    public enum DeniedDisplay {
+        CHAT,
+        /** Above the hotbar. */
+        ACTIONBAR,
+        /** The smaller title line in the middle of the screen. */
+        SUBTITLE
     }
 
     public enum HitDisplay {
@@ -156,7 +168,7 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     /** Nothing set: everything comes from {@code mine-defaults} or the built-in defaults. */
-    public static final MineSettings NONE = new MineSettings(null, null, null, null, null, null, null, null, null, null,
+    public static final MineSettings NONE = new MineSettings(null, null, null, null, null, null, null, null, null, null, null, null,
             null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
     /**
@@ -164,7 +176,7 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
      * doesn't start broadcasting; texts come from the language files.
      */
     public static final MineSettings BUILT_IN = new MineSettings(ResetTeleport.TOP, null, DropsTo.GROUND, List.of(),
-            "", false, List.of(Duration.ofSeconds(60), Duration.ofSeconds(20), Duration.ofSeconds(5)),
+            "", DeniedDisplay.CHAT, Duration.ofSeconds(3), false, List.of(Duration.ofSeconds(60), Duration.ofSeconds(20), Duration.ofSeconds(5)),
             false, Countdown.NONE, NEAR_DEFAULT, NEAR_DEFAULT, null, null, null,
             BarColor.GREEN, BarStyle.PROGRESS, HitDisplay.TEXT, null, null, Xp.VANILLA, null,
             FullInventory.DROP, null, DEFAULT_GLOW_RANGE, false, DEFAULT_GLOW_LIMIT, ResetStyle.INSTANT, Duration.ofSeconds(3), Regenerate.NONE,
@@ -183,6 +195,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
                 or(dropsTo, fallback.dropsTo),
                 or(breakRequires, fallback.breakRequires),
                 or(breakDenied, fallback.breakDenied),
+                or(breakDeniedDisplay, fallback.breakDeniedDisplay),
+                or(breakDeniedCooldown, fallback.breakDeniedCooldown),
                 or(warnings, fallback.warnings),
                 or(warningTimes, fallback.warningTimes),
                 or(resetMessage, fallback.resetMessage),
@@ -214,7 +228,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     // ---- Copies with one setting changed (null = not set here, use mine-defaults) ----
 
     public MineSettings withResetTeleport(@Nullable ResetTeleport mode, @Nullable Position location) {
-        return new MineSettings(mode, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
+        return new MineSettings(mode, location, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings, warningTimes,
                 resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -222,7 +237,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withDropsTo(@Nullable DropsTo dropsTo) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -230,7 +246,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withBreakRequires(@Nullable List<String> breakRequires) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -238,7 +255,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withBreakDenied(@Nullable String breakDenied) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -246,7 +264,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withWarnings(@Nullable Boolean warnings) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -254,7 +273,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withWarningTimes(@Nullable List<Duration> warningTimes) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -262,7 +282,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withResetMessage(@Nullable Boolean resetMessage) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -270,7 +291,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withCountdown(@Nullable Countdown countdown) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -278,7 +300,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withMessagesTo(@Nullable String messagesTo) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -286,7 +309,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withCountdownTo(@Nullable String countdownTo) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -295,7 +319,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
 
     /** The look of the countdown's boss bar. */
     public MineSettings withBossbar(@Nullable BarColor bossbarColor, @Nullable BarStyle bossbarStyle) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -303,7 +328,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withHitDisplay(@Nullable HitDisplay hitDisplay) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -311,7 +337,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withHitRange(@Nullable Double hitRange) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -323,7 +350,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
      * {@code full-inventory-text}; null for the language file's.
      */
     public MineSettings withText(String key, @Nullable String text) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo,
                 key.equals("warning-text") ? text : warningText, key.equals("reset-text") ? text : resetText,
                 key.equals("countdown-text") ? text : countdownText, bossbarColor, bossbarStyle, hitDisplay,
@@ -345,7 +373,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withXp(@Nullable Xp xp) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -353,7 +382,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withDropMultiplier(@Nullable String dropMultiplier) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -361,7 +391,26 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withFullInventory(@Nullable FullInventory fullInventory) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
+                warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
+                bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
+                fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
+                regenerateBlock, regeneratePlaceholder);
+    }
+
+    public MineSettings withBreakDeniedDisplay(@Nullable DeniedDisplay breakDeniedDisplay) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
+                warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
+                bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
+                fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
+                regenerateBlock, regeneratePlaceholder);
+    }
+
+    public MineSettings withBreakDeniedCooldown(@Nullable Duration breakDeniedCooldown) {
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -369,7 +418,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withGlow(@Nullable Double glowRange, @Nullable Boolean glowInMine) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -377,7 +427,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withGlowLimit(@Nullable Integer glowLimit) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -385,7 +436,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
     }
 
     public MineSettings withReset(@Nullable ResetStyle resetStyle, @Nullable Duration resetTime) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,
@@ -394,7 +446,8 @@ public record MineSettings(@Nullable ResetTeleport resetTeleport, @Nullable Posi
 
     public MineSettings withRegenerate(@Nullable Regenerate regenerate, @Nullable Regenerate.Block regenerateBlock,
             @Nullable String regeneratePlaceholder) {
-        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied, warnings,
+        return new MineSettings(resetTeleport, resetTeleportLocation, dropsTo, breakRequires, breakDenied,
+                breakDeniedDisplay, breakDeniedCooldown, warnings,
                 warningTimes, resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText,
                 bossbarColor, bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory,
                 fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime, regenerate,

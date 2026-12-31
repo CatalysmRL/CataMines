@@ -22,6 +22,7 @@ A trigger is when rules run. Write it as a key with a list of rules, on the mine
 | Trigger | Runs when | `@trigger` is | Where |
 |---|---|---|---|
 | `on-break` | A player breaks a block in the mine. | the player | everywhere |
+| `on-break-denied` | A player can't break a block because they don't meet the mine's [`break-requires`](../settings.md#who-can-mine). See [When players can't mine](examples.md#when-players-cant-mine). | the player | mine, variant |
 | `on-hit` | A player hits a [block with hits](../blocks.md#tougher-blocks) and it doesn't break yet. | the player | everywhere |
 | `on-place` | A player places a block in the mine (if protection allows it). | the player | mine, variant |
 | `on-interact` | A player left clicks (starts mining) or right clicks a block of the mine. [`click`](conditions.md) picks one. With `cancel`, they can't mine it (left), or doors and chests don't open and nothing is placed against it (right). | the player | everywhere |
@@ -121,7 +122,7 @@ on-break:
 | `do` | The [actions](actions.md), run in order. |
 | `if` | [Conditions](conditions.md) that must all hold. |
 | `else` | Actions that run instead when the conditions (or the cooldown) stop the rule. |
-| `match` | A WorldEdit mask: only for these blocks (`on-break`, `on-hit`, `on-place` and `on-interact`). Not needed on blocks themselves. |
+| `match` | A WorldEdit mask: only for these blocks (`on-break`, `on-break-denied`, `on-hit`, `on-place` and `on-interact`). Not needed on blocks themselves. `diamond_ore` is only that block: `##diamond_ores` is the deepslate one too. |
 | `cooldown` | After running, the rule waits this long before it runs again for the same player. |
 | `final` | When this rule ran, the rules after it don't. |
 | `at` | `on-warning`: how long before the reset (`[60s, 10s]`). `on-remaining`: percents or numbers of blocks (`[50%, 100, 0]`). |

@@ -151,6 +151,7 @@ public final class Icons {
     public static final Icon VARIANT_RULES = of("gui.variant.rules", "count");
     public static final Icon VARIANT_ICON = of("gui.variant.icon", "source");
     public static final Icon RULES_BREAK = of("gui.rules.break", "count");
+    public static final Icon RULES_BREAK_DENIED = of("gui.rules.break-denied", "count");
     public static final Icon RULES_HIT = of("gui.rules.hit", "count");
     public static final Icon RULES_RESET = of("gui.rules.reset", "count");
     public static final Icon RULES_RESET_MINE = of("gui.rules.reset-mine", "count");
@@ -208,7 +209,8 @@ public final class Icons {
     public static final Icon MORE_GLOW_IN_MINE = of("gui.more-settings.glow-in-mine", "state", "source");
     public static final Icon MORE_GLOW_LIMIT = of("gui.more-settings.glow-limit", "limit", "source");
     public static final Icon SETTINGS_BREAK_REQUIRES = of("gui.settings.break-requires", "count", "source");
-    public static final Icon SETTINGS_BREAK_DENIED = of("gui.settings.break-denied", "text", "source");
+    public static final Icon SETTINGS_BREAK_DENIED = of("gui.settings.break-denied", "text", "mode", "time",
+            "source");
     public static final Icon STEP_REGION = of("gui.step.region", "region");
     public static final Icon STEP_FILL = of("gui.step.fill", "content");
     public static final Icon STEP_PATTERN = of("gui.step.pattern", "pattern");

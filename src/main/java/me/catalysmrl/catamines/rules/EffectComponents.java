@@ -161,7 +161,7 @@ final class EffectComponents {
      */
     static Location origin(RuleContext ctx) {
         return switch (ctx.trigger()) {
-            case RuleDispatcher.BREAK, RuleDispatcher.PLACE, RuleDispatcher.REMAINING ->
+            case RuleDispatcher.BREAK, RuleDispatcher.BREAK_DENIED, RuleDispatcher.PLACE, RuleDispatcher.REMAINING ->
                     ctx.location().toBlockLocation().add(0.5, 0.5, 0.5);
             default -> ctx.location().clone();
         };

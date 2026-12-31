@@ -25,6 +25,10 @@ class TriggerKindsTest {
                       - message{m="This variant is active"}
                     steps:
                       - { fill: cube, blocks: [ { block: stone, weight: 1 } ] }
+                on-break-denied:
+                  - match: diamond_ore
+                    cooldown: 3s
+                    do: [ "message{m=no}" ]
                 on-place:
                   - match: glass
                     do: [ "message{m=placed}" ]
@@ -46,6 +50,7 @@ class TriggerKindsTest {
         assertEquals(Duration.ofSeconds(30), mine.triggers().get("timer").getFirst().every());
         assertEquals("glass", mine.triggers().get("place").getFirst().match());
         assertEquals(1, mine.variants().get("v").triggers().get("enter").size());
+        assertEquals("diamond_ore", mine.triggers().get("break-denied").getFirst().match());
 
         String written = MineWriter.write(mine);
         assertEquals(mine, MineReader.read(written, "test"), written);
@@ -63,6 +68,7 @@ class TriggerKindsTest {
                       - fill: cube
                         pattern: stone
                         on-enter: [ "message{m=hi}" ]
+                        on-break-denied: [ "message{m=hi}" ]
                         on-timer:
                           - { every: 10s, do: [ "message{m=hi}" ] }
                 on-remaining:
@@ -78,13 +84,14 @@ class TriggerKindsTest {
                   - { every: 10s, do: [ "message{m=hi}" ] }
                 """));
         assertProblem(problems, "variants.v.steps[0].on-enter: doesn't work on a step, only on a mine or variant");
+        assertProblem(problems, "variants.v.steps[0].on-break-denied: doesn't work on a step");
         assertProblem(problems, "variants.v.steps[0].on-timer: doesn't work on a step");
         assertProblem(problems, "on-remaining[0]: remaining rules need 'at:'");
         assertProblem(problems, "on-remaining[1].at[0]: '100%' isn't a percent from 0% to 99%");
         assertProblem(problems, "on-remaining[2].at[0]: 'half' isn't a percent");
         assertProblem(problems, "on-timer[0].every: is required");
         assertProblem(problems, "on-timer[1].every: must be one duration");
-        assertProblem(problems, "on-enter[0].match: only works in on-break, on-hit, on-place and on-interact");
+        assertProblem(problems, "on-enter[0].match: only works in on-break, on-break-denied, on-hit, on-place and on-interact");
         assertProblem(problems, "on-break[0].every: only works in on-timer");
     }
 

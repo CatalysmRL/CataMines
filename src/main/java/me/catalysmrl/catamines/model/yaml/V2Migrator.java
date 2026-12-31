@@ -368,7 +368,7 @@ public final class V2Migrator {
         if (efficiency > 0)
             breakRequires = List.of("enchant{e=efficiency, min=" + efficiency + "}");
 
-        return new MineSettings(teleport, location, null, breakRequires, null, messages,
+        return new MineSettings(teleport, location, null, breakRequires, null, null, null, messages,
                 messages ? times : null, messages,
                 actionbar ? MineSettings.Countdown.ACTIONBAR : MineSettings.Countdown.NONE, messagesTo, near,
                 warningText, resetText, actionbarText, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);

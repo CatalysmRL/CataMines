@@ -23,6 +23,7 @@ public final class TriggersMenu extends Menu {
 
     private static final Map<String, Look> LOOKS = Map.ofEntries(
             Map.entry("break", new Look(Material.IRON_PICKAXE, Icons.RULES_BREAK)),
+            Map.entry("break-denied", new Look(Material.BARRIER, Icons.RULES_BREAK_DENIED)),
             Map.entry("hit", new Look(Material.ANVIL, Icons.RULES_HIT)),
             Map.entry("place", new Look(Material.BRICKS, Icons.RULES_PLACE)),
             Map.entry("interact", new Look(Material.LEVER, Icons.RULES_INTERACT)),
@@ -37,10 +38,11 @@ public final class TriggersMenu extends Menu {
 
     /**
      * Where each trigger goes, the same at every level (a step has only some of them). Top row: mining and clicking on the left,
-     * walking in and out on the right, kills and deaths below. Third row: blocks left and the timer on the left, the reset on the right.
+     * walking in and out on the right, denied breaks, kills and deaths below. Third row: blocks left and the timer on the left, the reset on the right.
      */
     private static final Map<String, Integer> SLOTS = Map.ofEntries(
             Map.entry("break", 10), Map.entry("hit", 11), Map.entry("place", 12), Map.entry("interact", 13),
+            Map.entry("break-denied", 19),
             Map.entry("enter", 15), Map.entry("leave", 16),
             Map.entry("kill", 24), Map.entry("death", 25),
             Map.entry("remaining", 28), Map.entry("timer", 29),

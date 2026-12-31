@@ -4,6 +4,7 @@ import me.catalysmrl.catamines.CataMines;
 import me.catalysmrl.catamines.lang.Lang;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.MineSettings;
+import me.catalysmrl.catamines.model.yaml.Durations;
 import me.catalysmrl.catamines.runtime.Mine;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -11,11 +12,12 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 /**
- * The second page of a mine's settings: its own texts instead of the language file's, the drop multiplier and the
+ * The second page of a mine's settings: its own texts instead of the language file's, the message when players can't mine, the drop multiplier and the
  * glowing blocks. Left click types a value, right click goes back to the default from {@code config.yml}. Needs
  * {@code catamines.settings}.
  */
@@ -50,20 +52,40 @@ final class MoreSettingsMenu extends Menu {
         text(14, Material.MACE, Icons.MORE_HIT_TEXT, "hit-text", own, effective);
         text(16, Material.CHEST, Icons.MORE_FULL_INVENTORY_TEXT, "full-inventory-text", own, effective);
 
-        // Third row: the drop multiplier, then the glow settings together
+        // Third row: the message when players can't mine, the drop multiplier and hit range, then the glow settings
         String multiplier = effective.dropMultiplier() == null ? "1" : effective.dropMultiplier();
         String denied = effective.activeBreakDenied();
+        MineSettings.DeniedDisplay display = effective.breakDeniedDisplay();
+        Duration cooldown = effective.breakDeniedCooldown();
+        boolean ownDenied = own.breakDenied() != null || own.breakDeniedDisplay() != null
+                || own.breakDeniedCooldown() != null;
         set(28, Icons.item(Material.OAK_SIGN, Icons.SETTINGS_BREAK_DENIED, player,
                 denied == null ? Message.GUI_SETTING_NONE.component(player)
-                        : Lang.get().parseSettingText(denied, player), source(own.breakDenied())), type -> {
-            if (type.isRightClick()) {
-                edit("break-denied default", s -> s.withBreakDenied(null));
-            } else if (allowed("settings", name)) {
-                ChatInput.ask(plugin, player, Message.GUI_PROMPT_BREAK_DENIED, answer -> {
-                    String text = answer.equalsIgnoreCase("none") ? "" : answer;
-                    edit("break-denied", s -> s.withBreakDenied(text));
-                    reopenLater();
-                }, this::reopenLater);
+                        : Lang.get().parseSettingText(denied, player),
+                (switch (display) {
+                    case CHAT -> Message.GUI_DENIED_CHAT;
+                    case ACTIONBAR -> Message.GUI_DENIED_ACTIONBAR;
+                    case SUBTITLE -> Message.GUI_DENIED_SUBTITLE;
+                }).component(player),
+                cooldown.isZero() ? Message.GUI_SETTING_NONE.component(player)
+                        : Component.text(Durations.format(cooldown)),
+                source(ownDenied ? own : null)), type -> {
+            switch (type) {
+                case SHIFT_LEFT -> edit("break-denied-display", s -> s.withBreakDeniedDisplay(
+                        MineSettings.DeniedDisplay.values()[(display.ordinal() + 1)
+                                % MineSettings.DeniedDisplay.values().length]));
+                case SHIFT_RIGHT -> askDeniedCooldown();
+                case RIGHT -> edit("break-denied default", s -> s.withBreakDenied(null).withBreakDeniedDisplay(null)
+                        .withBreakDeniedCooldown(null));
+                default -> {
+                    if (!allowed("settings", name))
+                        return;
+                    ChatInput.ask(plugin, player, Message.GUI_PROMPT_BREAK_DENIED, answer -> {
+                        String text = answer.equalsIgnoreCase("none") ? "" : answer;
+                        edit("break-denied", s -> s.withBreakDenied(text));
+                        reopenLater();
+                    }, this::reopenLater);
+                }
             }
         });
         set(29, Icons.glow(Icons.item(Material.HOPPER, Icons.MORE_DROP_MULTIPLIER, player, multiplier,
@@ -137,6 +159,22 @@ final class MoreSettingsMenu extends Menu {
                                 s -> s.withHitRange(typed));
                 });
             }
+        });
+    }
+
+    private void askDeniedCooldown() {
+        if (!allowed("settings", name))
+            return;
+        ask(Message.GUI_PROMPT_BREAK_DENIED_COOLDOWN, answer -> {
+            String typed = answer.trim();
+            boolean reset = typed.equalsIgnoreCase("default");
+            Optional<Duration> parsed = reset ? Optional.empty()
+                    : typed.equalsIgnoreCase("none") || typed.equals("0") ? Optional.of(Duration.ZERO)
+                    : Durations.parse(typed);
+            if (!reset && parsed.isEmpty())
+                Message.GUI_INVALID_COOLDOWN.send(player, answer);
+            else
+                edit("break-denied-cooldown " + typed, s -> s.withBreakDeniedCooldown(parsed.orElse(null)));
         });
     }
 

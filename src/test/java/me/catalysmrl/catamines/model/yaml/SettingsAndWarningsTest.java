@@ -44,6 +44,8 @@ class SettingsAndWarningsTest {
                   countdown-text: "&bresets in <mine.next-reset>"
                   break-requires: [ "permission{p=mines.use}", "enchant{e=efficiency, min=3}" ]
                   break-denied: "&cYour tool is too weak!"
+                  break-denied-display: subtitle
+                  break-denied-cooldown: 5s
                 """), "test");
 
         MineSettings s = mine.settings();
@@ -67,6 +69,27 @@ class SettingsAndWarningsTest {
         assertEquals("&bresets in <mine.next-reset>", s.countdownText());
         assertEquals(List.of("permission{p=mines.use}", "enchant{e=efficiency, min=3}"), s.breakRequires());
         assertEquals("&cYour tool is too weak!", s.breakDenied());
+        assertEquals(MineSettings.DeniedDisplay.SUBTITLE, s.breakDeniedDisplay());
+        assertEquals(Duration.ofSeconds(5), s.breakDeniedCooldown());
+    }
+
+    @Test
+    void breakDeniedCooldownCanBeOff() throws Exception {
+        for (String off : List.of("none", "0", "0s")) {
+            MineDefinition mine = MineReader.read(mine(VARIANT + "settings:\n  break-denied-cooldown: " + off + "\n"),
+                    "test");
+            assertEquals(Duration.ZERO, mine.settings().breakDeniedCooldown());
+            String written = MineWriter.write(mine);
+            assertTrue(written.contains("break-denied-cooldown: none"), written);
+            assertEquals(mine, MineReader.read(written, "test"));
+        }
+        List<String> problems = problems(mine(VARIANT + """
+                settings:
+                  break-denied-display: hologram
+                  break-denied-cooldown: [3s, 5s]
+                """));
+        assertProblem(problems, "settings.break-denied-display: 'hologram' isn't one of chat, actionbar, subtitle");
+        assertProblem(problems, "settings.break-denied-cooldown: must be one duration like 3s, or none");
     }
 
     @Test

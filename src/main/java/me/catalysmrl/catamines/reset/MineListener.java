@@ -29,6 +29,8 @@ import me.catalysmrl.catamines.utils.Attributes;
 import me.catalysmrl.catamines.worldedit.BlockMatcher;
 import me.catalysmrl.catamines.worldedit.CompiledMine;
 import me.catalysmrl.catamines.utils.ItemDrops;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -61,6 +63,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -123,6 +126,10 @@ public final class MineListener implements Listener {
     /** Where the last break's drops get {@code drop-multiplier}, and by how much (for its drop event). */
     private @Nullable Location multipliedAt;
     private double multiplier = 1;
+    /** When each player last saw the {@code break-denied} message of a mine, by mine name ({@link System#nanoTime}). */
+    private final Map<UUID, Map<String, Long>> deniedShown = new HashMap<>();
+    private static final Title.Times DENIED_TIMES = Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(2),
+            Duration.ofMillis(500));
     /** Multipliers that failed, so each is logged once. */
     private final Set<String> badMultipliers = ConcurrentHashMap.newKeySet();
 
@@ -149,15 +156,35 @@ public final class MineListener implements Listener {
             for (CompiledRule.Condition condition : hit.compiled().breakRequires()) {
                 if (!condition.test(ctx, ctx.triggerTarget())) {
                     event.setCancelled(true);
-                    String denied = hit.compiled().definition().settings().activeBreakDenied();
-                    if (denied != null)
-                        player.sendMessage(Lang.get().parseSettingText(ctx.resolveText(denied, ctx.triggerTarget()),
-                                player));
+                    showDenied(player, hit.mine(), settings, ctx);
+                    RuleDispatcher.fireBreakDenied(event, hit.mine(), hit.compiled(), hit.step());
                     return;
                 }
             }
         }
         countHit(event, hit);
+    }
+
+    /**
+     * The {@code break-denied} message, where {@code break-denied-display} says and not more often than
+     * {@code break-denied-cooldown} (per player and mine).
+     */
+    private void showDenied(Player player, Mine mine, MineSettings settings, RuleContext ctx) {
+        String denied = settings.activeBreakDenied();
+        if (denied == null)
+            return;
+        long now = System.nanoTime();
+        Map<String, Long> shown = deniedShown.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>());
+        Long last = shown.get(mine.name());
+        if (last != null && now - last < settings.breakDeniedCooldown().toNanos())
+            return;
+        shown.put(mine.name(), now);
+        Component text = Lang.get().parseSettingText(ctx.resolveText(denied, ctx.triggerTarget()), player);
+        switch (settings.breakDeniedDisplay()) {
+            case CHAT -> player.sendMessage(text);
+            case ACTIONBAR -> ActionBars.send(player, text);
+            case SUBTITLE -> player.showTitle(Title.title(Component.empty(), text, DENIED_TIMES));
+        }
     }
 
     /**
@@ -306,6 +333,7 @@ public final class MineListener implements Listener {
         lookedAt.remove(event.getPlayer().getUniqueId());
         lookedAtType.remove(event.getPlayer().getUniqueId());
         lookedFrom.remove(event.getPlayer().getUniqueId());
+        deniedShown.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler

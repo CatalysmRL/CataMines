@@ -77,6 +77,7 @@ public final class MineReader {
             "full-inventory", "full-inventory-text", "xp", "drop-multiplier",
             "warnings", "warning-times", "reset-message", "messages-to", "countdown-to", "broadcast-distance", "warning-text", "reset-text",
             "countdown", "countdown-text", "bossbar-color", "bossbar-style", "actionbar", "actionbar-text", "break-requires", "break-denied",
+            "break-denied-display", "break-denied-cooldown",
             "hit-display", "hit-text", "hit-range", "glow-range", "glow-in-mine", "glow-limit", "reset-style", "reset-time", "regenerate", "regenerate-block",
             "regenerate-placeholder");
 
@@ -432,6 +433,16 @@ public final class MineReader {
             failed |= breakRequires == null;
         }
         String breakDenied = map.containsKey("break-denied") ? string(map, "break-denied", path, null) : null;
+        MineSettings.DeniedDisplay breakDeniedDisplay = null;
+        if (map.containsKey("break-denied-display")) {
+            breakDeniedDisplay = choice(map, "break-denied-display", path, MineSettings.DeniedDisplay.class, null);
+            failed |= breakDeniedDisplay == null;
+        }
+        Duration breakDeniedCooldown = null;
+        if (map.containsKey("break-denied-cooldown")) {
+            breakDeniedCooldown = cooldownOrNone(map.get("break-denied-cooldown"), path + ".break-denied-cooldown");
+            failed |= breakDeniedCooldown == null;
+        }
         MineSettings.HitDisplay hitDisplay = null;
         if (map.containsKey("hit-display")) {
             hitDisplay = choice(map, "hit-display", path, MineSettings.HitDisplay.class, null);
@@ -486,7 +497,8 @@ public final class MineReader {
 
         if (failed || problemCount() > before)
             return null;
-        return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, warnings, warningTimes,
+        return new MineSettings(resetTeleport, location, dropsTo, breakRequires, breakDenied, breakDeniedDisplay,
+                breakDeniedCooldown, warnings, warningTimes,
                 resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText, bossbarColor,
                 bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime,
                 regenerate, regenerateBlock, regeneratePlaceholder);
@@ -1490,7 +1502,7 @@ public final class MineReader {
 
         String match = map.containsKey("match") ? string(map, "match", path, null) : null;
         if (match != null && kind != null && !kind.block()) {
-            problem(path + ".match", "only works in on-break, on-hit, on-place and on-interact");
+            problem(path + ".match", "only works in on-break, on-break-denied, on-hit, on-place and on-interact");
             match = null;
         }
         List<String> conditions = map.containsKey("if") ? lines(map.get("if"), path + ".if") : List.of();
@@ -1576,6 +1588,18 @@ public final class MineReader {
         if (result.isEmpty())
             problem(path, "needs at least one time");
         return result;
+    }
+
+    /** One duration, or {@code none} or 0 for {@link Duration#ZERO}. */
+    private @Nullable Duration cooldownOrNone(Object value, String path) {
+        String text = String.valueOf(value).trim();
+        if (text.equalsIgnoreCase("none") || text.equals("0") || text.equals("0s"))
+            return Duration.ZERO;
+        List<Duration> parsed = durations(value, path);
+        if (parsed == null || parsed.size() == 1)
+            return parsed == null ? null : parsed.getFirst();
+        problem(path, "must be one duration like 3s, or none");
+        return null;
     }
 
     /** A single line or a list of lines. */

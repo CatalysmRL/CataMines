@@ -32,6 +32,7 @@ import java.util.WeakHashMap;
 public final class RuleDispatcher {
 
     public static final String BREAK = "break";
+    public static final String BREAK_DENIED = "break-denied";
     public static final String RESET = "reset";
     public static final String WARNING = "warning";
     public static final String PLACE = "place";
@@ -88,6 +89,16 @@ public final class RuleDispatcher {
         if (!rules.isEmpty())
             RuleEvaluator.run(rules, ctx);
         return !DROPS_CANCELLED.remove(event);
+    }
+
+    /** {@code on-break-denied}: the mine's {@code break-requires} stopped a break of a block that {@code step} placed. */
+    public static void fireBreakDenied(BlockBreakEvent event, Mine mine, CompiledMine compiled,
+            ResetPlan.StepRef step) {
+        List<CompiledRule> rules = compiled.rules().forBlock(BREAK_DENIED, step, null);
+        if (rules.isEmpty())
+            return;
+        RuleEvaluator.run(rules, new RuleContext(BREAK_DENIED, mine, compiled, step.variant(), event.getPlayer(),
+                event.getBlock().getLocation(), brokenType(event), event, Map.of()));
     }
 
     /** Whether the player is breaking blocks with {@code breakblocks{drops=false}}: they vanish, nothing drops. */

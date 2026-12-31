@@ -162,6 +162,11 @@ public final class MineWriter {
             map.put("break-requires", new ArrayList<>(settings.breakRequires()));
         if (settings.breakDenied() != null)
             map.put("break-denied", settings.breakDenied());
+        if (settings.breakDeniedDisplay() != null)
+            map.put("break-denied-display", choice(settings.breakDeniedDisplay()));
+        if (settings.breakDeniedCooldown() != null)
+            map.put("break-denied-cooldown", settings.breakDeniedCooldown().isZero() ? "none"
+                    : Durations.format(settings.breakDeniedCooldown()));
         return map;
     }
 
