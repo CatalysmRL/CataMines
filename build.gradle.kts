@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "me.catalysmrl"
-version = "3.4.2"
+version = "3.5.0"
 description = "Mines management plugin"
 
 // Supported range follows FastAsyncWorldEdit: 2.16.3 supports Minecraft 1.21 - 26.3.
