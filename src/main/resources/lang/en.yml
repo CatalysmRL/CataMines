@@ -2083,6 +2083,15 @@ gui:
         - "<gray>Run when it's mined or hit."
         - ""
         - "<yellow>Click <gray>to edit"
+    default-turn-off: "<yellow>Click <gray>to turn them off here"
+    default-turn-on: "<yellow>Click <gray>to use them here"
+    default:
+      name: "<gold>Drops from config.yml: <state>"
+      lore:
+        - "<gray>config.yml has drops for every mine:"
+        - "<yellow><items>"
+        - ""
+        - "<hint>"
     mine-help:
       name: "<gold>Drops of every block"
       lore:

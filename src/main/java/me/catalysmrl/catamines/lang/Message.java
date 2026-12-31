@@ -596,6 +596,8 @@ public final class Message {
     public static final Message GUI_PROMPT_HITS = of("gui.input.hits");
     public static final Message GUI_PROMPT_VEIN = of("gui.input.vein");
     public static final Message GUI_INVALID_VEIN = of("gui.input.invalid-vein", "input");
+    public static final Message GUI_DROPS_DEFAULT_TURN_OFF = of("gui.drops.default-turn-off");
+    public static final Message GUI_DROPS_DEFAULT_TURN_ON = of("gui.drops.default-turn-on");
     public static final Message GUI_VEIN_NONE = of("gui.drops.vein-none");
     public static final Message GUI_PROMPT_XP = of("gui.input.xp");
     public static final Message GUI_INVALID_XP = of("gui.input.invalid-xp", "input");

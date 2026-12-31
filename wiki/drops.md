@@ -138,6 +138,10 @@ mine-defaults:
     - { item: "@vote_key", chance: 1 }
 ```
 
+A mine that shouldn't have those turns them off with `default-drops: false` in its [settings](settings.md#players-and-drops),
+or with the bookshelf in the same menu. To give them only to some mines, set `default-drops: false` under
+`mine-defaults` → `settings` and turn them on in those mines.
+
 These come on top of the block's own drops, from every block of the mine, also from [patterns](mines.md#steps) and
 schematics. They never replace the vanilla drops, and `roll: weighted` works like for a block. `canceldrops` in a
 rule stops them too, and conditions in `if:` work like everywhere else (`permission{p=keys}`, `world{w=mines}`).

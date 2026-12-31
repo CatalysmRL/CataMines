@@ -146,6 +146,7 @@ public final class MineWriter {
             map.put("full-inventory-text", settings.fullInventoryText());
         if (settings.glowRange() != null)
             map.put("glow-range", number(settings.glowRange()));
+        putIfSet(map, "default-drops", settings.defaultDrops());
         putIfSet(map, "glow-in-mine", settings.glowInMine());
         putIfSet(map, "glow-limit", settings.glowLimit());
         if (settings.resetStyle() != null)

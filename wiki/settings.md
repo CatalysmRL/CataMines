@@ -75,6 +75,7 @@ run in addition to these messages.
 | `glow-limit` | `500` | How many of the mine's glowing blocks each player sees at most (1 to 5000): the nearest ones, so the glow follows them through a big mine. High numbers cost FPS. |
 | `xp` | `vanilla` | The experience mine blocks drop: `vanilla`, a number like `5`, a range like `2-6` (random) or `0` for none. Blocks can have [their own](blocks.md#experience). |
 | `drop-multiplier` | `1` (boosters in a new `config.yml`) | Multiplies the items mine blocks drop, vanilla (after Fortune) and [custom drops](drops.md#custom-drops): `2` doubles them, `1.5` gives 1.5 times as many on average. Math with [placeholders](rules/placeholders.md) works, worked out for the player who mined, for [boosters](drops.md#boosters). |
+| `default-drops` | `true` | Whether the mine gets the [drops for every mine](drops.md#drops-for-the-whole-mine) from `config.yml`. |
 | `hit-display` | `text` | How players see the hits left of [blocks with hits](blocks.md#tougher-blocks): `text` (floating at the block, each player sees their own), `bossbar`, `actionbar` or `none` (only the cracks). The action bar stays while they dig the block and goes away as soon as they stop. |
 | `hit-text` | language file | Own text for that: `<hp>` hits left, `<max-hp>` all hits, `<bar>` a bar of them. Without it, players see the bar (one square per hit), plus the count like `27/50` for blocks with more than 10 hits. |
 | `hit-range` | none | Players this close to a block that was hit (in blocks, 1 to 64) see its hits left too, not only the players hitting it. Every hit updates it for all of them; near several such blocks, players see the closest one. Without it, only the players hitting a block see it. |
@@ -136,6 +137,7 @@ mine-defaults:              # settings and rules for every mine
   the default warnings off for it.
   In the menu, a mine's **Rules** show the default ones too: `Q` turns them off for the mine or on again, and changing
   them gives the mine its own copy.
+- Drops come on top of each mine's own. `default-drops: false` in a mine's settings turns them off for it.
 
 The defaults are never copied into mine files, so changing them changes every mine. `/cm reload` reads them again.
 

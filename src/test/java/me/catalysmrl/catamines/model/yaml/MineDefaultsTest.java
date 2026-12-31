@@ -66,7 +66,7 @@ class MineDefaultsTest {
 
         // The mine itself is unchanged, so saving it doesn't copy the defaults into its file
         assertEquals(new MineSettings(MineSettings.ResetTeleport.NONE, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null), own.settings());
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null), own.settings());
         assertFalse(MineWriter.write(own).contains("default"));
     }
 
@@ -107,6 +107,26 @@ class MineDefaultsTest {
         Triggers.Rule own = Triggers.Rule.shorthand("message{m=own}");
         assertEquals(List.of(own), defaults.rules(defaults.withRules(mine, "reset", List.of(own)), "reset"));
         assertEquals(mine, defaults.withRules(defaults.withRules(mine, "break", List.of(own)), "break", List.of()));
+    }
+
+    @Test
+    void defaultDropsCanBeTurnedOffPerMine() throws Exception {
+        MineDefaults defaults = MineReader.readDefaults(CONFIG);
+        MineDefinition mine = MineReader.read(mine(VARIANT), "test");
+        assertEquals(defaults.drops(), defaults.dropsFor(mine));
+
+        MineDefinition off = defaults.withDefaultDrops(mine, false);
+        assertTrue(defaults.dropsFor(off).isEmpty());
+        assertEquals(off, MineReader.read(MineWriter.write(off), "test"));
+        assertEquals(mine, defaults.withDefaultDrops(off, true)); // nothing is left behind
+
+        // Off for all mines in config.yml: single mines can turn them on
+        MineDefaults optIn = MineReader.readDefaults(CONFIG.replace("settings:", "settings:\n    default-drops: false"));
+        assertTrue(optIn.dropsFor(mine).isEmpty());
+        MineDefinition on = optIn.withDefaultDrops(mine, true);
+        assertEquals(optIn.drops(), optIn.dropsFor(on));
+        assertEquals(on, MineReader.read(MineWriter.write(on), "test"));
+        assertEquals(mine, optIn.withDefaultDrops(on, false));
     }
 
     @Test

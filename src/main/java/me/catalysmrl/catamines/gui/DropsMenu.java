@@ -8,6 +8,7 @@ import me.catalysmrl.catamines.items.ItemLibrary;
 import me.catalysmrl.catamines.lang.Message;
 import me.catalysmrl.catamines.model.BlockEntry;
 import me.catalysmrl.catamines.model.Drops;
+import me.catalysmrl.catamines.model.MineDefaults;
 import me.catalysmrl.catamines.model.MineDefinition;
 import me.catalysmrl.catamines.model.MineSettings;
 import me.catalysmrl.catamines.model.RollMode;
@@ -17,6 +18,7 @@ import me.catalysmrl.catamines.model.Xp;
 import me.catalysmrl.catamines.runtime.Mine;
 import me.catalysmrl.catamines.worldedit.BaseBlockParser;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -26,6 +28,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -87,6 +90,8 @@ public final class DropsMenu extends PagedMenu<Integer> {
             return block == null ? RuleScope.mineDrop(index) : RuleScope.drop(variant, step, block, index);
         }
     }
+
+    private static final int MAX_DEFAULTS_SHOWN = 3;
 
     private final String mine;
     private Where where;
@@ -165,8 +170,10 @@ public final class DropsMenu extends PagedMenu<Integer> {
             }
             editDrops("set", "roll " + next, d -> d.withRoll(next));
         });
-        if (where.mine())
+        if (where.mine()) {
+            defaultDropsButton();
             set(bar() + HELP, Icons.item(Material.BOOK, Icons.MINE_DROPS_HELP, player), null);
+        }
         set(bar() + ADD, Icons.item(Material.EMERALD, Icons.DROP_ADD, player), type -> {
             if (allowed("set", mine))
                 ask(Message.GUI_PROMPT_DROP_ITEM, Input.text(null), answer -> {
@@ -177,6 +184,26 @@ public final class DropsMenu extends PagedMenu<Integer> {
                             Drops.Item.DEFAULT_CHANCE, false, List.of())));
                 });
         });
+    }
+
+    /** Switches the drops of {@code mine-defaults} for this mine. Not there if config.yml has none. */
+    private void defaultDropsButton() {
+        MineDefaults defaults = plugin.getResetter().defaults();
+        MineDefinition definition = definition().orElse(null);
+        if (definition == null || defaults.drops().isEmpty())
+            return;
+        boolean on = !defaults.dropsFor(definition).isEmpty();
+        List<Component> names = new ArrayList<>(defaults.drops().items().stream().limit(MAX_DEFAULTS_SHOWN)
+                .map(drop -> drop.table() ? Message.GUI_DROP_TABLE.component(player, drop.item())
+                        : Component.text(drop.item())).toList());
+        if (defaults.drops().items().size() > MAX_DEFAULTS_SHOWN)
+            names.add(Component.text("..."));
+        set(bar() - 2, Icons.glow(Icons.item(Material.BOOKSHELF, Icons.DROPS_DEFAULT, player,
+                (on ? Message.GUI_ON : Message.GUI_OFF).component(player),
+                Component.join(JoinConfiguration.separator(Component.text(", ")), names),
+                (on ? Message.GUI_DROPS_DEFAULT_TURN_OFF : Message.GUI_DROPS_DEFAULT_TURN_ON).component(player)), on),
+                type -> editMine(mine, "settings", "default-drops " + (on ? "off" : "on"),
+                        d -> defaults.withDefaultDrops(d, !on)));
     }
 
     /** The block's own weight, match-by, hardness, hits, experience and glow. */

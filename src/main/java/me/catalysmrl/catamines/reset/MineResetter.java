@@ -112,7 +112,7 @@ public final class MineResetter {
             throw failure.exception();
         try {
             // The mine as it runs: with mine-defaults filled in
-            CompiledMine fresh = CompiledMine.compile(defaults.applyTo(definition), defaults.drops(), schematicsDir,
+            CompiledMine fresh = CompiledMine.compile(defaults.applyTo(definition), defaults.dropsFor(definition), schematicsDir,
                     ruleRegistry, plugin.getLogger());
             compiled.put(mine.name(), new Compiled(definition, fresh));
             failures.remove(mine.name());
@@ -153,7 +153,7 @@ public final class MineResetter {
      */
     public List<String> check(MineDefinition definition) {
         try {
-            CompiledMine.compile(defaults.applyTo(definition), defaults.drops(), schematicsDir, ruleRegistry,
+            CompiledMine.compile(defaults.applyTo(definition), defaults.dropsFor(definition), schematicsDir, ruleRegistry,
                     plugin.getLogger());
             return List.of();
         } catch (CompiledMine.CompileException e) {

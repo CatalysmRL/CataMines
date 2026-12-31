@@ -558,6 +558,7 @@ settings:
 | `glow-limit` | `500` | How many of the mine's glowing blocks each player sees at most (1-5000), the nearest ones; `glow` entries and the `glow` action together. Blocks loaded early count too, after all that are in range. Worked out again every 5 ticks for players who moved or when the glowing blocks changed (`engine/GlowSpots`). |
 | `xp` | `vanilla` | The experience mine blocks drop: `vanilla`, a number (`5`), a range (`2-6`) or `0` for none. A block entry's own `xp` goes first. Blocks of `pattern:` steps use this. |
 | `drop-multiplier` | `1` | Multiplies the item drops of mine blocks (vanilla after Fortune, and `drops:`), 0 to 100; fractions are a chance for one more. Math with placeholders is worked out for the player who mined (unset variables are 0). Rule actions' items aren't multiplied. |
+| `default-drops` | `true` | Whether `mine-defaults.drops` drop in this mine too, on top of its own. |
 | `warnings` | `false` | Chat countdown at each of `warning-times` before a timer reset. |
 | `warning-times` | 60s, 20s, 5s | When the warnings come. |
 | `reset-message` | `false` | A message after each reset (any cause). |
@@ -586,7 +587,7 @@ them itself; drops come on top of every mine's own (see "Drops for the whole min
 
 - settings key by key: a mine with only `drops-to: inventory` still gets the default countdown;
 - triggers per trigger: a mine with its own `on-reset` doesn't get the default one. `on-warning: []` turns the
-  default warnings off for a mine, `countdown: none` the default countdown.
+  default warnings off for a mine, `countdown: none` the default countdown, `default-drops: false` the default drops.
 
 The defaults are never copied into mine files, so changing them changes every mine that uses them.
 `/cm reload` re-reads them; with problems, the previous defaults stay in use and the problems are listed.

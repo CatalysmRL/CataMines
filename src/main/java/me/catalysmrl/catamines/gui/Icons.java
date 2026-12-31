@@ -95,6 +95,7 @@ public final class Icons {
     public static final Icon DROP = of("gui.drops.drop", "item", "amount", "odds", "fortune", "conditions", "rules",
             "extras");
     public static final Icon DROPS_GLOW = of("gui.drops.glow", "glow", "range", "in-mine");
+    public static final Icon DROPS_DEFAULT = of("gui.drops.default", "state", "items", "hint");
     public static final Icon MINE_DROPS_HELP = of("gui.drops.mine-help");
     public static final Icon DROP_ITEM = of("gui.drop.item", "item");
     public static final Icon DROP_ITEM_TABLE = of("gui.drop.item-table", "item");

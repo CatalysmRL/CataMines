@@ -79,7 +79,7 @@ public final class MineReader {
             "countdown", "countdown-text", "bossbar-color", "bossbar-style", "actionbar", "actionbar-text", "break-requires", "break-denied",
             "break-denied-display", "break-denied-cooldown",
             "hit-display", "hit-text", "hit-range", "glow-range", "glow-in-mine", "glow-limit", "reset-style", "reset-time", "regenerate", "regenerate-block",
-            "regenerate-placeholder");
+            "regenerate-placeholder", "default-drops");
 
     private final List<String> problems = new ArrayList<>();
 
@@ -494,6 +494,7 @@ public final class MineReader {
         Regenerate.Block regenerateBlock = regenerateBlock(map, path);
         failed |= map.containsKey("regenerate-block") && regenerateBlock == null;
         String regeneratePlaceholder = placeholder(map, path);
+        Boolean defaultDrops = optionalBool(map, "default-drops", path);
 
         if (failed || problemCount() > before)
             return null;
@@ -501,7 +502,7 @@ public final class MineReader {
                 breakDeniedCooldown, warnings, warningTimes,
                 resetMessage, countdown, messagesTo, countdownTo, warningText, resetText, countdownText, bossbarColor,
                 bossbarStyle, hitDisplay, hitText, hitRange, xp, dropMultiplier, fullInventory, fullInventoryText, glowRange, glowInMine, glowLimit, resetStyle, resetTime,
-                regenerate, regenerateBlock, regeneratePlaceholder);
+                regenerate, regenerateBlock, regeneratePlaceholder, defaultDrops);
     }
 
     /** {@code regenerate-placeholder:} a block, or none. Only checked for being there: WorldEdit reads it later. */
